@@ -1,0 +1,101 @@
+using System.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace CmsAlarmNext.Infrastructure.Database;
+
+public enum DatabaseHealthState
+{
+    /// <summary>Không xác định được (hết giờ, bị huỷ, chưa kiểm) — KHÔNG được hiểu là "tốt" hay "hỏng".</summary>
+    Unknown,
+    Healthy,
+
+    /// <summary>Kết nối được nhưng còn migration chưa chạy (lược đồ chưa đúng phiên bản).</summary>
+    Degraded,
+
+    /// <summary>Không kết nối / không truy vấn được.</summary>
+    Unhealthy,
+}
+
+public sealed record DatabaseHealthReport(
+    DatabaseHealthState State,
+    string Database,
+    string Endpoint,
+    TimeSpan Duration,
+    IReadOnlyList<string> PendingMigrations,
+    string? Error,
+    DateTimeOffset CheckedAt);
+
+/// <summary>
+/// Kiểm sức khoẻ CSDL: mở kết nối, <c>SELECT 1</c>, đếm migration chưa chạy. Có giới hạn thời gian, không thử lại, không ném lỗi ra ngoài
+/// (luôn trả <see cref="DatabaseHealthReport"/>). Dùng cho thẻ CSDL ở giao diện và về sau cho <c>/health/ready</c>.
+/// </summary>
+public sealed class DatabaseHealthCheck(DatabaseOptions options)
+{
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(8);
+
+    public async Task<DatabaseHealthReport> CheckAsync(TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+    {
+        var watch = Stopwatch.StartNew();
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutSource.CancelAfter(timeout ?? DefaultTimeout);
+
+        DatabaseHealthReport Report(DatabaseHealthState state, IReadOnlyList<string>? pending = null, string? error = null) =>
+            new(state, options.Database, options.Endpoint, watch.Elapsed, pending ?? [], error, DateTimeOffset.UtcNow);
+
+        try
+        {
+            await using (var connection = new NpgsqlConnection(options.ConnectionString))
+            {
+                await connection.OpenAsync(timeoutSource.Token).ConfigureAwait(false);
+                await using var command = new NpgsqlCommand("SELECT 1", connection);
+                await command.ExecuteScalarAsync(timeoutSource.Token).ConfigureAwait(false);
+            }
+
+            await using var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options, enableRetry: false));
+            var pending = (await context.Database.GetPendingMigrationsAsync(timeoutSource.Token).ConfigureAwait(false)).ToList();
+            return Report(pending.Count == 0 ? DatabaseHealthState.Healthy : DatabaseHealthState.Degraded, pending);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return Report(DatabaseHealthState.Unknown, error: "Đã huỷ");
+        }
+        catch (OperationCanceledException)
+        {
+            return Report(DatabaseHealthState.Unknown, error: "Hết thời gian chờ CSDL");
+        }
+        catch (NpgsqlException ex) when (ex.InnerException is TimeoutException)
+        {
+            // Hết giờ kết nối: không biết CSDL còn sống hay không → chưa rõ
+            return Report(DatabaseHealthState.Unknown, error: ex.Message);
+        }
+        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException or System.Net.Sockets.SocketException)
+        {
+            return Report(DatabaseHealthState.Unhealthy, error: ex.Message);
+        }
+    }
+}
+
+/// <summary>
+/// Chạy migration lên CSDL đã cấu hình (công cụ dev / test; bản cài thật chạy qua bộ cài, có sao lưu trước).
+/// Ghi hàng <c>schema_created_at</c> vào <c>system_info</c> lần đầu. Chạy nhiều lần không lỗi.
+/// </summary>
+public sealed class DatabaseMigrator(DatabaseOptions options)
+{
+    /// <summary>Trả về danh sách migration vừa chạy (rỗng nếu đã đủ).</summary>
+    public async Task<IReadOnlyList<string>> MigrateAsync(CancellationToken cancellationToken = default)
+    {
+        await using var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options));
+        var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
+        await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+
+        // Một câu lệnh nguyên tử (review C1.1): hai migrator chạy cùng lúc không lỗi khoá chính, giữ giá trị đã có
+        var now = DateTimeOffset.UtcNow;
+        var value = now.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        await context.Database.ExecuteSqlAsync(
+            $"INSERT INTO system_info (key, value, updated_at) VALUES ({SystemInfo.SchemaCreatedAtKey}, {value}, {now}) ON CONFLICT (key) DO NOTHING",
+            cancellationToken).ConfigureAwait(false);
+
+        return pending;
+    }
+}

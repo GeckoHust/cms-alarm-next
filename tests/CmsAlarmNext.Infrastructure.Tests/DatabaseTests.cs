@@ -1,0 +1,141 @@
+using CmsAlarmNext.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+// Test tích hợp dùng chung một CSDL thử → không chạy song song
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
+namespace CmsAlarmNext.Infrastructure.Tests;
+
+public sealed class DatabaseOptionsTests
+{
+    [Theory]
+    [InlineData("")]
+    [InlineData("Host=localhost;Username=postgres")]
+    [InlineData("Host=localhost;Database=monitoringdb;Username=postgres")]
+    [InlineData("Host=localhost;Database= CMSALARM_NEXT ;Username=postgres")]
+    [InlineData("Host=localhost;Database=postgres;Username=postgres")]
+    [InlineData("Host=localhost;Database=cmsnext;Username=postgres;Password=x")]
+    [InlineData("Host=localhost;Database=cmsnext;Khong=hop-le")]
+    [InlineData("Host=localhost;Database=cmsnext;Username=postgres;Minimum Pool Size=50")]   // > MaxPoolSize mặc định 20 (review Q1)
+    public void Invalid_or_forbidden_configuration_is_refused(string connectionString) =>
+        Assert.Throws<DatabaseConfigurationException>(() => DatabaseOptions.Create(connectionString));
+
+    [Fact]
+    public void Valid_configuration_gets_timeouts_pool_and_endpoint()
+    {
+        var options = DatabaseOptions.Create("Host=db1;Port=5433;Database=cmsnext;Username=postgres", connectTimeoutSeconds: 0, maxPoolSize: 1000);
+        var builder = new NpgsqlConnectionStringBuilder(options.ConnectionString);
+
+        Assert.Equal(("cmsnext", "db1:5433"), (options.Database, options.Endpoint));
+        Assert.Equal(1, builder.Timeout);        // kẹp về giới hạn dưới
+        Assert.Equal(200, builder.MaxPoolSize);   // kẹp về giới hạn trên
+        Assert.Equal("CmsAlarmNext.Server", builder.ApplicationName);
+    }
+}
+
+public sealed class DatabaseHealthCheckTests
+{
+    [Fact]
+    public async Task Unreachable_server_is_unhealthy()
+    {
+        // Cổng không có ai nghe (không tắt PostgreSQL dùng chung)
+        var check = new DatabaseHealthCheck(DatabaseOptions.Create("Host=127.0.0.1;Port=1;Database=cmsnext;Username=postgres"));
+
+        var report = await check.CheckAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(DatabaseHealthState.Unhealthy, report.State);
+        Assert.NotNull(report.Error);
+        Assert.Equal("127.0.0.1:1", report.Endpoint);
+    }
+
+    [Fact]
+    public async Task Cancelled_check_is_unknown_not_healthy_or_unhealthy()
+    {
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        var check = new DatabaseHealthCheck(DatabaseOptions.Create("Host=127.0.0.1;Port=1;Database=cmsnext;Username=postgres"));
+
+        var report = await check.CheckAsync(cancellationToken: cancelled.Token);
+
+        Assert.Equal(DatabaseHealthState.Unknown, report.State);
+    }
+}
+
+/// <summary>
+/// Tích hợp với PostgreSQL thật — chỉ chạy trên máy dev khi đặt <c>CMSNEXT_TEST_DB</c>
+/// (vd "Host=localhost;Database=cmsnext_test_a;Username=postgres") và mật khẩu qua pgpass / PGPASSWORD.
+/// CẢNH BÁO: test XOÁ SẠCH schema public của CSDL đó — chỉ chấp nhận tên CSDL bắt đầu bằng "cmsnext_test_".
+/// </summary>
+public sealed class DatabaseIntegrationTests
+{
+    [Fact]
+    public async Task Migrate_on_empty_database_then_health_is_healthy()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("CMSNEXT_TEST_DB");
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            return;   // không cấu hình (máy khác / CI chưa có PostgreSQL)
+        }
+
+        var options = DatabaseOptions.Create(connectionString);
+        Assert.StartsWith("cmsnext_test_", options.Database, StringComparison.Ordinal);
+        await ResetSchemaAsync(options);
+        var check = new DatabaseHealthCheck(options);
+        var migrator = new DatabaseMigrator(options);
+
+        var before = await check.CheckAsync();
+        var applied = await migrator.MigrateAsync();
+        var again = await migrator.MigrateAsync();
+        var after = await check.CheckAsync();
+
+        Assert.Equal(DatabaseHealthState.Degraded, before.State);   // kết nối được, lược đồ chưa có
+        Assert.NotEmpty(before.PendingMigrations);
+        Assert.Equal(before.PendingMigrations, applied);
+        Assert.Empty(again);                                        // chạy lần hai không lỗi, không làm gì
+        Assert.Equal(DatabaseHealthState.Healthy, after.State);
+
+        await using var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options));
+        var created = await context.SystemInfo.SingleAsync(s => s.Key == SystemInfo.SchemaCreatedAtKey);
+        Assert.Equal(TimeSpan.Zero, created.UpdatedAt.Offset);       // timestamptz đọc ra UTC
+        var tables = await context.Database
+            .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
+            .ToListAsync();
+        Assert.Equal(["__ef_migrations_history", "system_info"], tables);
+    }
+
+    [Fact]
+    public async Task Concurrent_migrators_do_not_fail_on_schema_created_at()
+    {
+        // Review C1.1: lược đồ đã có nhưng chưa có hàng metadata (như sau `dotnet ef database update`), nhiều migrator chạy cùng lúc
+        var connectionString = Environment.GetEnvironmentVariable("CMSNEXT_TEST_DB");
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            return;
+        }
+
+        var options = DatabaseOptions.Create(connectionString);
+        Assert.StartsWith("cmsnext_test_", options.Database, StringComparison.Ordinal);
+        await ResetSchemaAsync(options);
+        await new DatabaseMigrator(options).MigrateAsync();
+        await using (var connection = new NpgsqlConnection(options.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var delete = new NpgsqlCommand("DELETE FROM system_info", connection);
+            await delete.ExecuteNonQueryAsync();
+        }
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => new DatabaseMigrator(options).MigrateAsync())));
+
+        await using var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options));
+        Assert.Equal(1, await context.SystemInfo.CountAsync(s => s.Key == SystemInfo.SchemaCreatedAtKey));
+    }
+
+    private static async Task ResetSchemaAsync(DatabaseOptions options)
+    {
+        await using var connection = new NpgsqlConnection(options.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("DROP SCHEMA public CASCADE; CREATE SCHEMA public;", connection);
+        await command.ExecuteNonQueryAsync();
+    }
+}

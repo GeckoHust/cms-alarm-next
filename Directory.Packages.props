@@ -1,0 +1,27 @@
+<Project>
+  <!-- Version gói NuGet chỉ khai báo ở đây (Central Package Management) -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Giao diện Server (cùng version VMS.Server đang chạy trên .NET 10) -->
+    <PackageVersion Include="FontAwesome.Sharp" Version="6.6.0" />
+    <PackageVersion Include="ReaLTaiizor" Version="3.8.2.1" />
+    <!-- Nhập / xuất Excel thiết bị (GD-02) -->
+    <PackageVersion Include="ClosedXML" Version="0.105.1" />
+    <!-- Đọc bản sao CSDL CMS cũ cho trang Thiết bị (adapter tạm, chỉ ở exe) -->
+    <PackageVersion Include="Npgsql" Version="10.0.3" />
+    <!-- CSDL nền (G1-A1): EF Core + Npgsql -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" />
+    <!-- Ghim cùng EF Core: Npgsql EF 10.0.3 chỉ đòi Relational ≥ 10.0.4 → tránh hai bản Relational lệch nhau -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Test -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+</Project>
