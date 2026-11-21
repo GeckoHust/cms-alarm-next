@@ -1,0 +1,1071 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>CMS Alarm Next Server</value>
+  </data>
+  <data name="App_TitleWithVersion" xml:space="preserve">
+    <value>CMS Alarm Next Server {0}</value>
+  </data>
+  <data name="Header_Demo" xml:space="preserve">
+    <value>Sample data</value>
+  </data>
+  <data name="Header_ArmSummary" xml:space="preserve">
+    <value>Armed {0}/{1} areas</value>
+  </data>
+  <data name="Header_Arm" xml:space="preserve">
+    <value>Arm</value>
+  </data>
+  <data name="Header_Disarm" xml:space="preserve">
+    <value>Disarm</value>
+  </data>
+  <data name="Header_Troubles" xml:space="preserve">
+    <value>{0} troubles</value>
+  </data>
+  <data name="Header_NotLoggedIn" xml:space="preserve">
+    <value>Not signed in</value>
+  </data>
+  <data name="Header_LoggedIn" xml:space="preserve">
+    <value>Admin: {0}</value>
+  </data>
+  <data name="Header_Language" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Header_LanguageTip" xml:space="preserve">
+    <value>Click to switch to Tiếng Việt</value>
+  </data>
+  <data name="Header_LoginTip" xml:space="preserve">
+    <value>Click or press Ctrl+L to sign in / out as administrator</value>
+  </data>
+  <data name="Header_ArmTip" xml:space="preserve">
+    <value>Armed areas / all areas — click to open Map, monitoring</value>
+  </data>
+  <data name="Footer_Running" xml:space="preserve">
+    <value>Server running</value>
+  </data>
+  <data name="Footer_Stopped" xml:space="preserve">
+    <value>Server stopped</value>
+  </data>
+  <data name="Footer_Mode" xml:space="preserve">
+    <value>Mode: {0}</value>
+  </data>
+  <data name="Footer_HideHint" xml:space="preserve">
+    <value>X = hide to tray</value>
+  </data>
+  <data name="RunMode_Interactive" xml:space="preserve">
+    <value>interactive</value>
+  </data>
+  <data name="RunMode_Service" xml:space="preserve">
+    <value>Windows service</value>
+  </data>
+  <data name="RunMode_Headless" xml:space="preserve">
+    <value>headless</value>
+  </data>
+  <data name="Tray_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Tray_About" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Tray_StillRunning" xml:space="preserve">
+    <value>The Server keeps running in the system tray. Double-click the icon to open it again.</value>
+  </data>
+  <data name="About_Text" xml:space="preserve">
+    <value>CMS Alarm Next Server
+Version {0}
+© SilverSea Software</value>
+  </data>
+  <data name="Exit_ConfirmTitle" xml:space="preserve">
+    <value>Exit Server</value>
+  </data>
+  <data name="Exit_ConfirmText" xml:space="preserve">
+    <value>Stopping the Server stops alarm processing. Continue?</value>
+  </data>
+  <data name="Op_Exit" xml:space="preserve">
+    <value>exit the Server</value>
+  </data>
+  <data name="Op_Arm" xml:space="preserve">
+    <value>arm areas</value>
+  </data>
+  <data name="Op_Disarm" xml:space="preserve">
+    <value>disarm areas</value>
+  </data>
+  <data name="Op_Login" xml:space="preserve">
+    <value>use administrator actions</value>
+  </data>
+  <data name="Op_ExportSupport" xml:space="preserve">
+    <value>export a support package</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="NotYet_Title" xml:space="preserve">
+    <value>Not available yet</value>
+  </data>
+  <data name="NotYet_Text" xml:space="preserve">
+    <value>This feature comes in wave {0} (Server UI plan, section {1}).</value>
+  </data>
+  <data name="Planned_Wave" xml:space="preserve">
+    <value>Planned for wave {0} — Server UI plan, section {1}.</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Administrator sign-in</value>
+  </data>
+  <data name="Login_Prompt" xml:space="preserve">
+    <value>Administrator sign-in is required to {0}.</value>
+  </data>
+  <data name="Login_User" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="Login_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Login_Ok" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Login_Invalid" xml:space="preserve">
+    <value>Wrong user name or password.</value>
+  </data>
+  <data name="Login_Unavailable" xml:space="preserve">
+    <value>Couldn't verify the sign-in (system error). Try again later.</value>
+  </data>
+  <data name="Login_Busy" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="Login_AutoLoggedOut" xml:space="preserve">
+    <value>Signed out automatically after {0} minutes without activity.</value>
+  </data>
+  <data name="Page_Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Page_Map" xml:space="preserve">
+    <value>Map, monitoring</value>
+  </data>
+  <data name="Page_Devices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="Page_Rules" xml:space="preserve">
+    <value>Alarm rules</value>
+  </data>
+  <data name="Page_Cameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="Page_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Page_Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Page_System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Page_License" xml:space="preserve">
+    <value>License</value>
+  </data>
+  <data name="Page_Log" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="Planned_Map" xml:space="preserve">
+    <value>Multi-floor site plans and outdoor maps (OpenStreetMap / offline): zone, device and camera icons; fences; area polygons coloured by state. View mode (live state, jumps to the map with the alarm) and Edit mode (bulk drag and drop, draw fences / areas). Area list with arm / disarm: full / perimeter, normal / forced.</value>
+  </data>
+  <data name="Planned_Rules" xml:space="preserve">
+    <value>Rules per input (priority, minimum activation time, time window, actions: sound, SMS / Email / Zalo, outputs, PTZ, snapshots) · Arm / disarm schedules and opening hours per area · Sirens, lights.</value>
+  </data>
+  <data name="Planned_Cameras" xml:space="preserve">
+    <value>Camera list · Import from VMS Pro · Stream relay through VMS Core.</value>
+  </data>
+  <data name="Planned_Notifications" xml:space="preserve">
+    <value>Email (SMTP / Office 365) · SMS (GSM modem, time windows, arm / disarm by text) · Zalo OA · Recipient directory.</value>
+  </data>
+  <data name="Planned_Users" xml:space="preserve">
+    <value>Users · Roles and scope by customer / site · Connected workstations.</value>
+  </data>
+  <data name="Planned_System" xml:space="preserve">
+    <value>Organisation · Customers · Sites · Areas (entry / exit delay, opening hours, test mode) · Zones (zone type, perimeter / interior) · Network, ports · Database, backup · Data cleanup · Sign-in session.</value>
+  </data>
+  <data name="Planned_License" xml:space="preserve">
+    <value>License details (device / channel limits, expiry) · Import a license.</value>
+  </data>
+  <data name="Card_Machine" xml:space="preserve">
+    <value>Server machine</value>
+  </data>
+  <data name="Card_Resources" xml:space="preserve">
+    <value>Resources</value>
+  </data>
+  <data name="Card_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Card_Devices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="Card_Alarms" xml:space="preserve">
+    <value>Alarms</value>
+  </data>
+  <data name="Card_Database" xml:space="preserve">
+    <value>Database, clients</value>
+  </data>
+  <data name="Card_Troubles" xml:space="preserve">
+    <value>Troubles</value>
+  </data>
+  <data name="Card_Bypassed" xml:space="preserve">
+    <value>Bypassed zones</value>
+  </data>
+  <data name="Machine_Name" xml:space="preserve">
+    <value>Machine name</value>
+  </data>
+  <data name="Machine_Os" xml:space="preserve">
+    <value>Operating system</value>
+  </data>
+  <data name="Machine_Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Machine_Memory" xml:space="preserve">
+    <value>Memory</value>
+  </data>
+  <data name="Machine_Ip" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="Resource_Cpu" xml:space="preserve">
+    <value>CPU usage</value>
+  </data>
+  <data name="Resource_Memory" xml:space="preserve">
+    <value>Memory usage</value>
+  </data>
+  <data name="Resource_Uptime" xml:space="preserve">
+    <value>Uptime</value>
+  </data>
+  <data name="Role_Directory" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="Role_DeviceGateway" xml:space="preserve">
+    <value>Device Gateway</value>
+  </data>
+  <data name="Role_EventAlarm" xml:space="preserve">
+    <value>Event &amp; Alarm</value>
+  </data>
+  <data name="Role_Notification" xml:space="preserve">
+    <value>Notification</value>
+  </data>
+  <data name="Role_Media" xml:space="preserve">
+    <value>Media</value>
+  </data>
+  <data name="Role_ClientGateway" xml:space="preserve">
+    <value>Client Gateway</value>
+  </data>
+  <data name="Health_Unknown" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="Health_Ok" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="Health_Warning" xml:space="preserve">
+    <value>warning</value>
+  </data>
+  <data name="Health_Error" xml:space="preserve">
+    <value>error</value>
+  </data>
+  <data name="Health_Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Devices_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Devices_Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Devices_Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="Devices_Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Alarms_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Alarms_Unacknowledged" xml:space="preserve">
+    <value>Not acknowledged</value>
+  </data>
+  <data name="Alarms_AreasArmed" xml:space="preserve">
+    <value>Areas armed</value>
+  </data>
+  <data name="Database_Server" xml:space="preserve">
+    <value>PostgreSQL</value>
+  </data>
+  <data name="Database_Name" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="Clients_Desktop" xml:space="preserve">
+    <value>WPF clients</value>
+  </data>
+  <data name="Clients_Web" xml:space="preserve">
+    <value>Web</value>
+  </data>
+  <data name="Troubles_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Troubles_Unacknowledged" xml:space="preserve">
+    <value>Not acknowledged</value>
+  </data>
+  <data name="Bypassed_Zones" xml:space="preserve">
+    <value>Zones</value>
+  </data>
+  <data name="Bypassed_ExpiringSoon" xml:space="preserve">
+    <value>Expiring within 1 hour</value>
+  </data>
+  <data name="Duration_Days" xml:space="preserve">
+    <value>{0} d {1} h {2} min</value>
+  </data>
+  <data name="Duration_Hours" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="Duration_Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Format_Percent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="Format_Gigabytes" xml:space="preserve">
+    <value>{0} GB</value>
+  </data>
+  <data name="Log_TabProgram" xml:space="preserve">
+    <value>Program log</value>
+  </data>
+  <data name="Log_TabAudit" xml:space="preserve">
+    <value>Audit trail</value>
+  </data>
+  <data name="Log_MinLevel" xml:space="preserve">
+    <value>Minimum level</value>
+  </data>
+  <data name="Log_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Log_AutoScroll" xml:space="preserve">
+    <value>Auto-scroll</value>
+  </data>
+  <data name="Log_OpenFolder" xml:space="preserve">
+    <value>Open log folder</value>
+  </data>
+  <data name="Log_ExportSupport" xml:space="preserve">
+    <value>Export support package</value>
+  </data>
+  <data name="Log_ColTime" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Log_ColLevel" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Log_ColCategory" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Log_ColMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Log_Count" xml:space="preserve">
+    <value>{0} / {1} lines</value>
+  </data>
+  <data name="Log_NoFolder" xml:space="preserve">
+    <value>The prototype doesn't write log files yet, so there's no log folder.</value>
+  </data>
+  <data name="Audit_ColUser" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Audit_ColSource" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Audit_ColAction" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Audit_ColDetail" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="LogLevel_Trace" xml:space="preserve">
+    <value>Trace</value>
+  </data>
+  <data name="LogLevel_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="LogLevel_Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="LogLevel_Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="LogLevel_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="LogLevel_Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="AuditSource_ServerConsole" xml:space="preserve">
+    <value>Server console</value>
+  </data>
+  <data name="AuditSource_Workstation" xml:space="preserve">
+    <value>Workstation</value>
+  </data>
+  <data name="AuditSource_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="AuditSource_Sms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="AuditSource_Api" xml:space="preserve">
+    <value>API</value>
+  </data>
+  <data name="AuditSource_System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Common_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Op_DeviceAdd" xml:space="preserve">
+    <value>Add devices</value>
+  </data>
+  <data name="Op_DeviceEdit" xml:space="preserve">
+    <value>Edit devices</value>
+  </data>
+  <data name="Op_DeviceDelete" xml:space="preserve">
+    <value>Delete devices</value>
+  </data>
+  <data name="Op_DeviceRestore" xml:space="preserve">
+    <value>Restore devices</value>
+  </data>
+  <data name="Op_DeviceImport" xml:space="preserve">
+    <value>Import devices from Excel</value>
+  </data>
+  <data name="Op_DeviceExport" xml:space="preserve">
+    <value>Export devices to Excel</value>
+  </data>
+  <data name="Op_ChannelEdit" xml:space="preserve">
+    <value>Edit channels</value>
+  </data>
+  <data name="Dev_TabDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="Dev_TabChannels" xml:space="preserve">
+    <value>Channels</value>
+  </data>
+  <data name="Dev_ShowDeleted" xml:space="preserve">
+    <value>Show deleted devices</value>
+  </data>
+  <data name="Dev_AllSites" xml:space="preserve">
+    <value>All sites</value>
+  </data>
+  <data name="Dev_AllProfiles" xml:space="preserve">
+    <value>All types</value>
+  </data>
+  <data name="Dev_AllKinds" xml:space="preserve">
+    <value>DI and DO</value>
+  </data>
+  <data name="Dev_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Dev_Clone" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Dev_BulkAdd" xml:space="preserve">
+    <value>Bulk add</value>
+  </data>
+  <data name="Dev_BulkEdit" xml:space="preserve">
+    <value>Bulk edit</value>
+  </data>
+  <data name="Dev_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Dev_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Dev_Import" xml:space="preserve">
+    <value>Import Excel</value>
+  </data>
+  <data name="Dev_Export" xml:space="preserve">
+    <value>Export Excel</value>
+  </data>
+  <data name="Dev_Columns" xml:space="preserve">
+    <value>Choose columns</value>
+  </data>
+  <data name="Dev_EditChannels" xml:space="preserve">
+    <value>Edit channels</value>
+  </data>
+  <data name="Dev_WalkTest" xml:space="preserve">
+    <value>Walk test (highlight changed channels)</value>
+  </data>
+  <data name="Dev_WalkChanged" xml:space="preserve">
+    <value>Changed: {0} channels</value>
+  </data>
+  <data name="Dev_WalkReset" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="Dev_EditorAdd" xml:space="preserve">
+    <value>Add device</value>
+  </data>
+  <data name="Dev_EditorEdit" xml:space="preserve">
+    <value>Edit device {0}</value>
+  </data>
+  <data name="Dev_EnabledHint" xml:space="preserve">
+    <value>In use (poll device)</value>
+  </data>
+  <data name="Dev_ChannelsByProfile" xml:space="preserve">
+    <value>Channels from profile: {0} DI + {1} DO</value>
+  </data>
+  <data name="Dev_TestConnection" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="Dev_Testing" xml:space="preserve">
+    <value>Testing connection (read only)…</value>
+  </data>
+  <data name="Dev_DiscardChanges" xml:space="preserve">
+    <value>Discard unsaved changes in the editor?</value>
+  </data>
+  <data name="Dev_Enable" xml:space="preserve">
+    <value>Enable</value>
+  </data>
+  <data name="Dev_Disable" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="Dev_MoreProblems" xml:space="preserve">
+    <value>… and {0} more problems</value>
+  </data>
+  <data name="Dev_ExcelFilter" xml:space="preserve">
+    <value>Excel files (*.xlsx)|*.xlsx</value>
+  </data>
+  <data name="Dev_ImportUnreadable" xml:space="preserve">
+    <value>Cannot read the file. It must be an .xlsx file in the format exported from this page.</value>
+  </data>
+  <data name="Dev_Exported" xml:space="preserve">
+    <value>Exported {0} devices to {1}</value>
+  </data>
+  <data name="DevCol_state" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="DevCol_name" xml:space="preserve">
+    <value>Device name</value>
+  </data>
+  <data name="DevCol_profile" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="DevCol_site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="DevCol_area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="DevCol_poll" xml:space="preserve">
+    <value>Poll interval (ms)</value>
+  </data>
+  <data name="DevCol_note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="ChanCol_deviceName" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="ChanCol_channel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="ChanCol_name" xml:space="preserve">
+    <value>Channel name</value>
+  </data>
+  <data name="ChanCol_contact" xml:space="preserve">
+    <value>NO / NC</value>
+  </data>
+  <data name="ChanCol_zone" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="ChanCol_value" xml:space="preserve">
+    <value>Signal level</value>
+  </data>
+  <data name="ChanCol_changedAt" xml:space="preserve">
+    <value>Changed at</value>
+  </data>
+  <data name="DevState_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="DevState_Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="DevState_Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="DevState_Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="DevState_Deleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="DevTest_Succeeded" xml:space="preserve">
+    <value>Reachable</value>
+  </data>
+  <data name="DevTest_Failed" xml:space="preserve">
+    <value>Not reachable</value>
+  </data>
+  <data name="DevTest_Unknown" xml:space="preserve">
+    <value>Result unknown</value>
+  </data>
+  <data name="Field_Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Field_Profile" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Field_Host" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="Field_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Field_UnitId" xml:space="preserve">
+    <value>Unit / node</value>
+  </data>
+  <data name="Field_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Field_Area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="Field_Enabled" xml:space="preserve">
+    <value>Usage</value>
+  </data>
+  <data name="Field_PollInterval" xml:space="preserve">
+    <value>Poll interval (ms)</value>
+  </data>
+  <data name="Field_Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Field_Device" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="Field_ChannelKind" xml:space="preserve">
+    <value>Channel type</value>
+  </data>
+  <data name="Field_ChannelIndex" xml:space="preserve">
+    <value>Channel number</value>
+  </data>
+  <data name="Field_Contact" xml:space="preserve">
+    <value>NO / NC</value>
+  </data>
+  <data name="Field_Zone" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="DevIssue_CodeRequired" xml:space="preserve">
+    <value>is required</value>
+  </data>
+  <data name="DevIssue_CodeDuplicate" xml:space="preserve">
+    <value>another device already uses this code</value>
+  </data>
+  <data name="DevIssue_CodeOfDeletedDevice" xml:space="preserve">
+    <value>code belongs to a deleted device — restore it instead of creating a new one</value>
+  </data>
+  <data name="DevIssue_NameRequired" xml:space="preserve">
+    <value>is required</value>
+  </data>
+  <data name="DevIssue_ProfileUnknown" xml:space="preserve">
+    <value>unsupported device type</value>
+  </data>
+  <data name="DevIssue_HostInvalid" xml:space="preserve">
+    <value>not a valid IPv4 address</value>
+  </data>
+  <data name="DevIssue_PortInvalid" xml:space="preserve">
+    <value>must be between 1 and 65535</value>
+  </data>
+  <data name="DevIssue_UnitInvalid" xml:space="preserve">
+    <value>must be between 0 and 247</value>
+  </data>
+  <data name="DevIssue_PollIntervalInvalid" xml:space="preserve">
+    <value>must be between 100 and 60000 ms</value>
+  </data>
+  <data name="DevIssue_AddressDuplicate" xml:space="preserve">
+    <value>another device has the same IP + port + unit (two connections to one ADAM are not allowed)</value>
+  </data>
+  <data name="DevIssue_NotFound" xml:space="preserve">
+    <value>device not found (it may have been deleted)</value>
+  </data>
+  <data name="DevIssue_ModifiedElsewhere" xml:space="preserve">
+    <value>the device was just changed elsewhere — reopen it to see the latest version</value>
+  </data>
+  <data name="DevIssue_DuplicateInFile" xml:space="preserve">
+    <value>duplicated in the file</value>
+  </data>
+  <data name="DevIssue_ChannelDeviceUnknown" xml:space="preserve">
+    <value>no device with this code (in the catalog or in the file)</value>
+  </data>
+  <data name="DevIssue_ChannelInvalid" xml:space="preserve">
+    <value>channel not in the device profile</value>
+  </data>
+  <data name="DevIssue_ValueInvalid" xml:space="preserve">
+    <value>invalid value</value>
+  </data>
+  <data name="DevIssue_TooManyRows" xml:space="preserve">
+    <value>too many rows in the file</value>
+  </data>
+  <data name="Bulk_Title" xml:space="preserve">
+    <value>Bulk add devices</value>
+  </data>
+  <data name="Bulk_StartIp" xml:space="preserve">
+    <value>First IP</value>
+  </data>
+  <data name="Bulk_EndIp" xml:space="preserve">
+    <value>Last IP</value>
+  </data>
+  <data name="Bulk_StartNumber" xml:space="preserve">
+    <value>Start number</value>
+  </data>
+  <data name="Bulk_CodeTemplate" xml:space="preserve">
+    <value>Code template</value>
+  </data>
+  <data name="Bulk_NameTemplate" xml:space="preserve">
+    <value>Name template</value>
+  </data>
+  <data name="Bulk_Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Bulk_Count" xml:space="preserve">
+    <value>{0} devices (max {1}). Template: KHO-{{n:00}} → KHO-01, KHO-02… ; ADAM {{n}} → ADAM 1, ADAM 2… Addresses ending in .0 and .255 are skipped.</value>
+  </data>
+  <data name="BulkError_StartInvalid" xml:space="preserve">
+    <value>First IP is not valid</value>
+  </data>
+  <data name="BulkError_EndInvalid" xml:space="preserve">
+    <value>Last IP is not valid</value>
+  </data>
+  <data name="BulkError_EndBeforeStart" xml:space="preserve">
+    <value>Last IP is before first IP</value>
+  </data>
+  <data name="BulkError_TooMany" xml:space="preserve">
+    <value>More than {0} devices at once</value>
+  </data>
+  <data name="BulkError_CodeTemplateNeedsNumber" xml:space="preserve">
+    <value>Code template must contain {{n}} so each device gets its own code</value>
+  </data>
+  <data name="BulkEdit_Title" xml:space="preserve">
+    <value>Bulk edit</value>
+  </data>
+  <data name="BulkEdit_Header" xml:space="preserve">
+    <value>Change the checked fields for {0} devices:</value>
+  </data>
+  <data name="BulkEdit_NothingSelected" xml:space="preserve">
+    <value>No field selected to change.</value>
+  </data>
+  <data name="Delete_Title" xml:space="preserve">
+    <value>Delete devices</value>
+  </data>
+  <data name="Import_Title" xml:space="preserve">
+    <value>Import preview — {0}</value>
+  </data>
+  <data name="Import_Summary" xml:space="preserve">
+    <value>{0} new, {1} updated, {2} unchanged, {3} errors.</value>
+  </data>
+  <data name="Import_CannotApply" xml:space="preserve">
+    <value>There are errors — fix the file and import again (all-or-nothing: everything is saved or nothing is).</value>
+  </data>
+  <data name="Import_ErrorsOnly" xml:space="preserve">
+    <value>Errors only</value>
+  </data>
+  <data name="Import_ColSheet" xml:space="preserve">
+    <value>Sheet</value>
+  </data>
+  <data name="Import_ColRow" xml:space="preserve">
+    <value>Row</value>
+  </data>
+  <data name="Import_ColKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="Import_ColAction" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Import_ColDetail" xml:space="preserve">
+    <value>Changed fields / error reason</value>
+  </data>
+  <data name="Import_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Import_RowRef" xml:space="preserve">
+    <value>Row {0}</value>
+  </data>
+  <data name="Import_Create" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Import_Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Import_Unchanged" xml:space="preserve">
+    <value>Unchanged</value>
+  </data>
+  <data name="Import_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="ChanEdit_Title" xml:space="preserve">
+    <value>Edit channels</value>
+  </data>
+  <data name="ChanEdit_Header" xml:space="preserve">
+    <value>Change the checked fields for {0} channels:</value>
+  </data>
+  <data name="ChanEdit_Name" xml:space="preserve">
+    <value>Name (template)</value>
+  </data>
+  <data name="ChanEdit_Hint" xml:space="preserve">
+    <value>Name template: {device} device code, {name} device name, {kind} DI / DO, {n} channel number — e.g. "{device} {kind}{n}".</value>
+  </data>
+  <data name="Xlsx_SheetDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="Xlsx_SheetChannels" xml:space="preserve">
+    <value>Channels</value>
+  </data>
+  <data name="Xlsx_Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Xlsx_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Xlsx_Profile" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Xlsx_Host" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="Xlsx_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Xlsx_Unit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="Xlsx_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Xlsx_Area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="Xlsx_Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Xlsx_PollInterval" xml:space="preserve">
+    <value>Poll interval (ms)</value>
+  </data>
+  <data name="Xlsx_Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Xlsx_Device" xml:space="preserve">
+    <value>Device code</value>
+  </data>
+  <data name="Xlsx_Kind" xml:space="preserve">
+    <value>Channel type</value>
+  </data>
+  <data name="Xlsx_Index" xml:space="preserve">
+    <value>Channel number</value>
+  </data>
+  <data name="Xlsx_ChannelName" xml:space="preserve">
+    <value>Channel name</value>
+  </data>
+  <data name="Xlsx_Contact" xml:space="preserve">
+    <value>NO / NC</value>
+  </data>
+  <data name="Xlsx_Zone" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="Xlsx_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Xlsx_No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Xlsx_Issue_SheetMissing" xml:space="preserve">
+    <value>The file has no {0} sheet.</value>
+  </data>
+  <data name="Xlsx_Issue_ColumnMissing" xml:space="preserve">
+    <value>Required column missing: {0}</value>
+  </data>
+  <data name="Xlsx_Issue_TooManyRows" xml:space="preserve">
+    <value>The file has more than {0} rows — split it and import in parts.</value>
+  </data>
+  <data name="DevIssue_ReadOnlySource" xml:space="preserve">
+    <value>read-only data source (copy of the old CMS database) — cannot add / edit / delete</value>
+  </data>
+  <data name="Header_DemoWithDevices" xml:space="preserve">
+    <value>Sample data · Devices: {0} (read only)</value>
+  </data>
+  <data name="DevCol_index" xml:space="preserve">
+    <value>No.</value>
+  </data>
+  <data name="DevCol_host" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="DevCol_port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Dev_AddDevice" xml:space="preserve">
+    <value>Add device</value>
+  </data>
+  <data name="Dev_More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="Dev_TipAdd" xml:space="preserve">
+    <value>Add device (Ctrl+N)</value>
+  </data>
+  <data name="Dev_TipEdit" xml:space="preserve">
+    <value>Edit selected device (F2, double-click)</value>
+  </data>
+  <data name="Dev_TipClone" xml:space="preserve">
+    <value>Duplicate: code and IP increase by one (Ctrl+D)</value>
+  </data>
+  <data name="Dev_TipDelete" xml:space="preserve">
+    <value>Delete selected devices (Del)</value>
+  </data>
+  <data name="Dev_ViewChannels" xml:space="preserve">
+    <value>View channels</value>
+  </data>
+  <data name="Dev_SearchPlaceholder" xml:space="preserve">
+    <value>Search name, IP, code…</value>
+  </data>
+  <data name="Dev_ChannelSearchPlaceholder" xml:space="preserve">
+    <value>Search device, channel, zone…</value>
+  </data>
+  <data name="Dev_ChipAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Dev_ChannelsOf" xml:space="preserve">
+    <value>Channels of {0} ({1})</value>
+  </data>
+  <data name="Dev_DetailNone" xml:space="preserve">
+    <value>Select a device to see its channels.</value>
+  </data>
+  <data name="Dev_DetailHide" xml:space="preserve">
+    <value>Hide channels</value>
+  </data>
+  <data name="Dev_DetailShow" xml:space="preserve">
+    <value>Show channels</value>
+  </data>
+  <data name="Dev_Status" xml:space="preserve">
+    <value>Showing {0} / {1} devices · {2} selected</value>
+  </data>
+  <data name="Dev_ChannelStatus" xml:space="preserve">
+    <value>Showing {0} / {1} channels</value>
+  </data>
+  <data name="Dev_Level1" xml:space="preserve">
+    <value>Level 1</value>
+  </data>
+  <data name="Dev_Level0" xml:space="preserve">
+    <value>Level 0</value>
+  </data>
+  <data name="Dev_FieldName" xml:space="preserve">
+    <value>Device name</value>
+  </data>
+  <data name="Dev_SecInfo" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Dev_SecConnection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="Dev_SecLocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Dev_SecOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Delete_Question" xml:space="preserve">
+    <value>Delete {0} devices?</value>
+  </data>
+  <data name="Delete_AndMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="Delete_ImpactCaption" xml:space="preserve">
+    <value>This affects:</value>
+  </data>
+  <data name="Delete_ImpactZones" xml:space="preserve">
+    <value>{0} channels assigned to zones</value>
+  </data>
+  <data name="Delete_ImpactRules" xml:space="preserve">
+    <value>{0} alarm rules</value>
+  </data>
+  <data name="Delete_ImpactMap" xml:space="preserve">
+    <value>{0} map icons</value>
+  </data>
+  <data name="Delete_Note" xml:space="preserve">
+    <value>Event history is kept; deleted devices can be restored.</value>
+  </data>
+  <data name="Delete_Confirm" xml:space="preserve">
+    <value>Delete {0} devices</value>
+  </data>
+  <data name="Delete_DisableInstead" xml:space="preserve">
+    <value>Disable instead</value>
+  </data>
+  <data name="Dev_PortUnit" xml:space="preserve">
+    <value>Port / Unit</value>
+  </data>
+  <data name="Dev_PollShort" xml:space="preserve">
+    <value>Poll every</value>
+  </data>
+  <data name="Dev_UnitMs" xml:space="preserve">
+    <value>ms</value>
+  </data>
+</root>

@@ -1,0 +1,1071 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>CMS Alarm Next Server</value>
+  </data>
+  <data name="App_TitleWithVersion" xml:space="preserve">
+    <value>CMS Alarm Next Server {0}</value>
+  </data>
+  <data name="Header_Demo" xml:space="preserve">
+    <value>Dữ liệu mẫu</value>
+  </data>
+  <data name="Header_ArmSummary" xml:space="preserve">
+    <value>ARM {0}/{1} khu vực</value>
+  </data>
+  <data name="Header_Arm" xml:space="preserve">
+    <value>ARM</value>
+  </data>
+  <data name="Header_Disarm" xml:space="preserve">
+    <value>DISARM</value>
+  </data>
+  <data name="Header_Troubles" xml:space="preserve">
+    <value>{0} sự cố</value>
+  </data>
+  <data name="Header_NotLoggedIn" xml:space="preserve">
+    <value>Chưa đăng nhập</value>
+  </data>
+  <data name="Header_LoggedIn" xml:space="preserve">
+    <value>Quản trị: {0}</value>
+  </data>
+  <data name="Header_Language" xml:space="preserve">
+    <value>Tiếng Việt</value>
+  </data>
+  <data name="Header_LanguageTip" xml:space="preserve">
+    <value>Bấm để đổi sang English</value>
+  </data>
+  <data name="Header_LoginTip" xml:space="preserve">
+    <value>Bấm hoặc Ctrl+L để đăng nhập / đăng xuất quản trị</value>
+  </data>
+  <data name="Header_ArmTip" xml:space="preserve">
+    <value>Số khu vực đang ARM / tổng khu vực — bấm để mở Bản đồ, giám sát</value>
+  </data>
+  <data name="Footer_Running" xml:space="preserve">
+    <value>Server đang chạy</value>
+  </data>
+  <data name="Footer_Stopped" xml:space="preserve">
+    <value>Server đã dừng</value>
+  </data>
+  <data name="Footer_Mode" xml:space="preserve">
+    <value>Chế độ: {0}</value>
+  </data>
+  <data name="Footer_HideHint" xml:space="preserve">
+    <value>X = ẩn xuống khay</value>
+  </data>
+  <data name="RunMode_Interactive" xml:space="preserve">
+    <value>giao diện</value>
+  </data>
+  <data name="RunMode_Service" xml:space="preserve">
+    <value>dịch vụ Windows</value>
+  </data>
+  <data name="RunMode_Headless" xml:space="preserve">
+    <value>không giao diện</value>
+  </data>
+  <data name="Tray_Show" xml:space="preserve">
+    <value>Hiện</value>
+  </data>
+  <data name="Tray_About" xml:space="preserve">
+    <value>Giới thiệu</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Thoát</value>
+  </data>
+  <data name="Tray_StillRunning" xml:space="preserve">
+    <value>Server vẫn chạy ở khay hệ thống. Bấm đúp biểu tượng để mở lại.</value>
+  </data>
+  <data name="About_Text" xml:space="preserve">
+    <value>CMS Alarm Next Server
+Phiên bản {0}
+© SilverSea Software</value>
+  </data>
+  <data name="Exit_ConfirmTitle" xml:space="preserve">
+    <value>Thoát Server</value>
+  </data>
+  <data name="Exit_ConfirmText" xml:space="preserve">
+    <value>Dừng Server sẽ ngừng xử lý báo động. Tiếp tục?</value>
+  </data>
+  <data name="Op_Exit" xml:space="preserve">
+    <value>thoát Server</value>
+  </data>
+  <data name="Op_Arm" xml:space="preserve">
+    <value>ARM khu vực</value>
+  </data>
+  <data name="Op_Disarm" xml:space="preserve">
+    <value>DISARM khu vực</value>
+  </data>
+  <data name="Op_Login" xml:space="preserve">
+    <value>dùng các thao tác quản trị</value>
+  </data>
+  <data name="Op_ExportSupport" xml:space="preserve">
+    <value>xuất gói hỗ trợ</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Huỷ</value>
+  </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>Lỗi</value>
+  </data>
+  <data name="NotYet_Title" xml:space="preserve">
+    <value>Chưa làm</value>
+  </data>
+  <data name="NotYet_Text" xml:space="preserve">
+    <value>Chức năng này làm ở đợt {0} (kế hoạch giao diện Server, mục {1}).</value>
+  </data>
+  <data name="Planned_Wave" xml:space="preserve">
+    <value>Làm ở đợt {0} — kế hoạch giao diện Server, mục {1}.</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Đăng nhập quản trị</value>
+  </data>
+  <data name="Login_Prompt" xml:space="preserve">
+    <value>Cần đăng nhập quản trị để {0}.</value>
+  </data>
+  <data name="Login_User" xml:space="preserve">
+    <value>Tên đăng nhập</value>
+  </data>
+  <data name="Login_Password" xml:space="preserve">
+    <value>Mật khẩu</value>
+  </data>
+  <data name="Login_Ok" xml:space="preserve">
+    <value>Đăng nhập</value>
+  </data>
+  <data name="Login_Invalid" xml:space="preserve">
+    <value>Sai tên đăng nhập hoặc mật khẩu.</value>
+  </data>
+  <data name="Login_Unavailable" xml:space="preserve">
+    <value>Không xác thực được (lỗi hệ thống). Thử lại sau.</value>
+  </data>
+  <data name="Login_Busy" xml:space="preserve">
+    <value>Đang kiểm tra…</value>
+  </data>
+  <data name="Login_AutoLoggedOut" xml:space="preserve">
+    <value>Đã tự đăng xuất quản trị do không thao tác {0} phút.</value>
+  </data>
+  <data name="Page_Overview" xml:space="preserve">
+    <value>Tổng quan</value>
+  </data>
+  <data name="Page_Map" xml:space="preserve">
+    <value>Bản đồ, giám sát</value>
+  </data>
+  <data name="Page_Devices" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="Page_Rules" xml:space="preserve">
+    <value>Luật báo động</value>
+  </data>
+  <data name="Page_Cameras" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="Page_Notifications" xml:space="preserve">
+    <value>Thông báo</value>
+  </data>
+  <data name="Page_Users" xml:space="preserve">
+    <value>Người dùng</value>
+  </data>
+  <data name="Page_System" xml:space="preserve">
+    <value>Hệ thống</value>
+  </data>
+  <data name="Page_License" xml:space="preserve">
+    <value>Bản quyền</value>
+  </data>
+  <data name="Page_Log" xml:space="preserve">
+    <value>Nhật ký</value>
+  </data>
+  <data name="Planned_Map" xml:space="preserve">
+    <value>Bản đồ mặt bằng nhiều tầng và bản đồ ngoài trời (OpenStreetMap / offline): biểu tượng vùng, thiết bị, camera; hàng rào; đa giác khu vực tô màu theo trạng thái. Chế độ Xem (trạng thái trực tiếp, tự chuyển tới bản đồ có báo động) và Sửa (kéo thả hàng loạt, vẽ hàng rào / khu vực). Danh sách khu vực với ARM / DISARM: toàn phần / chu vi, thường / cưỡng bức.</value>
+  </data>
+  <data name="Planned_Rules" xml:space="preserve">
+    <value>Luật theo đầu vào (ưu tiên, thời gian tác động, khung giờ, hành động: âm thanh, SMS / Email / Zalo, bật output, PTZ, chụp ảnh) · Lịch ARM / DISARM và lịch hoạt động theo khu vực · Còi, đèn.</value>
+  </data>
+  <data name="Planned_Cameras" xml:space="preserve">
+    <value>Danh sách camera · Nhập từ VMS Pro · Chuyển tiếp luồng qua VMS Core.</value>
+  </data>
+  <data name="Planned_Notifications" xml:space="preserve">
+    <value>Email (SMTP / Office 365) · SMS (modem GSM, khung giờ, ARM / DISARM bằng tin nhắn) · Zalo OA · Danh bạ người nhận.</value>
+  </data>
+  <data name="Planned_Users" xml:space="preserve">
+    <value>Người dùng · Vai trò và phạm vi theo khách hàng / địa điểm · Máy trạm đang kết nối.</value>
+  </data>
+  <data name="Planned_System" xml:space="preserve">
+    <value>Đơn vị sử dụng · Khách hàng · Địa điểm · Khu vực (trễ vào / ra, lịch hoạt động, chế độ thử) · Vùng (loại vùng, chu vi / bên trong) · Mạng, cổng · CSDL, sao lưu · Dọn dữ liệu · Phiên đăng nhập.</value>
+  </data>
+  <data name="Planned_License" xml:space="preserve">
+    <value>Thông tin license (số thiết bị / kênh, hạn dùng) · Nhập license.</value>
+  </data>
+  <data name="Card_Machine" xml:space="preserve">
+    <value>Máy chủ</value>
+  </data>
+  <data name="Card_Resources" xml:space="preserve">
+    <value>Tài nguyên</value>
+  </data>
+  <data name="Card_Roles" xml:space="preserve">
+    <value>Vai trò</value>
+  </data>
+  <data name="Card_Devices" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="Card_Alarms" xml:space="preserve">
+    <value>Báo động</value>
+  </data>
+  <data name="Card_Database" xml:space="preserve">
+    <value>CSDL, máy trạm</value>
+  </data>
+  <data name="Card_Troubles" xml:space="preserve">
+    <value>Sự cố</value>
+  </data>
+  <data name="Card_Bypassed" xml:space="preserve">
+    <value>Vùng đang bỏ qua</value>
+  </data>
+  <data name="Machine_Name" xml:space="preserve">
+    <value>Tên máy</value>
+  </data>
+  <data name="Machine_Os" xml:space="preserve">
+    <value>Hệ điều hành</value>
+  </data>
+  <data name="Machine_Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="Machine_Memory" xml:space="preserve">
+    <value>RAM</value>
+  </data>
+  <data name="Machine_Ip" xml:space="preserve">
+    <value>Địa chỉ IP</value>
+  </data>
+  <data name="Resource_Cpu" xml:space="preserve">
+    <value>CPU đang dùng</value>
+  </data>
+  <data name="Resource_Memory" xml:space="preserve">
+    <value>RAM đang dùng</value>
+  </data>
+  <data name="Resource_Uptime" xml:space="preserve">
+    <value>Thời gian chạy</value>
+  </data>
+  <data name="Role_Directory" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="Role_DeviceGateway" xml:space="preserve">
+    <value>Device Gateway</value>
+  </data>
+  <data name="Role_EventAlarm" xml:space="preserve">
+    <value>Event &amp; Alarm</value>
+  </data>
+  <data name="Role_Notification" xml:space="preserve">
+    <value>Notification</value>
+  </data>
+  <data name="Role_Media" xml:space="preserve">
+    <value>Media</value>
+  </data>
+  <data name="Role_ClientGateway" xml:space="preserve">
+    <value>Client Gateway</value>
+  </data>
+  <data name="Health_Unknown" xml:space="preserve">
+    <value>không rõ</value>
+  </data>
+  <data name="Health_Ok" xml:space="preserve">
+    <value>chạy</value>
+  </data>
+  <data name="Health_Warning" xml:space="preserve">
+    <value>cảnh báo</value>
+  </data>
+  <data name="Health_Error" xml:space="preserve">
+    <value>lỗi</value>
+  </data>
+  <data name="Health_Off" xml:space="preserve">
+    <value>tắt</value>
+  </data>
+  <data name="Devices_Total" xml:space="preserve">
+    <value>Tổng</value>
+  </data>
+  <data name="Devices_Connected" xml:space="preserve">
+    <value>Đang kết nối</value>
+  </data>
+  <data name="Devices_Disconnected" xml:space="preserve">
+    <value>Mất kết nối</value>
+  </data>
+  <data name="Devices_Disabled" xml:space="preserve">
+    <value>Đang tắt</value>
+  </data>
+  <data name="Alarms_Open" xml:space="preserve">
+    <value>Đang mở</value>
+  </data>
+  <data name="Alarms_Unacknowledged" xml:space="preserve">
+    <value>Chưa có người nhận</value>
+  </data>
+  <data name="Alarms_AreasArmed" xml:space="preserve">
+    <value>Khu vực đang ARM</value>
+  </data>
+  <data name="Database_Server" xml:space="preserve">
+    <value>PostgreSQL</value>
+  </data>
+  <data name="Database_Name" xml:space="preserve">
+    <value>Cơ sở dữ liệu</value>
+  </data>
+  <data name="Clients_Desktop" xml:space="preserve">
+    <value>Máy trạm WPF</value>
+  </data>
+  <data name="Clients_Web" xml:space="preserve">
+    <value>Web</value>
+  </data>
+  <data name="Troubles_Open" xml:space="preserve">
+    <value>Đang mở</value>
+  </data>
+  <data name="Troubles_Unacknowledged" xml:space="preserve">
+    <value>Chưa xác nhận</value>
+  </data>
+  <data name="Bypassed_Zones" xml:space="preserve">
+    <value>Số vùng</value>
+  </data>
+  <data name="Bypassed_ExpiringSoon" xml:space="preserve">
+    <value>Hết hạn trong 1 giờ</value>
+  </data>
+  <data name="Duration_Days" xml:space="preserve">
+    <value>{0} ngày {1} giờ {2} phút</value>
+  </data>
+  <data name="Duration_Hours" xml:space="preserve">
+    <value>{0} giờ {1} phút</value>
+  </data>
+  <data name="Duration_Minutes" xml:space="preserve">
+    <value>{0} phút</value>
+  </data>
+  <data name="Format_Percent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="Format_Gigabytes" xml:space="preserve">
+    <value>{0} GB</value>
+  </data>
+  <data name="Log_TabProgram" xml:space="preserve">
+    <value>Log chương trình</value>
+  </data>
+  <data name="Log_TabAudit" xml:space="preserve">
+    <value>Nhật ký thao tác</value>
+  </data>
+  <data name="Log_MinLevel" xml:space="preserve">
+    <value>Mức tối thiểu</value>
+  </data>
+  <data name="Log_Search" xml:space="preserve">
+    <value>Tìm</value>
+  </data>
+  <data name="Log_AutoScroll" xml:space="preserve">
+    <value>Tự cuộn</value>
+  </data>
+  <data name="Log_OpenFolder" xml:space="preserve">
+    <value>Mở thư mục log</value>
+  </data>
+  <data name="Log_ExportSupport" xml:space="preserve">
+    <value>Xuất gói hỗ trợ</value>
+  </data>
+  <data name="Log_ColTime" xml:space="preserve">
+    <value>Thời gian</value>
+  </data>
+  <data name="Log_ColLevel" xml:space="preserve">
+    <value>Mức</value>
+  </data>
+  <data name="Log_ColCategory" xml:space="preserve">
+    <value>Nguồn</value>
+  </data>
+  <data name="Log_ColMessage" xml:space="preserve">
+    <value>Nội dung</value>
+  </data>
+  <data name="Log_Count" xml:space="preserve">
+    <value>{0} / {1} dòng</value>
+  </data>
+  <data name="Log_NoFolder" xml:space="preserve">
+    <value>Bản mẫu chưa ghi log ra tệp — chưa có thư mục log.</value>
+  </data>
+  <data name="Audit_ColUser" xml:space="preserve">
+    <value>Người thực hiện</value>
+  </data>
+  <data name="Audit_ColSource" xml:space="preserve">
+    <value>Từ đâu</value>
+  </data>
+  <data name="Audit_ColAction" xml:space="preserve">
+    <value>Thao tác</value>
+  </data>
+  <data name="Audit_ColDetail" xml:space="preserve">
+    <value>Chi tiết</value>
+  </data>
+  <data name="LogLevel_Trace" xml:space="preserve">
+    <value>Chi tiết</value>
+  </data>
+  <data name="LogLevel_Debug" xml:space="preserve">
+    <value>Gỡ lỗi</value>
+  </data>
+  <data name="LogLevel_Information" xml:space="preserve">
+    <value>Thông tin</value>
+  </data>
+  <data name="LogLevel_Warning" xml:space="preserve">
+    <value>Cảnh báo</value>
+  </data>
+  <data name="LogLevel_Error" xml:space="preserve">
+    <value>Lỗi</value>
+  </data>
+  <data name="LogLevel_Critical" xml:space="preserve">
+    <value>Nghiêm trọng</value>
+  </data>
+  <data name="AuditSource_ServerConsole" xml:space="preserve">
+    <value>Giao diện Server</value>
+  </data>
+  <data name="AuditSource_Workstation" xml:space="preserve">
+    <value>Máy trạm</value>
+  </data>
+  <data name="AuditSource_Schedule" xml:space="preserve">
+    <value>Lịch</value>
+  </data>
+  <data name="AuditSource_Sms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="AuditSource_Api" xml:space="preserve">
+    <value>API</value>
+  </data>
+  <data name="AuditSource_System" xml:space="preserve">
+    <value>Hệ thống</value>
+  </data>
+  <data name="Common_Apply" xml:space="preserve">
+    <value>Áp dụng</value>
+  </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>Đồng ý</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Lưu</value>
+  </data>
+  <data name="Op_DeviceAdd" xml:space="preserve">
+    <value>Thêm thiết bị</value>
+  </data>
+  <data name="Op_DeviceEdit" xml:space="preserve">
+    <value>Sửa thiết bị</value>
+  </data>
+  <data name="Op_DeviceDelete" xml:space="preserve">
+    <value>Xoá thiết bị</value>
+  </data>
+  <data name="Op_DeviceRestore" xml:space="preserve">
+    <value>Khôi phục thiết bị</value>
+  </data>
+  <data name="Op_DeviceImport" xml:space="preserve">
+    <value>Nhập thiết bị từ Excel</value>
+  </data>
+  <data name="Op_DeviceExport" xml:space="preserve">
+    <value>Xuất thiết bị ra Excel</value>
+  </data>
+  <data name="Op_ChannelEdit" xml:space="preserve">
+    <value>Sửa kênh</value>
+  </data>
+  <data name="Dev_TabDevices" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="Dev_TabChannels" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="Dev_ShowDeleted" xml:space="preserve">
+    <value>Hiện thiết bị đã xoá</value>
+  </data>
+  <data name="Dev_AllSites" xml:space="preserve">
+    <value>Mọi địa điểm</value>
+  </data>
+  <data name="Dev_AllProfiles" xml:space="preserve">
+    <value>Mọi loại</value>
+  </data>
+  <data name="Dev_AllKinds" xml:space="preserve">
+    <value>DI và DO</value>
+  </data>
+  <data name="Dev_Edit" xml:space="preserve">
+    <value>Sửa</value>
+  </data>
+  <data name="Dev_Clone" xml:space="preserve">
+    <value>Nhân bản</value>
+  </data>
+  <data name="Dev_BulkAdd" xml:space="preserve">
+    <value>Thêm hàng loạt</value>
+  </data>
+  <data name="Dev_BulkEdit" xml:space="preserve">
+    <value>Sửa hàng loạt</value>
+  </data>
+  <data name="Dev_Delete" xml:space="preserve">
+    <value>Xoá</value>
+  </data>
+  <data name="Dev_Restore" xml:space="preserve">
+    <value>Khôi phục</value>
+  </data>
+  <data name="Dev_Import" xml:space="preserve">
+    <value>Nhập Excel</value>
+  </data>
+  <data name="Dev_Export" xml:space="preserve">
+    <value>Xuất Excel</value>
+  </data>
+  <data name="Dev_Columns" xml:space="preserve">
+    <value>Chọn cột</value>
+  </data>
+  <data name="Dev_EditChannels" xml:space="preserve">
+    <value>Sửa kênh</value>
+  </data>
+  <data name="Dev_WalkTest" xml:space="preserve">
+    <value>Walk test (tô sáng kênh vừa đổi)</value>
+  </data>
+  <data name="Dev_WalkChanged" xml:space="preserve">
+    <value>Đã đổi: {0} kênh</value>
+  </data>
+  <data name="Dev_WalkReset" xml:space="preserve">
+    <value>Bắt đầu lại</value>
+  </data>
+  <data name="Dev_EditorAdd" xml:space="preserve">
+    <value>Thêm thiết bị</value>
+  </data>
+  <data name="Dev_EditorEdit" xml:space="preserve">
+    <value>Sửa thiết bị {0}</value>
+  </data>
+  <data name="Dev_EnabledHint" xml:space="preserve">
+    <value>Đang dùng (đọc thiết bị)</value>
+  </data>
+  <data name="Dev_ChannelsByProfile" xml:space="preserve">
+    <value>Kênh tự sinh theo hồ sơ: {0} DI + {1} DO</value>
+  </data>
+  <data name="Dev_TestConnection" xml:space="preserve">
+    <value>Kiểm tra kết nối</value>
+  </data>
+  <data name="Dev_Testing" xml:space="preserve">
+    <value>Đang kiểm tra kết nối (chỉ đọc)…</value>
+  </data>
+  <data name="Dev_DiscardChanges" xml:space="preserve">
+    <value>Bỏ các thay đổi chưa lưu ở khung sửa?</value>
+  </data>
+  <data name="Dev_Enable" xml:space="preserve">
+    <value>Bật</value>
+  </data>
+  <data name="Dev_Disable" xml:space="preserve">
+    <value>Tắt</value>
+  </data>
+  <data name="Dev_MoreProblems" xml:space="preserve">
+    <value>… và {0} lỗi khác</value>
+  </data>
+  <data name="Dev_ExcelFilter" xml:space="preserve">
+    <value>Tệp Excel (*.xlsx)|*.xlsx</value>
+  </data>
+  <data name="Dev_ImportUnreadable" xml:space="preserve">
+    <value>Không đọc được tệp. Tệp phải là .xlsx theo mẫu xuất từ trang này.</value>
+  </data>
+  <data name="Dev_Exported" xml:space="preserve">
+    <value>Đã xuất {0} thiết bị ra {1}</value>
+  </data>
+  <data name="DevCol_state" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="DevCol_name" xml:space="preserve">
+    <value>Tên thiết bị</value>
+  </data>
+  <data name="DevCol_profile" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="DevCol_site" xml:space="preserve">
+    <value>Địa điểm</value>
+  </data>
+  <data name="DevCol_area" xml:space="preserve">
+    <value>Khu vực</value>
+  </data>
+  <data name="DevCol_poll" xml:space="preserve">
+    <value>Chu kỳ đọc (ms)</value>
+  </data>
+  <data name="DevCol_note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="ChanCol_deviceName" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="ChanCol_channel" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="ChanCol_name" xml:space="preserve">
+    <value>Tên kênh</value>
+  </data>
+  <data name="ChanCol_contact" xml:space="preserve">
+    <value>NO / NC</value>
+  </data>
+  <data name="ChanCol_zone" xml:space="preserve">
+    <value>Vùng</value>
+  </data>
+  <data name="ChanCol_value" xml:space="preserve">
+    <value>Mức tín hiệu</value>
+  </data>
+  <data name="ChanCol_changedAt" xml:space="preserve">
+    <value>Đổi lúc</value>
+  </data>
+  <data name="DevState_Unknown" xml:space="preserve">
+    <value>Chưa rõ</value>
+  </data>
+  <data name="DevState_Connected" xml:space="preserve">
+    <value>Đang kết nối</value>
+  </data>
+  <data name="DevState_Disconnected" xml:space="preserve">
+    <value>Mất kết nối</value>
+  </data>
+  <data name="DevState_Disabled" xml:space="preserve">
+    <value>Đã tắt</value>
+  </data>
+  <data name="DevState_Deleted" xml:space="preserve">
+    <value>Đã xoá</value>
+  </data>
+  <data name="DevTest_Succeeded" xml:space="preserve">
+    <value>Kết nối được</value>
+  </data>
+  <data name="DevTest_Failed" xml:space="preserve">
+    <value>Không kết nối được</value>
+  </data>
+  <data name="DevTest_Unknown" xml:space="preserve">
+    <value>Chưa rõ kết quả</value>
+  </data>
+  <data name="Field_Code" xml:space="preserve">
+    <value>Mã</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="Field_Profile" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="Field_Host" xml:space="preserve">
+    <value>Địa chỉ IP</value>
+  </data>
+  <data name="Field_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Field_UnitId" xml:space="preserve">
+    <value>Unit / node</value>
+  </data>
+  <data name="Field_Site" xml:space="preserve">
+    <value>Địa điểm</value>
+  </data>
+  <data name="Field_Area" xml:space="preserve">
+    <value>Khu vực</value>
+  </data>
+  <data name="Field_Enabled" xml:space="preserve">
+    <value>Sử dụng</value>
+  </data>
+  <data name="Field_PollInterval" xml:space="preserve">
+    <value>Chu kỳ đọc (ms)</value>
+  </data>
+  <data name="Field_Note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="Field_Device" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="Field_ChannelKind" xml:space="preserve">
+    <value>Loại kênh</value>
+  </data>
+  <data name="Field_ChannelIndex" xml:space="preserve">
+    <value>Số kênh</value>
+  </data>
+  <data name="Field_Contact" xml:space="preserve">
+    <value>NO / NC</value>
+  </data>
+  <data name="Field_Zone" xml:space="preserve">
+    <value>Vùng</value>
+  </data>
+  <data name="DevIssue_CodeRequired" xml:space="preserve">
+    <value>chưa nhập</value>
+  </data>
+  <data name="DevIssue_CodeDuplicate" xml:space="preserve">
+    <value>đã có thiết bị khác dùng mã này</value>
+  </data>
+  <data name="DevIssue_CodeOfDeletedDevice" xml:space="preserve">
+    <value>mã thuộc thiết bị đã xoá — khôi phục thiết bị đó thay vì tạo mới</value>
+  </data>
+  <data name="DevIssue_NameRequired" xml:space="preserve">
+    <value>chưa nhập</value>
+  </data>
+  <data name="DevIssue_ProfileUnknown" xml:space="preserve">
+    <value>loại thiết bị không hỗ trợ</value>
+  </data>
+  <data name="DevIssue_HostInvalid" xml:space="preserve">
+    <value>không phải địa chỉ IPv4 hợp lệ</value>
+  </data>
+  <data name="DevIssue_PortInvalid" xml:space="preserve">
+    <value>phải từ 1 đến 65535</value>
+  </data>
+  <data name="DevIssue_UnitInvalid" xml:space="preserve">
+    <value>phải từ 0 đến 247</value>
+  </data>
+  <data name="DevIssue_PollIntervalInvalid" xml:space="preserve">
+    <value>phải từ 100 đến 60000 ms</value>
+  </data>
+  <data name="DevIssue_AddressDuplicate" xml:space="preserve">
+    <value>đã có thiết bị khác cùng IP + cổng + unit (không cho hai kết nối tới một bộ ADAM)</value>
+  </data>
+  <data name="DevIssue_NotFound" xml:space="preserve">
+    <value>không tìm thấy thiết bị (có thể đã bị xoá)</value>
+  </data>
+  <data name="DevIssue_ModifiedElsewhere" xml:space="preserve">
+    <value>thiết bị vừa được sửa ở nơi khác — mở lại để xem bản mới</value>
+  </data>
+  <data name="DevIssue_DuplicateInFile" xml:space="preserve">
+    <value>trùng trong tệp</value>
+  </data>
+  <data name="DevIssue_ChannelDeviceUnknown" xml:space="preserve">
+    <value>không có thiết bị mã này (trong danh mục hoặc trong tệp)</value>
+  </data>
+  <data name="DevIssue_ChannelInvalid" xml:space="preserve">
+    <value>kênh không có trong hồ sơ thiết bị</value>
+  </data>
+  <data name="DevIssue_ValueInvalid" xml:space="preserve">
+    <value>giá trị không hợp lệ</value>
+  </data>
+  <data name="DevIssue_TooManyRows" xml:space="preserve">
+    <value>tệp quá nhiều dòng</value>
+  </data>
+  <data name="Bulk_Title" xml:space="preserve">
+    <value>Thêm thiết bị hàng loạt</value>
+  </data>
+  <data name="Bulk_StartIp" xml:space="preserve">
+    <value>IP đầu</value>
+  </data>
+  <data name="Bulk_EndIp" xml:space="preserve">
+    <value>IP cuối</value>
+  </data>
+  <data name="Bulk_StartNumber" xml:space="preserve">
+    <value>Số bắt đầu</value>
+  </data>
+  <data name="Bulk_CodeTemplate" xml:space="preserve">
+    <value>Mẫu mã</value>
+  </data>
+  <data name="Bulk_NameTemplate" xml:space="preserve">
+    <value>Mẫu tên</value>
+  </data>
+  <data name="Bulk_Create" xml:space="preserve">
+    <value>Tạo</value>
+  </data>
+  <data name="Bulk_Count" xml:space="preserve">
+    <value>{0} thiết bị (tối đa {1}). Mẫu: KHO-{{n:00}} → KHO-01, KHO-02… ; ADAM {{n}} → ADAM 1, ADAM 2… Bỏ qua địa chỉ đuôi .0 và .255.</value>
+  </data>
+  <data name="BulkError_StartInvalid" xml:space="preserve">
+    <value>IP đầu không hợp lệ</value>
+  </data>
+  <data name="BulkError_EndInvalid" xml:space="preserve">
+    <value>IP cuối không hợp lệ</value>
+  </data>
+  <data name="BulkError_EndBeforeStart" xml:space="preserve">
+    <value>IP cuối nhỏ hơn IP đầu</value>
+  </data>
+  <data name="BulkError_TooMany" xml:space="preserve">
+    <value>Quá {0} thiết bị một lần</value>
+  </data>
+  <data name="BulkError_CodeTemplateNeedsNumber" xml:space="preserve">
+    <value>Mẫu mã phải có {{n}} để mỗi thiết bị một mã</value>
+  </data>
+  <data name="BulkEdit_Title" xml:space="preserve">
+    <value>Sửa hàng loạt</value>
+  </data>
+  <data name="BulkEdit_Header" xml:space="preserve">
+    <value>Đổi các trường đã chọn cho {0} thiết bị:</value>
+  </data>
+  <data name="BulkEdit_NothingSelected" xml:space="preserve">
+    <value>Chưa chọn trường nào để đổi.</value>
+  </data>
+  <data name="Delete_Title" xml:space="preserve">
+    <value>Xoá thiết bị</value>
+  </data>
+  <data name="Import_Title" xml:space="preserve">
+    <value>Xem trước nhập — {0}</value>
+  </data>
+  <data name="Import_Summary" xml:space="preserve">
+    <value>{0} thêm mới, {1} cập nhật, {2} không đổi, {3} lỗi.</value>
+  </data>
+  <data name="Import_CannotApply" xml:space="preserve">
+    <value>Còn dòng lỗi — sửa tệp rồi nhập lại (áp dụng nguyên khối: lưu hết hoặc không lưu gì).</value>
+  </data>
+  <data name="Import_ErrorsOnly" xml:space="preserve">
+    <value>Chỉ hiện dòng lỗi</value>
+  </data>
+  <data name="Import_ColSheet" xml:space="preserve">
+    <value>Sheet</value>
+  </data>
+  <data name="Import_ColRow" xml:space="preserve">
+    <value>Dòng</value>
+  </data>
+  <data name="Import_ColKey" xml:space="preserve">
+    <value>Mã</value>
+  </data>
+  <data name="Import_ColAction" xml:space="preserve">
+    <value>Kết quả</value>
+  </data>
+  <data name="Import_ColDetail" xml:space="preserve">
+    <value>Trường đổi / lý do lỗi</value>
+  </data>
+  <data name="Import_Apply" xml:space="preserve">
+    <value>Áp dụng</value>
+  </data>
+  <data name="Import_RowRef" xml:space="preserve">
+    <value>Dòng {0}</value>
+  </data>
+  <data name="Import_Create" xml:space="preserve">
+    <value>Thêm mới</value>
+  </data>
+  <data name="Import_Update" xml:space="preserve">
+    <value>Cập nhật</value>
+  </data>
+  <data name="Import_Unchanged" xml:space="preserve">
+    <value>Không đổi</value>
+  </data>
+  <data name="Import_Error" xml:space="preserve">
+    <value>Lỗi</value>
+  </data>
+  <data name="ChanEdit_Title" xml:space="preserve">
+    <value>Sửa kênh</value>
+  </data>
+  <data name="ChanEdit_Header" xml:space="preserve">
+    <value>Đổi các trường đã chọn cho {0} kênh:</value>
+  </data>
+  <data name="ChanEdit_Name" xml:space="preserve">
+    <value>Tên (mẫu)</value>
+  </data>
+  <data name="ChanEdit_Hint" xml:space="preserve">
+    <value>Mẫu tên: {device} mã thiết bị, {name} tên thiết bị, {kind} DI / DO, {n} số kênh — vd "{device} {kind}{n}".</value>
+  </data>
+  <data name="Xlsx_SheetDevices" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="Xlsx_SheetChannels" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="Xlsx_Code" xml:space="preserve">
+    <value>Mã</value>
+  </data>
+  <data name="Xlsx_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="Xlsx_Profile" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="Xlsx_Host" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="Xlsx_Port" xml:space="preserve">
+    <value>Cổng</value>
+  </data>
+  <data name="Xlsx_Unit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="Xlsx_Site" xml:space="preserve">
+    <value>Địa điểm</value>
+  </data>
+  <data name="Xlsx_Area" xml:space="preserve">
+    <value>Khu vực</value>
+  </data>
+  <data name="Xlsx_Enabled" xml:space="preserve">
+    <value>Bật</value>
+  </data>
+  <data name="Xlsx_PollInterval" xml:space="preserve">
+    <value>Chu kỳ đọc (ms)</value>
+  </data>
+  <data name="Xlsx_Note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="Xlsx_Device" xml:space="preserve">
+    <value>Mã thiết bị</value>
+  </data>
+  <data name="Xlsx_Kind" xml:space="preserve">
+    <value>Loại kênh</value>
+  </data>
+  <data name="Xlsx_Index" xml:space="preserve">
+    <value>Số kênh</value>
+  </data>
+  <data name="Xlsx_ChannelName" xml:space="preserve">
+    <value>Tên kênh</value>
+  </data>
+  <data name="Xlsx_Contact" xml:space="preserve">
+    <value>NO / NC</value>
+  </data>
+  <data name="Xlsx_Zone" xml:space="preserve">
+    <value>Vùng</value>
+  </data>
+  <data name="Xlsx_Yes" xml:space="preserve">
+    <value>Có</value>
+  </data>
+  <data name="Xlsx_No" xml:space="preserve">
+    <value>Không</value>
+  </data>
+  <data name="Xlsx_Issue_SheetMissing" xml:space="preserve">
+    <value>Tệp không có sheet {0}.</value>
+  </data>
+  <data name="Xlsx_Issue_ColumnMissing" xml:space="preserve">
+    <value>Thiếu cột bắt buộc: {0}</value>
+  </data>
+  <data name="Xlsx_Issue_TooManyRows" xml:space="preserve">
+    <value>Tệp quá {0} dòng — chia nhỏ rồi nhập từng phần.</value>
+  </data>
+  <data name="DevIssue_ReadOnlySource" xml:space="preserve">
+    <value>nguồn dữ liệu chỉ đọc (bản sao CSDL CMS cũ) — không thêm / sửa / xoá được</value>
+  </data>
+  <data name="Header_DemoWithDevices" xml:space="preserve">
+    <value>Dữ liệu mẫu · Thiết bị: {0} (chỉ đọc)</value>
+  </data>
+  <data name="DevCol_index" xml:space="preserve">
+    <value>STT</value>
+  </data>
+  <data name="DevCol_host" xml:space="preserve">
+    <value>Địa chỉ IP</value>
+  </data>
+  <data name="DevCol_port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Dev_AddDevice" xml:space="preserve">
+    <value>Thêm thiết bị</value>
+  </data>
+  <data name="Dev_More" xml:space="preserve">
+    <value>Thêm</value>
+  </data>
+  <data name="Dev_TipAdd" xml:space="preserve">
+    <value>Thêm thiết bị (Ctrl+N)</value>
+  </data>
+  <data name="Dev_TipEdit" xml:space="preserve">
+    <value>Sửa thiết bị đang chọn (F2, bấm đúp)</value>
+  </data>
+  <data name="Dev_TipClone" xml:space="preserve">
+    <value>Nhân bản: mã và IP tự tăng một (Ctrl+D)</value>
+  </data>
+  <data name="Dev_TipDelete" xml:space="preserve">
+    <value>Xoá thiết bị đang chọn (Del)</value>
+  </data>
+  <data name="Dev_ViewChannels" xml:space="preserve">
+    <value>Xem kênh</value>
+  </data>
+  <data name="Dev_SearchPlaceholder" xml:space="preserve">
+    <value>Tìm tên, IP, mã…</value>
+  </data>
+  <data name="Dev_ChannelSearchPlaceholder" xml:space="preserve">
+    <value>Tìm thiết bị, kênh, vùng…</value>
+  </data>
+  <data name="Dev_ChipAll" xml:space="preserve">
+    <value>Tất cả</value>
+  </data>
+  <data name="Dev_ChannelsOf" xml:space="preserve">
+    <value>Kênh của {0} ({1})</value>
+  </data>
+  <data name="Dev_DetailNone" xml:space="preserve">
+    <value>Chọn một thiết bị để xem kênh.</value>
+  </data>
+  <data name="Dev_DetailHide" xml:space="preserve">
+    <value>Ẩn kênh</value>
+  </data>
+  <data name="Dev_DetailShow" xml:space="preserve">
+    <value>Hiện kênh</value>
+  </data>
+  <data name="Dev_Status" xml:space="preserve">
+    <value>Đang hiện {0} / {1} thiết bị · Đã chọn {2}</value>
+  </data>
+  <data name="Dev_ChannelStatus" xml:space="preserve">
+    <value>Đang hiện {0} / {1} kênh</value>
+  </data>
+  <data name="Dev_Level1" xml:space="preserve">
+    <value>Mức 1</value>
+  </data>
+  <data name="Dev_Level0" xml:space="preserve">
+    <value>Mức 0</value>
+  </data>
+  <data name="Dev_FieldName" xml:space="preserve">
+    <value>Tên thiết bị</value>
+  </data>
+  <data name="Dev_SecInfo" xml:space="preserve">
+    <value>Thông tin</value>
+  </data>
+  <data name="Dev_SecConnection" xml:space="preserve">
+    <value>Kết nối</value>
+  </data>
+  <data name="Dev_SecLocation" xml:space="preserve">
+    <value>Vị trí</value>
+  </data>
+  <data name="Dev_SecOther" xml:space="preserve">
+    <value>Khác</value>
+  </data>
+  <data name="Delete_Question" xml:space="preserve">
+    <value>Xoá {0} thiết bị?</value>
+  </data>
+  <data name="Delete_AndMore" xml:space="preserve">
+    <value>và {0} thiết bị khác</value>
+  </data>
+  <data name="Delete_ImpactCaption" xml:space="preserve">
+    <value>Sẽ ảnh hưởng:</value>
+  </data>
+  <data name="Delete_ImpactZones" xml:space="preserve">
+    <value>{0} kênh đang gắn vùng</value>
+  </data>
+  <data name="Delete_ImpactRules" xml:space="preserve">
+    <value>{0} luật báo động</value>
+  </data>
+  <data name="Delete_ImpactMap" xml:space="preserve">
+    <value>{0} biểu tượng trên bản đồ</value>
+  </data>
+  <data name="Delete_Note" xml:space="preserve">
+    <value>Lịch sử sự kiện vẫn giữ; thiết bị đã xoá khôi phục được.</value>
+  </data>
+  <data name="Delete_Confirm" xml:space="preserve">
+    <value>Xoá {0} thiết bị</value>
+  </data>
+  <data name="Delete_DisableInstead" xml:space="preserve">
+    <value>Tắt thay vì xoá</value>
+  </data>
+  <data name="Dev_PortUnit" xml:space="preserve">
+    <value>Port / Unit</value>
+  </data>
+  <data name="Dev_PollShort" xml:space="preserve">
+    <value>Chu kỳ đọc</value>
+  </data>
+  <data name="Dev_UnitMs" xml:space="preserve">
+    <value>ms</value>
+  </data>
+</root>

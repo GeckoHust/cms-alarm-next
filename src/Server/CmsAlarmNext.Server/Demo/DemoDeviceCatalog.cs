@@ -1,0 +1,900 @@
+using CmsAlarmNext.Server.Ui.Data;
+using CmsAlarmNext.Server.Ui.Devices;
+
+namespace CmsAlarmNext.Server.Demo;
+
+/// <summary>
+/// Danh mục thiết bị MẪU (GD-02), chạy trong bộ nhớ: không mở socket, không đọc / ghi CSDL. Tự đổi trạng thái giả (kênh DI đổi,
+/// thiết bị mất / có lại kết nối) để xem trang Thiết bị "sống" và thử walk test.
+/// Luật ở đây (mã trùng, địa chỉ trùng, nhập nguyên khối…) chỉ để xem giao diện — <b>không phải đặc tả</b>; luật thật viết trong UseCase
+/// có test theo bảng kịch bản (kế hoạch mục 11), không chép code này sang Core.
+/// </summary>
+internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
+{
+    internal const int DefaultDeviceCount = 120;
+    internal const int MinPollMs = 100;
+    internal const int MaxPollMs = 60_000;
+
+    private static readonly DeviceProfile Adam6060 = new("ADAM-6060", "ADAM-6060", 502, 6, 6);
+    private static readonly string[] SiteNames = ["Kho Hà Nội", "CN Đà Nẵng", "CN Hồ Chí Minh", "Chi nhánh 2"];
+    private static readonly string[] SitePrefixes = ["HN", "DN", "HCM", "CN2"];
+    private static readonly string[] AreaNames = ["Kho chính", "Văn phòng", "Bãi xe", "Kho phụ"];
+    private static readonly string[] InputNames = ["Cửa chính", "Cửa phụ", "Hồng ngoại 1", "Hồng ngoại 2", "Nút khẩn", "Chống phá"];
+    private static readonly string[] OutputNames = ["Còi", "Đèn chớp", "Khoá cửa", "DO4", "DO5", "DO6"];
+
+    private readonly object _gate = new();
+    private readonly TimeProvider _time;
+    private readonly DemoAuditFeed _audit;
+    private readonly Random _random = new(20261121);
+    private readonly List<DeviceRecord> _devices = [];
+    private readonly Dictionary<Guid, ChannelRecord[]> _channels = [];
+    private readonly ITimer? _timer;
+    private DeviceRecord[]? _deviceSnapshot;
+    private ChannelRecord[]? _channelSnapshot;
+    private long _configurationVersion = 1;
+    private long _liveVersion = 1;
+
+    public DemoDeviceCatalog(TimeProvider time, DemoAuditFeed audit, int deviceCount = DefaultDeviceCount, bool simulate = true)
+    {
+        _time = time;
+        _audit = audit;
+        Seed(deviceCount);
+        if (simulate)
+        {
+            _timer = time.CreateTimer(_ => SimulateTick(), null, TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(1.5));
+        }
+    }
+
+    public IReadOnlyList<DeviceProfile> Profiles { get; } = [Adam6060];
+
+    public long ConfigurationVersion => Interlocked.Read(ref _configurationVersion);
+
+    public long LiveVersion => Interlocked.Read(ref _liveVersion);
+
+    public void Dispose() => _timer?.Dispose();
+
+    public IReadOnlyList<DeviceRecord> GetDevices()
+    {
+        lock (_gate)
+        {
+            return _deviceSnapshot ??= [.. _devices];
+        }
+    }
+
+    public IReadOnlyList<ChannelRecord> GetChannels()
+    {
+        lock (_gate)
+        {
+            return _channelSnapshot ??= [.. _devices.SelectMany(d => _channels[d.Id])];
+        }
+    }
+
+    public IReadOnlyList<string> GetSites() => SiteNames;
+
+    public IReadOnlyList<string> GetAreas() => AreaNames;
+
+    /// <summary>Số liệu cho thẻ Thiết bị ở Tổng quan (không tính thiết bị đã xoá; "chưa rõ" không tính là mất kết nối).</summary>
+    public DeviceSummary GetSummary()
+    {
+        lock (_gate)
+        {
+            var live = _devices.Where(d => !d.Deleted).ToList();
+            return new DeviceSummary(
+                live.Count,
+                live.Count(d => d.State == DeviceConnectionState.Connected),
+                live.Count(d => d.State == DeviceConnectionState.Disconnected),
+                live.Count(d => d.State == DeviceConnectionState.Disabled));
+        }
+    }
+
+    public Task<DeviceWriteResult> SaveAsync(Guid? id, long expectedRevision, DeviceDraft draft, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(draft);
+        draft = Normalize(draft);
+        lock (_gate)
+        {
+            var index = id is null ? -1 : _devices.FindIndex(d => d.Id == id);
+            if (id is not null && (index < 0 || _devices[index].Deleted))
+            {
+                return Fail(0, DeviceIssue.NotFound);
+            }
+
+            if (index >= 0 && _devices[index].Revision != expectedRevision)
+            {
+                return Fail(0, DeviceIssue.ModifiedElsewhere);
+            }
+
+            var others = _devices.Where(d => d.Id != id).ToList();
+            var problems = Validate(draft, others);
+            if (problems.Count > 0)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure(problems.Select(p => (0, p)).ToList()));
+            }
+
+            Guid savedId;
+            if (index < 0)
+            {
+                savedId = AddDevice(draft);
+                _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm thiết bị", $"{draft.Code} {draft.Host}:{draft.Port}");
+            }
+            else
+            {
+                var old = _devices[index];
+                _devices[index] = WithSettings(old, draft);
+                if (old.Settings.ProfileId != draft.ProfileId)
+                {
+                    _channels[old.Id] = CreateChannels(old.Id, Profile(draft.ProfileId)!, _channels[old.Id]);
+                }
+
+                savedId = old.Id;
+                _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa thiết bị", draft.Code);
+            }
+
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success([savedId]));
+        }
+    }
+
+    public Task<DeviceWriteResult> CreateManyAsync(IReadOnlyList<DeviceDraft> drafts, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(drafts);
+        var normalized = drafts.Select(Normalize).ToList();
+        lock (_gate)
+        {
+            var problems = new List<(int, DeviceProblem)>();
+            var pending = new List<DeviceRecord>(_devices);
+            for (var i = 0; i < normalized.Count; i++)
+            {
+                var rowProblems = Validate(normalized[i], pending);
+                problems.AddRange(rowProblems.Select(p => (i, p)));
+                // Dòng sau phải kiểm trùng cả với các dòng trước trong cùng lô
+                pending.Add(NewRecord(Guid.NewGuid(), normalized[i]));
+            }
+
+            if (problems.Count > 0 || normalized.Count == 0)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure(problems));
+            }
+
+            var ids = normalized.Select(AddDevice).ToList();
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm hàng loạt", $"{ids.Count} thiết bị: {normalized[0].Code} … {normalized[^1].Code}");
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success(ids));
+        }
+    }
+
+    public Task<DeviceWriteResult> UpdateManyAsync(IReadOnlyList<Guid> ids, DevicePatch patch, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(patch);
+        if (patch.PollIntervalMs is { } poll && (poll < MinPollMs || poll > MaxPollMs))
+        {
+            return Fail(0, DeviceIssue.PollIntervalInvalid, DeviceField.PollInterval);
+        }
+
+        lock (_gate)
+        {
+            var indexes = IndexesOf(ids, out var missing);
+            if (missing >= 0)
+            {
+                return Fail(missing, DeviceIssue.NotFound);
+            }
+
+            foreach (var i in indexes)
+            {
+                var s = _devices[i].Settings;
+                _devices[i] = WithSettings(_devices[i], s with
+                {
+                    Site = patch.Site?.Trim() ?? s.Site,
+                    Area = patch.Area?.Trim() ?? s.Area,
+                    PollIntervalMs = patch.PollIntervalMs ?? s.PollIntervalMs,
+                    Enabled = patch.Enabled ?? s.Enabled,
+                });
+            }
+
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa hàng loạt", $"{indexes.Count} thiết bị");
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success(ids));
+        }
+    }
+
+    public DeleteImpact PreviewDelete(IReadOnlyList<Guid> ids)
+    {
+        lock (_gate)
+        {
+            var set = ids.ToHashSet();
+            var targets = _devices.Where(d => set.Contains(d.Id) && !d.Deleted).ToList();
+            var zoned = targets.SelectMany(d => _channels[d.Id]).Where(c => c.Zone.Length > 0).ToList();
+            // Dữ liệu mẫu: mỗi vùng một luật; mỗi thiết bị có khu vực có một biểu tượng trên bản đồ
+            return new DeleteImpact(
+                targets.Count,
+                zoned.Count,
+                zoned.Select(c => c.Zone).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+                targets.Count(d => d.Settings.Area.Length > 0));
+        }
+    }
+
+    public Task<DeviceWriteResult> DeleteAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        lock (_gate)
+        {
+            var indexes = IndexesOf(ids, out var missing);
+            if (missing >= 0)
+            {
+                return Fail(missing, DeviceIssue.NotFound);
+            }
+
+            foreach (var i in indexes)
+            {
+                _devices[i] = _devices[i] with { Deleted = true, Revision = _devices[i].Revision + 1, State = DeviceConnectionState.Disabled };
+            }
+
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Xoá thiết bị", string.Join(", ", indexes.Select(i => _devices[i].Settings.Code).Take(20)));
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success(ids));
+        }
+    }
+
+    public Task<DeviceWriteResult> RestoreAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        lock (_gate)
+        {
+            var set = ids.ToHashSet();
+            var problems = new List<(int, DeviceProblem)>();
+            var active = _devices.Where(d => !d.Deleted).ToList();
+            for (var p = 0; p < ids.Count; p++)
+            {
+                var device = _devices.FirstOrDefault(d => d.Id == ids[p]);
+                if (device is null || !device.Deleted)
+                {
+                    problems.Add((p, new DeviceProblem(DeviceIssue.NotFound)));
+                    continue;
+                }
+
+                if (active.Any(d => SameAddress(d.Settings, device.Settings)))
+                {
+                    problems.Add((p, new DeviceProblem(DeviceIssue.AddressDuplicate, DeviceField.Host)));
+                    continue;
+                }
+
+                active.Add(device);
+            }
+
+            if (problems.Count > 0)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure(problems));
+            }
+
+            for (var i = 0; i < _devices.Count; i++)
+            {
+                if (set.Contains(_devices[i].Id))
+                {
+                    var d = _devices[i];
+                    _devices[i] = d with
+                    {
+                        Deleted = false,
+                        Revision = d.Revision + 1,
+                        State = d.Settings.Enabled ? DeviceConnectionState.Unknown : DeviceConnectionState.Disabled,
+                    };
+                }
+            }
+
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Khôi phục thiết bị", $"{ids.Count} thiết bị");
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success(ids));
+        }
+    }
+
+    public Task<DeviceWriteResult> UpdateChannelsAsync(IReadOnlyList<ChannelUpdate> updates, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        lock (_gate)
+        {
+            var problems = new List<(int, DeviceProblem)>();
+            for (var p = 0; p < updates.Count; p++)
+            {
+                var u = updates[p];
+                var device = _devices.FirstOrDefault(d => d.Id == u.DeviceId);
+                if (device is null || device.Deleted || FindChannel(u.DeviceId, u.Kind, u.Index) < 0)
+                {
+                    problems.Add((p, new DeviceProblem(DeviceIssue.ChannelInvalid)));
+                }
+                else if (u.Name is not null && u.Name.Trim().Length == 0)
+                {
+                    problems.Add((p, new DeviceProblem(DeviceIssue.NameRequired, DeviceField.Name)));
+                }
+            }
+
+            if (problems.Count > 0)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure(problems));
+            }
+
+            foreach (var u in updates)
+            {
+                var list = _channels[u.DeviceId];
+                var i = FindChannel(u.DeviceId, u.Kind, u.Index);
+                list[i] = list[i] with
+                {
+                    Name = u.Name?.Trim() ?? list[i].Name,
+                    Contact = u.Contact ?? list[i].Contact,
+                    Zone = u.Zone?.Trim() ?? list[i].Zone,
+                };
+            }
+
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa kênh", $"{updates.Count} kênh");
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success(updates.Select(u => u.DeviceId).Distinct().ToList()));
+        }
+    }
+
+    public ImportPreview PreviewImport(DeviceImportSet set)
+    {
+        ArgumentNullException.ThrowIfNull(set);
+        lock (_gate)
+        {
+            return Plan(set).Preview;
+        }
+    }
+
+    public Task<DeviceWriteResult> ApplyImportAsync(DeviceImportSet set, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(set);
+        lock (_gate)
+        {
+            // Kiểm lại toàn bộ trong khoá: dữ liệu có thể đã đổi sau bước xem trước
+            var plan = Plan(set);
+            if (!plan.Preview.CanApply)
+            {
+                var problems = plan.Preview.Rows
+                    .Where(r => r.Action == ImportAction.Error)
+                    .SelectMany(r => r.Problems.Select(p => (r.Row, p)))
+                    .ToList();
+                return Task.FromResult(DeviceWriteResult.Failure(problems));
+            }
+
+            var ids = new List<Guid>();
+            foreach (var draft in plan.Creates)
+            {
+                ids.Add(AddDevice(draft));
+            }
+
+            foreach (var (id, draft) in plan.Updates)
+            {
+                var i = _devices.FindIndex(d => d.Id == id);
+                _devices[i] = WithSettings(_devices[i], draft);
+                ids.Add(id);
+            }
+
+            foreach (var channel in plan.Channels)
+            {
+                var deviceId = _devices.First(d => !d.Deleted && CodeEquals(d.Settings.Code, channel.DeviceCode)).Id;
+                var list = _channels[deviceId];
+                var i = FindChannel(deviceId, channel.Kind, channel.Index);
+                list[i] = list[i] with
+                {
+                    Name = string.IsNullOrEmpty(channel.Name) ? list[i].Name : channel.Name,
+                    Contact = channel.Contact ?? list[i].Contact,
+                    Zone = channel.Zone ?? list[i].Zone,
+                };
+            }
+
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Nhập Excel thiết bị",
+                $"{plan.Creates.Count} thêm, {plan.Updates.Count} cập nhật, {plan.Channels.Count} kênh");
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success(ids));
+        }
+    }
+
+    public async Task<ConnectionTestResult> TestConnectionAsync(DeviceDraft draft, CancellationToken cancellationToken)
+    {
+        // Bản mẫu: không mở kết nối thật, chỉ giả thời gian chờ và kết quả theo địa chỉ
+        await Task.Delay(TimeSpan.FromMilliseconds(700), _time, cancellationToken).ConfigureAwait(false);
+        if (!DeviceBatchGenerator.TryParseIPv4(draft.Host, out var value))
+        {
+            return new ConnectionTestResult(ConnectionTestOutcome.Failed, "Địa chỉ không hợp lệ");
+        }
+
+        return (value & 0xFF) % 7 == 0
+            ? new ConnectionTestResult(ConnectionTestOutcome.Failed, $"{draft.Host}:{draft.Port} không phản hồi (mẫu)")
+            : new ConnectionTestResult(ConnectionTestOutcome.Succeeded, $"{draft.Host}:{draft.Port} phản hồi 12 ms, đọc 6 DI (mẫu)");
+    }
+
+    /// <summary>Một nhịp giả lập (bộ hẹn giờ gọi; test gọi trực tiếp): đổi vài kênh DI, thỉnh thoảng một thiết bị mất / có kết nối.</summary>
+    internal void SimulateTick()
+    {
+        lock (_gate)
+        {
+            var now = _time.GetUtcNow();
+            if (_devices.Count == 0)
+            {
+                return;
+            }
+
+            for (var i = 0; i < _devices.Count; i++)
+            {
+                // Thiết bị vừa bật / khôi phục: hết "chưa rõ" sau một nhịp
+                if (_devices[i].State == DeviceConnectionState.Unknown && !_devices[i].Deleted && _devices[i].Settings.Enabled)
+                {
+                    _devices[i] = _devices[i] with { State = DeviceConnectionState.Connected, LastReadAt = now };
+                }
+            }
+
+            var changes = _random.Next(1, 4);
+            for (var n = 0; n < changes; n++)
+            {
+                var i = _random.Next(_devices.Count);
+                var device = _devices[i];
+                if (device.State != DeviceConnectionState.Connected)
+                {
+                    continue;
+                }
+
+                var list = _channels[device.Id];
+                var c = _random.Next(Profile(device.Settings.ProfileId)?.DigitalInputs ?? 0);
+                if (c < list.Length && list[c].Kind == ChannelKind.DigitalInput)
+                {
+                    list[c] = list[c] with { Value = !(list[c].Value ?? false), ChangedAt = now };
+                    _devices[i] = device with { LastReadAt = now };
+                }
+            }
+
+            if (_random.Next(6) == 0)
+            {
+                var i = _random.Next(_devices.Count);
+                var device = _devices[i];
+                if (!device.Deleted && device.Settings.Enabled)
+                {
+                    var lost = device.State == DeviceConnectionState.Connected;
+                    _devices[i] = device with
+                    {
+                        State = lost ? DeviceConnectionState.Disconnected : DeviceConnectionState.Connected,
+                        LastReadAt = lost ? device.LastReadAt : now,
+                    };
+                    if (lost)
+                    {
+                        // Mất kết nối: giá trị kênh không còn tin được → chưa rõ
+                        var list = _channels[device.Id];
+                        for (var c = 0; c < list.Length; c++)
+                        {
+                            list[c] = list[c] with { Value = null };
+                        }
+                    }
+                }
+            }
+
+            _deviceSnapshot = null;
+            _channelSnapshot = null;
+            Interlocked.Increment(ref _liveVersion);
+        }
+    }
+
+    private sealed record ImportPlan(
+        ImportPreview Preview,
+        List<DeviceDraft> Creates,
+        List<(Guid Id, DeviceDraft Draft)> Updates,
+        List<ChannelImportRow> Channels);
+
+    /// <summary>Lập kế hoạch nhập (gọi trong khoá). Kiểm trùng mã trong tệp, trùng địa chỉ trên trạng thái SAU khi nhập.</summary>
+    private ImportPlan Plan(DeviceImportSet set)
+    {
+        var rows = new List<ImportPreviewRow>();
+        var creates = new List<DeviceDraft>();
+        var updates = new List<(Guid, DeviceDraft)>();
+        var channels = new List<ChannelImportRow>();
+
+        var duplicateCodes = set.Devices
+            .Where(r => r.Code.Trim().Length > 0)
+            .GroupBy(r => r.Code.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Trạng thái sau khi nhập: thiết bị đang có (đã thay bản cập nhật) + thiết bị mới → để kiểm trùng địa chỉ
+        var final = _devices.Where(d => !d.Deleted).ToDictionary(d => d.Settings.Code, d => d.Settings, StringComparer.OrdinalIgnoreCase);
+        var planned = new List<(DeviceImportRow Row, DeviceDraft? Draft, ImportAction Action, List<DeviceField> Changed, List<DeviceProblem> Problems)>();
+
+        foreach (var row in set.Devices)
+        {
+            var problems = new List<DeviceProblem>(row.Problems);
+            var code = row.Code.Trim();
+            var changed = new List<DeviceField>();
+            DeviceDraft? draft = null;
+            var action = ImportAction.Error;
+
+            if (code.Length == 0)
+            {
+                problems.Add(new DeviceProblem(DeviceIssue.CodeRequired, DeviceField.Code));
+            }
+            else if (duplicateCodes.Contains(code))
+            {
+                problems.Add(new DeviceProblem(DeviceIssue.DuplicateInFile, DeviceField.Code));
+            }
+            else
+            {
+                var existing = _devices.FirstOrDefault(d => CodeEquals(d.Settings.Code, code));
+                if (existing is { Deleted: true })
+                {
+                    problems.Add(new DeviceProblem(DeviceIssue.CodeOfDeletedDevice, DeviceField.Code));
+                }
+                else if (existing is not null)
+                {
+                    draft = Normalize(Merge(existing.Settings, row));
+                    changed = Diff(existing.Settings, draft);
+                    action = changed.Count == 0 ? ImportAction.Unchanged : ImportAction.Update;
+                    final[existing.Settings.Code] = draft;
+                }
+                else
+                {
+                    var profile = Profile(row.ProfileId);
+                    draft = Normalize(new DeviceDraft(
+                        code,
+                        row.Name ?? string.Empty,
+                        profile?.Id ?? row.ProfileId ?? string.Empty,
+                        row.Host ?? string.Empty,
+                        row.Port ?? profile?.DefaultPort ?? 502,
+                        row.UnitId ?? 1,
+                        row.Site ?? string.Empty,
+                        row.Area ?? string.Empty,
+                        row.Enabled ?? true,
+                        row.PollIntervalMs ?? 500,
+                        row.Note ?? string.Empty));
+                    action = ImportAction.Create;
+                    final[code] = draft;
+                }
+
+                if (draft is not null)
+                {
+                    problems.AddRange(ValidateFields(draft));
+                }
+            }
+
+            planned.Add((row, draft, problems.Count > 0 ? ImportAction.Error : action, changed, problems));
+        }
+
+        foreach (var item in planned)
+        {
+            var problems = item.Problems;
+            if (item.Draft is not null
+                && final.Values.Count(s => SameAddress(s, item.Draft)) > 1
+                && !problems.Any(p => p.Issue == DeviceIssue.AddressDuplicate))
+            {
+                problems.Add(new DeviceProblem(DeviceIssue.AddressDuplicate, DeviceField.Host));
+            }
+
+            var action = problems.Count > 0 ? ImportAction.Error : item.Action;
+            rows.Add(new ImportPreviewRow(ImportSheet.Devices, item.Row.Row, item.Row.Code.Trim(), action, item.Changed, problems));
+            if (action == ImportAction.Create)
+            {
+                creates.Add(item.Draft!);
+            }
+            else if (action == ImportAction.Update)
+            {
+                var existing = _devices.First(d => !d.Deleted && CodeEquals(d.Settings.Code, item.Draft!.Code));
+                updates.Add((existing.Id, item.Draft!));
+            }
+        }
+
+        var seenChannels = new HashSet<(string, ChannelKind, int)>();
+        var duplicateChannels = set.Channels
+            .GroupBy(c => (c.DeviceCode.Trim().ToUpperInvariant(), c.Kind, c.Index))
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet();
+
+        foreach (var row in set.Channels)
+        {
+            var problems = new List<DeviceProblem>(row.Problems);
+            var key = (row.DeviceCode.Trim().ToUpperInvariant(), row.Kind, row.Index);
+            var label = $"{row.DeviceCode.Trim()}/{DeviceWorkbook.KindText(row.Kind)}{row.Index}";
+            var changed = new List<DeviceField>();
+            var action = ImportAction.Error;
+
+            if (duplicateChannels.Contains(key))
+            {
+                problems.Add(new DeviceProblem(DeviceIssue.DuplicateInFile, DeviceField.ChannelIndex));
+            }
+            else if (!final.TryGetValue(row.DeviceCode.Trim(), out var device))
+            {
+                problems.Add(new DeviceProblem(DeviceIssue.ChannelDeviceUnknown, DeviceField.Device));
+            }
+            else
+            {
+                var profile = Profile(device.ProfileId);
+                var count = profile is null ? 0 : row.Kind == ChannelKind.DigitalInput ? profile.DigitalInputs : profile.DigitalOutputs;
+                if (row.Index < 1 || row.Index > count)
+                {
+                    problems.Add(new DeviceProblem(DeviceIssue.ChannelInvalid, DeviceField.ChannelIndex));
+                }
+                else
+                {
+                    // Tên kênh để trống = giữ tên cũ (kênh luôn phải có tên)
+                    var existingDevice = _devices.FirstOrDefault(d => !d.Deleted && CodeEquals(d.Settings.Code, device.Code));
+                    var current = existingDevice is null ? null : _channels[existingDevice.Id].FirstOrDefault(c => c.Kind == row.Kind && c.Index == row.Index);
+                    var defaultName = DefaultChannelName(row.Kind, row.Index);
+                    if (!string.IsNullOrEmpty(row.Name) && row.Name != (current?.Name ?? defaultName))
+                    {
+                        changed.Add(DeviceField.Name);
+                    }
+
+                    if (row.Contact is not null && row.Contact != (current?.Contact ?? ContactType.NormallyOpen))
+                    {
+                        changed.Add(DeviceField.Contact);
+                    }
+
+                    if (row.Zone is not null && row.Zone != (current?.Zone ?? string.Empty))
+                    {
+                        changed.Add(DeviceField.Zone);
+                    }
+
+                    action = current is null ? ImportAction.Create : changed.Count == 0 ? ImportAction.Unchanged : ImportAction.Update;
+                }
+            }
+
+            if (problems.Count > 0)
+            {
+                action = ImportAction.Error;
+            }
+            else if (seenChannels.Add(key) && action != ImportAction.Unchanged)
+            {
+                channels.Add(row);
+            }
+
+            rows.Add(new ImportPreviewRow(ImportSheet.Channels, row.Row, label, action, changed, problems));
+        }
+
+        return new ImportPlan(new ImportPreview(rows), creates, updates, channels);
+    }
+
+    private static DeviceDraft Merge(DeviceDraft current, DeviceImportRow row) => current with
+    {
+        Name = row.Name ?? current.Name,
+        ProfileId = row.ProfileId ?? current.ProfileId,
+        Host = row.Host ?? current.Host,
+        Port = row.Port ?? current.Port,
+        UnitId = row.UnitId ?? current.UnitId,
+        Site = row.Site ?? current.Site,
+        Area = row.Area ?? current.Area,
+        Enabled = row.Enabled ?? current.Enabled,
+        PollIntervalMs = row.PollIntervalMs ?? current.PollIntervalMs,
+        Note = row.Note ?? current.Note,
+    };
+
+    private static List<DeviceField> Diff(DeviceDraft a, DeviceDraft b)
+    {
+        var changed = new List<DeviceField>();
+        void Check(bool same, DeviceField field)
+        {
+            if (!same)
+            {
+                changed.Add(field);
+            }
+        }
+
+        Check(a.Name == b.Name, DeviceField.Name);
+        Check(string.Equals(a.ProfileId, b.ProfileId, StringComparison.OrdinalIgnoreCase), DeviceField.Profile);
+        Check(a.Host == b.Host, DeviceField.Host);
+        Check(a.Port == b.Port, DeviceField.Port);
+        Check(a.UnitId == b.UnitId, DeviceField.UnitId);
+        Check(a.Site == b.Site, DeviceField.Site);
+        Check(a.Area == b.Area, DeviceField.Area);
+        Check(a.Enabled == b.Enabled, DeviceField.Enabled);
+        Check(a.PollIntervalMs == b.PollIntervalMs, DeviceField.PollInterval);
+        Check(a.Note == b.Note, DeviceField.Note);
+        return changed;
+    }
+
+    /// <summary>Kiểm một thiết bị so với các thiết bị khác (<paramref name="others"/> gồm cả đã xoá — mã của thiết bị đã xoá vẫn giữ).</summary>
+    private List<DeviceProblem> Validate(DeviceDraft draft, IReadOnlyList<DeviceRecord> others)
+    {
+        var problems = ValidateFields(draft);
+        var sameCode = others.FirstOrDefault(d => CodeEquals(d.Settings.Code, draft.Code));
+        if (draft.Code.Length > 0 && sameCode is not null)
+        {
+            problems.Add(new DeviceProblem(sameCode.Deleted ? DeviceIssue.CodeOfDeletedDevice : DeviceIssue.CodeDuplicate, DeviceField.Code));
+        }
+
+        if (others.Any(d => !d.Deleted && SameAddress(d.Settings, draft)))
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.AddressDuplicate, DeviceField.Host));
+        }
+
+        return problems;
+    }
+
+    private List<DeviceProblem> ValidateFields(DeviceDraft draft)
+    {
+        var problems = new List<DeviceProblem>();
+        if (draft.Code.Length == 0)
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.CodeRequired, DeviceField.Code));
+        }
+
+        if (draft.Name.Length == 0)
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.NameRequired, DeviceField.Name));
+        }
+
+        if (Profile(draft.ProfileId) is null)
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.ProfileUnknown, DeviceField.Profile));
+        }
+
+        if (!DeviceBatchGenerator.TryParseIPv4(draft.Host, out _))
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.HostInvalid, DeviceField.Host));
+        }
+
+        if (draft.Port is < 1 or > 65535)
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.PortInvalid, DeviceField.Port));
+        }
+
+        if (draft.UnitId is < 0 or > 247)
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.UnitInvalid, DeviceField.UnitId));
+        }
+
+        if (draft.PollIntervalMs is < MinPollMs or > MaxPollMs)
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.PollIntervalInvalid, DeviceField.PollInterval));
+        }
+
+        return problems;
+    }
+
+    /// <summary>Hai thiết bị cùng IP + cổng + unit = cùng một bộ ADAM → không cho (không hai kết nối tới một ADAM).</summary>
+    private static bool SameAddress(DeviceDraft a, DeviceDraft b) =>
+        a.Host == b.Host && a.Port == b.Port && a.UnitId == b.UnitId && a.Host.Length > 0;
+
+    private static bool CodeEquals(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private DeviceProfile? Profile(string? id) =>
+        Profiles.FirstOrDefault(p => string.Equals(p.Id, id?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private DeviceDraft Normalize(DeviceDraft d)
+    {
+        var profile = Profile(d.ProfileId);
+        return d with
+        {
+            Code = d.Code?.Trim() ?? string.Empty,
+            Name = d.Name?.Trim() ?? string.Empty,
+            ProfileId = profile?.Id ?? d.ProfileId?.Trim() ?? string.Empty,
+            Host = d.Host?.Trim() ?? string.Empty,
+            Site = d.Site?.Trim() ?? string.Empty,
+            Area = d.Area?.Trim() ?? string.Empty,
+            Note = d.Note?.Trim() ?? string.Empty,
+        };
+    }
+
+    private List<int> IndexesOf(IReadOnlyList<Guid> ids, out int missingPosition)
+    {
+        var result = new List<int>();
+        missingPosition = -1;
+        for (var p = 0; p < ids.Count; p++)
+        {
+            var i = _devices.FindIndex(d => d.Id == ids[p]);
+            if (i < 0 || _devices[i].Deleted)
+            {
+                missingPosition = p;
+                return [];
+            }
+
+            result.Add(i);
+        }
+
+        return result;
+    }
+
+    private int FindChannel(Guid deviceId, ChannelKind kind, int index) =>
+        _channels.TryGetValue(deviceId, out var list) ? Array.FindIndex(list, c => c.Kind == kind && c.Index == index) : -1;
+
+    private static Task<DeviceWriteResult> Fail(int position, DeviceIssue issue, DeviceField? field = null) =>
+        Task.FromResult(DeviceWriteResult.Failure([(position, new DeviceProblem(issue, field))]));
+
+    private Guid AddDevice(DeviceDraft draft)
+    {
+        var id = Guid.NewGuid();
+        _devices.Add(NewRecord(id, draft));
+        _channels[id] = CreateChannels(id, Profile(draft.ProfileId)!, null);
+        return id;
+    }
+
+    private static DeviceRecord NewRecord(Guid id, DeviceDraft draft) =>
+        new(id, 1, draft, false, draft.Enabled ? DeviceConnectionState.Unknown : DeviceConnectionState.Disabled, null);
+
+    private static DeviceRecord WithSettings(DeviceRecord old, DeviceDraft draft)
+    {
+        var state = !draft.Enabled ? DeviceConnectionState.Disabled
+            : !old.Settings.Enabled || old.Settings.Host != draft.Host || old.Settings.Port != draft.Port || old.Settings.UnitId != draft.UnitId
+                ? DeviceConnectionState.Unknown
+                : old.State;
+        return old with { Settings = draft, Revision = old.Revision + 1, State = state };
+    }
+
+    private static ChannelRecord[] CreateChannels(Guid deviceId, DeviceProfile profile, ChannelRecord[]? previous)
+    {
+        var list = new List<ChannelRecord>();
+        void Add(ChannelKind kind, int count)
+        {
+            for (var n = 1; n <= count; n++)
+            {
+                var old = previous?.FirstOrDefault(c => c.Kind == kind && c.Index == n);
+                list.Add(old ?? new ChannelRecord(deviceId, kind, n, DefaultChannelName(kind, n), ContactType.NormallyOpen, string.Empty, null, null));
+            }
+        }
+
+        Add(ChannelKind.DigitalInput, profile.DigitalInputs);
+        Add(ChannelKind.DigitalOutput, profile.DigitalOutputs);
+        return [.. list];
+    }
+
+    private static string DefaultChannelName(ChannelKind kind, int index) => $"{DeviceWorkbook.KindText(kind)}{index}";
+
+    private void ConfigurationChanged()
+    {
+        _deviceSnapshot = null;
+        _channelSnapshot = null;
+        Interlocked.Increment(ref _configurationVersion);
+        Interlocked.Increment(ref _liveVersion);
+    }
+
+    private void Seed(int count)
+    {
+        var now = _time.GetUtcNow();
+        var width = count > 999 ? 4 : 3;
+        var perSite = new int[SiteNames.Length];
+        for (var i = 0; i < count; i++)
+        {
+            var site = i % SiteNames.Length;
+            var number = ++perSite[site];
+            var code = $"{SitePrefixes[site]}-{number.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(width, '0')}";
+            var area = AreaNames[number % AreaNames.Length];
+            var enabled = i % 37 != 36;
+            var draft = new DeviceDraft(
+                code,
+                // Tên có tiền tố địa điểm để không trùng giữa các địa điểm (danh sách không còn cột Mã)
+                $"{SitePrefixes[site]} {area.ToLowerInvariant()} {number:00}",
+                Adam6060.Id,
+                $"192.168.{10 + (i / 200)}.{10 + (i % 200)}",
+                Adam6060.DefaultPort,
+                1,
+                SiteNames[site],
+                area,
+                enabled,
+                500,
+                i % 11 == 0 ? "Lắp 2025, tủ điện tầng 1" : string.Empty);
+            var id = Guid.NewGuid();
+            var state = !enabled ? DeviceConnectionState.Disabled
+                : i % 23 == 22 ? DeviceConnectionState.Disconnected
+                : DeviceConnectionState.Connected;
+            var deleted = i == 7;
+            _devices.Add(new DeviceRecord(id, 1, draft, deleted, deleted ? DeviceConnectionState.Disabled : state,
+                state == DeviceConnectionState.Connected ? now : now.AddMinutes(-42)));
+
+            var channels = new List<ChannelRecord>();
+            for (var n = 1; n <= Adam6060.DigitalInputs; n++)
+            {
+                channels.Add(new ChannelRecord(id, ChannelKind.DigitalInput, n, InputNames[n - 1],
+                    n <= 2 ? ContactType.NormallyClosed : ContactType.NormallyOpen,
+                    n <= 4 ? $"{code} {InputNames[n - 1]}" : string.Empty,
+                    state == DeviceConnectionState.Connected ? false : null,
+                    null));
+            }
+
+            for (var n = 1; n <= Adam6060.DigitalOutputs; n++)
+            {
+                channels.Add(new ChannelRecord(id, ChannelKind.DigitalOutput, n, OutputNames[n - 1], ContactType.NormallyOpen, string.Empty,
+                    state == DeviceConnectionState.Connected ? false : null, null));
+            }
+
+            _channels[id] = [.. channels];
+        }
+    }
+}

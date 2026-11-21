@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Chương trình Server. Đợt GD-01: chỉ mở giao diện với dữ liệu mẫu (Demo/), chưa có host / Windows Service / CSDL -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>CmsAlarmNext.Server</RootNamespace>
+    <AssemblyName>CmsAlarmNext.Server</AssemblyName>
+    <!-- Như VMS.Server: DPI theo hệ thống; lưới / số được bù trong PageForm khi cần -->
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CmsAlarmNext.Server.Ui\CmsAlarmNext.Server.Ui.csproj" />
+    <ProjectReference Include="..\CmsAlarmNext.Infrastructure\CmsAlarmNext.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CmsAlarmNext.Server.Ui.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Demo\README.md" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+</Project>

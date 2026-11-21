@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Giao diện WinForms của Server (bản mẫu GD-01): chỉ biết interface trong Data/, không chứa luật nghiệp vụ -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>CmsAlarmNext.Server.Ui</RootNamespace>
+    <!-- Tệp Strings.resx gốc là tiếng Việt; Strings.en-US.resx là tiếng Anh -->
+    <NeutralLanguage>vi-VN</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" />
+    <PackageReference Include="FontAwesome.Sharp" />
+    <PackageReference Include="ReaLTaiizor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CmsAlarmNext.Server.Ui.Tests" />
+  </ItemGroup>
+
+</Project>

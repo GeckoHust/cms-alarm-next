@@ -1,0 +1,106 @@
+using CmsAlarmNext.Infrastructure.Database;
+using CmsAlarmNext.Server.Database;
+using CmsAlarmNext.Server.Demo;
+using CmsAlarmNext.Server.Legacy;
+using CmsAlarmNext.Server.Ui.Data;
+using CmsAlarmNext.Server.Ui.Shell;
+
+namespace CmsAlarmNext.Server;
+
+/// <summary>
+/// Đợt GD-01 (kế hoạch giao diện): mở giao diện Server với dữ liệu mẫu trong bộ nhớ — chưa có host / Windows Service / CSDL,
+/// không mở kết nối ra ngoài. Khung hai chế độ (giao diện / service / headless) làm theo kế hoạch riêng.
+/// </summary>
+internal static class Program
+{
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        ApplicationConfiguration.Initialize();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+
+        LegacyDeviceCatalog? legacy = null;
+        if (LegacyConnectionString(args) is { } connectionString)
+        {
+            try
+            {
+                legacy = LegacyDeviceCatalog.Load(connectionString);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or Npgsql.NpgsqlException or TimeoutException)
+            {
+                // Không rơi về dữ liệu mẫu âm thầm: báo rõ rồi thoát
+                MessageBox.Show("Không đọc được CSDL thiết bị (--legacy-db): " + ex.Message, "CMS Alarm Next Server",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+        }
+
+        // --db="Host=localhost;Database=cmsnext;Username=postgres": thẻ CSDL ở Tổng quan kiểm CSDL thật (mật khẩu qua pgpass / PGPASSWORD)
+        DatabaseOptions? databaseOptions = null;
+        if (ArgValue(args, "--db=") is { } databaseConnection)
+        {
+            try
+            {
+                databaseOptions = DatabaseOptions.Create(databaseConnection);
+            }
+            catch (DatabaseConfigurationException ex)
+            {
+                MessageBox.Show("Cấu hình CSDL (--db) không hợp lệ: " + ex.Message, "CMS Alarm Next Server", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+        }
+
+        DatabaseStatusMonitor? monitor = null;
+        Func<DatabaseStatus>? databaseStatus = databaseOptions is null
+            ? null
+            : () => monitor?.Current ?? new DatabaseStatus(databaseOptions.Endpoint, databaseOptions.Database, HealthState.Unknown);
+
+        using var demo = DemoEnvironment.Create(deviceCount: DemoDeviceCount(args), legacyDevices: legacy, databaseStatus: databaseStatus);
+        if (databaseOptions is not null)
+        {
+            monitor = new DatabaseStatusMonitor(databaseOptions, demo.Errors);
+            monitor.Start();
+        }
+
+        using var monitorScope = monitor;
+        Application.ThreadException += (_, e) => ReportUnhandled(demo, e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            if (e.ExceptionObject is Exception ex)
+            {
+                demo.Errors.Report("Lỗi không bắt được (luồng nền)", ex);
+            }
+        };
+
+        Application.Run(new MainForm(demo.Services));
+    }
+
+    /// <summary>Tham số <c>--demo-devices=N</c> (1…20 000): số thiết bị mẫu, để thử lưới lớn (GD-02).</summary>
+    private static int DemoDeviceCount(string[] args)
+    {
+        const string prefix = "--demo-devices=";
+        var arg = args.FirstOrDefault(a => a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        return arg is not null && int.TryParse(arg[prefix.Length..], System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 20_000
+            ? count
+            : DemoDeviceCatalog.DefaultDeviceCount;
+    }
+
+    /// <summary>
+    /// Tham số <c>--legacy-db="Host=localhost;Database=cmsalarm_next;Username=postgres"</c>: trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc).
+    /// Mật khẩu không ghi ở đây — Npgsql lấy từ PGPASSWORD hoặc pgpass.
+    /// </summary>
+    private static string? LegacyConnectionString(string[] args) => ArgValue(args, "--legacy-db=");
+
+    private static string? ArgValue(string[] args, string prefix)
+    {
+        var arg = args.FirstOrDefault(a => a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        return arg is null ? null : arg[prefix.Length..].Trim('"');
+    }
+
+    private static void ReportUnhandled(DemoEnvironment demo, Exception exception)
+    {
+        demo.Errors.Report("Lỗi không bắt được trên luồng giao diện", exception);
+        MessageBox.Show(exception.Message, "CMS Alarm Next Server", MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
+}

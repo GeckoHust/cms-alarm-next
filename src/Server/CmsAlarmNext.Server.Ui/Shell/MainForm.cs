@@ -1,0 +1,417 @@
+using CmsAlarmNext.Server.Ui.Data;
+using CmsAlarmNext.Server.Ui.Localization;
+using CmsAlarmNext.Server.Ui.Pages;
+using CmsAlarmNext.Server.Ui.Preferences;
+using CmsAlarmNext.Server.Ui.Security;
+using CmsAlarmNext.Server.Ui.Theme;
+using FontAwesome.Sharp;
+using ReaLTaiizor.Forms;
+
+namespace CmsAlarmNext.Server.Ui.Shell;
+
+/// <summary>
+/// Cửa sổ chính của Server (kế hoạch mục 4.1), theo cách VMS.Server: thanh tiêu đề MaterialForm, dải trạng thái (nhãn dữ liệu mẫu,
+/// ô ARM, sự cố, đồng hồ, đăng nhập, ngôn ngữ), menu trái 10 mục, thanh trạng thái dưới; X → ẩn xuống khay, thoát cần đăng nhập +
+/// xác nhận. Form không chứa luật nghiệp vụ — chỉ hiển thị <see cref="UiServices"/> và gọi qua đó.
+/// </summary>
+public partial class MainForm : MaterialForm
+{
+    private readonly UiServices _services;
+    private readonly AdminSession _session;
+    private readonly AdminGate _gate;
+    private readonly InactivityMonitor _inactivity;
+    private readonly List<(PageDefinition Definition, TabPage Tab, PageForm Page)> _pages = [];
+    private readonly ImageList _pageIcons = new() { ColorDepth = ColorDepth.Depth32Bit };
+    private readonly System.Drawing.Icon _appIcon = (System.Drawing.Icon)SystemIcons.Shield.Clone();
+    private ServerStatusSnapshot? _lastSnapshot;
+    private bool _exitConfirmed;
+    private bool _trayHintShown;
+    private bool _closingDown;
+
+    public MainForm(UiServices services)
+    {
+        _services = services ?? throw new ArgumentNullException(nameof(services));
+        InitializeComponent();
+        UiTheme.ApplySkin(this);
+        ApplyChromeColors();
+        Icon = _appIcon;
+        notifyIcon.Icon = _appIcon;
+
+        _session = new AdminSession(services.Auth, services.Errors);
+        _gate = new AdminGate(_session);
+        _inactivity = new InactivityMonitor(_session);
+        _session.Changed += Session_Changed;
+        _inactivity.LoggedOutForIdle += Inactivity_LoggedOutForIdle;
+        UiText.CultureChanged += UiText_CultureChanged;
+
+        UiText.SetCulture(UiText.FromLanguageCode(services.Preferences.Load().Language));
+        demoBadgeLabel.Visible = services.IsDemo;
+        BuildPages();
+    }
+
+    /// <summary>Phiên quản trị hiện tại (để test và các trang dùng chung).</summary>
+    internal AdminSession Session => _session;
+
+    internal IReadOnlyList<PageForm> Pages => _pages.Select(p => p.Page).ToArray();
+
+    /// <summary>Áp chữ cho khung cửa sổ và mọi trang (test gọi trực tiếp).</summary>
+    internal void Localize()
+    {
+        ApplyLocalization();
+        foreach (var (_, _, page) in _pages)
+        {
+            page.Localize();
+        }
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+
+        // Như VMS: cấu hình drawer khi đã có HWND (đặt trong ctor làm drawer vẽ sớm → lỗi GDI+)
+        drawer.BaseTabControl = tabControl;
+        drawer.UseColors = true;
+        drawer.HighlightWithAccent = true;
+        drawer.IsOpen = true;
+
+        ApplyLocalization();
+        RefreshStatus();
+        refreshTimer.Start();
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == (Keys.Control | Keys.L))
+        {
+            ToggleLogin();
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        // Nút X / Alt+F4: ẩn xuống khay, Server vẫn chạy. Windows tắt máy / đăng xuất thì cho đóng.
+        if (e.CloseReason == CloseReason.UserClosing && !_exitConfirmed)
+        {
+            e.Cancel = true;
+            HideToTray();
+            return;
+        }
+
+        base.OnFormClosing(e);
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        ShutDownUi();
+        base.OnFormClosed(e);
+    }
+
+    private void ShutDownUi()
+    {
+        if (_closingDown)
+        {
+            return;
+        }
+
+        _closingDown = true;
+        refreshTimer.Stop();
+        notifyIcon.Visible = false;
+        UiText.CultureChanged -= UiText_CultureChanged;
+        _session.Changed -= Session_Changed;
+        _inactivity.LoggedOutForIdle -= Inactivity_LoggedOutForIdle;
+        _inactivity.Dispose();
+        if (_session.IsLoggedIn)
+        {
+            _session.Logout(SignOutReason.Exit);
+        }
+
+        foreach (var (_, _, page) in _pages)
+        {
+            page.Dispose();
+        }
+
+        _pageIcons.Dispose();
+        _appIcon.Dispose();
+        UiTheme.RemoveSkin(this);
+    }
+
+    private void BuildPages()
+    {
+        _pageIcons.ImageSize = new Size(24, 24);
+        tabControl.ImageList = _pageIcons;
+        var context = new PageContext(_services, _session, _gate, Navigate);
+
+        tabControl.SuspendLayout();
+        foreach (var definition in PageCatalog.All)
+        {
+            _pageIcons.Images.Add(definition.Key, definition.Icon.ToBitmap(Color.White, 24));
+            var tab = new TabPage
+            {
+                Name = "tab_" + definition.Key,
+                ImageKey = definition.Key,
+                BackColor = UiTheme.PageBackground,
+                Padding = Padding.Empty,
+            };
+            var page = definition.Create(context);
+            page.TopLevel = false;
+            page.FormBorderStyle = FormBorderStyle.None;
+            page.Dock = DockStyle.Fill;
+            page.Localize();
+            tab.Controls.Add(page);
+            tabControl.TabPages.Add(tab);
+            _pages.Add((definition, tab, page));
+            page.Show();
+        }
+
+        tabControl.ResumeLayout(true);
+    }
+
+    /// <summary>
+    /// Đặt lại màu dải trạng thái / thanh trạng thái sau khi gắn skin: MaterialSkinManager tô lại nền mọi control thường theo
+    /// màu control cha khi thêm form hoặc đổi theme (đã thấy khi chạy: mất nền nhãn "Dữ liệu mẫu" và ô ARM).
+    /// </summary>
+    private void ApplyChromeColors()
+    {
+        foreach (var bar in new Control[] { headerPanel, headerLeft, headerRight, footerPanel, hostStatusLabel, footerHintLabel, clockLabel, troubleLabel })
+        {
+            bar.BackColor = UiTheme.HeaderBackground;
+        }
+
+        foreach (var chip in new Control[] { armSummaryLabel, loginLabel, languageLabel })
+        {
+            chip.BackColor = UiTheme.ChipBackground;
+        }
+
+        demoBadgeLabel.BackColor = UiTheme.DemoBadgeBackground;
+        demoBadgeLabel.ForeColor = UiTheme.DemoBadgeText;
+        UiTheme.StyleButton(armButton);
+        UiTheme.StyleButton(disarmButton);
+    }
+
+    private void Navigate(string pageKey)
+    {
+        var index = _pages.FindIndex(p => p.Definition.Key == pageKey);
+        if (index >= 0)
+        {
+            tabControl.SelectedIndex = index;
+        }
+    }
+
+    private void ApplyLocalization()
+    {
+        Text = UiText.Format("App_TitleWithVersion", _services.Version);
+        notifyIcon.Text = UiText.Get("App_Title");
+        // Trang Thiết bị đọc bản sao CSDL cũ: ghi rõ nguồn để không nhầm với dữ liệu mẫu
+        demoBadgeLabel.Text = _services.DeviceSourceName is { } source
+            ? UiText.Format("Header_DemoWithDevices", source)
+            : UiText.Get("Header_Demo");
+        armButton.Text = UiText.Get("Header_Arm");
+        disarmButton.Text = UiText.Get("Header_Disarm");
+        languageLabel.Text = UiText.Get("Header_Language");
+        toolTip.SetToolTip(languageLabel, UiText.Get("Header_LanguageTip"));
+        toolTip.SetToolTip(loginLabel, UiText.Get("Header_LoginTip"));
+        toolTip.SetToolTip(armSummaryLabel, UiText.Get("Header_ArmTip"));
+        footerHintLabel.Text = UiText.Get("Footer_HideHint");
+        trayShowItem.Text = UiText.Get("Tray_Show");
+        trayAboutItem.Text = UiText.Get("Tray_About");
+        trayExitItem.Text = UiText.Get("Tray_Exit");
+
+        foreach (var (definition, tab, _) in _pages)
+        {
+            tab.Text = UiText.Get(definition.TitleKey);
+        }
+
+        UpdateLoginLabel();
+        if (_lastSnapshot is not null)
+        {
+            ShowStatus(_lastSnapshot);
+        }
+
+        clockLabel.Text = UiFormat.Time(DateTimeOffset.Now);
+        drawer.Invalidate();
+    }
+
+    private void RefreshTimer_Tick(object? sender, EventArgs e) => RefreshStatus();
+
+    private void RefreshStatus()
+    {
+        clockLabel.Text = UiFormat.Time(DateTimeOffset.Now);
+        ServerStatusSnapshot snapshot;
+        try
+        {
+            snapshot = _services.Status.GetSnapshot();
+        }
+        catch (Exception ex)
+        {
+            // Không đọc được trạng thái: báo lỗi, giữ số cũ, chỉ ghi một lần mỗi lượt
+            _services.Errors.Report("Đọc trạng thái Server cho giao diện", ex);
+            return;
+        }
+
+        ShowStatus(snapshot);
+        foreach (var (_, tab, page) in _pages)
+        {
+            // Chỉ trang đang mở cập nhật mỗi giây; trang khác cập nhật khi được chọn
+            if (tab == tabControl.SelectedTab)
+            {
+                page.OnStatusSnapshot(snapshot);
+            }
+        }
+    }
+
+    private void ShowStatus(ServerStatusSnapshot snapshot)
+    {
+        _lastSnapshot = snapshot;
+        var alarms = snapshot.Alarms;
+        armSummaryLabel.Text = "● " + UiText.Format("Header_ArmSummary", alarms.AreasArmed, alarms.AreasTotal);
+        armSummaryLabel.ForeColor = alarms.AreasArmed == 0
+            ? UiTheme.StatusOff
+            : alarms.AreasArmed == alarms.AreasTotal ? UiTheme.Accent : UiTheme.StatusTrouble;
+
+        var troubles = snapshot.Troubles.Unacknowledged;
+        troubleLabel.Visible = troubles > 0;
+        troubleLabel.Text = "▲ " + UiText.Format("Header_Troubles", troubles);
+
+        var host = snapshot.Host;
+        hostStatusLabel.Text = string.Join("     ",
+            "● " + UiText.Get(host.Running ? "Footer_Running" : "Footer_Stopped"),
+            host.ListenAddress,
+            UiText.Format("Footer_Mode", UiFormat.RunMode(host.Mode)));
+        hostStatusLabel.ForeColor = host.Running ? UiTheme.StatusOk : UiTheme.StatusAlarm;
+    }
+
+    private void TabControl_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_lastSnapshot is null || tabControl.SelectedIndex < 0 || tabControl.SelectedIndex >= _pages.Count)
+        {
+            return;
+        }
+
+        _pages[tabControl.SelectedIndex].Page.OnStatusSnapshot(_lastSnapshot);
+    }
+
+    private void UiText_CultureChanged(object? sender, EventArgs e) => ApplyLocalization();
+
+    private void LanguageLabel_Click(object? sender, EventArgs e)
+    {
+        UiText.SetCulture(UiText.IsVietnamese ? UiText.English : UiText.Vietnamese);
+        try
+        {
+            _services.Preferences.Save(new UiPreferences(UiText.LanguageCode));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Không lưu được sở thích: ngôn ngữ vẫn đổi trong lần chạy này
+            _services.Errors.Report("Lưu ngôn ngữ giao diện", ex);
+        }
+    }
+
+    private void LoginLabel_Click(object? sender, EventArgs e) => ToggleLogin();
+
+    private void ToggleLogin()
+    {
+        if (_session.IsLoggedIn)
+        {
+            _session.Logout(SignOutReason.Manual);
+        }
+        else
+        {
+            _gate.Require(this, UiText.Get("Op_Login"));
+        }
+    }
+
+    private void Session_Changed(object? sender, EventArgs e) => UpdateLoginLabel();
+
+    private void UpdateLoginLabel()
+    {
+        var user = _session.CurrentUser;
+        loginLabel.Text = user is null
+            ? UiText.Get("Header_NotLoggedIn")
+            : UiText.Format("Header_LoggedIn", user.DisplayName);
+        loginLabel.ForeColor = user is null ? UiTheme.StatusTrouble : UiTheme.StatusOk;
+    }
+
+    private void Inactivity_LoggedOutForIdle(object? sender, EventArgs e)
+    {
+        notifyIcon.ShowBalloonTip(5000, UiText.Get("App_Title"),
+            UiText.Format("Login_AutoLoggedOut", (int)_session.IdleTimeout.TotalMinutes), ToolTipIcon.Info);
+    }
+
+    private void ArmSummaryLabel_Click(object? sender, EventArgs e) => Navigate(PageCatalog.Map);
+
+    private void TroubleLabel_Click(object? sender, EventArgs e) => Navigate(PageCatalog.Map);
+
+    private void ArmButton_Click(object? sender, EventArgs e)
+    {
+        if (_gate.Require(this, UiText.Get("Op_Arm")))
+        {
+            PlannedPage.ShowNotYet(this, "GD-03", "6.2");
+        }
+    }
+
+    private void DisarmButton_Click(object? sender, EventArgs e)
+    {
+        if (_gate.Require(this, UiText.Get("Op_Disarm")))
+        {
+            PlannedPage.ShowNotYet(this, "GD-03", "6.2");
+        }
+    }
+
+    private void HideToTray()
+    {
+        Hide();
+        if (_trayHintShown)
+        {
+            return;
+        }
+
+        _trayHintShown = true;
+        notifyIcon.ShowBalloonTip(4000, UiText.Get("App_Title"), UiText.Get("Tray_StillRunning"), ToolTipIcon.Info);
+    }
+
+    private void ShowFromTray()
+    {
+        Show();
+        if (WindowState == FormWindowState.Minimized)
+        {
+            WindowState = FormWindowState.Normal;
+        }
+
+        Activate();
+    }
+
+    private void NotifyIcon_MouseDoubleClick(object? sender, MouseEventArgs e) => ShowFromTray();
+
+    private void TrayShowItem_Click(object? sender, EventArgs e) => ShowFromTray();
+
+    private void TrayAboutItem_Click(object? sender, EventArgs e)
+    {
+        MessageBox.Show(Visible ? this : null, UiText.Format("About_Text", _services.Version), UiText.Get("Tray_About"),
+            MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    private void TrayExitItem_Click(object? sender, EventArgs e) => RequestExit();
+
+    /// <summary>Thoát thật: cần đăng nhập quản trị + xác nhận (dừng Server = ngừng xử lý báo động).</summary>
+    private void RequestExit()
+    {
+        IWin32Window? owner = Visible ? this : null;
+        if (!_gate.Require(owner, UiText.Get("Op_Exit")))
+        {
+            return;
+        }
+
+        var answer = MessageBox.Show(owner, UiText.Get("Exit_ConfirmText"), UiText.Get("Exit_ConfirmTitle"),
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
+
+        _exitConfirmed = true;
+        Close();
+    }
+}
