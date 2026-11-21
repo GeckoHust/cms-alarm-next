@@ -6,7 +6,7 @@ Mặc định Claude triển khai, Codex review. Chủ dự án có thể giao C
 2. Chủ dự án giao “Làm theo docs/tasks/<ten>.md”. Việc giao là phê duyệt phạm vi trong phiếu.
 3. Người triển khai tự kiểm và ghi Kết quả. Cần sửa ngoài danh sách thì báo và chờ duyệt bổ sung.
 4. Người kiểm tra đối chiếu diff và tiêu chí; review chính thức dùng docs/reviews/README.md.
-5. Commit theo mục "Commit" trong `CLAUDE.md` (chỉ nhánh luồng `lane/a` / `lane/b`, sau khi tự kiểm đạt); không push.
+5. Commit theo mục "Commit" trong `CLAUDE.md` (chỉ khi chủ dự án yêu cầu, sau khi tự kiểm đạt); không push.
 
 ```markdown
 # [Tên việc] — [Ngày]
@@ -22,7 +22,7 @@ AGENTS.md, CLAUDE.md và tài liệu liên quan.
 - [Tệp nguồn và test cụ thể]
 - docs/tasks/[tên phiếu].md — người triển khai chỉ ghi Kết quả và trạng thái.
 ## Không được
-- Sửa ngoài phạm vi, tự đổi API/schema/thư viện chưa duyệt, commit ngoài nhánh luồng, push.
+- Sửa ngoài phạm vi, tự đổi API/schema/thư viện chưa duyệt, commit khi chủ dự án chưa yêu cầu, push.
 ## Bẫy liên quan
 - [Chọn đúng gotcha từ CLAUDE.md]
 ## Tự kiểm

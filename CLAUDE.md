@@ -35,7 +35,7 @@ thứ tự nào) → phiếu được giao trong `docs/tasks/`. Chỉ mục tài
 ### Quy tắc thực hiện
 
 - Trả lời tiếng Việt. Phân tích trước, trình bày phương án và chờ chủ dự án duyệt trước khi sửa code.
-- Commit: **chỉ** theo mục "Commit" bên dưới (nhánh luồng). Không push. Quy tắc này thay cho "không tự commit" trong quy tắc chung, chỉ trong repo này.
+- Commit: **chỉ khi chủ dự án yêu cầu**, theo mục "Commit" bên dưới. Không push.
 - Kế hoạch/phiếu đã được giao triển khai là phê duyệt trong phạm vi đó; không hỏi lại từng bước. Mở rộng phạm vi thì trình bày và chờ duyệt.
 - Chỉ dùng Claude và Codex. Mặc định Claude phân tích, lập kế hoạch, triển khai và tự kiểm; Codex review độc lập.
 - Review không sửa mã nguồn/kế hoạch. Xác minh từng nhận xét trên code thật; không lặp lại kết luận cũ khi thiếu bằng chứng mới.
@@ -44,17 +44,17 @@ thứ tự nào) → phiếu được giao trong `docs/tasks/`. Chỉ mục tài
 - Không để Server mới và CMS cũ (hay tiện ích Advantech) **cùng kết nối một bộ ADAM**.
 - Tài liệu này là nguồn kỹ thuật chung cho cả hai công cụ. Không sao chép quy tắc kỹ thuật sang AGENTS.md.
 
-### Commit (chủ dự án chốt 2026-11-20, quyết định D3)
+### Commit (chủ dự án chốt 2026-11-21 — bỏ quy tắc nhánh luồng `lane/a` / `lane/b` của D3)
 
-- Chỉ commit khi nhánh hiện tại là **`lane/a` hoặc `lane/b`** — kiểm bằng `git branch --show-current` ngay trước khi commit.
-  Đang ở `main` hay nhánh khác → **không commit**, báo chủ dự án.
-- Commit sau khi phiếu tự kiểm đạt (tối thiểu `.\build.ps1 -ChecksOnly` + build / test liên quan). Một phiếu: một hoặc vài commit theo bước logic.
+- Chủ dự án **tự quản lý nhánh và việc làm**. Claude **chỉ commit khi chủ dự án yêu cầu**, trên nhánh hiện tại; ghi tên nhánh
+  (`git branch --show-current`) và hash commit khi báo kết quả.
+- Commit sau khi tự kiểm đạt (build / test liên quan; có `build.ps1` thì chạy `.\build.ps1 -ChecksOnly`). Một việc: một hoặc vài commit theo bước logic.
 - `git add` **từng đường dẫn** trong phạm vi phiếu, không `git add -A` / `git add .`; xem `git status` + `git diff --cached --stat` trước khi commit:
   không lẫn tệp ngoài phạm vi, không có bí mật (`*.local.json`, `*.pfx`, chuỗi kết nối thật).
 - Message tiếng Việt: `<Mã phiếu>: <tóm tắt>`, thân ghi các thay đổi chính; kèm dòng ghi công `Co-Authored-By` mà Claude Code cung cấp.
-- **Không:** push; commit / merge / rebase vào `main`; `--force`, `--no-verify`, `--amend` commit đã có; `reset --hard`; xoá nhánh; gộp nhánh của luồng kia.
-  Gộp nhánh là việc của chủ dự án (lộ trình mục 4).
-- Ghi hash commit vào mục "Kết quả" của phiếu.
+- **Không:** push; `--force`, `--no-verify`, `--amend` commit đã có; `reset --hard`; xoá nhánh. Tạo / chuyển / gộp / rebase nhánh chỉ khi
+  chủ dự án yêu cầu.
+- Làm theo phiếu thì ghi hash commit vào mục "Kết quả" của phiếu.
 
 ## Tổng quan
 
@@ -72,7 +72,7 @@ Thiết kế và lý do: `docs/Cau-truc-du-an-cms-alarm-next.md`, `docs/Cau-truc
 
 **6 vai trò Server:** [1] Directory · [2] Device Gateway (kết nối **trực tiếp** ADAM qua Modbus TCP, không thiết bị trung gian) ·
 [3] Event & Alarm · [4] Notification & Integration · [5] Media · [6] Client Gateway. Mỗi vai trò **một tệp** `src/Server/CmsAlarmNext.Server/Roles/<Ten>Role.cs`,
-tự đăng ký DI / worker / endpoint của mình — thêm dịch vụ cho vai trò không cần sửa `Program.cs` (hai luồng không sửa chung tệp).
+tự đăng ký DI / worker / endpoint của mình — thêm dịch vụ cho vai trò không cần sửa `Program.cs` (việc của từng vai trò không sửa chung tệp).
 
 ## Build & test
 
@@ -88,7 +88,7 @@ dotnet test tests\CmsAlarmNext.ArchitectureTests   # chỉ luật phụ thuộc
 - Version sản phẩm duy nhất ở `Directory.Build.props` (`Version`, `FileVersion`); `web/package.json` phải khớp — `build.ps1` kiểm.
 - `.\build.ps1 -ChecksOnly`: chỉ kiểm nhất quán (version, khoá VI/EN resx và web) — chạy nhanh trước khi báo xong phiếu.
 - Chạy Server khi dev: `dotnet run --project src\Server\CmsAlarmNext.Server` (profile `Dev`, môi trường Development, `http://localhost:5080`).
-  Luồng B thêm `--urls http://localhost:5081`. Khi dev/test (Development/Testing) Server **không** nạp cấu hình máy `%ProgramData%`
+  Chạy song song bản thứ hai thì thêm `--urls http://localhost:5081`. Khi dev/test (Development/Testing) Server **không** nạp cấu hình máy `%ProgramData%`
   (`MachineConfiguration`); test tích hợp dùng `TestingServerFactory`. Cổng chính thức chưa chốt (lộ trình, quyết định D4).
 
 ## Quy tắc phụ thuộc (ArchitectureTests kiểm mỗi lần build test)
@@ -130,7 +130,7 @@ Luật chỉ có tác dụng khi assembly đã có kiểu trong namespace liên 
 Luật "không tham chiếu WPF" kiểm theo assembly tham chiếu, không theo namespace — `System.Windows.Input.ICommand` không thuộc WPF.
 
 ### 4. Hai tài khoản Claude trên cùng một máy
-Mỗi luồng một worktree / nhánh (`lane/a`, `lane/b`), cổng và CSDL thử riêng; `%ProgramData%\CMSAlarmNext\`, Windows Service `CMSAlarmNext`
+Chủ dự án tự phân việc và nhánh cho từng tài khoản; mỗi tài khoản dùng cổng và CSDL thử riêng; `%ProgramData%\CMSAlarmNext\`, Windows Service `CMSAlarmNext`
 và bàn thử ADAM là tài nguyên chung — quy tắc chi tiết ở `docs/Lo-trinh-trien-khai.md` mục 3–4. Không sửa tệp ngoài phạm vi phiếu.
 
 ## Tham chiếu
