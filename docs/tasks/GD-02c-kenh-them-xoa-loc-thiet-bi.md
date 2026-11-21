@@ -104,4 +104,4 @@ hồ sơ chỉ giới hạn dải số kênh.
   là việc của G1-A2 / G1-A3.
 - `DevicesPage.SelectDevices` đổi từ `private` sang `internal` (test dùng).
 
-Chưa commit (chờ chủ dự án yêu cầu).
+**Commit:** `c53d55f` trên nhánh `main` (gộp chung với GD-02b — hai phiếu sửa cùng tệp), 2026-11-21, theo yêu cầu chủ dự án. Chưa push.

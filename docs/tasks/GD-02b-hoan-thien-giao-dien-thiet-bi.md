@@ -150,4 +150,4 @@ Claude chạy bản mẫu (dữ liệu mẫu, build ra thư mục tạm, không 
 - Kiểm: build 0 cảnh báo / 0 lỗi; test Server.Ui **121/121** (thêm: thứ tự cột + số đếm theo kênh thật với thiết bị 2 DI + 1 DO, chữ "Tất cả",
   tệp sở thích không nhắc cột mới ⇒ cột mới vẫn hiện); chụp trang dựng ẩn ở VI / EN 1 040 px: tiêu đề một dòng, không bị cắt.
 
-Chưa commit (chờ chủ dự án yêu cầu).
+**Commit:** `c53d55f` trên nhánh `main` (gộp chung với GD-02c — hai phiếu sửa cùng tệp), 2026-11-21, theo yêu cầu chủ dự án. Chưa push.
