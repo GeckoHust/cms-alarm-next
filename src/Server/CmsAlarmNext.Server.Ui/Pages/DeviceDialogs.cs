@@ -3,6 +3,7 @@ using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Devices;
 using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Theme;
+using FontAwesome.Sharp;
 
 namespace CmsAlarmNext.Server.Ui.Pages;
 
@@ -59,6 +60,9 @@ internal abstract class DeviceDialogBase : Form
         OkButton.Margin = new Padding(6, 0, 0, 0);
         CancelButtonControl.Margin = new Padding(6, 0, 0, 0);
         bar.Controls.AddRange([OkButton, CancelButtonControl]);
+        // Icon mặc định (GD-02d); lớp con đổi icon nút chính theo việc của hộp
+        UiIcons.Set(OkButton, IconChar.Check);
+        UiIcons.Set(CancelButtonControl, IconChar.Xmark);
         ButtonBar = bar;
         CancelButtonControl.DialogResult = DialogResult.Cancel;
         CancelButton = CancelButtonControl;
@@ -248,6 +252,7 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
         Func<IReadOnlyList<DeviceDraft>, Task<DeviceWriteResult>?> submit, IUiErrorReporter errors)
         : base(errors, new Size(760, 720), compact: true)
     {
+        UiIcons.Set(OkButton, IconChar.Plus);
         _profiles = profiles;
         _validate = validate;
         _submit = submit;
@@ -500,6 +505,7 @@ internal sealed class BulkEditDialog : DeviceDialogBase
         Func<DevicePatch, Task<DeviceWriteResult>?> submit, IUiErrorReporter errors)
         : base(errors, new Size(560, 300), compact: true)
     {
+        UiIcons.Set(OkButton, IconChar.Check);
         _count = count;
         _submit = submit;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -573,6 +579,7 @@ internal sealed class DeleteDevicesDialog : DeviceDialogBase
     public DeleteDevicesDialog(DeleteImpact impact, IReadOnlyList<string> names, IUiErrorReporter errors)
         : base(errors, new Size(540, 300))
     {
+        UiIcons.Set(OkButton, IconChar.TrashCan);
         _impact = impact;
         _names = names;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -596,6 +603,7 @@ internal sealed class DeleteDevicesDialog : DeviceDialogBase
         OkStyle = b => UiTheme.StyleDanger(b, filled: true);
         ApplyOkStyle();
         UiTheme.StyleSecondary(_disableButton);
+        UiIcons.Set(_disableButton, IconChar.Ban);
         _disableButton.Margin = new Padding(6, 0, 0, 0);
         ButtonBar.Controls.Add(_disableButton);
         ButtonBar.Controls.SetChildIndex(_disableButton, 1);
@@ -654,6 +662,7 @@ internal sealed class ImportPreviewDialog : DeviceDialogBase
     public ImportPreviewDialog(string fileName, ImportPreview preview, Func<Task<DeviceWriteResult>?> apply, IUiErrorReporter errors)
         : base(errors, new Size(900, 620))
     {
+        UiIcons.Set(OkButton, IconChar.FileImport);
         _preview = preview;
         _apply = apply;
         FileName = fileName;
@@ -765,6 +774,7 @@ internal sealed class ChannelEditDialog : DeviceDialogBase
     public ChannelEditDialog(int count, ChannelRecord? single, Func<ChannelEditRequest, Task<DeviceWriteResult>?> submit, IUiErrorReporter errors)
         : base(errors, new Size(600, 300), compact: true)
     {
+        UiIcons.Set(OkButton, IconChar.Check);
         _count = count;
         _submit = submit;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -852,6 +862,7 @@ internal sealed class ChannelAddDialog : DeviceDialogBase
         Func<IReadOnlyList<ChannelDraft>, Task<DeviceWriteResult>?> submit, IUiErrorReporter errors)
         : base(errors, new Size(600, 360), compact: true)
     {
+        UiIcons.Set(OkButton, IconChar.Plus);
         _devices = devices;
         _submit = submit;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -1015,6 +1026,7 @@ internal sealed class DeleteChannelsDialog : DeviceDialogBase
     public DeleteChannelsDialog(ChannelDeleteImpact impact, IReadOnlyList<string> names, IUiErrorReporter errors)
         : base(errors, new Size(540, 280))
     {
+        UiIcons.Set(OkButton, IconChar.TrashCan);
         _impact = impact;
         _names = names;
         FormBorderStyle = FormBorderStyle.FixedDialog;

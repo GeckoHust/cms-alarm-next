@@ -2,6 +2,7 @@ using CmsAlarmNext.Server.Ui.Controls;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Theme;
+using FontAwesome.Sharp;
 
 namespace CmsAlarmNext.Server.Ui.Pages;
 
@@ -56,6 +57,9 @@ internal sealed class DeviceEditorPanel : UserControl
         UiTheme.StyleSecondary(_testButton);
         UiTheme.StyleSecondary(_cancelButton);
         UiTheme.StylePrimary(SaveButton);
+        UiIcons.Set(SaveButton, IconChar.FloppyDisk);
+        UiIcons.Set(_cancelButton, IconChar.Xmark);
+        UiIcons.Set(_testButton, IconChar.PlugCircleCheck);
         SaveButton.MinimumSize = new Size(90, 0);
         _cancelButton.MinimumSize = new Size(90, 0);
 

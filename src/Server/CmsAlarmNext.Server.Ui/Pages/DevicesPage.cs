@@ -5,6 +5,7 @@ using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Preferences;
 using CmsAlarmNext.Server.Ui.Shell;
 using CmsAlarmNext.Server.Ui.Theme;
+using FontAwesome.Sharp;
 
 namespace CmsAlarmNext.Server.Ui.Pages;
 
@@ -149,6 +150,7 @@ internal sealed class DevicesPage : PageForm
 
         BuildDeviceTab();
         BuildChannelTab();
+        ApplyIcons();
         ApplyDevicePreferences();
 
         Controls.Add(_channelPanel);
@@ -243,7 +245,7 @@ internal sealed class DevicesPage : PageForm
     {
         _devicesTab.Text = UiText.Get("Dev_TabDevices");
         _channelsTab.Text = UiText.Get("Dev_TabChannels");
-        _addButton.Text = "+  " + UiText.Get("Dev_AddDevice");
+        _addButton.Text = UiText.Get("Dev_AddDevice");
         _editButton.Text = UiText.Get("Dev_Edit");
         _cloneButton.Text = UiText.Get("Dev_Clone");
         _deleteButton.Text = UiText.Get("Dev_Delete");
@@ -266,7 +268,7 @@ internal sealed class DevicesPage : PageForm
         _searchBox.PlaceholderText = UiText.Get("Dev_SearchPlaceholder");
         _channelSearchBox.PlaceholderText = UiText.Get("Dev_ChannelSearchPlaceholder");
         _showDeletedBox.Text = UiText.Get("Dev_ShowDeleted");
-        _addChannelButton.Text = "+  " + UiText.Get("Dev_AddChannel");
+        _addChannelButton.Text = UiText.Get("Dev_AddChannel");
         _editChannelsButton.Text = UiText.Get("Dev_Edit");
         _deleteChannelsButton.Text = UiText.Get("Dev_Delete");
         _toolTip.SetToolTip(_addChannelButton, UiText.Get("Dev_TipAddChannel"));
@@ -393,6 +395,35 @@ internal sealed class DevicesPage : PageForm
     }
 
     // ───────────────────────────── Dựng giao diện
+
+    /// <summary>Icon Font Awesome cho nút / menu (GD-02d); chữ đặt ở ApplyLocalization.</summary>
+    private void ApplyIcons()
+    {
+        foreach (var (button, icon) in new (Button, IconChar)[]
+        {
+            (_addButton, IconChar.Plus), (_editButton, IconChar.PenToSquare), (_cloneButton, IconChar.Clone),
+            (_deleteButton, IconChar.TrashCan), (_moreButton, IconChar.EllipsisVertical),
+            (_addChannelButton, IconChar.Plus), (_editChannelsButton, IconChar.PenToSquare),
+            (_deleteChannelsButton, IconChar.TrashCan), (_walkResetButton, IconChar.RotateLeft),
+            (_detailToggle, IconChar.ChevronDown),
+        })
+        {
+            UiIcons.Set(button, icon);
+        }
+
+        foreach (var (item, icon) in new (ToolStripMenuItem, IconChar)[]
+        {
+            (_bulkAddItem, IconChar.LayerGroup), (_bulkEditItem, IconChar.PenToSquare), (_restoreItem, IconChar.TrashArrowUp),
+            (_importItem, IconChar.FileImport), (_exportItem, IconChar.FileExport), (_columnsItem, IconChar.TableColumns),
+            (_rowEdit, IconChar.PenToSquare), (_rowClone, IconChar.Clone), (_rowDelete, IconChar.TrashCan),
+            (_rowRestore, IconChar.TrashArrowUp), (_rowChannels, IconChar.ListUl),
+            (_channelAddItem, IconChar.Plus), (_channelEditItem, IconChar.PenToSquare), (_channelDeleteItem, IconChar.TrashCan),
+            (_channelGoToDeviceItem, IconChar.Microchip),
+        })
+        {
+            UiIcons.Set(item, icon);
+        }
+    }
 
     private void BuildDeviceTab()
     {
@@ -541,6 +572,8 @@ internal sealed class DevicesPage : PageForm
         _detailToggle.Margin = Padding.Empty;
         _detailToggle.Click += (_, _) => ToggleDetail();
         detailHeader.Controls.Add(_detailTitle, 0, 0);
+        // Nút có icon trong ô AutoSize của bảng: tự đặt cỡ (xem bẫy ở UiIcons), không để bảng đo lại làm cụt chữ
+        _detailToggle.AutoSize = false;
         detailHeader.Controls.Add(_detailToggle, 1, 0);
         _detailChips.Padding = new Padding(0, 2, 0, 4);
         _detailChips.Resize += (_, _) => FitDetailHeight();
@@ -823,7 +856,9 @@ internal sealed class DevicesPage : PageForm
         _detailDeviceId = device?.Id;
         _detailCollapsedShown = _detailCollapsed;
         _detailLanguage = UiText.LanguageCode;
+        UiIcons.Set(_detailToggle, _detailCollapsed ? IconChar.ChevronUp : IconChar.ChevronDown);
         _detailToggle.Text = UiText.Get(_detailCollapsed ? "Dev_DetailShow" : "Dev_DetailHide");
+        _detailToggle.Size = _detailToggle.GetPreferredSize(Size.Empty);
         _detailTitle.Text = device is null ? UiText.Get("Dev_DetailNone") : UiText.Format("Dev_ChannelsOf", device.Settings.Name, channels.Count);
         _detailChips.SuspendLayout();
         foreach (Control old in _detailChips.Controls)
@@ -840,7 +875,8 @@ internal sealed class DevicesPage : PageForm
             hint.Text = UiText.Get("Dev_DetailNoChannels");
             hint.Margin = new Padding(0, 7, 10, 0);
             var add = UiGrid.Primary();
-            add.Text = "+  " + UiText.Get("Dev_AddChannel");
+            UiIcons.Set(add, IconChar.Plus);
+            add.Text = UiText.Get("Dev_AddChannel");
             var id = device!.Id;
             add.Click += (_, _) => AddChannels(id);
             _detailChips.Controls.AddRange([hint, add]);
