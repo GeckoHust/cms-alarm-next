@@ -1,6 +1,6 @@
 # GD-02d — Icon Font Awesome cho nút và menu trang Thiết bị, hộp thoại thiết bị / kênh — 2026-11-21
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt 2026-11-21 "Duyệt, gồm hộp thoại"; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt 2026-11-21 "Duyệt, gồm hộp thoại"; Claude làm xong cùng ngày, commit `fb97d12` trên `main`)
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex
