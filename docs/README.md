@@ -1,0 +1,30 @@
+# Chỉ mục tài liệu
+
+Tài khoản Claude mới / người mới: đọc theo thứ tự **1 → 2 → 3**, sau đó chỉ đọc phiếu được giao.
+
+## Hiện hành — làm theo
+
+| # | Tài liệu | Nội dung |
+|---|---|---|
+| 1 | `../CLAUDE.md` (+ `quy-tac-chung.md` nạp kèm) | Quy trình, quy tắc, build, quy tắc phụ thuộc, lỗi đã gặp |
+| 2 | `Lo-trinh-trien-khai.md` | **Nguồn duy nhất** về giai đoạn, hai luồng, phiếu việc, quyết định còn mở |
+| 3 | `Cau-truc-du-an-cms-alarm-next.md` | Cấu trúc repo, project, quy tắc phụ thuộc, quy ước |
+| — | `Cau-truc-Server-chi-tiet.md` | 6 vai trò, luồng xử lý, cài đặt, bảo trì, chạy máy nhỏ |
+| — | `adr/` | Quyết định kiến trúc đã chốt |
+| — | `tasks/` | Phiếu việc (mẫu: `tasks/README.md`) |
+| — | `reviews/` | Review Claude ↔ Codex (quy trình: `reviews/README.md`) |
+| — | `quy-tac-chung.md` | Quy tắc chung của chủ dự án (chép từ hồ sơ người dùng) |
+
+## Căn cứ — đọc khi cần lý do
+
+| Tài liệu | Nội dung |
+|---|---|
+| `Tu-van-cau-truc-Server-doi-chieu-hang.md` | Vì sao chia 6 vai trò — đối chiếu Genetec, Milestone, Bosch BIS, HikCentral, Manitou, UL 1981 |
+| `Review-ke-hoach-cms-alarm-next.md` | Kiểm kê chức năng bản cũ → module bản mới; câu hỏi mở Q7–Q12 (phạm vi GĐ2) |
+
+## Lịch sử — không làm theo trực tiếp
+
+| Tài liệu | Ghi chú |
+|---|---|
+| `lich-su/Tu-van-CMS-Next-kien-truc.md` | Tư vấn ban đầu. Mục 3–4 (Edge tách riêng, MQTT, React/React Native) **đã bị thay**; mục 2 (nghiệp vụ), 7b (quản lý IO), 8 (quyết định) vẫn là căn cứ |
+| `lich-su/Ke-hoach-cms-alarm-next-giai-doan-0.md` | Kế hoạch GĐ0 cũ (thử nghiệm ADAM, video web, kịch bản) — phần còn giá trị đã chuyển vào lộ trình (G1-B1, G1-B3, G1-D) |

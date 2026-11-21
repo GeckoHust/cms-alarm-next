@@ -1,0 +1,35 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.binlog
+
+# Cấu hình / bí mật cục bộ — không commit
+appsettings.Local.json
+*.local.json
+*.pfx
+
+# Node
+node_modules/
+web/dist/
+web/coverage/
+
+# Flutter
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+
+# Thử nghiệm
+spikes/**/bin/
+spikes/**/obj/
+spikes/**/vmscore-test/
+
+# Công cụ
+.claude/worktrees/
+.Codex/worktrees/
+
+# Thư mục chạy dev của từng luồng (log, dữ liệu tạm)
+.run/

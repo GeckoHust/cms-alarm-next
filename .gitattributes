@@ -1,0 +1,27 @@
+* text=auto
+
+# Mã nguồn Windows: CRLF
+*.cs        text eol=crlf
+*.csproj    text eol=crlf
+*.props     text eol=crlf
+*.targets   text eol=crlf
+*.sln       text eol=crlf
+*.slnx      text eol=crlf
+*.xaml      text eol=crlf
+*.resx      text eol=crlf
+*.ps1       text eol=crlf
+*.iss       text eol=crlf
+*.config    text eol=crlf
+*.json      text eol=crlf
+*.md        text eol=crlf
+
+# Node / Flutter theo quy ước của công cụ: LF
+web/**      text eol=lf
+mobile/**   text eol=lf
+
+# Nhị phân
+*.dll       binary
+*.exe       binary
+*.png       binary
+*.ico       binary
+*.jpg       binary
