@@ -2,6 +2,7 @@ using CmsAlarmNext.Server.Ui.Controls;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Devices;
 using CmsAlarmNext.Server.Ui.Localization;
+using CmsAlarmNext.Server.Ui.Preferences;
 using CmsAlarmNext.Server.Ui.Shell;
 using CmsAlarmNext.Server.Ui.Theme;
 
@@ -9,18 +10,19 @@ namespace CmsAlarmNext.Server.Ui.Pages;
 
 /// <summary>
 /// Trang Thiết bị (kế hoạch mục 5, đợt GD-02; thiết kế lại 2026-11-21): danh sách phẳng, bỏ Line. Tab Thiết bị: thanh lệnh (một nút chính,
-/// Xoá màu đỏ, lệnh ít dùng trong menu Thêm), chip trạng thái có số đếm, tìm / lọc / sắp xếp / chọn cột, menu chuột phải, khung kênh của
+/// Xoá màu đỏ, lệnh ít dùng trong menu Khác), chip trạng thái có số đếm, tìm / lọc / sắp xếp / chọn cột, menu chuột phải, khung kênh của
 /// thiết bị đang chọn,
 /// thêm / sửa / nhân bản mở hộp thoại riêng, thêm hàng loạt / sửa hàng loạt, xoá mềm + khôi phục, nhập / xuất Excel có xem trước. Tab Kênh: lưới phẳng mọi kênh,
-/// sửa hàng loạt, đổi tên theo mẫu, walk test.
+/// thêm (theo dải số trong hồ sơ, đếm từ 0) / sửa hàng loạt, đổi tên theo mẫu / xoá hẳn kênh, lọc theo thiết bị, walk test (GD-02c).
 /// Trang không chứa luật nghiệp vụ: đọc / ghi qua <see cref="IDeviceCatalog"/>; mọi thao tác ghi cần đăng nhập quản trị.
 /// Hỏi số phiên bản danh mục mỗi giây trên luồng giao diện; lưới ở chế độ ảo.
 /// </summary>
 internal sealed class DevicesPage : PageForm
 {
     // Thứ tự cột theo chủ dự án (2026-11-21): STT, Tên thiết bị, Địa chỉ IP, Port, Loại, Địa điểm, Khu vực, Trạng thái, rồi các cột phụ (bỏ Mã, Unit, Lần đọc cuối)
+    // Số DI, Số DO sau cột Loại (chủ dự án yêu cầu 2026-11-21, bổ sung GD-02b)
     private static readonly string[] DeviceColumnNames =
-        ["index", "name", "host", "port", "profile", "site", "area", "state", "poll", "note"];
+        ["index", "name", "host", "port", "profile", "di", "do", "site", "area", "state", "poll", "note"];
     private static readonly HashSet<string> HiddenByDefault = ["poll", "note"];
 
     private readonly PageContext _context;
@@ -35,7 +37,7 @@ internal sealed class DevicesPage : PageForm
     private readonly Panel _devicePanel = new() { Dock = DockStyle.Fill };
     private readonly Panel _channelPanel = new() { Dock = DockStyle.Fill };
 
-    // Tab Thiết bị — thanh lệnh: một nút chính, Xoá tách màu đỏ, lệnh ít dùng gom vào menu "Thêm"
+    // Tab Thiết bị — thanh lệnh: một nút chính, Xoá tách màu đỏ, lệnh ít dùng gom vào menu "Khác" (GD-02b Q1: "Thêm ▾" dễ nhầm với "+ Thêm thiết bị")
     private readonly Button _addButton = UiGrid.Primary();
     private readonly Button _editButton = UiGrid.Button();
     private readonly Button _cloneButton = UiGrid.Button();
@@ -56,8 +58,9 @@ internal sealed class DevicesPage : PageForm
     private readonly StatusChip _chipDisconnected = new() { DotColor = UiTheme.StatusAlarm, AlertColor = UiTheme.StatusAlarm };
     private readonly StatusChip _chipDisabled = new() { DotColor = UiTheme.StatusOff };
     private readonly StatusChip _chipUnknown = new() { DotColor = UiTheme.StatusTrouble };
-    private readonly ComboBox _siteFilter = UiGrid.Combo(160);
-    private readonly ComboBox _profileFilter = UiGrid.Combo(130);
+    // Ô lọc gọn: đủ chỗ cho 5 chip (cả "Chưa rõ") trên một hàng ở cửa sổ 1280 px
+    private readonly ComboBox _siteFilter = UiGrid.Combo(130);
+    private readonly ComboBox _profileFilter = UiGrid.Combo(100);
     private readonly CheckBox _showDeletedBox = UiGrid.Check();
     private readonly DataGridView _deviceGrid = UiGrid.Create();
     private readonly ContextMenuStrip _rowMenu = new();
@@ -76,10 +79,23 @@ internal sealed class DevicesPage : PageForm
     private bool _detailCollapsed;
     private Guid? _detailDeviceId;
 
-    // Tab Kênh
+    // Tab Kênh — thanh lệnh Thêm / Sửa / Xoá (GD-02c), lọc theo thiết bị / địa điểm / loại
     private readonly TextBox _channelSearchBox = UiGrid.Input(240);
+    private readonly ComboBox _channelDeviceFilter = UiGrid.Combo(220);
+    private readonly ComboBox _channelSiteFilter = UiGrid.Combo(160);
     private readonly ComboBox _kindFilter = UiGrid.Combo(110);
+    private readonly ContextMenuStrip _channelMenu = new();
+    private readonly ToolStripMenuItem _channelAddItem = new();
+    private readonly ToolStripMenuItem _channelEditItem = new();
+    private readonly ToolStripMenuItem _channelDeleteItem = new();
+    private readonly ToolStripMenuItem _channelGoToDeviceItem = new();
+    private string? _channelSortColumn;
+    private bool _channelSortAscending = true;
+    private List<Guid?> _deviceFilterIds = [null];
+    private bool _updatingDeviceFilter;
+    private readonly Button _addChannelButton = UiGrid.Primary();
     private readonly Button _editChannelsButton = UiGrid.Button();
+    private readonly Button _deleteChannelsButton = UiGrid.Danger();
     private readonly CheckBox _walkTestBox = UiGrid.Check();
     private readonly Label _walkTestLabel = UiGrid.Label();
     private readonly Button _walkResetButton = UiGrid.Button();
@@ -91,6 +107,10 @@ internal sealed class DevicesPage : PageForm
     private List<DeviceRecord> _visible = [];
     private IReadOnlyList<ChannelRecord> _channels = [];
     private List<ChannelRecord> _visibleChannels = [];
+    private int _activeChannelCount;
+
+    // Số kênh DI / DO thật của từng thiết bị (đếm theo danh sách kênh, không theo hồ sơ — dữ liệu CMS cũ có thể ít kênh hơn hồ sơ)
+    private Dictionary<Guid, (int Inputs, int Outputs)> _channelCounts = [];
     private long _configurationVersion = -1;
     private long _liveVersion = -1;
     private string _sortColumn = "name";
@@ -102,6 +122,8 @@ internal sealed class DevicesPage : PageForm
     private bool _restoringSelection;
     private string _detailLanguage = string.Empty;
     private bool _detailCollapsedShown;
+    private bool _applyingPreferences;
+    private bool _detailEmptyShown;
 
     /// <summary>Số lần dựng lại danh sách thiết bị (test chống nhấp nháy).</summary>
     internal int DeviceRebuildCount { get; private set; }
@@ -127,6 +149,7 @@ internal sealed class DevicesPage : PageForm
 
         BuildDeviceTab();
         BuildChannelTab();
+        ApplyDevicePreferences();
 
         Controls.Add(_channelPanel);
         Controls.Add(_devicePanel);
@@ -164,6 +187,7 @@ internal sealed class DevicesPage : PageForm
             _searchDelay.Dispose();
             _moreMenu.Dispose();
             _rowMenu.Dispose();
+            _channelMenu.Dispose();
             _toolTip.Dispose();
         }
 
@@ -193,6 +217,21 @@ internal sealed class DevicesPage : PageForm
                     return true;
                 case Keys.Delete when _deviceGrid.ContainsFocus:
                     _ = DeleteSelectedAsync();
+                    return true;
+            }
+        }
+        else if (_channelsShown && !_busy)
+        {
+            switch (keyData)
+            {
+                case Keys.Control | Keys.N:
+                    AddChannels();
+                    return true;
+                case Keys.F2:
+                    EditChannels();
+                    return true;
+                case Keys.Delete when _channelGrid.ContainsFocus:
+                    _ = DeleteChannelsAsync();
                     return true;
             }
         }
@@ -227,7 +266,16 @@ internal sealed class DevicesPage : PageForm
         _searchBox.PlaceholderText = UiText.Get("Dev_SearchPlaceholder");
         _channelSearchBox.PlaceholderText = UiText.Get("Dev_ChannelSearchPlaceholder");
         _showDeletedBox.Text = UiText.Get("Dev_ShowDeleted");
-        _editChannelsButton.Text = UiText.Get("Dev_EditChannels");
+        _addChannelButton.Text = "+  " + UiText.Get("Dev_AddChannel");
+        _editChannelsButton.Text = UiText.Get("Dev_Edit");
+        _deleteChannelsButton.Text = UiText.Get("Dev_Delete");
+        _toolTip.SetToolTip(_addChannelButton, UiText.Get("Dev_TipAddChannel"));
+        _toolTip.SetToolTip(_editChannelsButton, UiText.Get("Dev_TipEditChannel"));
+        _toolTip.SetToolTip(_deleteChannelsButton, UiText.Get("Dev_TipDeleteChannel"));
+        _channelAddItem.Text = UiText.Get("Dev_AddChannel");
+        _channelEditItem.Text = UiText.Get("Dev_EditChannels");
+        _channelDeleteItem.Text = UiText.Get("Op_ChannelDelete");
+        _channelGoToDeviceItem.Text = UiText.Get("Dev_GoToDevice");
         _walkTestBox.Text = UiText.Get("Dev_WalkTest");
         _walkResetButton.Text = UiText.Get("Dev_WalkReset");
 
@@ -280,6 +328,11 @@ internal sealed class DevicesPage : PageForm
         _channels = _catalog.GetChannels();
         if (configurationChanged)
         {
+            // Mẫu số tab Kênh không tính kênh của thiết bị đã xoá (tab không bao giờ hiện chúng — trước đây "1.428 / 1.440" dù không lọc gì)
+            _activeChannelCount = _channels.Count(c => _byId.TryGetValue(c.DeviceId, out var d) && !d.Deleted);
+            _channelCounts = _channels.GroupBy(c => c.DeviceId).ToDictionary(
+                g => g.Key,
+                g => (g.Count(c => c.Kind == ChannelKind.DigitalInput), g.Count(c => c.Kind == ChannelKind.DigitalOutput)));
             RefreshFilterChoices();
         }
 
@@ -294,7 +347,8 @@ internal sealed class DevicesPage : PageForm
             RebuildDevices();
         }
 
-        if (configurationChanged)
+        // Tab Kênh đang sắp theo dữ liệu sống (mức tín hiệu, đổi lúc) ⇒ phải sắp lại; còn lại chỉ thay giá trị tại chỗ
+        if (configurationChanged || (_channelsShown && ChannelsSortedByLiveValue))
         {
             RebuildChannels();
         }
@@ -303,6 +357,8 @@ internal sealed class DevicesPage : PageForm
             RefreshLiveChannels();
         }
     }
+
+    private bool ChannelsSortedByLiveValue => _channelSortColumn is "value" or "changedAt";
 
     private void RefreshLiveDevices()
     {
@@ -371,29 +427,37 @@ internal sealed class DevicesPage : PageForm
             new ToolStripSeparator(), _columnsItem]);
         UiMenus.ApplyDark(_moreMenu);
 
-        // Hàng 2: chip trạng thái + lọc
-        var filterRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 2, 0, 6) };
+        // Hàng 2: chip trạng thái bên trái, bộ lọc neo bên phải — số trên chip đổi mỗi giây không làm bộ lọc nhảy ngang (lỗi đã gặp 2026-11-21)
+        var filterRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 2, 0, 6) };
+        filterRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        filterRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var chips = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
         foreach (var (chip, state) in new (StatusChip, DeviceConnectionState?)[]
             { (_chipAll, null), (_chipConnected, DeviceConnectionState.Connected), (_chipDisconnected, DeviceConnectionState.Disconnected),
               (_chipDisabled, DeviceConnectionState.Disabled), (_chipUnknown, DeviceConnectionState.Unknown) })
         {
             chip.Font = Font;
+            // Giữ chỗ cho số đếm: Tất cả / Đang kết nối thường hàng trăm, các chip còn lại ít khi quá 2 chữ số
+            chip.MinCountDigits = state is null or DeviceConnectionState.Connected ? 3 : 2;
             chip.Click += (_, _) => SelectState(state);
-            filterRow.Controls.Add(chip);
+            chips.Controls.Add(chip);
         }
 
         _chipAll.Selected = true;
+        var filters = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty, Anchor = AnchorStyles.Top | AnchorStyles.Right };
         foreach (var combo in new[] { _siteFilter, _profileFilter })
         {
             combo.Margin = new Padding(10, 4, 0, 0);
             combo.SelectedIndexChanged += (_, _) => RebuildDevices();
-            filterRow.Controls.Add(combo);
+            filters.Controls.Add(combo);
         }
 
-        _showDeletedBox.Margin = new Padding(14, 7, 4, 0);
+        _showDeletedBox.Margin = new Padding(14, 7, 0, 0);
         _showDeletedBox.ForeColor = UiTheme.TextSecondary;
         _showDeletedBox.CheckedChanged += (_, _) => RebuildDevices();
-        filterRow.Controls.Add(_showDeletedBox);
+        filters.Controls.Add(_showDeletedBox);
+        filterRow.Controls.Add(chips, 0, 0);
+        filterRow.Controls.Add(filters, 1, 0);
 
         // Lưới
         _deviceGrid.Columns.AddRange(
@@ -402,6 +466,8 @@ internal sealed class DevicesPage : PageForm
             UiGrid.Column("host", 11, sortable: true),
             UiGrid.Column("port", 5, sortable: true),
             UiGrid.Column("profile", 9, sortable: true),
+            UiGrid.Column("di", 7, sortable: true),
+            UiGrid.Column("do", 7, sortable: true),
             UiGrid.Column("site", 12, sortable: true),
             UiGrid.Column("area", 10, sortable: true),
             UiGrid.Column("state", 11, sortable: true),
@@ -410,13 +476,26 @@ internal sealed class DevicesPage : PageForm
         _deviceGrid.Columns["index"]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
         _deviceGrid.Columns["index"]!.DefaultCellStyle.ForeColor = UiTheme.TextSecondary;
         _deviceGrid.Columns["port"]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+        foreach (var count in new[] { "di", "do" })
+        {
+            // Số kênh nhỏ (vd 6): canh giữa cả tiêu đề lẫn giá trị cho thẳng cột
+            _deviceGrid.Columns[count]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            _deviceGrid.Columns[count]!.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
+
+        // Tiêu đề không xuống dòng ("Số DI" bị tách hai dòng khi cột hẹp)
+        _deviceGrid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
         _deviceGrid.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 6, 4, 6);
         _deviceGrid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
         foreach (var name in DeviceColumnNames)
         {
             _deviceGrid.Columns[name]!.Visible = !HiddenByDefault.Contains(name);
             var item = new ToolStripMenuItem { Tag = name, CheckOnClick = true, Checked = !HiddenByDefault.Contains(name) };
-            item.CheckedChanged += (_, _) => _deviceGrid.Columns[(string)item.Tag!]!.Visible = item.Checked;
+            item.CheckedChanged += (_, _) =>
+            {
+                _deviceGrid.Columns[(string)item.Tag!]!.Visible = item.Checked;
+                SaveDevicePreferences();
+            };
             _columnsItem.DropDownItems.Add(item);
         }
 
@@ -460,11 +539,7 @@ internal sealed class DevicesPage : PageForm
         _detailTitle.Margin = new Padding(0, 6, 0, 0);
         UiTheme.StyleSecondary(_detailToggle);
         _detailToggle.Margin = Padding.Empty;
-        _detailToggle.Click += (_, _) =>
-        {
-            _detailCollapsed = !_detailCollapsed;
-            UpdateDetail();
-        };
+        _detailToggle.Click += (_, _) => ToggleDetail();
         detailHeader.Controls.Add(_detailTitle, 0, 0);
         detailHeader.Controls.Add(_detailToggle, 1, 0);
         _detailChips.Padding = new Padding(0, 2, 0, 4);
@@ -487,14 +562,37 @@ internal sealed class DevicesPage : PageForm
 
     private void BuildChannelTab()
     {
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 10, 0, 6) };
+        // Hàng 1 (như tab Thiết bị): Thêm kênh là nút chính, Sửa, Xoá đỏ tách riêng; ô tìm bên phải
+        var commandRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 10, 0, 4) };
+        commandRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        commandRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var commands = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
+        UiTheme.StyleSecondary(_editChannelsButton);
+        commands.Controls.AddRange([_addChannelButton, _editChannelsButton, new Panel { Width = 14, Height = 1, Margin = Padding.Empty }, _deleteChannelsButton]);
+        _addChannelButton.Click += (_, _) => AddChannels();
+        _editChannelsButton.Click += (_, _) => EditChannels();
+        _deleteChannelsButton.Click += async (_, _) => await DeleteChannelsAsync();
         _channelSearchBox.TextChanged += (_, _) => RestartSearchDelay();
+        _channelSearchBox.Anchor = AnchorStyles.Right;
         _channelSearchBox.Margin = new Padding(0, 4, 0, 0);
+        commandRow.Controls.Add(commands, 0, 0);
+        commandRow.Controls.Add(_channelSearchBox, 1, 0);
+
+        // Hàng 2: lọc thiết bị, địa điểm, loại + walk test
+        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 2, 0, 6) };
+        _channelDeviceFilter.Margin = new Padding(0, 4, 0, 0);
+        _channelDeviceFilter.DropDownHeight = 400;
+        _channelDeviceFilter.SelectedIndexChanged += (_, _) =>
+        {
+            if (!_updatingDeviceFilter)
+            {
+                RebuildChannels();
+            }
+        };
+        _channelSiteFilter.Margin = new Padding(10, 4, 0, 0);
+        _channelSiteFilter.SelectedIndexChanged += (_, _) => RebuildChannels();
         _kindFilter.Margin = new Padding(10, 4, 0, 0);
         _kindFilter.SelectedIndexChanged += (_, _) => RebuildChannels();
-        UiTheme.StyleSecondary(_editChannelsButton);
-        _editChannelsButton.Margin = new Padding(12, 2, 6, 4);
-        _editChannelsButton.Click += (_, _) => EditChannels();
         _walkTestBox.Margin = new Padding(14, 7, 4, 0);
         _walkTestBox.CheckedChanged += (_, _) =>
         {
@@ -514,20 +612,24 @@ internal sealed class DevicesPage : PageForm
         };
         _walkTestLabel.ForeColor = UiTheme.Accent;
         _walkTestLabel.Margin = new Padding(4, 7, 4, 0);
-        toolbar.Controls.AddRange([_channelSearchBox, _kindFilter, _editChannelsButton, _walkTestBox, _walkTestLabel, _walkResetButton]);
+        toolbar.Controls.AddRange([_channelDeviceFilter, _channelSiteFilter, _kindFilter, _walkTestBox, _walkTestLabel, _walkResetButton]);
 
         _channelGrid.Columns.AddRange(
-            UiGrid.Column("deviceName", 18),
-            UiGrid.Column("channel", 6),
-            UiGrid.Column("name", 18),
-            UiGrid.Column("contact", 6),
-            UiGrid.Column("zone", 20),
-            UiGrid.Column("value", 9),
-            UiGrid.Column("changedAt", 13));
+            UiGrid.Column("deviceName", 18, sortable: true),
+            UiGrid.Column("channel", 6, sortable: true),
+            UiGrid.Column("name", 18, sortable: true),
+            UiGrid.Column("contact", 7, sortable: true),
+            UiGrid.Column("zone", 20, sortable: true),
+            UiGrid.Column("value", 9, sortable: true),
+            UiGrid.Column("changedAt", 13, sortable: true));
         _channelGrid.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 6, 4, 6);
+        // Tiêu đề không xuống dòng ("NO / NC" bị tách hai dòng khi cột hẹp)
+        _channelGrid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
         _channelGrid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
         _channelGrid.CellValueNeeded += ChannelGrid_CellValueNeeded;
         _channelGrid.CellFormatting += ChannelGrid_CellFormatting;
+        _channelGrid.ColumnHeaderMouseClick += ChannelGrid_ColumnHeaderMouseClick;
+        _channelGrid.CellMouseDown += ChannelGrid_CellMouseDown;
         _channelGrid.CellDoubleClick += (_, e) =>
         {
             if (e.RowIndex >= 0)
@@ -535,6 +637,14 @@ internal sealed class DevicesPage : PageForm
                 EditChannels();
             }
         };
+
+        _channelGrid.SelectionChanged += (_, _) => UpdateChannelButtons();
+        _channelAddItem.Click += (_, _) => AddChannels();
+        _channelEditItem.Click += (_, _) => EditChannels();
+        _channelDeleteItem.Click += async (_, _) => await DeleteChannelsAsync();
+        _channelGoToDeviceItem.Click += (_, _) => GoToDeviceOfSelectedChannel();
+        _channelMenu.Items.AddRange([_channelAddItem, _channelEditItem, _channelDeleteItem, new ToolStripSeparator(), _channelGoToDeviceItem]);
+        UiMenus.ApplyDark(_channelMenu);
 
         _channelCountLabel.Dock = DockStyle.Bottom;
         _channelCountLabel.AutoSize = false;
@@ -544,6 +654,8 @@ internal sealed class DevicesPage : PageForm
         _channelPanel.Controls.Add(_channelGrid);
         _channelPanel.Controls.Add(_channelCountLabel);
         _channelPanel.Controls.Add(toolbar);
+        _channelPanel.Controls.Add(commandRow);
+        UpdateChannelButtons();
     }
 
     private void ShowChannels(bool channels)
@@ -553,6 +665,10 @@ internal sealed class DevicesPage : PageForm
         _channelPanel.Visible = channels;
         _devicesTab.Selected = !channels;
         _channelsTab.Selected = channels;
+        if (channels && ChannelsSortedByLiveValue)
+        {
+            RebuildChannels();   // thứ tự theo dữ liệu sống có thể đã cũ khi tab bị ẩn
+        }
     }
 
     /// <summary>Menu chuột phải: chọn dòng dưới chuột trước (nếu chưa nằm trong vùng chọn).</summary>
@@ -582,14 +698,72 @@ internal sealed class DevicesPage : PageForm
     private void ShowChannelsOfSelected()
     {
         var selected = SelectedDevices();
-        if (selected.Count != 1)
+        if (selected.Count == 1)
+        {
+            ShowChannelsOfDevice(selected[0].Id);
+        }
+    }
+
+    /// <summary>
+    /// "Xem kênh": sang tab Kênh, chọn đúng thiết bị đó trong ô lọc thiết bị (GD-02c), bỏ các lọc khác — không tìm theo tên
+    /// (tìm "Kho 1" lẫn cả "Kho 10").
+    /// </summary>
+    internal void ShowChannelsOfDevice(Guid id)
+    {
+        if (!_byId.TryGetValue(id, out var device) || device.Deleted)
         {
             return;
         }
 
         ShowChannels(true);
-        _channelSearchBox.Text = selected[0].Settings.Name;
+        SelectFirst(_channelSiteFilter);
+        SelectFirst(_kindFilter);
+        _channelSearchBox.Text = string.Empty;
+        _searchDelay.Stop();
+        FilterChannelsByDevice(id);
         RebuildChannels();
+    }
+
+    /// <summary>Bỏ lọc: chọn mục đầu ("Mọi địa điểm", "DI và DO"…) nếu danh sách đã có mục.</summary>
+    private static void SelectFirst(ComboBox combo)
+    {
+        if (combo.Items.Count > 0 && combo.SelectedIndex != 0)
+        {
+            combo.SelectedIndex = 0;
+        }
+    }
+
+    internal IReadOnlyList<ChannelRecord> VisibleChannels => _visibleChannels;
+
+    internal int ChannelTotal => _activeChannelCount;
+
+    /// <summary>Menu chuột phải tab Kênh → sang tab Thiết bị, chọn thiết bị của kênh (bỏ bộ lọc đang che nó).</summary>
+    private void GoToDeviceOfSelectedChannel()
+    {
+        var channel = SelectedChannels().FirstOrDefault();
+        if (channel is null || !_byId.ContainsKey(channel.DeviceId))
+        {
+            return;
+        }
+
+        ShowChannels(false);
+        if (!_visible.Any(d => d.Id == channel.DeviceId))
+        {
+            _searchBox.Text = string.Empty;
+            _searchDelay.Stop();
+            SelectFirst(_siteFilter);
+            SelectFirst(_profileFilter);
+            SelectState(null);
+        }
+
+        SelectDevices([channel.DeviceId]);
+        var index = _visible.FindIndex(d => d.Id == channel.DeviceId);
+        if (index >= 0 && _deviceGrid.IsHandleCreated && _deviceGrid.Visible)
+        {
+            _deviceGrid.FirstDisplayedScrollingRowIndex = Math.Max(0, index - 3);
+        }
+
+        _deviceGrid.Focus();
     }
 
     private void SelectState(DeviceConnectionState? state)
@@ -626,13 +800,15 @@ internal sealed class DevicesPage : PageForm
         var selected = SelectedDevices();
         var device = selected.Count == 1 && !selected[0].Deleted ? selected[0] : null;
         var channels = device is null ? [] : _channels.Where(c => c.DeviceId == device.Id).ToList();
+        // Thiết bị chưa có kênh (GD-02c): khung hiện dòng nhắc + nút "Thêm kênh" thay cho chip — so riêng để không dựng lại mỗi nhịp
+        var empty = device is not null && channels.Count == 0;
         var sameLayout = device?.Id == _detailDeviceId
             && _detailCollapsed == _detailCollapsedShown
             && _detailLanguage == UiText.LanguageCode
-            && (_detailCollapsed || _detailChips.Controls.Count == channels.Count);
+            && (_detailCollapsed || (empty ? _detailEmptyShown : !_detailEmptyShown && _detailChips.Controls.Count == channels.Count));
         if (sameLayout)
         {
-            if (!_detailCollapsed)
+            if (!_detailCollapsed && !_detailEmptyShown)
             {
                 for (var i = 0; i < channels.Count; i++)
                 {
@@ -656,8 +832,20 @@ internal sealed class DevicesPage : PageForm
         }
 
         _detailChips.Controls.Clear();
-        _detailChips.Visible = !_detailCollapsed && channels.Count > 0;
-        if (_detailChips.Visible)
+        _detailEmptyShown = !_detailCollapsed && empty;
+        _detailChips.Visible = !_detailCollapsed && (channels.Count > 0 || empty);
+        if (_detailEmptyShown)
+        {
+            var hint = UiGrid.Label();
+            hint.Text = UiText.Get("Dev_DetailNoChannels");
+            hint.Margin = new Padding(0, 7, 10, 0);
+            var add = UiGrid.Primary();
+            add.Text = "+  " + UiText.Get("Dev_AddChannel");
+            var id = device!.Id;
+            add.Click += (_, _) => AddChannels(id);
+            _detailChips.Controls.AddRange([hint, add]);
+        }
+        else if (_detailChips.Visible)
         {
             foreach (var c in channels)
             {
@@ -674,7 +862,17 @@ internal sealed class DevicesPage : PageForm
     private static void ApplyChannelChip(StatusChip chip, ChannelRecord c)
     {
         chip.DotColor = c.Value switch { true => UiTheme.Accent, false => UiTheme.TextSecondary, null => UiTheme.StatusOff };
-        chip.SetText($"{DeviceFormat.Channel(c)} {c.Name} · {DeviceFormat.Level(c.Value)}");
+        chip.SetText(ChannelChipText(c));
+    }
+
+    /// <summary>"DI1 Cửa chính · Mức 0"; tên rỗng hoặc trùng mã kênh (tên mặc định "DO4") ⇒ "DO4 · Mức 0", không lặp "DO4 DO4".</summary>
+    internal static string ChannelChipText(ChannelRecord c)
+    {
+        var code = DeviceFormat.Channel(c);
+        var name = c.Name.Trim();
+        return name.Length == 0 || string.Equals(name, code, StringComparison.OrdinalIgnoreCase)
+            ? $"{code} · {DeviceFormat.Level(c.Value)}"
+            : $"{code} {name} · {DeviceFormat.Level(c.Value)}";
     }
 
     private void FitDetailHeight()
@@ -706,8 +904,58 @@ internal sealed class DevicesPage : PageForm
 
     private void RefreshFilterChoices()
     {
-        UiGrid.SetItems(_siteFilter, [UiText.Get("Dev_AllSites"), .. Choices(_catalog.GetSites(), d => d.Site)]);
+        List<string> sites = [UiText.Get("Dev_AllSites"), .. Choices(_catalog.GetSites(), d => d.Site)];
+        UiGrid.SetItems(_siteFilter, sites);
+        UiGrid.SetItems(_channelSiteFilter, sites);
         UiGrid.SetItems(_profileFilter, [UiText.Get("Dev_AllProfiles"), .. _catalog.Profiles.Select(p => p.DisplayName)]);
+        RefreshChannelDeviceFilter();
+    }
+
+    /// <summary>
+    /// Ô chọn thiết bị tab Kênh (GD-02c): "Tất cả" + thiết bị chưa xoá theo tên (tên trùng thì kèm mã). Danh mục đổi ⇒ dựng lại, giữ thiết bị đang chọn.
+    /// </summary>
+    private void RefreshChannelDeviceFilter()
+    {
+        var selected = SelectedFilterDevice;
+        var devices = ActiveDevicesByName();
+        var duplicateNames = devices.GroupBy(d => d.Settings.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        _deviceFilterIds = [null, .. devices.Select(d => (Guid?)d.Id)];
+        _updatingDeviceFilter = true;
+        try
+        {
+            _channelDeviceFilter.BeginUpdate();
+            _channelDeviceFilter.Items.Clear();
+            _channelDeviceFilter.Items.Add(UiText.Get("Dev_AllDevices"));
+            _channelDeviceFilter.Items.AddRange([.. devices.Select(d => DeviceLabel(d, duplicateNames))]);
+            _channelDeviceFilter.SelectedIndex = Math.Max(0, _deviceFilterIds.IndexOf(selected));
+            _channelDeviceFilter.EndUpdate();
+        }
+        finally
+        {
+            _updatingDeviceFilter = false;
+        }
+    }
+
+    private Guid? SelectedFilterDevice =>
+        _channelDeviceFilter.SelectedIndex > 0 && _channelDeviceFilter.SelectedIndex < _deviceFilterIds.Count ? _deviceFilterIds[_channelDeviceFilter.SelectedIndex] : null;
+
+    private List<DeviceRecord> ActiveDevicesByName() =>
+        [.. _devices.Where(d => !d.Deleted)
+            .OrderBy(d => d.Settings.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(d => d.Settings.Code, StringComparer.OrdinalIgnoreCase)];
+
+    private static string DeviceLabel(DeviceRecord device, HashSet<string> duplicateNames) =>
+        duplicateNames.Contains(device.Settings.Name) ? $"{device.Settings.Name} ({device.Settings.Code})" : device.Settings.Name;
+
+    /// <summary>Chọn thiết bị trong ô lọc tab Kênh (null = Tất cả).</summary>
+    internal void FilterChannelsByDevice(Guid? id)
+    {
+        var index = id is null ? 0 : _deviceFilterIds.IndexOf(id);
+        if (index >= 0 && index < _channelDeviceFilter.Items.Count)
+        {
+            _channelDeviceFilter.SelectedIndex = index;   // SelectedIndexChanged ⇒ RebuildChannels
+        }
     }
 
     // ───────────────────────────── Danh sách thiết bị
@@ -768,6 +1016,8 @@ internal sealed class DevicesPage : PageForm
             "host" => CompareAddress(a.Settings, b.Settings),
             "port" => a.Settings.Port.CompareTo(b.Settings.Port),
             "profile" => string.Compare(a.Settings.ProfileId, b.Settings.ProfileId, StringComparison.OrdinalIgnoreCase),
+            "di" => ChannelCounts(a).Inputs.CompareTo(ChannelCounts(b).Inputs),
+            "do" => ChannelCounts(a).Outputs.CompareTo(ChannelCounts(b).Outputs),
             "site" => string.Compare(a.Settings.Site, b.Settings.Site, StringComparison.CurrentCultureIgnoreCase),
             "area" => string.Compare(a.Settings.Area, b.Settings.Area, StringComparison.CurrentCultureIgnoreCase),
             "poll" => a.Settings.PollIntervalMs.CompareTo(b.Settings.PollIntervalMs),
@@ -781,6 +1031,9 @@ internal sealed class DevicesPage : PageForm
 
         return _sortAscending ? result : -result;
     }
+
+    private (int Inputs, int Outputs) ChannelCounts(DeviceRecord device) =>
+        _channelCounts.TryGetValue(device.Id, out var counts) ? counts : (0, 0);
 
     /// <summary>Mất kết nối lên đầu khi sắp theo trạng thái (cần chú ý trước).</summary>
     private static int StateRank(DeviceRecord d) => d.Deleted ? 5 : d.State switch
@@ -891,7 +1144,7 @@ internal sealed class DevicesPage : PageForm
     {
         _statusLabel.Text = UiText.Format("Dev_Status", UiFormat.Number(_visible.Count), UiFormat.Number(_devices.Count(d => !d.Deleted)),
             UiFormat.Number(_deviceGrid.SelectedRows.Count));
-        _channelCountLabel.Text = UiText.Format("Dev_ChannelStatus", UiFormat.Number(_visibleChannels.Count), UiFormat.Number(_channels.Count));
+        _channelCountLabel.Text = UiText.Format("Dev_ChannelStatus", UiFormat.Number(_visibleChannels.Count), UiFormat.Number(_activeChannelCount));
         _walkTestLabel.Text = _walkStart is { } start
             ? UiText.Format("Dev_WalkChanged", _channels.Count(c => c.ChangedAt >= start))
             : string.Empty;
@@ -916,6 +1169,8 @@ internal sealed class DevicesPage : PageForm
             "host" => s.Host,
             "port" => s.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             "profile" => s.ProfileId,
+            "di" => ChannelCounts(d).Inputs.ToString(UiText.Culture),
+            "do" => ChannelCounts(d).Outputs.ToString(UiText.Culture),
             "site" => s.Site,
             "area" => s.Area,
             "poll" => s.PollIntervalMs.ToString(UiText.Culture),
@@ -994,15 +1249,119 @@ internal sealed class DevicesPage : PageForm
         }
 
         var name = _deviceGrid.Columns[e.ColumnIndex].Name;
-        _sortAscending = name != _sortColumn || !_sortAscending;
-        _sortColumn = name;
-        foreach (DataGridViewColumn column in _deviceGrid.Columns)
+        SortDevicesBy(name, name != _sortColumn || !_sortAscending);
+    }
+
+    /// <summary>Sắp danh sách thiết bị theo cột (bấm tiêu đề; test gọi trực tiếp) và ghi nhớ lựa chọn.</summary>
+    internal void SortDevicesBy(string column, bool ascending)
+    {
+        SetDeviceSort(column, ascending);
+        RebuildDevices();
+        SaveDevicePreferences();
+    }
+
+    private void SetDeviceSort(string column, bool ascending)
+    {
+        _sortAscending = ascending;
+        _sortColumn = column;
+        foreach (DataGridViewColumn c in _deviceGrid.Columns)
         {
-            column.HeaderCell.SortGlyphDirection = column.Name != name ? SortOrder.None
+            c.HeaderCell.SortGlyphDirection = c.Name != column ? SortOrder.None
                 : _sortAscending ? SortOrder.Ascending : SortOrder.Descending;
         }
+    }
 
-        RebuildDevices();
+    // ───────────────────────────── Ghi nhớ lựa chọn của trang (GD-02b L8)
+
+    internal string DeviceSortColumn => _sortColumn;
+
+    internal bool DeviceSortAscending => _sortAscending;
+
+    internal bool DetailCollapsed => _detailCollapsed;
+
+    internal bool IsDeviceColumnVisible(string name) => _deviceGrid.Columns[name]!.Visible;
+
+    /// <summary>Bật / tắt cột qua menu Chọn cột (test gọi trực tiếp).</summary>
+    internal void SetDeviceColumnVisible(string name, bool visible) =>
+        _columnsItem.DropDownItems.Cast<ToolStripMenuItem>().Single(i => (string)i.Tag! == name).Checked = visible;
+
+    internal void ToggleDetail()
+    {
+        _detailCollapsed = !_detailCollapsed;
+        UpdateDetail();
+        SaveDevicePreferences();
+    }
+
+    /// <summary>Áp lựa chọn đã lưu. Giá trị lạ bỏ qua (tệp từ bản khác); không còn cột nào hiện ⇒ dùng mặc định.</summary>
+    private void ApplyDevicePreferences()
+    {
+        DevicesPagePreferences? saved;
+        try
+        {
+            saved = _context.Services.Preferences.Load().Devices;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _context.Services.Errors.Report("Đọc sở thích trang Thiết bị", ex);
+            return;
+        }
+
+        if (saved is null)
+        {
+            return;
+        }
+
+        _applyingPreferences = true;
+        try
+        {
+            // Cột không có trong tệp (thêm ở bản sau) giữ mặc định; lựa chọn làm ẩn hết mọi cột thì bỏ qua (dùng mặc định)
+            if (saved.Columns is { } columns)
+            {
+                var wanted = DeviceColumnNames.ToDictionary(n => n, n => columns.TryGetValue(n, out var shown) ? shown : !HiddenByDefault.Contains(n));
+                if (wanted.Values.Any(shown => shown))
+                {
+                    foreach (ToolStripMenuItem item in _columnsItem.DropDownItems)
+                    {
+                        item.Checked = wanted[(string)item.Tag!];
+                    }
+                }
+            }
+
+            if (saved.SortColumn is { } column && _deviceGrid.Columns[column] is { SortMode: not DataGridViewColumnSortMode.NotSortable })
+            {
+                SetDeviceSort(column, saved.SortAscending);
+            }
+
+            _detailCollapsed = saved.ChannelsPanelCollapsed;
+        }
+        finally
+        {
+            _applyingPreferences = false;
+        }
+    }
+
+    /// <summary>Ghi lựa chọn hiện tại. Lỗi ghi tệp chỉ ghi log — sở thích không được chặn thao tác.</summary>
+    private void SaveDevicePreferences()
+    {
+        if (_applyingPreferences)
+        {
+            return;
+        }
+
+        var current = new DevicesPagePreferences(
+            DeviceColumnNames.ToDictionary(n => n, n => _deviceGrid.Columns[n]!.Visible),
+            _sortColumn,
+            _sortAscending,
+            _detailCollapsed);
+        try
+        {
+            var store = _context.Services.Preferences;
+            store.Save(store.Load() with { Devices = current });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _context.Services.Errors.Report("Lưu sở thích trang Thiết bị", ex);
+        }
     }
 
     // ───────────────────────────── Thao tác thiết bị
@@ -1011,9 +1370,18 @@ internal sealed class DevicesPage : PageForm
     private AdminUser? RequireActor(string operationKey) =>
         _context.Gate.Require(FindForm(), UiText.Get(operationKey)) ? _context.Session.CurrentUser : null;
 
-    /// <summary>Thêm / sửa thiết bị bằng hộp thoại riêng (chủ dự án chốt 2026-11-21). Lưu xong ⇒ đọc lại danh mục, chọn dòng vừa lưu.</summary>
-    private void OpenEditor(Action<DeviceEditorDialog> begin)
+    /// <summary>
+    /// Thêm / sửa thiết bị bằng hộp thoại riêng (chủ dự án chốt 2026-11-21). Lưu xong ⇒ đọc lại danh mục, chọn dòng vừa lưu.
+    /// Đăng nhập hỏi ngay khi mở như mọi thao tác ghi khác (GD-02b L5: không để điền xong form mới bị từ chối); trước khi lưu vẫn kiểm lại
+    /// vì phiên có thể hết khi hộp đang mở.
+    /// </summary>
+    private void OpenEditor(string operationKey, Action<DeviceEditorDialog> begin)
     {
+        if (RequireActor(operationKey) is null)
+        {
+            return;
+        }
+
         using var dialog = new DeviceEditorDialog(
             _catalog.Profiles,
             Choices(_catalog.GetSites(), d => d.Site),
@@ -1033,7 +1401,7 @@ internal sealed class DevicesPage : PageForm
         _deviceGrid.Focus();
     }
 
-    private void BeginAdd(DeviceDraft? template) => OpenEditor(d => d.BeginAdd(template));
+    private void BeginAdd(DeviceDraft? template) => OpenEditor("Op_DeviceAdd", d => d.BeginAdd(template));
 
     private void BeginEditSelected()
     {
@@ -1044,7 +1412,7 @@ internal sealed class DevicesPage : PageForm
         }
 
         var device = selected[0];
-        OpenEditor(d => d.BeginEdit(device));
+        OpenEditor("Op_DeviceEdit", d => d.BeginEdit(device));
     }
 
     private void CloneSelected()
@@ -1072,6 +1440,7 @@ internal sealed class DevicesPage : PageForm
         }
 
         using var dialog = new BulkCreateDialog(_catalog.Profiles, Choices(_catalog.GetSites(), d => d.Site), Choices(_catalog.GetAreas(), d => d.Area),
+            _catalog.ValidateCreate,
             drafts => RequireActor("Op_DeviceAdd") is { } actor ? _catalog.CreateManyAsync(drafts, actor, CancellationToken.None) : null,
             _context.Services.Errors);
         if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
@@ -1278,7 +1647,11 @@ internal sealed class DevicesPage : PageForm
         }
     }
 
-    private void SelectDevices(IReadOnlyList<Guid> ids)
+    /// <summary>Khung kênh đang hiện dòng "Thiết bị chưa có kênh" + nút Thêm kênh (test).</summary>
+    internal bool DetailShowsNoChannels => _detailEmptyShown;
+
+    /// <summary>Chọn các thiết bị đang hiện theo id (sau khi lưu; test gọi trực tiếp).</summary>
+    internal void SelectDevices(IReadOnlyList<Guid> ids)
     {
         var set = ids.ToHashSet();
         var index = _visible.FindIndex(d => set.Contains(d.Id));
@@ -1307,6 +1680,7 @@ internal sealed class DevicesPage : PageForm
         _busy = busy;
         UseWaitCursor = busy;
         UpdateButtons();
+        UpdateChannelButtons();
     }
 
     private void ReportError(string context, Exception ex, string? userText = null)
@@ -1324,12 +1698,24 @@ internal sealed class DevicesPage : PageForm
         var firstRow = _channelGrid.FirstDisplayedScrollingRowIndex;
         var search = _channelSearchBox.Text.Trim();
         ChannelKind? kind = _kindFilter.SelectedIndex > 0 ? (ChannelKind)(_kindFilter.SelectedIndex - 1) : null;
+        var site = _channelSiteFilter.SelectedIndex > 0 ? (string)_channelSiteFilter.SelectedItem! : null;
+        var deviceFilter = SelectedFilterDevice;
+        // Gõ đúng mã một thiết bị ⇒ chỉ kênh của thiết bị đó (mã "HN-0001" không lẫn "HN-00010")
+        var exactDevice = search.Length == 0 ? null
+            : _devices.FirstOrDefault(d => !d.Deleted && string.Equals(d.Settings.Code, search, StringComparison.OrdinalIgnoreCase))?.Id;
 
         _visibleChannels = [.. _channels.Where(c =>
         {
-            if (!_byId.TryGetValue(c.DeviceId, out var device) || device.Deleted || (kind is not null && c.Kind != kind))
+            if (!_byId.TryGetValue(c.DeviceId, out var device) || device.Deleted || (kind is not null && c.Kind != kind)
+                || (deviceFilter is not null && c.DeviceId != deviceFilter)
+                || (site is not null && !string.Equals(device.Settings.Site, site, StringComparison.CurrentCultureIgnoreCase)))
             {
                 return false;
+            }
+
+            if (exactDevice is not null)
+            {
+                return c.DeviceId == exactDevice;
             }
 
             return search.Length == 0
@@ -1338,6 +1724,10 @@ internal sealed class DevicesPage : PageForm
                 || c.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                 || c.Zone.Contains(search, StringComparison.CurrentCultureIgnoreCase);
         })];
+        if (_channelSortColumn is not null)
+        {
+            _visibleChannels.Sort(CompareChannels);
+        }
 
         _channelGrid.RowCount = _visibleChannels.Count;
         if (selected.Count > 0)
@@ -1363,6 +1753,82 @@ internal sealed class DevicesPage : PageForm
 
     private static (Guid, ChannelKind, int) Key(ChannelRecord c) => (c.DeviceId, c.Kind, c.Index);
 
+    /// <summary>Thứ tự tab Kênh theo cột đã bấm; bằng nhau thì theo thiết bị → DI trước DO → số kênh (ổn định khi dữ liệu sống đổi).</summary>
+    private int CompareChannels(ChannelRecord a, ChannelRecord b)
+    {
+        string DeviceName(ChannelRecord c) => _byId.TryGetValue(c.DeviceId, out var d) ? d.Settings.Name : string.Empty;
+        var result = _channelSortColumn switch
+        {
+            "deviceName" => string.Compare(DeviceName(a), DeviceName(b), StringComparison.CurrentCultureIgnoreCase),
+            "channel" => a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Index.CompareTo(b.Index),
+            "name" => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase),
+            "contact" => a.Contact.CompareTo(b.Contact),
+            "zone" => string.Compare(a.Zone, b.Zone, StringComparison.CurrentCultureIgnoreCase),
+            // Mức 1 trước Mức 0, chưa rõ cuối
+            "value" => LevelRank(a.Value).CompareTo(LevelRank(b.Value)),
+            // Chưa đổi lần nào xếp đầu khi tăng dần (bấm lần nữa: đổi gần nhất lên đầu — tiện khi walk test)
+            "changedAt" => (a.ChangedAt ?? DateTimeOffset.MinValue).CompareTo(b.ChangedAt ?? DateTimeOffset.MinValue),
+            _ => 0,
+        };
+        if (result == 0)
+        {
+            result = string.Compare(DeviceName(a), DeviceName(b), StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        if (result == 0)
+        {
+            result = a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Index.CompareTo(b.Index);
+        }
+
+        return _channelSortAscending ? result : -result;
+    }
+
+    private static int LevelRank(bool? value) => value switch { true => 0, false => 1, null => 2 };
+
+    private void ChannelGrid_ColumnHeaderMouseClick(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left)
+        {
+            return;
+        }
+
+        SortChannelsBy(_channelGrid.Columns[e.ColumnIndex].Name);
+    }
+
+    /// <summary>Bấm tiêu đề cột tab Kênh: lần đầu tăng dần, bấm lại đảo chiều (test gọi trực tiếp).</summary>
+    internal void SortChannelsBy(string column)
+    {
+        _channelSortAscending = column != _channelSortColumn || !_channelSortAscending;
+        _channelSortColumn = column;
+        foreach (DataGridViewColumn c in _channelGrid.Columns)
+        {
+            c.HeaderCell.SortGlyphDirection = c.Name != column ? SortOrder.None
+                : _channelSortAscending ? SortOrder.Ascending : SortOrder.Descending;
+        }
+
+        RebuildChannels();
+    }
+
+    /// <summary>Menu chuột phải tab Kênh: chọn dòng dưới chuột trước (nếu chưa nằm trong vùng chọn).</summary>
+    private void ChannelGrid_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Right || e.RowIndex < 0 || e.RowIndex >= _visibleChannels.Count)
+        {
+            return;
+        }
+
+        if (!_channelGrid.Rows[e.RowIndex].Selected)
+        {
+            _channelGrid.ClearSelection();
+            _channelGrid.CurrentCell = _channelGrid.Rows[e.RowIndex].Cells[Math.Max(e.ColumnIndex, 0)];
+            _channelGrid.Rows[e.RowIndex].Selected = true;
+        }
+
+        _channelGoToDeviceItem.Visible = SelectedChannels().Select(c => c.DeviceId).Distinct().Count() == 1;
+        _channelAddItem.Enabled = _channelEditItem.Enabled = _channelDeleteItem.Enabled = !_busy;
+        _channelMenu.Show(Cursor.Position);
+    }
+
     private List<ChannelRecord> SelectedChannels()
     {
         var list = new List<ChannelRecord>();
@@ -1375,6 +1841,74 @@ internal sealed class DevicesPage : PageForm
         }
 
         return list;
+    }
+
+    private void UpdateChannelButtons()
+    {
+        var selected = _channelGrid.SelectedRows.Count;
+        _addChannelButton.Enabled = !_busy;
+        _editChannelsButton.Enabled = !_busy && selected > 0;
+        _deleteChannelsButton.Enabled = !_busy && selected > 0;
+    }
+
+    /// <summary>
+    /// Thêm kênh (GD-02c). Thiết bị gợi ý: <paramref name="deviceId"/> (nút ở khung kênh) → thiết bị đang lọc → thiết bị của kênh đang chọn.
+    /// Đăng nhập hỏi khi mở; luật (dải số, trùng) ở danh mục.
+    /// </summary>
+    internal void AddChannels(Guid? deviceId = null)
+    {
+        if (RequireActor("Op_ChannelAdd") is null)
+        {
+            return;
+        }
+
+        var byDevice = _channels.ToLookup(c => c.DeviceId);
+        var devices = ActiveDevicesByName();
+        var duplicateNames = devices.GroupBy(d => d.Settings.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        var choices = devices.Select(d => new ChannelDeviceChoice(d.Id, d.Settings.Code, d.Settings.Name, DeviceLabel(d, duplicateNames),
+            _catalog.Profiles.FirstOrDefault(p => string.Equals(p.Id, d.Settings.ProfileId, StringComparison.OrdinalIgnoreCase)),
+            [.. byDevice[d.Id]])).ToList();
+        if (choices.Count == 0)
+        {
+            return;
+        }
+
+        var initial = deviceId ?? SelectedFilterDevice ?? SelectedChannels().FirstOrDefault()?.DeviceId;
+        using var dialog = new ChannelAddDialog(choices, initial,
+            drafts => RequireActor("Op_ChannelAdd") is { } actor ? _catalog.AddChannelsAsync(drafts, actor, CancellationToken.None) : null,
+            _context.Services.Errors);
+        if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
+        {
+            Poll();
+        }
+    }
+
+    /// <summary>Xoá HẲN kênh đang chọn (GD-02c) — hộp xác nhận nêu ảnh hưởng; phiên có thể hết khi hộp mở ⇒ kiểm lại trước khi xoá.</summary>
+    private async Task DeleteChannelsAsync()
+    {
+        var selected = SelectedChannels();
+        if (selected.Count == 0 || RequireActor("Op_ChannelDelete") is null)
+        {
+            return;
+        }
+
+        var keys = selected.Select(ChannelKey.Of).ToList();
+        var names = selected.Select(c => (_byId.TryGetValue(c.DeviceId, out var d) ? d.Settings.Name + " " : string.Empty) + DeviceFormat.Channel(c)).ToList();
+        using (var dialog = new DeleteChannelsDialog(_catalog.PreviewDeleteChannels(keys), names, _context.Services.Errors))
+        {
+            if (dialog.ShowDialog(FindForm()) != DialogResult.OK)
+            {
+                return;
+            }
+        }
+
+        if (RequireActor("Op_ChannelDelete") is not { } actor)
+        {
+            return;
+        }
+
+        await RunWriteAsync(() => _catalog.DeleteChannelsAsync(keys, actor, CancellationToken.None));
     }
 
     private void EditChannels()

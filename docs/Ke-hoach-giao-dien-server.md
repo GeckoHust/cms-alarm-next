@@ -157,6 +157,8 @@ WPF / web / app vẫn đi qua API của Client Gateway (không phải REST cũ).
   (hoặc cổng COM + tốc độ), unit / node, địa điểm, khu vực, bật / tắt, ghi chú.
 - Kênh vào / ra **tự sinh theo hồ sơ** (ADAM-6060: 6 DI + 6 DO, bảng địa chỉ đã kiểm trên thiết bị thật) — bỏ "Thêm Input/Output" và
   "Tự động đồng bộ Input/Output" của bản cũ.
+  **Thay bởi GD-02c (chủ dự án chốt 2026-11-21):** thiết bị mới chưa có kênh; người dùng thêm / xoá hẳn kênh ở tab Kênh, số kênh đếm từ 0 và
+  giới hạn theo hồ sơ (ADAM-6060: 0–5) — xem `docs/tasks/GD-02c-kenh-them-xoa-loc-thiet-bi.md`.
 - Bên trong Device Gateway vẫn có một kết nối cho mỗi thiết bị (`ConnectionDefinition` một `NodeDefinition`, ADR 0007 giữ nguyên).
   Thiết bị RS-485 dùng chung cổng COM (ADAM-4000…) về sau: Server tự gom các thiết bị cùng cổng vào một kết nối — người dùng vẫn
   thêm từng thiết bị, không thấy Line.

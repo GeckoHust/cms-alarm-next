@@ -514,13 +514,13 @@ Phiên bản {0}
     <value>Kênh</value>
   </data>
   <data name="Dev_ShowDeleted" xml:space="preserve">
-    <value>Hiện thiết bị đã xoá</value>
+    <value>Hiện đã xoá</value>
   </data>
   <data name="Dev_AllSites" xml:space="preserve">
-    <value>Mọi địa điểm</value>
+    <value>Tất cả</value>
   </data>
   <data name="Dev_AllProfiles" xml:space="preserve">
-    <value>Mọi loại</value>
+    <value>Tất cả</value>
   </data>
   <data name="Dev_AllKinds" xml:space="preserve">
     <value>DI và DO</value>
@@ -574,7 +574,7 @@ Phiên bản {0}
     <value>Đang dùng (đọc thiết bị)</value>
   </data>
   <data name="Dev_ChannelsByProfile" xml:space="preserve">
-    <value>Kênh tự sinh theo hồ sơ: {0} DI + {1} DO</value>
+    <value>Hồ sơ: tối đa {0} DI + {1} DO — thêm kênh ở tab Kênh</value>
   </data>
   <data name="Dev_TestConnection" xml:space="preserve">
     <value>Kiểm tra kết nối</value>
@@ -760,7 +760,7 @@ Phiên bản {0}
     <value>không có thiết bị mã này (trong danh mục hoặc trong tệp)</value>
   </data>
   <data name="DevIssue_ChannelInvalid" xml:space="preserve">
-    <value>kênh không có trong hồ sơ thiết bị</value>
+    <value>ngoài dải của thiết bị</value>
   </data>
   <data name="DevIssue_ValueInvalid" xml:space="preserve">
     <value>giá trị không hợp lệ</value>
@@ -786,11 +786,23 @@ Phiên bản {0}
   <data name="Bulk_NameTemplate" xml:space="preserve">
     <value>Mẫu tên</value>
   </data>
-  <data name="Bulk_Create" xml:space="preserve">
-    <value>Tạo</value>
+  <data name="Bulk_CreateCount" xml:space="preserve">
+    <value>Tạo {0} thiết bị</value>
   </data>
-  <data name="Bulk_Count" xml:space="preserve">
-    <value>{0} thiết bị (tối đa {1}). Mẫu: KHO-{{n:00}} → KHO-01, KHO-02… ; ADAM {{n}} → ADAM 1, ADAM 2… Bỏ qua địa chỉ đuôi .0 và .255.</value>
+  <data name="Bulk_Summary" xml:space="preserve">
+    <value>Xem trước: {0} thiết bị (tối đa {1}).</value>
+  </data>
+  <data name="Bulk_Errors" xml:space="preserve">
+    <value>{0} dòng lỗi — sửa trước khi tạo.</value>
+  </data>
+  <data name="Bulk_Hint" xml:space="preserve">
+    <value>Mẫu: KHO-{n:00} → KHO-01, KHO-02… ; ADAM {n} → ADAM 1, ADAM 2… Bỏ qua địa chỉ đuôi .0 và .255.</value>
+  </data>
+  <data name="Bulk_ColStatus" xml:space="preserve">
+    <value>Kiểm tra</value>
+  </data>
+  <data name="Bulk_ValidateUnavailable" xml:space="preserve">
+    <value>Chưa kiểm trước được (lúc tạo sẽ kiểm lại):</value>
   </data>
   <data name="BulkError_StartInvalid" xml:space="preserve">
     <value>IP đầu không hợp lệ</value>
@@ -967,7 +979,7 @@ Phiên bản {0}
     <value>Thêm thiết bị</value>
   </data>
   <data name="Dev_More" xml:space="preserve">
-    <value>Thêm</value>
+    <value>Khác</value>
   </data>
   <data name="Dev_TipAdd" xml:space="preserve">
     <value>Thêm thiết bị (Ctrl+N)</value>
@@ -1067,5 +1079,86 @@ Phiên bản {0}
   </data>
   <data name="Dev_UnitMs" xml:space="preserve">
     <value>ms</value>
+  </data>
+  <data name="Dev_GoToDevice" xml:space="preserve">
+    <value>Đến thiết bị</value>
+  </data>
+  <data name="DevCol_di" xml:space="preserve">
+    <value>Số DI</value>
+  </data>
+  <data name="DevCol_do" xml:space="preserve">
+    <value>Số DO</value>
+  </data>
+  <data name="DevIssue_ChannelDuplicate" xml:space="preserve">
+    <value>thiết bị đã có kênh này</value>
+  </data>
+  <data name="DevIssue_ChannelNotFound" xml:space="preserve">
+    <value>kênh không còn (có thể đã bị xoá)</value>
+  </data>
+  <data name="Op_ChannelAdd" xml:space="preserve">
+    <value>Thêm kênh</value>
+  </data>
+  <data name="Op_ChannelDelete" xml:space="preserve">
+    <value>Xoá kênh</value>
+  </data>
+  <data name="Dev_AddChannel" xml:space="preserve">
+    <value>Thêm kênh</value>
+  </data>
+  <data name="Dev_TipAddChannel" xml:space="preserve">
+    <value>Thêm kênh (Ctrl+N)</value>
+  </data>
+  <data name="Dev_TipEditChannel" xml:space="preserve">
+    <value>Sửa kênh đang chọn (F2, bấm đúp)</value>
+  </data>
+  <data name="Dev_TipDeleteChannel" xml:space="preserve">
+    <value>Xoá kênh đang chọn (Del)</value>
+  </data>
+  <data name="Dev_AllDevices" xml:space="preserve">
+    <value>Tất cả</value>
+  </data>
+  <data name="Dev_DetailNoChannels" xml:space="preserve">
+    <value>Thiết bị chưa có kênh.</value>
+  </data>
+  <data name="ChanAdd_Title" xml:space="preserve">
+    <value>Thêm kênh</value>
+  </data>
+  <data name="ChanAdd_From" xml:space="preserve">
+    <value>Từ số</value>
+  </data>
+  <data name="ChanAdd_To" xml:space="preserve">
+    <value>Đến số</value>
+  </data>
+  <data name="ChanAdd_Range" xml:space="preserve">
+    <value>{0}: {1} 0–{2}. Đã có: {3}</value>
+  </data>
+  <data name="ChanAdd_RangeUnknown" xml:space="preserve">
+    <value>Không rõ dải kênh của thiết bị này.</value>
+  </data>
+  <data name="ChanAdd_None" xml:space="preserve">
+    <value>chưa có</value>
+  </data>
+  <data name="ChanAdd_Reversed" xml:space="preserve">
+    <value>Đến số phải lớn hơn hoặc bằng Từ số.</value>
+  </data>
+  <data name="ChanAdd_TooMany" xml:space="preserve">
+    <value>Tối đa {0} kênh mỗi lần.</value>
+  </data>
+  <data name="ChanAdd_Create" xml:space="preserve">
+    <value>Thêm {0} kênh</value>
+  </data>
+  <data name="ChanDel_Title" xml:space="preserve">
+    <value>Xoá kênh</value>
+  </data>
+  <data name="ChanDel_Question" xml:space="preserve">
+    <value>Xoá {0} kênh?</value>
+  </data>
+  <data name="ChanDel_AndMore" xml:space="preserve">
+    <value>và {0} kênh khác</value>
+  </data>
+  <data name="ChanDel_Note" xml:space="preserve">
+    <value>Xoá hẳn, không khôi phục được — thêm lại là kênh mới (tên mặc định).</value>
+  </data>
+  <data name="ChanDel_Confirm" xml:space="preserve">
+    <value>Xoá {0} kênh</value>
   </data>
 </root>

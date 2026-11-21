@@ -109,6 +109,10 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
 
     public Task<DeviceWriteResult> CreateManyAsync(IReadOnlyList<DeviceDraft> drafts, AdminUser actor, CancellationToken cancellationToken) => ReadOnly();
 
+    /// <summary>Nguồn chỉ đọc: mọi dòng của lô đều lỗi <see cref="DeviceIssue.ReadOnlySource"/> (xem trước báo ngay, không đợi bấm Tạo).</summary>
+    public IReadOnlyList<(int Position, DeviceProblem Problem)> ValidateCreate(IReadOnlyList<DeviceDraft> drafts) =>
+        [.. drafts.Select((_, i) => (i, ReadOnlyProblem))];
+
     public Task<DeviceWriteResult> UpdateManyAsync(IReadOnlyList<Guid> ids, DevicePatch patch, AdminUser actor, CancellationToken cancellationToken) =>
         ReadOnly();
 
@@ -119,6 +123,14 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
     public Task<DeviceWriteResult> RestoreAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken) => ReadOnly();
 
     public Task<DeviceWriteResult> UpdateChannelsAsync(IReadOnlyList<ChannelUpdate> updates, AdminUser actor, CancellationToken cancellationToken) =>
+        ReadOnly();
+
+    public Task<DeviceWriteResult> AddChannelsAsync(IReadOnlyList<ChannelDraft> channels, AdminUser actor, CancellationToken cancellationToken) =>
+        ReadOnly();
+
+    public ChannelDeleteImpact PreviewDeleteChannels(IReadOnlyList<ChannelKey> keys) => new(0, 0, 0);
+
+    public Task<DeviceWriteResult> DeleteChannelsAsync(IReadOnlyList<ChannelKey> keys, AdminUser actor, CancellationToken cancellationToken) =>
         ReadOnly();
 
     public ImportPreview PreviewImport(DeviceImportSet set) => new(

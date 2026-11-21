@@ -51,7 +51,10 @@ public sealed record DeviceRecord(
     DeviceConnectionState State,
     DateTimeOffset? LastReadAt);
 
-/// <summary>Kênh vào / ra của thiết bị. <paramref name="Value"/> null = chưa rõ (chưa đọc được). <paramref name="Index"/> bắt đầu từ 1.</summary>
+/// <summary>
+/// Kênh vào / ra của thiết bị. <paramref name="Value"/> null = chưa rõ (chưa đọc được). <paramref name="Index"/> đếm từ 0 (DI0…DI5 như nhãn
+/// trên ADAM-6060 và <c>ioindex</c> của CMS cũ — GD-02c), trong dải hồ sơ thiết bị.
+/// </summary>
 public sealed record ChannelRecord(
     Guid DeviceId,
     ChannelKind Kind,
@@ -85,6 +88,12 @@ public enum DeviceIssue
 
     /// <summary>Nguồn dữ liệu chỉ đọc (bản sao CSDL CMS cũ) — không cho thêm / sửa / xoá.</summary>
     ReadOnlySource,
+
+    /// <summary>Thiết bị đã có kênh này (cùng loại, cùng số) — hoặc trùng trong cùng lô thêm.</summary>
+    ChannelDuplicate,
+
+    /// <summary>Kênh không còn (có thể đã bị xoá ở nơi khác).</summary>
+    ChannelNotFound,
 }
 
 /// <summary>Trường cấu hình thiết bị / kênh — dùng để báo trường nào lỗi / đổi (chữ "Field_&lt;tên&gt;").</summary>
@@ -126,6 +135,18 @@ public sealed record DeleteImpact(int Devices, int ChannelsWithZone, int Rules, 
 
 /// <summary>Sửa kênh: trường null = giữ nguyên.</summary>
 public sealed record ChannelUpdate(Guid DeviceId, ChannelKind Kind, int Index, string? Name, ContactType? Contact, string? Zone);
+
+/// <summary>Kênh thêm mới (GD-02c: kênh do người dùng thêm, không tự sinh). Tên rỗng ⇒ tên mặc định ("DI0").</summary>
+public sealed record ChannelDraft(Guid DeviceId, ChannelKind Kind, int Index, string Name, ContactType Contact, string Zone);
+
+/// <summary>Khoá một kênh: thiết bị + loại + số kênh.</summary>
+public sealed record ChannelKey(Guid DeviceId, ChannelKind Kind, int Index)
+{
+    public static ChannelKey Of(ChannelRecord channel) => new(channel.DeviceId, channel.Kind, channel.Index);
+}
+
+/// <summary>Ảnh hưởng khi xoá kênh — hiện trong hộp xác nhận.</summary>
+public sealed record ChannelDeleteImpact(int Channels, int ChannelsWithZone, int Rules);
 
 public enum ConnectionTestOutcome
 {
@@ -231,6 +252,12 @@ public interface IDeviceCatalog
     /// <summary>Thêm nhiều thiết bị, nguyên khối: một dòng lỗi ⇒ không thêm gì.</summary>
     Task<DeviceWriteResult> CreateManyAsync(IReadOnlyList<DeviceDraft> drafts, AdminUser actor, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Kiểm trước một lô thêm mới — cùng luật với <see cref="CreateManyAsync"/> (mã trùng / trùng trong lô, địa chỉ trùng, giá trị sai), chỉ đọc,
+    /// không ghi. Dùng cho xem trước "Thêm hàng loạt"; lúc tạo vẫn kiểm lại (danh mục có thể đã đổi). Rỗng = hợp lệ.
+    /// </summary>
+    IReadOnlyList<(int Position, DeviceProblem Problem)> ValidateCreate(IReadOnlyList<DeviceDraft> drafts);
+
     Task<DeviceWriteResult> UpdateManyAsync(IReadOnlyList<Guid> ids, DevicePatch patch, AdminUser actor, CancellationToken cancellationToken);
 
     DeleteImpact PreviewDelete(IReadOnlyList<Guid> ids);
@@ -241,6 +268,18 @@ public interface IDeviceCatalog
     Task<DeviceWriteResult> RestoreAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken);
 
     Task<DeviceWriteResult> UpdateChannelsAsync(IReadOnlyList<ChannelUpdate> updates, AdminUser actor, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Thêm kênh, nguyên khối (một dòng lỗi ⇒ không thêm gì). Luật ở nơi cài đặt: thiết bị còn (chưa xoá); số kênh trong dải hồ sơ
+    /// (0 … số DI / DO − 1, vd ADAM-6060: 0–5 — số 6 ⇒ <see cref="DeviceIssue.ChannelInvalid"/>); không trùng kênh đã có / trong lô.
+    /// </summary>
+    Task<DeviceWriteResult> AddChannelsAsync(IReadOnlyList<ChannelDraft> channels, AdminUser actor, CancellationToken cancellationToken);
+
+    /// <summary>Ảnh hưởng khi xoá kênh (kênh đang gắn vùng, luật).</summary>
+    ChannelDeleteImpact PreviewDeleteChannels(IReadOnlyList<ChannelKey> keys);
+
+    /// <summary>Xoá HẲN kênh (chủ dự án chốt GD-02c — không khôi phục; thêm lại là kênh mới). Nguyên khối.</summary>
+    Task<DeviceWriteResult> DeleteChannelsAsync(IReadOnlyList<ChannelKey> keys, AdminUser actor, CancellationToken cancellationToken);
 
     /// <summary>Xem trước nhập tệp — khớp dòng theo mã thiết bị (Q-UI1). Không ghi gì.</summary>
     ImportPreview PreviewImport(DeviceImportSet set);

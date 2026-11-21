@@ -68,7 +68,7 @@ internal static class LegacyDeviceMapper
                 channelRecords.Add(new ChannelRecord(
                     id,
                     io.IoType == 0 ? ChannelKind.DigitalInput : ChannelKind.DigitalOutput,
-                    io.IoIndex + 1,
+                    io.IoIndex,   // GD-02c: số kênh đếm từ 0 như ioindex của CMS cũ (trước đây + 1)
                     io.Name.Trim(),
                     io.NormalState == 1 ? ContactType.NormallyClosed : ContactType.NormallyOpen,
                     string.Empty,

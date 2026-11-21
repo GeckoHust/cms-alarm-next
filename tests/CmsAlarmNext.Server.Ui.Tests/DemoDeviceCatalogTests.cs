@@ -15,14 +15,13 @@ public sealed class DemoDeviceCatalogTests : IDisposable
     public void Dispose() => _catalog.Dispose();
 
     [Fact]
-    public async Task New_device_gets_channels_from_profile()
+    public async Task New_device_has_no_channels()
     {
+        // GD-02c (chủ dự án chốt): kênh không tự sinh theo hồ sơ — người dùng thêm ở tab Kênh
         var result = await Save(Draft("NEW-01", "10.9.9.9"));
 
         Assert.True(result.Succeeded);
-        var channels = _catalog.GetChannels().Where(c => c.DeviceId == result.Ids[0]).ToList();
-        Assert.Equal(6, channels.Count(c => c.Kind == ChannelKind.DigitalInput));
-        Assert.Equal(6, channels.Count(c => c.Kind == ChannelKind.DigitalOutput));
+        Assert.DoesNotContain(_catalog.GetChannels(), c => c.DeviceId == result.Ids[0]);
         Assert.Equal(DeviceConnectionState.Unknown, Device(result.Ids[0]).State);
     }
 

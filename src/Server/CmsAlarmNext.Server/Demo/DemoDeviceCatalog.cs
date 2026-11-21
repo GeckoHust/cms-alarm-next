@@ -20,7 +20,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     private static readonly string[] SitePrefixes = ["HN", "DN", "HCM", "CN2"];
     private static readonly string[] AreaNames = ["Kho chính", "Văn phòng", "Bãi xe", "Kho phụ"];
     private static readonly string[] InputNames = ["Cửa chính", "Cửa phụ", "Hồng ngoại 1", "Hồng ngoại 2", "Nút khẩn", "Chống phá"];
-    private static readonly string[] OutputNames = ["Còi", "Đèn chớp", "Khoá cửa", "DO4", "DO5", "DO6"];
+    private static readonly string[] OutputNames = ["Còi", "Đèn chớp", "Khoá cửa", "DO3", "DO4", "DO5"];
 
     private readonly object _gate = new();
     private readonly TimeProvider _time;
@@ -28,6 +28,9 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     private readonly Random _random = new(20261121);
     private readonly List<DeviceRecord> _devices = [];
     private readonly Dictionary<Guid, ChannelRecord[]> _channels = [];
+
+    // Thiết bị mất kết nối giả lập → số nhịp còn lại tới khi có lại
+    private readonly Dictionary<Guid, int> _reconnectIn = [];
     private readonly ITimer? _timer;
     private DeviceRecord[]? _deviceSnapshot;
     private ChannelRecord[]? _channelSnapshot;
@@ -124,7 +127,9 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 _devices[index] = WithSettings(old, draft);
                 if (old.Settings.ProfileId != draft.ProfileId)
                 {
-                    _channels[old.Id] = CreateChannels(old.Id, Profile(draft.ProfileId)!, _channels[old.Id]);
+                    // Đổi hồ sơ: bỏ kênh nằm ngoài dải của hồ sơ mới, giữ kênh còn hợp lệ (không tự thêm kênh)
+                    var profile = Profile(draft.ProfileId);
+                    _channels[old.Id] = [.. _channels[old.Id].Where(c => InRange(profile, c.Kind, c.Index))];
                 }
 
                 savedId = old.Id;
@@ -143,16 +148,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         var normalized = drafts.Select(Normalize).ToList();
         lock (_gate)
         {
-            var problems = new List<(int, DeviceProblem)>();
-            var pending = new List<DeviceRecord>(_devices);
-            for (var i = 0; i < normalized.Count; i++)
-            {
-                var rowProblems = Validate(normalized[i], pending);
-                problems.AddRange(rowProblems.Select(p => (i, p)));
-                // Dòng sau phải kiểm trùng cả với các dòng trước trong cùng lô
-                pending.Add(NewRecord(Guid.NewGuid(), normalized[i]));
-            }
-
+            var problems = ValidateBatch(normalized);
             if (problems.Count > 0 || normalized.Count == 0)
             {
                 return Task.FromResult(DeviceWriteResult.Failure(problems));
@@ -163,6 +159,32 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(ids));
         }
+    }
+
+    public IReadOnlyList<(int Position, DeviceProblem Problem)> ValidateCreate(IReadOnlyList<DeviceDraft> drafts)
+    {
+        ArgumentNullException.ThrowIfNull(drafts);
+        var normalized = drafts.Select(Normalize).ToList();
+        lock (_gate)
+        {
+            return ValidateBatch(normalized);
+        }
+    }
+
+    /// <summary>Luật thêm một lô (dùng chung cho <see cref="CreateManyAsync"/> và <see cref="ValidateCreate"/>). Gọi trong khoá.</summary>
+    private List<(int Position, DeviceProblem Problem)> ValidateBatch(List<DeviceDraft> normalized)
+    {
+        var problems = new List<(int, DeviceProblem)>();
+        var pending = new List<DeviceRecord>(_devices);
+        for (var i = 0; i < normalized.Count; i++)
+        {
+            var rowProblems = Validate(normalized[i], pending);
+            problems.AddRange(rowProblems.Select(p => (i, p)));
+            // Dòng sau phải kiểm trùng cả với các dòng trước trong cùng lô
+            pending.Add(NewRecord(Guid.NewGuid(), normalized[i]));
+        }
+
+        return problems;
     }
 
     public Task<DeviceWriteResult> UpdateManyAsync(IReadOnlyList<Guid> ids, DevicePatch patch, AdminUser actor, CancellationToken cancellationToken)
@@ -302,7 +324,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 var device = _devices.FirstOrDefault(d => d.Id == u.DeviceId);
                 if (device is null || device.Deleted || FindChannel(u.DeviceId, u.Kind, u.Index) < 0)
                 {
-                    problems.Add((p, new DeviceProblem(DeviceIssue.ChannelInvalid)));
+                    problems.Add((p, new DeviceProblem(DeviceIssue.ChannelNotFound)));
                 }
                 else if (u.Name is not null && u.Name.Trim().Length == 0)
                 {
@@ -330,6 +352,98 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa kênh", $"{updates.Count} kênh");
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(updates.Select(u => u.DeviceId).Distinct().ToList()));
+        }
+    }
+
+    public Task<DeviceWriteResult> AddChannelsAsync(IReadOnlyList<ChannelDraft> channels, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(channels);
+        lock (_gate)
+        {
+            var problems = new List<(int, DeviceProblem)>();
+            var pending = new HashSet<(Guid, ChannelKind, int)>();
+            for (var p = 0; p < channels.Count; p++)
+            {
+                var c = channels[p];
+                var device = _devices.FirstOrDefault(d => d.Id == c.DeviceId);
+                if (device is null || device.Deleted)
+                {
+                    problems.Add((p, new DeviceProblem(DeviceIssue.NotFound, DeviceField.Device)));
+                }
+                else if (!InRange(Profile(device.Settings.ProfileId), c.Kind, c.Index))
+                {
+                    problems.Add((p, new DeviceProblem(DeviceIssue.ChannelInvalid, DeviceField.ChannelIndex)));
+                }
+                else if (FindChannel(c.DeviceId, c.Kind, c.Index) >= 0 || !pending.Add((c.DeviceId, c.Kind, c.Index)))
+                {
+                    problems.Add((p, new DeviceProblem(DeviceIssue.ChannelDuplicate, DeviceField.ChannelIndex)));
+                }
+            }
+
+            if (problems.Count > 0 || channels.Count == 0)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure(problems));
+            }
+
+            foreach (var group in channels.GroupBy(c => c.DeviceId))
+            {
+                var added = group.Select(c => new ChannelRecord(c.DeviceId, c.Kind, c.Index,
+                    c.Name.Trim().Length > 0 ? c.Name.Trim() : DefaultChannelName(c.Kind, c.Index), c.Contact, c.Zone.Trim(), null, null));
+                _channels[group.Key] = Sorted(_channels[group.Key].Concat(added));
+            }
+
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm kênh",
+                string.Join(", ", channels.Take(20).Select(c => $"{CodeOf(c.DeviceId)}/{DeviceWorkbook.KindText(c.Kind)}{c.Index}")));
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success(channels.Select(c => c.DeviceId).Distinct().ToList()));
+        }
+    }
+
+    public ChannelDeleteImpact PreviewDeleteChannels(IReadOnlyList<ChannelKey> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        lock (_gate)
+        {
+            var targets = keys
+                .Select(k => FindChannel(k.DeviceId, k.Kind, k.Index) is var i and >= 0 ? _channels[k.DeviceId][i] : null)
+                .OfType<ChannelRecord>()
+                .ToList();
+            var zoned = targets.Where(c => c.Zone.Length > 0).ToList();
+            // Dữ liệu mẫu: mỗi vùng một luật
+            return new ChannelDeleteImpact(targets.Count, zoned.Count, zoned.Select(c => c.Zone).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        }
+    }
+
+    public Task<DeviceWriteResult> DeleteChannelsAsync(IReadOnlyList<ChannelKey> keys, AdminUser actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(keys);
+        lock (_gate)
+        {
+            for (var p = 0; p < keys.Count; p++)
+            {
+                if (FindChannel(keys[p].DeviceId, keys[p].Kind, keys[p].Index) < 0)
+                {
+                    return Fail(p, DeviceIssue.ChannelNotFound);
+                }
+            }
+
+            if (keys.Count == 0)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure([]));
+            }
+
+            var set = keys.Select(k => (k.DeviceId, k.Kind, k.Index)).ToHashSet();
+            foreach (var deviceId in keys.Select(k => k.DeviceId).Distinct())
+            {
+                _channels[deviceId] = [.. _channels[deviceId].Where(c => !set.Contains((c.DeviceId, c.Kind, c.Index)))];
+            }
+
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Xoá kênh",
+                string.Join(", ", keys.Take(20).Select(k => $"{CodeOf(k.DeviceId)}/{DeviceWorkbook.KindText(k.Kind)}{k.Index}")));
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success(keys.Select(k => k.DeviceId).Distinct().ToList()));
         }
     }
 
@@ -377,6 +491,15 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 var deviceId = _devices.First(d => !d.Deleted && CodeEquals(d.Settings.Code, channel.DeviceCode)).Id;
                 var list = _channels[deviceId];
                 var i = FindChannel(deviceId, channel.Kind, channel.Index);
+                if (i < 0)
+                {
+                    // Kênh chưa có (trong dải hồ sơ — Plan đã kiểm) ⇒ thêm mới (GD-02c: kênh không tự sinh)
+                    var name = string.IsNullOrEmpty(channel.Name) ? DefaultChannelName(channel.Kind, channel.Index) : channel.Name;
+                    _channels[deviceId] = Sorted(list.Append(new ChannelRecord(deviceId, channel.Kind, channel.Index, name,
+                        channel.Contact ?? ContactType.NormallyOpen, channel.Zone ?? string.Empty, null, null)));
+                    continue;
+                }
+
                 list[i] = list[i] with
                 {
                     Name = string.IsNullOrEmpty(channel.Name) ? list[i].Name : channel.Name,
@@ -422,7 +545,23 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 // Thiết bị vừa bật / khôi phục: hết "chưa rõ" sau một nhịp
                 if (_devices[i].State == DeviceConnectionState.Unknown && !_devices[i].Deleted && _devices[i].Settings.Enabled)
                 {
-                    _devices[i] = _devices[i] with { State = DeviceConnectionState.Connected, LastReadAt = now };
+                    Reconnect(i, now);
+                }
+            }
+
+            // Mất kết nối giả lập tự có lại sau vài nhịp (không thì số thiết bị mất kết nối trôi dần lên ~50 % — lỗi đã gặp 2026-11-21)
+            foreach (var id in _reconnectIn.Keys.ToList())
+            {
+                if (--_reconnectIn[id] > 0)
+                {
+                    continue;
+                }
+
+                _reconnectIn.Remove(id);
+                var i = _devices.FindIndex(d => d.Id == id);
+                if (i >= 0 && _devices[i].State == DeviceConnectionState.Disconnected && !_devices[i].Deleted && _devices[i].Settings.Enabled)
+                {
+                    Reconnect(i, now);
                 }
             }
 
@@ -436,9 +575,10 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                     continue;
                 }
 
+                // Chỉ đổi kênh DI đang có (kênh do người dùng thêm, có thể thiếu / không liên tục)
                 var list = _channels[device.Id];
-                var c = _random.Next(Profile(device.Settings.ProfileId)?.DigitalInputs ?? 0);
-                if (c < list.Length && list[c].Kind == ChannelKind.DigitalInput)
+                var c = list.Length == 0 ? -1 : _random.Next(list.Length);
+                if (c >= 0 && list[c].Kind == ChannelKind.DigitalInput)
                 {
                     list[c] = list[c] with { Value = !(list[c].Value ?? false), ChangedAt = now };
                     _devices[i] = device with { LastReadAt = now };
@@ -447,24 +587,19 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
 
             if (_random.Next(6) == 0)
             {
+                // Chỉ thiết bị đang kết nối mới mất kết nối; có lại sau 3–10 nhịp. Thiết bị mất kết nối sẵn từ đầu giữ nguyên (luôn có vài dòng đỏ).
                 var i = _random.Next(_devices.Count);
                 var device = _devices[i];
-                if (!device.Deleted && device.Settings.Enabled)
+                if (!device.Deleted && device.Settings.Enabled && device.State == DeviceConnectionState.Connected)
                 {
-                    var lost = device.State == DeviceConnectionState.Connected;
-                    _devices[i] = device with
+                    _devices[i] = device with { State = DeviceConnectionState.Disconnected };
+                    _reconnectIn[device.Id] = _random.Next(3, 11);
+
+                    // Mất kết nối: giá trị kênh không còn tin được → chưa rõ
+                    var list = _channels[device.Id];
+                    for (var c = 0; c < list.Length; c++)
                     {
-                        State = lost ? DeviceConnectionState.Disconnected : DeviceConnectionState.Connected,
-                        LastReadAt = lost ? device.LastReadAt : now,
-                    };
-                    if (lost)
-                    {
-                        // Mất kết nối: giá trị kênh không còn tin được → chưa rõ
-                        var list = _channels[device.Id];
-                        for (var c = 0; c < list.Length; c++)
-                        {
-                            list[c] = list[c] with { Value = null };
-                        }
+                        list[c] = list[c] with { Value = null };
                     }
                 }
             }
@@ -472,6 +607,21 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             _deviceSnapshot = null;
             _channelSnapshot = null;
             Interlocked.Increment(ref _liveVersion);
+        }
+    }
+
+    /// <summary>Có (lại) kết nối: đọc được ngay ảnh chụp đầu ⇒ kênh có giá trị (không để "Đang kết nối" mà kênh vẫn "Chưa rõ"). Gọi trong khoá.</summary>
+    private void Reconnect(int index, DateTimeOffset now)
+    {
+        var device = _devices[index];
+        _devices[index] = device with { State = DeviceConnectionState.Connected, LastReadAt = now };
+        var list = _channels[device.Id];
+        for (var c = 0; c < list.Length; c++)
+        {
+            if (list[c].Value is null)
+            {
+                list[c] = list[c] with { Value = false };
+            }
         }
     }
 
@@ -606,9 +756,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             }
             else
             {
-                var profile = Profile(device.ProfileId);
-                var count = profile is null ? 0 : row.Kind == ChannelKind.DigitalInput ? profile.DigitalInputs : profile.DigitalOutputs;
-                if (row.Index < 1 || row.Index > count)
+                if (!InRange(Profile(device.ProfileId), row.Kind, row.Index))
                 {
                     problems.Add(new DeviceProblem(DeviceIssue.ChannelInvalid, DeviceField.ChannelIndex));
                 }
@@ -802,7 +950,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     {
         var id = Guid.NewGuid();
         _devices.Add(NewRecord(id, draft));
-        _channels[id] = CreateChannels(id, Profile(draft.ProfileId)!, null);
+        _channels[id] = [];   // GD-02c: thiết bị mới chưa có kênh — người dùng thêm ở tab Kênh
         return id;
     }
 
@@ -818,22 +966,14 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         return old with { Settings = draft, Revision = old.Revision + 1, State = state };
     }
 
-    private static ChannelRecord[] CreateChannels(Guid deviceId, DeviceProfile profile, ChannelRecord[]? previous)
-    {
-        var list = new List<ChannelRecord>();
-        void Add(ChannelKind kind, int count)
-        {
-            for (var n = 1; n <= count; n++)
-            {
-                var old = previous?.FirstOrDefault(c => c.Kind == kind && c.Index == n);
-                list.Add(old ?? new ChannelRecord(deviceId, kind, n, DefaultChannelName(kind, n), ContactType.NormallyOpen, string.Empty, null, null));
-            }
-        }
+    /// <summary>Số kênh trong dải hồ sơ: 0 … số DI / DO − 1 (ADAM-6060: 0–5).</summary>
+    private static bool InRange(DeviceProfile? profile, ChannelKind kind, int index) =>
+        profile is not null && index >= 0 && index < (kind == ChannelKind.DigitalInput ? profile.DigitalInputs : profile.DigitalOutputs);
 
-        Add(ChannelKind.DigitalInput, profile.DigitalInputs);
-        Add(ChannelKind.DigitalOutput, profile.DigitalOutputs);
-        return [.. list];
-    }
+    /// <summary>Kênh của một thiết bị luôn xếp DI trước DO, theo số kênh.</summary>
+    private static ChannelRecord[] Sorted(IEnumerable<ChannelRecord> channels) => [.. channels.OrderBy(c => c.Kind).ThenBy(c => c.Index)];
+
+    private string CodeOf(Guid deviceId) => _devices.FirstOrDefault(d => d.Id == deviceId)?.Settings.Code ?? deviceId.ToString();
 
     private static string DefaultChannelName(ChannelKind kind, int index) => $"{DeviceWorkbook.KindText(kind)}{index}";
 
@@ -878,19 +1018,20 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             _devices.Add(new DeviceRecord(id, 1, draft, deleted, deleted ? DeviceConnectionState.Disabled : state,
                 state == DeviceConnectionState.Connected ? now : now.AddMinutes(-42)));
 
+            // Thiết bị mẫu có sẵn đủ kênh (số kênh đếm từ 0 — GD-02c); thiết bị thêm mới thì chưa có kênh
             var channels = new List<ChannelRecord>();
-            for (var n = 1; n <= Adam6060.DigitalInputs; n++)
+            for (var n = 0; n < Adam6060.DigitalInputs; n++)
             {
-                channels.Add(new ChannelRecord(id, ChannelKind.DigitalInput, n, InputNames[n - 1],
-                    n <= 2 ? ContactType.NormallyClosed : ContactType.NormallyOpen,
-                    n <= 4 ? $"{code} {InputNames[n - 1]}" : string.Empty,
+                channels.Add(new ChannelRecord(id, ChannelKind.DigitalInput, n, InputNames[n],
+                    n < 2 ? ContactType.NormallyClosed : ContactType.NormallyOpen,
+                    n < 4 ? $"{code} {InputNames[n]}" : string.Empty,
                     state == DeviceConnectionState.Connected ? false : null,
                     null));
             }
 
-            for (var n = 1; n <= Adam6060.DigitalOutputs; n++)
+            for (var n = 0; n < Adam6060.DigitalOutputs; n++)
             {
-                channels.Add(new ChannelRecord(id, ChannelKind.DigitalOutput, n, OutputNames[n - 1], ContactType.NormallyOpen, string.Empty,
+                channels.Add(new ChannelRecord(id, ChannelKind.DigitalOutput, n, OutputNames[n], ContactType.NormallyOpen, string.Empty,
                     state == DeviceConnectionState.Connected ? false : null, null));
             }
 

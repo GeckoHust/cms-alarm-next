@@ -514,13 +514,13 @@ Version {0}
     <value>Channels</value>
   </data>
   <data name="Dev_ShowDeleted" xml:space="preserve">
-    <value>Show deleted devices</value>
+    <value>Show deleted</value>
   </data>
   <data name="Dev_AllSites" xml:space="preserve">
-    <value>All sites</value>
+    <value>All</value>
   </data>
   <data name="Dev_AllProfiles" xml:space="preserve">
-    <value>All types</value>
+    <value>All</value>
   </data>
   <data name="Dev_AllKinds" xml:space="preserve">
     <value>DI and DO</value>
@@ -574,7 +574,7 @@ Version {0}
     <value>In use (poll device)</value>
   </data>
   <data name="Dev_ChannelsByProfile" xml:space="preserve">
-    <value>Channels from profile: {0} DI + {1} DO</value>
+    <value>Profile: up to {0} DI + {1} DO — add channels on the Channels tab</value>
   </data>
   <data name="Dev_TestConnection" xml:space="preserve">
     <value>Test connection</value>
@@ -760,7 +760,7 @@ Version {0}
     <value>no device with this code (in the catalog or in the file)</value>
   </data>
   <data name="DevIssue_ChannelInvalid" xml:space="preserve">
-    <value>channel not in the device profile</value>
+    <value>outside the device range</value>
   </data>
   <data name="DevIssue_ValueInvalid" xml:space="preserve">
     <value>invalid value</value>
@@ -786,11 +786,23 @@ Version {0}
   <data name="Bulk_NameTemplate" xml:space="preserve">
     <value>Name template</value>
   </data>
-  <data name="Bulk_Create" xml:space="preserve">
-    <value>Create</value>
+  <data name="Bulk_CreateCount" xml:space="preserve">
+    <value>Create {0} devices</value>
   </data>
-  <data name="Bulk_Count" xml:space="preserve">
-    <value>{0} devices (max {1}). Template: KHO-{{n:00}} → KHO-01, KHO-02… ; ADAM {{n}} → ADAM 1, ADAM 2… Addresses ending in .0 and .255 are skipped.</value>
+  <data name="Bulk_Summary" xml:space="preserve">
+    <value>Preview: {0} devices (max {1}).</value>
+  </data>
+  <data name="Bulk_Errors" xml:space="preserve">
+    <value>{0} rows have errors — fix them before creating.</value>
+  </data>
+  <data name="Bulk_Hint" xml:space="preserve">
+    <value>Template: KHO-{n:00} → KHO-01, KHO-02… ; ADAM {n} → ADAM 1, ADAM 2… Addresses ending in .0 and .255 are skipped.</value>
+  </data>
+  <data name="Bulk_ColStatus" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Bulk_ValidateUnavailable" xml:space="preserve">
+    <value>Could not check in advance (it will be checked again on create):</value>
   </data>
   <data name="BulkError_StartInvalid" xml:space="preserve">
     <value>First IP is not valid</value>
@@ -1067,5 +1079,86 @@ Version {0}
   </data>
   <data name="Dev_UnitMs" xml:space="preserve">
     <value>ms</value>
+  </data>
+  <data name="Dev_GoToDevice" xml:space="preserve">
+    <value>Go to device</value>
+  </data>
+  <data name="DevCol_di" xml:space="preserve">
+    <value># DI</value>
+  </data>
+  <data name="DevCol_do" xml:space="preserve">
+    <value># DO</value>
+  </data>
+  <data name="DevIssue_ChannelDuplicate" xml:space="preserve">
+    <value>the device already has this channel</value>
+  </data>
+  <data name="DevIssue_ChannelNotFound" xml:space="preserve">
+    <value>channel no longer exists (it may have been deleted)</value>
+  </data>
+  <data name="Op_ChannelAdd" xml:space="preserve">
+    <value>Add channels</value>
+  </data>
+  <data name="Op_ChannelDelete" xml:space="preserve">
+    <value>Delete channels</value>
+  </data>
+  <data name="Dev_AddChannel" xml:space="preserve">
+    <value>Add channel</value>
+  </data>
+  <data name="Dev_TipAddChannel" xml:space="preserve">
+    <value>Add channels (Ctrl+N)</value>
+  </data>
+  <data name="Dev_TipEditChannel" xml:space="preserve">
+    <value>Edit selected channels (F2, double-click)</value>
+  </data>
+  <data name="Dev_TipDeleteChannel" xml:space="preserve">
+    <value>Delete selected channels (Del)</value>
+  </data>
+  <data name="Dev_AllDevices" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Dev_DetailNoChannels" xml:space="preserve">
+    <value>This device has no channels yet.</value>
+  </data>
+  <data name="ChanAdd_Title" xml:space="preserve">
+    <value>Add channels</value>
+  </data>
+  <data name="ChanAdd_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="ChanAdd_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="ChanAdd_Range" xml:space="preserve">
+    <value>{0}: {1} 0–{2}. Existing: {3}</value>
+  </data>
+  <data name="ChanAdd_RangeUnknown" xml:space="preserve">
+    <value>Channel range of this device is unknown.</value>
+  </data>
+  <data name="ChanAdd_None" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="ChanAdd_Reversed" xml:space="preserve">
+    <value>To must be greater than or equal to From.</value>
+  </data>
+  <data name="ChanAdd_TooMany" xml:space="preserve">
+    <value>At most {0} channels at a time.</value>
+  </data>
+  <data name="ChanAdd_Create" xml:space="preserve">
+    <value>Add {0} channels</value>
+  </data>
+  <data name="ChanDel_Title" xml:space="preserve">
+    <value>Delete channels</value>
+  </data>
+  <data name="ChanDel_Question" xml:space="preserve">
+    <value>Delete {0} channels?</value>
+  </data>
+  <data name="ChanDel_AndMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="ChanDel_Note" xml:space="preserve">
+    <value>Deleted permanently and cannot be restored — adding it again creates a new channel (default name).</value>
+  </data>
+  <data name="ChanDel_Confirm" xml:space="preserve">
+    <value>Delete {0} channels</value>
   </data>
 </root>

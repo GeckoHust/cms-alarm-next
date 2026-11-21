@@ -21,6 +21,8 @@ Chỉ dùng để thử hộp đăng nhập, tự đăng xuất, thoát có xác
 - `DemoDeviceCatalog`: 120 thiết bị ADAM-6060 ở 4 địa điểm (1 thiết bị đã xoá mềm, vài thiết bị tắt / mất kết nối), mỗi 1,5 giây đổi vài kênh DI
   và thỉnh thoảng một thiết bị mất / có lại kết nối. "Kiểm tra kết nối" chỉ giả kết quả theo IP — **không mở kết nối**.
 - Thử lưới lớn: `dotnet run --project src\Server\CmsAlarmNext.Server -- --demo-devices=5000` (1…20 000).
+- GD-02c: thiết bị mẫu có sẵn đủ 6 DI + 6 DO (số kênh **đếm từ 0**: DI0–DI5, DO0–DO5); thiết bị thêm mới **chưa có kênh** — thêm / xoá ở tab Kênh,
+  số kênh giới hạn theo hồ sơ (ADAM-6060: 0–5).
 - Luật trong `DemoDeviceCatalog` (mã trùng, địa chỉ trùng, nhập nguyên khối…) chỉ để xem giao diện — **không phải đặc tả**, không chép sang Core.
 
 ## Trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc)

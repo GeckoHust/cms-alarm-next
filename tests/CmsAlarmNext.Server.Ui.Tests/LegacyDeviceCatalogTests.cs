@@ -30,9 +30,10 @@ public sealed class LegacyDeviceCatalogTests
         Assert.Equal(("D001", "DV_0", "ADAM-6060", "192.168.0.168", 502, 0, "Trạm 1", true),
             (s.Code, s.Name, s.ProfileId, s.Host, s.Port, s.UnitId, s.Site, s.Enabled));
         Assert.Equal(DeviceConnectionState.Unknown, device.State);   // không kết nối thiết bị → chưa rõ
+        // Số kênh giữ nguyên ioindex (đếm từ 0, GD-02c): ioindex 0 ⇒ DI0 / DO0
         Assert.Collection(channels,
-            c => Assert.Equal((ChannelKind.DigitalInput, 1, ContactType.NormallyClosed, "DI_DV_0_0"), (c.Kind, c.Index, c.Contact, c.Name)),
-            c => Assert.Equal((ChannelKind.DigitalOutput, 1, ContactType.NormallyOpen, "DO_DV_0_0"), (c.Kind, c.Index, c.Contact, c.Name)));
+            c => Assert.Equal((ChannelKind.DigitalInput, 0, ContactType.NormallyClosed, "DI_DV_0_0"), (c.Kind, c.Index, c.Contact, c.Name)),
+            c => Assert.Equal((ChannelKind.DigitalOutput, 0, ContactType.NormallyOpen, "DO_DV_0_0"), (c.Kind, c.Index, c.Contact, c.Name)));
         Assert.All(channels, c => Assert.Null(c.Value));
     }
 

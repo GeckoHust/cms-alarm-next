@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Theme;
 
 namespace CmsAlarmNext.Server.Ui.Controls;
@@ -68,6 +69,13 @@ internal sealed class StatusChip : Control
         }
     }
 
+    /// <summary>
+    /// Số chữ số tối thiểu dành chỗ cho số đếm: chip giữ nguyên độ rộng khi số đổi (9 → 12 → 105), các control cạnh bên không nhảy ngang.
+    /// </summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public int MinCountDigits { get; set; }
+
     public void SetContent(string label, int count)
     {
         Label = label;
@@ -84,7 +92,12 @@ internal sealed class StatusChip : Control
         }
 
         Text = text;
-        Size = Measure();
+        var size = Measure();
+        if (size != Size)
+        {
+            Size = size;
+        }
+
         Invalidate();
     }
 
@@ -151,9 +164,16 @@ internal sealed class StatusChip : Control
 
     private Size Measure()
     {
-        var text = TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPrefix);
+        var width = TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPrefix).Width;
+        if (MinCountDigits > 0)
+        {
+            // Đo theo chữ số rộng nhất ("8") để mọi số trong dải có cùng chỗ
+            var reserved = TextRenderer.MeasureText($"{Label} {new string('8', MinCountDigits)}", Font, Size.Empty, TextFormatFlags.NoPrefix).Width;
+            width = Math.Max(width, reserved);
+        }
+
         var dot = DotColor is null ? 0 : Font.Height / 2 + Pad / 2;
-        return new Size(text.Width + dot + Pad * 2, Font.Height + LogicalToDeviceUnits(10));
+        return new Size(width + dot + Pad * 2, Font.Height + LogicalToDeviceUnits(10));
     }
 
     private static System.Drawing.Drawing2D.GraphicsPath RoundRect(Rectangle r, int radius)
@@ -444,6 +464,117 @@ internal sealed class SectionLine : Control
     }
 }
 
+/// <summary>
+/// Lưới form gọn như hộp Thêm thiết bị (chủ dự án duyệt 2026-11-21): 4 cột [nhãn][ô nhập][nhãn][ô nhập], nhãn căn phải cùng dòng với ô,
+/// tiêu đề nhóm là dòng chữ nhỏ + đường kẻ. Dùng cho các hộp thoại hàng loạt để mọi form của trang Thiết bị cùng một kiểu.
+/// Nhãn đặt chữ theo khoá qua <see cref="Localize"/>; ô nhãn có thể là <see cref="CheckBox"/> (hộp sửa hàng loạt: tích để đổi trường đó).
+/// </summary>
+internal sealed class FormGrid
+{
+    private readonly List<(Control Control, string Key, bool Required)> _texts = [];
+
+    public FormGrid()
+    {
+        Panel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            ColumnCount = 4,
+            Padding = new Padding(14, 4, 18, 4),
+            BackColor = UiTheme.CardBackground,
+        };
+        Panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        Panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        Panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        Panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+    }
+
+    public TableLayoutPanel Panel { get; }
+
+    private int CurrentRow => Panel.RowCount - 1;
+
+    /// <summary>Tiêu đề nhóm, chiếm cả 4 cột.</summary>
+    public void Section(string key)
+    {
+        var first = Panel.RowCount == 0;
+        Panel.RowCount++;
+        var line = new SectionLine { Dock = DockStyle.Fill, Margin = new Padding(0, first ? 2 : 10, 0, 2) };
+        _texts.Add((line, key, false));
+        Panel.Controls.Add(line, 0, CurrentRow);
+        Panel.SetColumnSpan(line, 4);
+    }
+
+    /// <summary>Bắt đầu hàng mới (các <see cref="Field(string, Control, int, int, bool)"/> sau đó nằm trên hàng này).</summary>
+    public void Row() => Panel.RowCount++;
+
+    /// <summary>Nhãn ở cột <paramref name="column"/> (0 hoặc 2), ô nhập ngay sau, chiếm <paramref name="span"/> cột.</summary>
+    public Label Field(string key, Control input, int column = 0, int span = 1, bool required = false)
+    {
+        var label = UiGrid.Label();
+        label.Anchor = AnchorStyles.Right;
+        label.TextAlign = ContentAlignment.MiddleRight;
+        label.Margin = new Padding(column == 0 ? 0 : 14, 3, 8, 3);
+        _texts.Add((label, key, required));
+        Panel.Controls.Add(label, column, CurrentRow);
+        Place(input, column + 1, span);
+        return label;
+    }
+
+    /// <summary>Ô tích làm nhãn: chỉ khi tích mới bật ô nhập (sửa hàng loạt — trường không tích giữ nguyên).</summary>
+    public void CheckField(string key, CheckBox check, Control input, int column = 0, int span = 1)
+    {
+        check.Anchor = AnchorStyles.Left;
+        check.Margin = new Padding(column == 0 ? 0 : 14, 3, 8, 3);
+        _texts.Add((check, key, false));
+        Panel.Controls.Add(check, column, CurrentRow);
+        Place(input, column + 1, span);
+        input.Enabled = check.Checked;
+        check.CheckedChanged += (_, _) => input.Enabled = check.Checked;
+    }
+
+    /// <summary>Control không nhãn, thẳng cột ô nhập (vd dòng gợi ý).</summary>
+    public void Full(Control control, int column = 1, int span = 3)
+    {
+        control.Margin = new Padding(0, 2, 0, 2);
+        Panel.Controls.Add(control, column, CurrentRow);
+        Panel.SetColumnSpan(control, span);
+    }
+
+    public void Localize()
+    {
+        foreach (var (control, key, required) in _texts)
+        {
+            control.Text = UiText.Get(key) + (required ? " *" : string.Empty);
+        }
+    }
+
+    /// <summary>Hai ô nhỏ cạnh nhau trong một ô lưới (vd Port / Unit).</summary>
+    public static TableLayoutPanel Pair(Control left, Control right)
+    {
+        var pair = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Margin = Padding.Empty, BackColor = UiTheme.CardBackground };
+        pair.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        pair.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        left.Dock = DockStyle.Fill;
+        right.Dock = DockStyle.Fill;
+        left.Margin = new Padding(0, 0, 4, 0);
+        right.Margin = new Padding(4, 0, 0, 0);
+        pair.Controls.Add(left, 0, 0);
+        pair.Controls.Add(right, 1, 0);
+        return pair;
+    }
+
+    private void Place(Control input, int column, int span)
+    {
+        input.Dock = DockStyle.Fill;
+        input.Margin = new Padding(0, 3, 0, 3);
+        Panel.Controls.Add(input, column, CurrentRow);
+        if (span > 1)
+        {
+            Panel.SetColumnSpan(input, span);
+        }
+    }
+}
+
 /// <summary>Tiêu đề tab dạng chữ có gạch chân màu nhấn (thay cho nút bấm làm tab).</summary>
 internal sealed class TabHeader : Control
 {
@@ -479,6 +610,8 @@ internal sealed class TabHeader : Control
         var text = TextRenderer.MeasureText(Text, UiTheme.TitleFont, Size.Empty, TextFormatFlags.NoPrefix);
         Size = new Size(text.Width + LogicalToDeviceUnits(8), text.Height + LogicalToDeviceUnits(12));
         base.OnTextChanged(e);
+        // Chữ mới cùng độ rộng (vd "Thiết bị" ↔ "Devices") không đổi kích thước ⇒ không tự vẽ lại; phải gọi rõ (lỗi đã gặp 2026-11-21)
+        Invalidate();
     }
 
     protected override void OnMouseEnter(EventArgs e)

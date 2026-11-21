@@ -15,12 +15,17 @@ internal abstract class DeviceDialogBase : Form
     private const int MaxProblemLines = 15;
     private readonly IUiErrorReporter _errors;
 
-    protected DeviceDialogBase(IUiErrorReporter errors, Size size)
+    /// <param name="compact">
+    /// Bố cục gọn như hộp Thêm thiết bị (GD-02b): nền thẻ, nội dung dùng <see cref="FormGrid"/>, chân form nền tối có đường kẻ, nút căn phải.
+    /// false: bố cục cũ (hộp xoá, xem trước nhập — chủ dự án đã duyệt kiểu này).
+    /// </param>
+    protected DeviceDialogBase(IUiErrorReporter errors, Size size, bool compact = false)
     {
         _errors = errors;
+        Compact = compact;
         AutoScaleDimensions = new SizeF(7F, 17F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = UiTheme.PageBackground;
+        BackColor = compact ? UiTheme.CardBackground : UiTheme.PageBackground;
         ForeColor = UiTheme.TextPrimary;
         Font = UiTheme.BodyFont;
         StartPosition = FormStartPosition.CenterParent;
@@ -29,17 +34,24 @@ internal abstract class DeviceDialogBase : Form
         MaximizeBox = false;
         ShowIcon = false;
         ClientSize = size;
-        Padding = new Padding(12);
+        Padding = compact ? Padding.Empty : new Padding(12);
 
         Body.Dock = DockStyle.Fill;
-        Body.BackColor = UiTheme.PageBackground;
+        Body.BackColor = BackColor;
         ProblemLabel.Dock = DockStyle.Bottom;
         ProblemLabel.AutoSize = true;
-        ProblemLabel.MaximumSize = new Size(size.Width - 24, 0);
+        ProblemLabel.MaximumSize = new Size(size.Width - (compact ? 32 : 24), 0);
         ProblemLabel.ForeColor = UiTheme.StatusAlarm;
-        ProblemLabel.Padding = new Padding(0, 6, 0, 6);
+        ProblemLabel.Padding = compact ? new Padding(14, 4, 18, 6) : new Padding(0, 6, 0, 6);
         ProblemLabel.UseMnemonic = false;
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 10, 0, 0) };
+        var bar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            AutoSize = true,
+            FlowDirection = FlowDirection.RightToLeft,
+            Padding = compact ? new Padding(18, 10, 12, 10) : new Padding(0, 10, 0, 0),
+            BackColor = UiTheme.PageBackground,
+        };
         UiTheme.StylePrimary(OkButton);
         UiTheme.StyleSecondary(CancelButtonControl);
         OkButton.MinimumSize = new Size(90, 0);
@@ -50,7 +62,35 @@ internal abstract class DeviceDialogBase : Form
         ButtonBar = bar;
         CancelButtonControl.DialogResult = DialogResult.Cancel;
         CancelButton = CancelButtonControl;
-        Controls.AddRange([Body, ProblemLabel, bar]);
+        // Nút chính bị tắt: WinForms giữ nền màu nhấn ⇒ trông như vẫn bấm được (thấy khi chạy GD-02b) — tắt thì tô kiểu nút phụ
+        OkButton.EnabledChanged += (_, _) => ApplyOkStyle();
+        if (compact)
+        {
+            Controls.AddRange([Body, ProblemLabel, new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = UiTheme.GridLine }, bar]);
+        }
+        else
+        {
+            Controls.AddRange([Body, ProblemLabel, bar]);
+        }
+    }
+
+    protected bool Compact { get; }
+
+    protected IUiErrorReporter Errors => _errors;
+
+    /// <summary>Kiểu của nút chính khi bật (mặc định nút chính; hộp xoá: nút đỏ).</summary>
+    protected Action<Button> OkStyle { get; set; } = UiTheme.StylePrimary;
+
+    protected void ApplyOkStyle()
+    {
+        if (OkButton.Enabled)
+        {
+            OkStyle(OkButton);
+            return;
+        }
+
+        UiTheme.StyleSecondary(OkButton);
+        OkButton.Cursor = Cursors.Default;
     }
 
     protected Panel Body { get; } = new();
@@ -131,107 +171,198 @@ internal abstract class DeviceDialogBase : Form
         ProblemLabel.Text = string.Join(Environment.NewLine, lines);
     }
 
-    protected static TableLayoutPanel Form2Columns()
+    /// <summary>
+    /// Hộp không giãn (sửa hàng loạt, sửa kênh): co chiều cao theo nội dung (mọi control trong <see cref="Body"/> neo trên) — không thừa khoảng
+    /// trống trên hàng nút, không bị cắt khi chữ EN dài hơn.
+    /// </summary>
+    protected void FitHeightToContent()
     {
-        var table = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        return table;
+        // Không lọc theo Control.Visible: lúc OnLoad form chưa hiện nên mọi control con đều báo Visible = false (hộp bị bẹp còn 81 px — thấy khi chụp thử GD-02b)
+        var width = Math.Max(1, Body.ClientSize.Width);
+        var content = Body.Controls.Cast<Control>().Sum(c => c.GetPreferredSize(new Size(width, 0)).Height + c.Margin.Vertical);
+        var chrome = ProblemLabel.Height + ButtonBar.Height + (Compact ? 1 : 0) + Padding.Vertical + Body.Padding.Vertical;
+        ClientSize = new Size(ClientSize.Width, content + chrome + LogicalToDeviceUnits(4));
     }
 
-    protected static Label AddRow(TableLayoutPanel table, Control input)
+    /// <summary>Dòng chữ phụ đầu hộp (vd "Đổi các trường đã chọn cho 3 thiết bị:"), thẳng lề với form.</summary>
+    protected static Label HeaderLabel()
     {
-        var label = UiGrid.Label();
-        label.Margin = new Padding(0, 7, 8, 4);
-        input.Margin = new Padding(0, 3, 0, 3);
-        table.Controls.Add(label, 0, table.RowCount);
-        table.Controls.Add(input, 1, table.RowCount);
-        table.RowCount++;
+        var label = UiGrid.Label(secondary: false);
+        label.Dock = DockStyle.Top;
+        label.AutoSize = true;
+        label.Padding = new Padding(14, 10, 18, 2);
+        label.Margin = Padding.Empty;
         return label;
+    }
+
+    /// <summary>Ô số + chữ đơn vị ("ms") trong một ô lưới.</summary>
+    protected static TableLayoutPanel WithUnit(IntBox box, Label unit)
+    {
+        var panel = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Margin = Padding.Empty, BackColor = UiTheme.CardBackground };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        box.Dock = DockStyle.Fill;
+        box.Margin = Padding.Empty;
+        unit.Margin = new Padding(6, 6, 0, 0);
+        panel.Controls.Add(box, 0, 0);
+        panel.Controls.Add(unit, 1, 0);
+        return panel;
     }
 }
 
-/// <summary>Thêm hàng loạt: dải IP + mẫu mã / tên + hồ sơ, địa điểm chung; xem trước rồi mới tạo (kế hoạch mục 5.2).</summary>
+/// <summary>
+/// Thêm hàng loạt: dải IP + mẫu mã / tên + hồ sơ, cổng, địa điểm chung (kế hoạch mục 5.2). Bố cục gọn như hộp Thêm thiết bị (GD-02b).
+/// Xem trước tự cập nhật khi gõ và **kiểm trước** qua <see cref="IDeviceCatalog.ValidateCreate"/> (mã trùng, địa chỉ trùng…) — còn dòng lỗi thì
+/// không cho tạo; lúc tạo nơi cài đặt kiểm lại toàn bộ.
+/// </summary>
 internal sealed class BulkCreateDialog : DeviceDialogBase
 {
     private readonly IReadOnlyList<DeviceProfile> _profiles;
+    private readonly Func<IReadOnlyList<DeviceDraft>, IReadOnlyList<(int Position, DeviceProblem Problem)>> _validate;
     private readonly Func<IReadOnlyList<DeviceDraft>, Task<DeviceWriteResult>?> _submit;
-    private readonly ComboBox _profileBox = UiGrid.Combo(220);
-    private readonly TextBox _startBox = UiGrid.Input(220);
-    private readonly TextBox _endBox = UiGrid.Input(220);
+    private readonly FormGrid _form = new();
+    private readonly ComboBox _profileBox = UiGrid.Combo(200);
+    private readonly TextBox _nameBox = UiGrid.Input(200);
+    private readonly TextBox _codeBox = UiGrid.Input(200);
     private readonly IntBox _numberBox = UiGrid.Number(0, 99999);
-    private readonly TextBox _codeBox = UiGrid.Input(220);
-    private readonly TextBox _nameBox = UiGrid.Input(220);
-    private readonly ComboBox _siteBox = UiGrid.Combo(220, editable: true);
-    private readonly ComboBox _areaBox = UiGrid.Combo(220, editable: true);
+    private readonly TextBox _startBox = UiGrid.Input(200);
+    private readonly TextBox _endBox = UiGrid.Input(200);
+    private readonly IntBox _portBox = UiGrid.Number(1, 65535);
+    private readonly IntBox _unitBox = UiGrid.Number(0, 247);
+    private readonly IntBox _pollBox = UiGrid.Number(100, 60000, increment: 100);
+    private readonly Label _msLabel = UiGrid.Label();
+    private readonly ComboBox _siteBox = UiGrid.Combo(200, editable: true);
+    private readonly ComboBox _areaBox = UiGrid.Combo(200, editable: true);
     private readonly Label _hintLabel = UiGrid.Label();
+    private readonly Label _summaryLabel = UiGrid.Label();
     private readonly DataGridView _grid = UiGrid.Create(multiSelect: false);
-    private readonly Label[] _labels;
+    private readonly System.Windows.Forms.Timer _previewDelay = new() { Interval = 250 };
     private IReadOnlyList<BatchItem> _items = [];
+    private ILookup<int, DeviceProblem> _problems = Array.Empty<(int, DeviceProblem)>().ToLookup(p => p.Item1, p => p.Item2);
+    private BatchError? _batchError;
+    private int _profileIndex = -1;
 
     public BulkCreateDialog(
         IReadOnlyList<DeviceProfile> profiles, IReadOnlyList<string> sites, IReadOnlyList<string> areas,
+        Func<IReadOnlyList<DeviceDraft>, IReadOnlyList<(int Position, DeviceProblem Problem)>> validate,
         Func<IReadOnlyList<DeviceDraft>, Task<DeviceWriteResult>?> submit, IUiErrorReporter errors)
-        : base(errors, new Size(720, 640))
+        : base(errors, new Size(760, 720), compact: true)
     {
         _profiles = profiles;
+        _validate = validate;
         _submit = submit;
         FormBorderStyle = FormBorderStyle.Sizable;
+        MinimumSize = new Size(640, 560);
         _profileBox.Items.AddRange([.. profiles.Select(p => p.DisplayName)]);
-        _profileBox.SelectedIndex = 0;
         _siteBox.Items.AddRange([.. sites]);
         _areaBox.Items.AddRange([.. areas]);
+        _profileBox.SelectedIndex = 0;
+        _profileIndex = 0;
+        _portBox.Value = profiles[0].DefaultPort;
+        _unitBox.Value = 1;
+        _pollBox.Value = 500;
         _startBox.Text = "192.168.1.10";
         _endBox.Text = "192.168.1.20";
         _numberBox.Value = 1;
         _codeBox.Text = "KHO-{n:00}";
         _nameBox.Text = "ADAM {n:00}";
 
-        var table = Form2Columns();
-        _labels =
-        [
-            AddRow(table, _profileBox), AddRow(table, _startBox), AddRow(table, _endBox), AddRow(table, _numberBox),
-            AddRow(table, _codeBox), AddRow(table, _nameBox), AddRow(table, _siteBox), AddRow(table, _areaBox),
-        ];
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true };
-        _hintLabel.MaximumSize = new Size(560, 0);
-        actions.Controls.AddRange([_hintLabel]);
-        _grid.Columns.AddRange(UiGrid.Column("code", 30), UiGrid.Column("name", 40), UiGrid.Column("host", 30));
-        _grid.CellValueNeeded += (_, e) =>
-        {
-            if (e.RowIndex >= 0 && e.RowIndex < _items.Count)
-            {
-                var item = _items[e.RowIndex];
-                e.Value = e.ColumnIndex switch { 0 => item.Code, 1 => item.Name, _ => item.Host };
-            }
-        };
-        Body.Controls.AddRange([_grid, actions, table]);
+        _form.Section("Dev_SecInfo");
+        _form.Row();
+        _form.Field("Bulk_NameTemplate", _nameBox, span: 3, required: true);
+        _form.Row();
+        _form.Field("Bulk_CodeTemplate", _codeBox, required: true);
+        _form.Field("Bulk_StartNumber", _numberBox, column: 2);
+        _form.Row();
+        _form.Field("Field_Profile", _profileBox, required: true);
+        _form.Section("Dev_SecConnection");
+        _form.Row();
+        _form.Field("Bulk_StartIp", _startBox, required: true);
+        _form.Field("Bulk_EndIp", _endBox, column: 2, required: true);
+        _form.Row();
+        _form.Field("Dev_PortUnit", FormGrid.Pair(_portBox, _unitBox));
+        _form.Field("Dev_PollShort", WithUnit(_pollBox, _msLabel), column: 2);
+        _form.Section("Dev_SecLocation");
+        _form.Row();
+        _form.Field("Field_Site", _siteBox);
+        _form.Field("Field_Area", _areaBox, column: 2);
+        _form.Row();
+        _hintLabel.MaximumSize = new Size(660, 0);
+        _form.Full(_hintLabel);
 
-        foreach (var box in new Control[] { _startBox, _endBox, _codeBox, _nameBox })
+        // Xem trước: thẳng lề với form, chiếm phần còn lại của hộp
+        _summaryLabel.Dock = DockStyle.Top;
+        _summaryLabel.Padding = new Padding(0, 4, 0, 4);
+        var previewPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 2, 18, 4), BackColor = UiTheme.CardBackground };
+        _grid.Columns.AddRange(UiGrid.Column("code", 18), UiGrid.Column("name", 26), UiGrid.Column("host", 18), UiGrid.Column("status", 38));
+        _grid.CellValueNeeded += Grid_CellValueNeeded;
+        _grid.CellFormatting += Grid_CellFormatting;
+        previewPanel.Controls.Add(_grid);
+        previewPanel.Controls.Add(_summaryLabel);
+        Body.Controls.AddRange([previewPanel, _form.Panel]);
+
+        foreach (var box in new Control[] { _startBox, _endBox, _codeBox, _nameBox, _siteBox, _areaBox })
         {
-            box.TextChanged += (_, _) => BuildPreview();
+            box.TextChanged += (_, _) => SchedulePreview();
         }
 
-        _numberBox.ValueChanged += (_, _) => BuildPreview();
+        foreach (var number in new[] { _numberBox, _portBox, _unitBox, _pollBox })
+        {
+            number.ValueChanged += (_, _) => SchedulePreview();
+        }
+
+        _profileBox.SelectedIndexChanged += (_, _) =>
+        {
+            // Đổi hồ sơ: cổng đang là mặc định của hồ sơ cũ thì đổi theo hồ sơ mới (như hộp Thêm thiết bị)
+            if (_profileIndex >= 0 && _profileBox.SelectedIndex >= 0 && _portBox.Value == _profiles[_profileIndex].DefaultPort)
+            {
+                _portBox.Value = _profiles[_profileBox.SelectedIndex].DefaultPort;
+            }
+
+            _profileIndex = _profileBox.SelectedIndex;
+            SchedulePreview();
+        };
+        _previewDelay.Tick += (_, _) =>
+        {
+            _previewDelay.Stop();
+            BuildPreview();
+        };
+        // Không đặt AcceptButton: Enter khi đang gõ IP không được tạo cả loạt thiết bị
         OkButton.Click += async (_, _) => await CreateAsync();
+        BuildPreview();
         Localize();
+    }
+
+    /// <summary>Số dòng xem trước đang lỗi (test).</summary>
+    internal int ErrorRowCount => _problems.Count;
+
+    internal int PreviewRowCount => _items.Count;
+
+    internal bool CanCreate => OkButton.Enabled;
+
+    /// <summary>Dựng lại xem trước ngay (test; giao diện thật đợi 250 ms sau lần gõ cuối).</summary>
+    internal void RefreshPreview() => BuildPreview();
+
+    internal void SetRange(string start, string end, string codeTemplate)
+    {
+        _startBox.Text = start;
+        _endBox.Text = end;
+        _codeBox.Text = codeTemplate;
         BuildPreview();
     }
 
     public override void Localize()
     {
         Text = UiText.Get("Bulk_Title");
-        var keys = new[] { "Field_Profile", "Bulk_StartIp", "Bulk_EndIp", "Bulk_StartNumber", "Bulk_CodeTemplate", "Bulk_NameTemplate", "Field_Site", "Field_Area" };
-        for (var i = 0; i < keys.Length; i++)
-        {
-            _labels[i].Text = UiText.Get(keys[i]);
-        }
-
+        _form.Localize();
+        _msLabel.Text = UiText.Get("Dev_UnitMs");
         _grid.Columns["code"]!.HeaderText = UiText.Get("Field_Code");
         _grid.Columns["name"]!.HeaderText = UiText.Get("Field_Name");
         _grid.Columns["host"]!.HeaderText = UiText.Get("Field_Host");
-        LocalizeButtons("Bulk_Create");
-        UpdateHint(null);
+        _grid.Columns["status"]!.HeaderText = UiText.Get("Bulk_ColStatus");
+        CancelButtonControl.Text = UiText.Get("Common_Cancel");
+        UpdateTexts();
+        _grid.Invalidate();
     }
 
     protected override void OnLoad(EventArgs e)
@@ -240,23 +371,98 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
         UiGrid.FitRowHeight(_grid, this);
     }
 
-    private void BuildPreview()
+    protected override void Dispose(bool disposing)
     {
-        var result = DeviceBatchGenerator.Expand(_startBox.Text, _endBox.Text, (int)_numberBox.Value, _codeBox.Text, _nameBox.Text);
-        _items = result.Items;
-        _grid.RowCount = _items.Count;
-        _grid.Invalidate();
-        OkButton.Enabled = result.Error is null && _items.Count > 0;
-        ProblemLabel.Text = string.Empty;
-        UpdateHint(result.Error);
+        if (disposing)
+        {
+            _previewDelay.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
-    private void UpdateHint(BatchError? error)
+    private void SchedulePreview()
     {
-        _hintLabel.ForeColor = error is null ? UiTheme.TextSecondary : UiTheme.StatusAlarm;
-        _hintLabel.Text = error is null
-            ? UiText.Format("Bulk_Count", _items.Count, DeviceBatchGenerator.MaxBatch)
-            : UiText.Format("BulkError_" + error, DeviceBatchGenerator.MaxBatch);
+        _previewDelay.Stop();
+        _previewDelay.Start();
+    }
+
+    private List<DeviceDraft> Drafts()
+    {
+        var profile = _profiles[Math.Max(_profileBox.SelectedIndex, 0)];
+        return [.. _items.Select(i => new DeviceDraft(i.Code, i.Name, profile.Id, i.Host, (int)_portBox.Value, (int)_unitBox.Value,
+            _siteBox.Text, _areaBox.Text, true, (int)_pollBox.Value, string.Empty))];
+    }
+
+    private void BuildPreview()
+    {
+        _previewDelay.Stop();
+        var result = DeviceBatchGenerator.Expand(_startBox.Text, _endBox.Text, (int)_numberBox.Value, _codeBox.Text, _nameBox.Text);
+        _batchError = result.Error;
+        _items = result.Items;
+        ProblemLabel.Text = string.Empty;
+        IReadOnlyList<(int Position, DeviceProblem Problem)> problems = [];
+        if (_items.Count > 0 && _batchError is null)
+        {
+            try
+            {
+                problems = _validate(Drafts());
+            }
+            catch (Exception ex)
+            {
+                // Không kiểm trước được = "chưa rõ", không phải "lỗi": vẫn cho bấm Tạo — lúc tạo nơi cài đặt kiểm lại toàn bộ
+                Errors.Report("Kiểm trước thêm hàng loạt", ex);
+                ProblemLabel.Text = UiText.Get("Bulk_ValidateUnavailable") + " " + ex.Message;
+            }
+        }
+
+        _problems = problems.ToLookup(p => p.Position, p => p.Problem);
+        _grid.RowCount = _items.Count;
+        _grid.Invalidate();
+        OkButton.Enabled = _batchError is null && _items.Count > 0 && _problems.Count == 0;
+        UpdateTexts();
+    }
+
+    private void UpdateTexts()
+    {
+        var errorRows = _problems.Count;
+        OkButton.Text = UiText.Format("Bulk_CreateCount", _items.Count);
+        _hintLabel.ForeColor = _batchError is null ? UiTheme.TextSecondary : UiTheme.StatusAlarm;
+        _hintLabel.Text = _batchError is null
+            ? UiText.Get("Bulk_Hint")
+            : UiText.Format("BulkError_" + _batchError, DeviceBatchGenerator.MaxBatch);
+        _summaryLabel.ForeColor = errorRows > 0 ? UiTheme.StatusAlarm : UiTheme.TextSecondary;
+        _summaryLabel.Text = UiText.Format("Bulk_Summary", _items.Count, DeviceBatchGenerator.MaxBatch)
+            + (errorRows > 0 ? "  " + UiText.Format("Bulk_Errors", errorRows) : string.Empty);
+    }
+
+    private void Grid_CellValueNeeded(object? sender, DataGridViewCellValueEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.RowIndex >= _items.Count)
+        {
+            return;
+        }
+
+        var item = _items[e.RowIndex];
+        e.Value = _grid.Columns[e.ColumnIndex].Name switch
+        {
+            "code" => item.Code,
+            "name" => item.Name,
+            "host" => item.Host,
+            _ => _problems.Contains(e.RowIndex)
+                ? UiText.Get("Import_Error") + ": " + DeviceFormat.Problems(_problems[e.RowIndex])
+                : UiText.Get("Import_Create"),
+        };
+    }
+
+    private void Grid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.RowIndex >= _items.Count || e.CellStyle is null || _grid.Columns[e.ColumnIndex].Name != "status")
+        {
+            return;
+        }
+
+        e.CellStyle.ForeColor = _problems.Contains(e.RowIndex) ? UiTheme.StatusAlarm : UiTheme.StatusOk;
     }
 
     private async Task CreateAsync()
@@ -267,32 +473,32 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
             return;
         }
 
-        var profile = _profiles[Math.Max(_profileBox.SelectedIndex, 0)];
-        var drafts = _items.Select(i => new DeviceDraft(i.Code, i.Name, profile.Id, i.Host, profile.DefaultPort, 1,
-            _siteBox.Text, _areaBox.Text, true, 500, string.Empty)).ToList();
+        var drafts = Drafts();
         var items = _items;
         await RunAsync(() => _submit(drafts), p => p >= 0 && p < items.Count ? $"{items[p].Code} ({items[p].Host})" : string.Empty);
     }
 }
 
-/// <summary>Sửa hàng loạt: chọn trường cần đổi (địa điểm, khu vực, chu kỳ đọc, bật / tắt) cho mọi thiết bị đang chọn.</summary>
+/// <summary>Sửa hàng loạt: tích trường cần đổi (địa điểm, khu vực, chu kỳ đọc, bật / tắt) cho mọi thiết bị đang chọn. Bố cục gọn (GD-02b).</summary>
 internal sealed class BulkEditDialog : DeviceDialogBase
 {
     private readonly int _count;
     private readonly Func<DevicePatch, Task<DeviceWriteResult>?> _submit;
+    private readonly FormGrid _form = new();
     private readonly CheckBox _siteCheck = UiGrid.Check();
     private readonly CheckBox _areaCheck = UiGrid.Check();
     private readonly CheckBox _pollCheck = UiGrid.Check();
     private readonly CheckBox _enabledCheck = UiGrid.Check();
-    private readonly ComboBox _siteBox = UiGrid.Combo(220, editable: true);
-    private readonly ComboBox _areaBox = UiGrid.Combo(220, editable: true);
+    private readonly ComboBox _siteBox = UiGrid.Combo(200, editable: true);
+    private readonly ComboBox _areaBox = UiGrid.Combo(200, editable: true);
     private readonly IntBox _pollBox = UiGrid.Number(100, 60000, increment: 100);
-    private readonly ComboBox _enabledBox = UiGrid.Combo(220);
-    private readonly Label _headerLabel = UiGrid.Label(secondary: false);
+    private readonly Label _msLabel = UiGrid.Label();
+    private readonly ComboBox _enabledBox = UiGrid.Combo(200);
+    private readonly Label _headerLabel = HeaderLabel();
 
     public BulkEditDialog(int count, IReadOnlyList<string> sites, IReadOnlyList<string> areas,
         Func<DevicePatch, Task<DeviceWriteResult>?> submit, IUiErrorReporter errors)
-        : base(errors, new Size(520, 320))
+        : base(errors, new Size(560, 300), compact: true)
     {
         _count = count;
         _submit = submit;
@@ -300,20 +506,19 @@ internal sealed class BulkEditDialog : DeviceDialogBase
         _siteBox.Items.AddRange([.. sites]);
         _areaBox.Items.AddRange([.. areas]);
         _pollBox.Value = 500;
-        _headerLabel.Dock = DockStyle.Top;
-        _headerLabel.Padding = new Padding(0, 0, 0, 8);
 
-        var table = Form2Columns();
-        foreach (var (check, input) in new (CheckBox, Control)[] { (_siteCheck, _siteBox), (_areaCheck, _areaBox), (_pollCheck, _pollBox), (_enabledCheck, _enabledBox) })
-        {
-            input.Enabled = false;
-            check.CheckedChanged += (_, _) => input.Enabled = check.Checked;
-            table.Controls.Add(check, 0, table.RowCount);
-            table.Controls.Add(input, 1, table.RowCount);
-            table.RowCount++;
-        }
+        _form.Section("Dev_SecLocation");
+        _form.Row();
+        _form.CheckField("Field_Site", _siteCheck, _siteBox, span: 3);
+        _form.Row();
+        _form.CheckField("Field_Area", _areaCheck, _areaBox, span: 3);
+        _form.Section("Dev_SecOther");
+        _form.Row();
+        _form.CheckField("Dev_PollShort", _pollCheck, WithUnit(_pollBox, _msLabel), span: 3);
+        _form.Row();
+        _form.CheckField("Field_Enabled", _enabledCheck, _enabledBox, span: 3);
 
-        Body.Controls.AddRange([table, _headerLabel]);
+        Body.Controls.AddRange([_form.Panel, _headerLabel]);
         OkButton.Click += async (_, _) => await ApplyAsync();
         Localize();
     }
@@ -322,12 +527,16 @@ internal sealed class BulkEditDialog : DeviceDialogBase
     {
         Text = UiText.Get("BulkEdit_Title");
         _headerLabel.Text = UiText.Format("BulkEdit_Header", _count);
-        _siteCheck.Text = UiText.Get("Field_Site");
-        _areaCheck.Text = UiText.Get("Field_Area");
-        _pollCheck.Text = UiText.Get("Field_PollInterval");
-        _enabledCheck.Text = UiText.Get("Field_Enabled");
+        _form.Localize();
+        _msLabel.Text = UiText.Get("Dev_UnitMs");
         UiGrid.SetItems(_enabledBox, [UiText.Get("Dev_Enable"), UiText.Get("Dev_Disable")]);
         LocalizeButtons("Common_Apply");
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        FitHeightToContent();
     }
 
     private async Task ApplyAsync()
@@ -384,7 +593,8 @@ internal sealed class DeleteDevicesDialog : DeviceDialogBase
         Body.Controls.Add(_content);
 
         // Thứ tự trái → phải: Huỷ · Tắt thay vì xoá · Xoá n thiết bị (nút đỏ, sát phải). Không đặt AcceptButton: Enter không được xoá.
-        UiTheme.StyleDanger(OkButton, filled: true);
+        OkStyle = b => UiTheme.StyleDanger(b, filled: true);
+        ApplyOkStyle();
         UiTheme.StyleSecondary(_disableButton);
         _disableButton.Margin = new Padding(6, 0, 0, 0);
         ButtonBar.Controls.Add(_disableButton);
@@ -542,17 +752,18 @@ internal sealed class ChannelEditDialog : DeviceDialogBase
 {
     private readonly int _count;
     private readonly Func<ChannelEditRequest, Task<DeviceWriteResult>?> _submit;
+    private readonly FormGrid _form = new();
     private readonly CheckBox _nameCheck = UiGrid.Check();
     private readonly CheckBox _contactCheck = UiGrid.Check();
     private readonly CheckBox _zoneCheck = UiGrid.Check();
     private readonly TextBox _nameBox = UiGrid.Input(260);
     private readonly ComboBox _contactBox = UiGrid.Combo(260);
     private readonly TextBox _zoneBox = UiGrid.Input(260);
-    private readonly Label _headerLabel = UiGrid.Label(secondary: false);
+    private readonly Label _headerLabel = HeaderLabel();
     private readonly Label _hintLabel = UiGrid.Label();
 
     public ChannelEditDialog(int count, ChannelRecord? single, Func<ChannelEditRequest, Task<DeviceWriteResult>?> submit, IUiErrorReporter errors)
-        : base(errors, new Size(560, 330))
+        : base(errors, new Size(600, 300), compact: true)
     {
         _count = count;
         _submit = submit;
@@ -561,28 +772,24 @@ internal sealed class ChannelEditDialog : DeviceDialogBase
         _contactBox.SelectedIndex = single?.Contact == ContactType.NormallyClosed ? 1 : 0;
         _nameBox.Text = single?.Name ?? "{device} {kind}{n}";
         _zoneBox.Text = single?.Zone ?? string.Empty;
-        _headerLabel.Dock = DockStyle.Top;
-        _headerLabel.Padding = new Padding(0, 0, 0, 8);
-        _hintLabel.Dock = DockStyle.Top;
-        _hintLabel.MaximumSize = new Size(520, 0);
-        _hintLabel.Padding = new Padding(0, 8, 0, 0);
+        _hintLabel.MaximumSize = new Size(420, 0);
 
-        var table = Form2Columns();
-        foreach (var (check, input) in new (CheckBox, Control)[] { (_nameCheck, _nameBox), (_contactCheck, _contactBox), (_zoneCheck, _zoneBox) })
-        {
-            input.Enabled = false;
-            check.CheckedChanged += (_, _) => input.Enabled = check.Checked;
-            table.Controls.Add(check, 0, table.RowCount);
-            table.Controls.Add(input, 1, table.RowCount);
-            table.RowCount++;
-        }
+        _form.Section("Dev_SecInfo");
+        _form.Row();
+        _form.CheckField("ChanEdit_Name", _nameCheck, _nameBox, span: 3);
+        _form.Row();
+        _form.Full(_hintLabel);
+        _form.Row();
+        _form.CheckField("Field_Contact", _contactCheck, _contactBox, span: 3);
+        _form.Row();
+        _form.CheckField("Field_Zone", _zoneCheck, _zoneBox, span: 3);
 
         if (single is not null)
         {
             _nameCheck.Checked = true;
         }
 
-        Body.Controls.AddRange([_hintLabel, table, _headerLabel]);
+        Body.Controls.AddRange([_form.Panel, _headerLabel]);
         OkButton.Click += async (_, _) => await ApplyAsync();
         Localize();
     }
@@ -591,11 +798,15 @@ internal sealed class ChannelEditDialog : DeviceDialogBase
     {
         Text = UiText.Get("ChanEdit_Title");
         _headerLabel.Text = UiText.Format("ChanEdit_Header", _count);
-        _nameCheck.Text = UiText.Get("ChanEdit_Name");
-        _contactCheck.Text = UiText.Get("Field_Contact");
-        _zoneCheck.Text = UiText.Get("Field_Zone");
+        _form.Localize();
         _hintLabel.Text = UiText.Get("ChanEdit_Hint");
         LocalizeButtons("Common_Apply");
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        FitHeightToContent();
     }
 
     private async Task ApplyAsync()
@@ -611,5 +822,246 @@ internal sealed class ChannelEditDialog : DeviceDialogBase
         }
 
         await RunAsync(() => _submit(request), _ => UiText.Get("Dev_TabChannels"));
+    }
+}
+
+/// <summary>Thiết bị để chọn trong hộp Thêm kênh: hồ sơ (dải số kênh) và kênh đang có (gợi ý số trống).</summary>
+internal sealed record ChannelDeviceChoice(Guid Id, string Code, string Name, string Label, DeviceProfile? Profile, IReadOnlyList<ChannelRecord> Channels);
+
+/// <summary>
+/// Thêm kênh (GD-02c): chọn thiết bị, DI / DO, dải số "Từ – Đến" (một hoặc nhiều kênh), tên theo mẫu, NO / NC, vùng. Số kênh đếm từ 0.
+/// Hộp chỉ gợi ý dải hợp lệ theo hồ sơ; luật (ngoài dải, trùng) do <see cref="IDeviceCatalog.AddChannelsAsync"/> kiểm — lỗi hiện theo từng kênh, hộp vẫn mở.
+/// </summary>
+internal sealed class ChannelAddDialog : DeviceDialogBase
+{
+    internal const int MaxChannels = 256;
+    private readonly IReadOnlyList<ChannelDeviceChoice> _devices;
+    private readonly Func<IReadOnlyList<ChannelDraft>, Task<DeviceWriteResult>?> _submit;
+    private readonly FormGrid _form = new();
+    private readonly ComboBox _deviceBox = UiGrid.Combo(260);
+    private readonly ComboBox _kindBox = UiGrid.Combo(120);
+    private readonly ComboBox _contactBox = UiGrid.Combo(120);
+    private readonly IntBox _fromBox = UiGrid.Number(0, 999);
+    private readonly IntBox _toBox = UiGrid.Number(0, 999);
+    private readonly TextBox _nameBox = UiGrid.Input(260);
+    private readonly TextBox _zoneBox = UiGrid.Input(260);
+    private readonly Label _rangeLabel = UiGrid.Label();
+    private readonly Label _hintLabel = UiGrid.Label();
+
+    public ChannelAddDialog(IReadOnlyList<ChannelDeviceChoice> devices, Guid? initialDevice,
+        Func<IReadOnlyList<ChannelDraft>, Task<DeviceWriteResult>?> submit, IUiErrorReporter errors)
+        : base(errors, new Size(600, 360), compact: true)
+    {
+        _devices = devices;
+        _submit = submit;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        _deviceBox.Items.AddRange([.. devices.Select(d => d.Label)]);
+        _kindBox.Items.AddRange(["DI", "DO"]);
+        _contactBox.Items.AddRange(["NO", "NC"]);
+        _kindBox.SelectedIndex = 0;
+        _contactBox.SelectedIndex = 0;
+        _nameBox.Text = "{kind}{n}";
+        _rangeLabel.MaximumSize = new Size(440, 0);
+        _hintLabel.MaximumSize = new Size(440, 0);
+
+        _form.Section("Dev_SecInfo");
+        _form.Row();
+        _form.Field("Field_Device", _deviceBox, span: 3, required: true);
+        _form.Row();
+        _form.Field("Field_ChannelKind", _kindBox, required: true);
+        _form.Field("Field_Contact", _contactBox, column: 2);
+        _form.Row();
+        _form.Field("ChanAdd_From", _fromBox, required: true);
+        _form.Field("ChanAdd_To", _toBox, column: 2, required: true);
+        _form.Row();
+        _form.Full(_rangeLabel);
+        _form.Row();
+        _form.Field("ChanEdit_Name", _nameBox, span: 3);
+        _form.Row();
+        _form.Full(_hintLabel);
+        _form.Row();
+        _form.Field("Field_Zone", _zoneBox, span: 3);
+        Body.Controls.Add(_form.Panel);
+
+        var initial = devices.ToList().FindIndex(d => d.Id == initialDevice);
+        _deviceBox.SelectedIndex = devices.Count == 0 ? -1 : Math.Max(initial, 0);
+        _deviceBox.SelectedIndexChanged += (_, _) => SuggestRange();
+        _kindBox.SelectedIndexChanged += (_, _) => SuggestRange();
+        _fromBox.ValueChanged += (_, _) => UpdateSummary();
+        _toBox.ValueChanged += (_, _) => UpdateSummary();
+        OkButton.Click += async (_, _) => await AddAsync();
+        SuggestRange();
+        Localize();
+    }
+
+    internal ChannelKind Kind => _kindBox.SelectedIndex == 1 ? ChannelKind.DigitalOutput : ChannelKind.DigitalInput;
+
+    internal int From => (int)_fromBox.Value;
+
+    internal int To => (int)_toBox.Value;
+
+    internal bool CanAdd => OkButton.Enabled;
+
+    /// <summary>Đặt dải (test).</summary>
+    internal void SetRange(ChannelKind kind, int from, int to)
+    {
+        _kindBox.SelectedIndex = kind == ChannelKind.DigitalOutput ? 1 : 0;
+        _fromBox.Value = from;
+        _toBox.Value = to;
+        UpdateSummary();
+    }
+
+    /// <summary>Kênh sẽ gửi đi (test xem tên theo mẫu, số kênh).</summary>
+    internal IReadOnlyList<ChannelDraft> Drafts()
+    {
+        if (Selected is not { } device || From > To || To - From + 1 > MaxChannels)
+        {
+            return [];
+        }
+
+        var kind = Kind;
+        var contact = _contactBox.SelectedIndex == 1 ? ContactType.NormallyClosed : ContactType.NormallyOpen;
+        return [.. Enumerable.Range(From, To - From + 1).Select(n => new ChannelDraft(device.Id, kind, n,
+            DeviceBatchGenerator.ApplyChannelTemplate(_nameBox.Text, device.Code, device.Name, DeviceWorkbook.KindText(kind), n),
+            contact, _zoneBox.Text))];
+    }
+
+    public override void Localize()
+    {
+        Text = UiText.Get("ChanAdd_Title");
+        _form.Localize();
+        _hintLabel.Text = UiText.Get("ChanEdit_Hint");
+        CancelButtonControl.Text = UiText.Get("Common_Cancel");
+        UpdateSummary();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        FitHeightToContent();
+    }
+
+    private ChannelDeviceChoice? Selected => _deviceBox.SelectedIndex >= 0 && _deviceBox.SelectedIndex < _devices.Count ? _devices[_deviceBox.SelectedIndex] : null;
+
+    /// <summary>Gợi ý số trống nhỏ nhất của loại kênh đang chọn (chỉ gợi ý — luật ở danh mục).</summary>
+    private void SuggestRange()
+    {
+        var device = Selected;
+        var used = device?.Channels.Where(c => c.Kind == Kind).Select(c => c.Index).ToHashSet() ?? [];
+        var free = 0;
+        while (used.Contains(free))
+        {
+            free++;
+        }
+
+        _fromBox.Value = free;
+        _toBox.Value = free;
+        UpdateSummary();
+    }
+
+    private void UpdateSummary()
+    {
+        var device = Selected;
+        var kind = DeviceWorkbook.KindText(Kind);
+        var count = device?.Profile is { } profile ? (Kind == ChannelKind.DigitalInput ? profile.DigitalInputs : profile.DigitalOutputs) : 0;
+        var existing = device?.Channels.Where(c => c.Kind == Kind).Select(DeviceFormat.Channel).ToList() ?? [];
+        _rangeLabel.ForeColor = UiTheme.TextSecondary;
+        _rangeLabel.Text = device?.Profile is null || count == 0
+            ? UiText.Get("ChanAdd_RangeUnknown")
+            : UiText.Format("ChanAdd_Range", device.Profile.DisplayName, kind, count - 1,
+                existing.Count == 0 ? UiText.Get("ChanAdd_None") : string.Join(", ", existing));
+
+        var total = To - From + 1;
+        string? error = device is null ? null
+            : From > To ? UiText.Get("ChanAdd_Reversed")
+            : total > MaxChannels ? UiText.Format("ChanAdd_TooMany", MaxChannels)
+            : null;
+        if (error is not null)
+        {
+            _rangeLabel.ForeColor = UiTheme.StatusAlarm;
+            _rangeLabel.Text = error;
+        }
+
+        OkButton.Text = UiText.Format("ChanAdd_Create", Math.Max(total, 0));
+        OkButton.Enabled = device is not null && error is null;
+        ProblemLabel.Text = string.Empty;
+    }
+
+    private async Task AddAsync()
+    {
+        var drafts = Drafts();
+        if (drafts.Count == 0 || !OkButton.Enabled)
+        {
+            return;
+        }
+
+        await RunAsync(() => _submit(drafts), p => p >= 0 && p < drafts.Count ? $"{DeviceWorkbook.KindText(drafts[p].Kind)}{drafts[p].Index}" : string.Empty);
+    }
+}
+
+/// <summary>Xác nhận xoá kênh (GD-02c): xoá HẲN — nêu số kênh đang gắn vùng / luật; Enter không xoá.</summary>
+internal sealed class DeleteChannelsDialog : DeviceDialogBase
+{
+    private const int MaxNames = 5;
+    private readonly ChannelDeleteImpact _impact;
+    private readonly IReadOnlyList<string> _names;
+    private readonly Label _questionLabel = new();
+    private readonly Label _namesLabel = new();
+    private readonly Label _impactCaption = UiGrid.Label();
+    private readonly Label _impactLabel = new();
+    private readonly Label _noteLabel = UiGrid.Label();
+    private readonly FlowLayoutPanel _content = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+
+    public DeleteChannelsDialog(ChannelDeleteImpact impact, IReadOnlyList<string> names, IUiErrorReporter errors)
+        : base(errors, new Size(540, 280))
+    {
+        _impact = impact;
+        _names = names;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        _questionLabel.Font = UiTheme.TitleFont;
+        foreach (var label in new[] { _questionLabel, _namesLabel, _impactCaption, _impactLabel, _noteLabel })
+        {
+            label.AutoSize = true;
+            label.MaximumSize = new Size(500, 0);
+            label.UseMnemonic = false;
+            label.Margin = new Padding(0, 0, 0, 6);
+        }
+
+        _namesLabel.ForeColor = UiTheme.TextSecondary;
+        _namesLabel.Margin = new Padding(0, 0, 0, 12);
+        _impactCaption.Margin = new Padding(0, 0, 0, 2);
+        _noteLabel.ForeColor = UiTheme.StatusTrouble;
+        _noteLabel.Margin = new Padding(0, 6, 0, 0);
+        _content.Controls.AddRange([_questionLabel, _namesLabel, _impactCaption, _impactLabel, _noteLabel]);
+        Body.Controls.Add(_content);
+
+        // Nút đỏ "Xoá n kênh" sát phải; không đặt AcceptButton: Enter không được xoá
+        OkStyle = b => UiTheme.StyleDanger(b, filled: true);
+        ApplyOkStyle();
+        OkButton.DialogResult = DialogResult.OK;
+        AcceptButton = null;
+        Localize();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        var content = _content.GetPreferredSize(new Size(Body.ClientSize.Width, 0)).Height;
+        ClientSize = new Size(ClientSize.Width, Padding.Vertical + content + ProblemLabel.Height + ButtonBar.Height + LogicalToDeviceUnits(8));
+    }
+
+    public override void Localize()
+    {
+        Text = UiText.Get("ChanDel_Title");
+        _questionLabel.Text = UiText.Format("ChanDel_Question", _impact.Channels);
+        _namesLabel.Text = string.Join(", ", _names.Take(MaxNames))
+            + (_names.Count > MaxNames ? " " + UiText.Format("ChanDel_AndMore", _names.Count - MaxNames) : string.Empty);
+        _impactCaption.Text = UiText.Get("Delete_ImpactCaption");
+        _impactLabel.Text = string.Join(Environment.NewLine,
+            "•  " + UiText.Format("Delete_ImpactZones", _impact.ChannelsWithZone),
+            "•  " + UiText.Format("Delete_ImpactRules", _impact.Rules));
+        _noteLabel.Text = UiText.Get("ChanDel_Note");
+        OkButton.Text = UiText.Format("ChanDel_Confirm", _impact.Channels);
+        CancelButtonControl.Text = UiText.Get("Common_Cancel");
     }
 }
