@@ -153,6 +153,11 @@ WPF / web / app vẫn đi qua API của Client Gateway (không phải REST cũ).
 
 ### 5.1 Mô hình
 
+> **Cập nhật 2026-11-22 (GD-02e, chủ dự án chốt "Bỏ hẳn Mã"):** thiết bị **không còn mã**; nhận diện bằng **IP + cổng + Unit ID** (như CMS cũ:
+> Line = IP). "Loại" (hồ sơ) đổi tên thành **Mã hiệu**; thêm **Chủng loại** = "Loại thiết bị" của Line ở CMS cũ (ADAM60XX…), suy ra từ mã hiệu.
+> Nhập Excel khớp dòng theo địa chỉ (thay Q-UI1), sheet Kênh ghi thiết bị bằng IP / cổng / unit; thêm hàng loạt bỏ mẫu mã; nhân bản chỉ tăng IP.
+> Chi tiết: `docs/tasks/GD-02e-bo-ma-chung-loai-ma-hieu.md`. Các dòng nhắc "mã" bên dưới là thiết kế cũ.
+
 - **Bỏ Line.** Thiết bị tự mang địa chỉ: hồ sơ (vd ADAM-6060), **mã** (duy nhất, người dùng đặt, vd `KHO1-02`), tên, IP + cổng
   (hoặc cổng COM + tốc độ), unit / node, địa điểm, khu vực, bật / tắt, ghi chú.
 - Kênh vào / ra **tự sinh theo hồ sơ** (ADAM-6060: 6 DI + 6 DO, bảng địa chỉ đã kiểm trên thiết bị thật) — bỏ "Thêm Input/Output" và
@@ -374,7 +379,7 @@ Claude không commit; chủ dự án tự commit.
 
 | # | Câu hỏi | Đề xuất của Claude |
 |---|---|---|
-| Q-UI1 | Khoá khớp dòng khi nhập Excel | **Mã thiết bị** (đổi tên / đổi IP vẫn khớp); không dùng IP + cổng + unit (hỏng khi thay IP) hay tên (dễ trùng) |
+| Q-UI1 | Khoá khớp dòng khi nhập Excel | **Mã thiết bị** (đổi tên / đổi IP vẫn khớp); không dùng IP + cổng + unit (hỏng khi thay IP) hay tên (dễ trùng). **Thay 2026-11-22 (GD-02e):** chủ dự án bỏ mã ⇒ khớp theo IP + cổng + unit; đổi IP qua Excel thành thiết bị mới (đánh đổi đã chấp nhận) |
 | Q-UI2 | Xoá thiết bị | Ẩn, giữ lịch sử, khôi phục được |
 | Q-UI3 | Dò thiết bị trên mạng | Làm sau, có cảnh báo (mục 5.2) |
 | ~~Q-UI4~~ | ~~Chỉnh bản đồ chỉ ở WPF~~ | **Đã chốt 2026-11-21:** bản đồ đầy đủ ở cả giao diện Server và WPF |

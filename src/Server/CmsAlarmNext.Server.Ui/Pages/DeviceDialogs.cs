@@ -215,19 +215,17 @@ internal abstract class DeviceDialogBase : Form
 }
 
 /// <summary>
-/// Thêm hàng loạt: dải IP + mẫu mã / tên + hồ sơ, cổng, địa điểm chung (kế hoạch mục 5.2). Bố cục gọn như hộp Thêm thiết bị (GD-02b).
-/// Xem trước tự cập nhật khi gõ và **kiểm trước** qua <see cref="IDeviceCatalog.ValidateCreate"/> (mã trùng, địa chỉ trùng…) — còn dòng lỗi thì
+/// Thêm hàng loạt: dải IP + mẫu tên + chủng loại / mã hiệu, cổng, địa điểm chung (kế hoạch mục 5.2; GD-02e bỏ mẫu mã). Bố cục gọn như hộp
+/// Thêm thiết bị (GD-02b). Xem trước tự cập nhật khi gõ và **kiểm trước** qua <see cref="IDeviceCatalog.ValidateCreate"/> (địa chỉ trùng…) — còn dòng lỗi thì
 /// không cho tạo; lúc tạo nơi cài đặt kiểm lại toàn bộ.
 /// </summary>
 internal sealed class BulkCreateDialog : DeviceDialogBase
 {
-    private readonly IReadOnlyList<DeviceProfile> _profiles;
+    private readonly ProfilePicker _profilePicker;
     private readonly Func<IReadOnlyList<DeviceDraft>, IReadOnlyList<(int Position, DeviceProblem Problem)>> _validate;
     private readonly Func<IReadOnlyList<DeviceDraft>, Task<DeviceWriteResult>?> _submit;
     private readonly FormGrid _form = new();
-    private readonly ComboBox _profileBox = UiGrid.Combo(200);
     private readonly TextBox _nameBox = UiGrid.Input(200);
-    private readonly TextBox _codeBox = UiGrid.Input(200);
     private readonly IntBox _numberBox = UiGrid.Number(0, 99999);
     private readonly TextBox _startBox = UiGrid.Input(200);
     private readonly TextBox _endBox = UiGrid.Input(200);
@@ -244,7 +242,6 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
     private IReadOnlyList<BatchItem> _items = [];
     private ILookup<int, DeviceProblem> _problems = Array.Empty<(int, DeviceProblem)>().ToLookup(p => p.Item1, p => p.Item2);
     private BatchError? _batchError;
-    private int _profileIndex = -1;
 
     public BulkCreateDialog(
         IReadOnlyList<DeviceProfile> profiles, IReadOnlyList<string> sites, IReadOnlyList<string> areas,
@@ -253,33 +250,29 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
         : base(errors, new Size(760, 720), compact: true)
     {
         UiIcons.Set(OkButton, IconChar.Plus);
-        _profiles = profiles;
+        _profilePicker = new ProfilePicker(profiles);
         _validate = validate;
         _submit = submit;
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimumSize = new Size(640, 560);
-        _profileBox.Items.AddRange([.. profiles.Select(p => p.DisplayName)]);
         _siteBox.Items.AddRange([.. sites]);
         _areaBox.Items.AddRange([.. areas]);
-        _profileBox.SelectedIndex = 0;
-        _profileIndex = 0;
-        _portBox.Value = profiles[0].DefaultPort;
-        _unitBox.Value = 1;
+        _portBox.Value = _profilePicker.Selected?.DefaultPort ?? DeviceAddress.DefaultPort;
+        _unitBox.Value = DeviceAddress.DefaultUnitId;
         _pollBox.Value = 500;
         _startBox.Text = "192.168.1.10";
         _endBox.Text = "192.168.1.20";
         _numberBox.Value = 1;
-        _codeBox.Text = "KHO-{n:00}";
         _nameBox.Text = "ADAM {n:00}";
 
+        // GD-02e: bỏ "Mẫu mã"; Chủng loại → Mã hiệu như khung Thêm thiết bị
         _form.Section("Dev_SecInfo");
         _form.Row();
-        _form.Field("Bulk_NameTemplate", _nameBox, span: 3, required: true);
-        _form.Row();
-        _form.Field("Bulk_CodeTemplate", _codeBox, required: true);
+        _form.Field("Bulk_NameTemplate", _nameBox, required: true);
         _form.Field("Bulk_StartNumber", _numberBox, column: 2);
         _form.Row();
-        _form.Field("Field_Profile", _profileBox, required: true);
+        _form.Field("Field_Category", _profilePicker.CategoryBox, required: true);
+        _form.Field("Field_Profile", _profilePicker.ModelBox, column: 2, required: true);
         _form.Section("Dev_SecConnection");
         _form.Row();
         _form.Field("Bulk_StartIp", _startBox, required: true);
@@ -299,14 +292,14 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
         _summaryLabel.Dock = DockStyle.Top;
         _summaryLabel.Padding = new Padding(0, 4, 0, 4);
         var previewPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 2, 18, 4), BackColor = UiTheme.CardBackground };
-        _grid.Columns.AddRange(UiGrid.Column("code", 18), UiGrid.Column("name", 26), UiGrid.Column("host", 18), UiGrid.Column("status", 38));
+        _grid.Columns.AddRange(UiGrid.Column("name", 30), UiGrid.Column("host", 20), UiGrid.Column("status", 50));
         _grid.CellValueNeeded += Grid_CellValueNeeded;
         _grid.CellFormatting += Grid_CellFormatting;
         previewPanel.Controls.Add(_grid);
         previewPanel.Controls.Add(_summaryLabel);
         Body.Controls.AddRange([previewPanel, _form.Panel]);
 
-        foreach (var box in new Control[] { _startBox, _endBox, _codeBox, _nameBox, _siteBox, _areaBox })
+        foreach (var box in new Control[] { _startBox, _endBox, _nameBox, _siteBox, _areaBox })
         {
             box.TextChanged += (_, _) => SchedulePreview();
         }
@@ -316,15 +309,14 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
             number.ValueChanged += (_, _) => SchedulePreview();
         }
 
-        _profileBox.SelectedIndexChanged += (_, _) =>
+        _profilePicker.ProfileChanged += (old, current) =>
         {
-            // Đổi hồ sơ: cổng đang là mặc định của hồ sơ cũ thì đổi theo hồ sơ mới (như hộp Thêm thiết bị)
-            if (_profileIndex >= 0 && _profileBox.SelectedIndex >= 0 && _portBox.Value == _profiles[_profileIndex].DefaultPort)
+            // Đổi mã hiệu: cổng đang là mặc định của mã hiệu cũ thì đổi theo mã hiệu mới (như hộp Thêm thiết bị)
+            if (old is not null && current is not null && _portBox.Value == old.DefaultPort)
             {
-                _portBox.Value = _profiles[_profileBox.SelectedIndex].DefaultPort;
+                _portBox.Value = current.DefaultPort;
             }
 
-            _profileIndex = _profileBox.SelectedIndex;
             SchedulePreview();
         };
         _previewDelay.Tick += (_, _) =>
@@ -348,11 +340,11 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
     /// <summary>Dựng lại xem trước ngay (test; giao diện thật đợi 250 ms sau lần gõ cuối).</summary>
     internal void RefreshPreview() => BuildPreview();
 
-    internal void SetRange(string start, string end, string codeTemplate)
+    internal void SetRange(string start, string end, string nameTemplate)
     {
         _startBox.Text = start;
         _endBox.Text = end;
-        _codeBox.Text = codeTemplate;
+        _nameBox.Text = nameTemplate;
         BuildPreview();
     }
 
@@ -361,7 +353,6 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
         Text = UiText.Get("Bulk_Title");
         _form.Localize();
         _msLabel.Text = UiText.Get("Dev_UnitMs");
-        _grid.Columns["code"]!.HeaderText = UiText.Get("Field_Code");
         _grid.Columns["name"]!.HeaderText = UiText.Get("Field_Name");
         _grid.Columns["host"]!.HeaderText = UiText.Get("Field_Host");
         _grid.Columns["status"]!.HeaderText = UiText.Get("Bulk_ColStatus");
@@ -394,15 +385,15 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
 
     private List<DeviceDraft> Drafts()
     {
-        var profile = _profiles[Math.Max(_profileBox.SelectedIndex, 0)];
-        return [.. _items.Select(i => new DeviceDraft(i.Code, i.Name, profile.Id, i.Host, (int)_portBox.Value, (int)_unitBox.Value,
+        var profileId = _profilePicker.Selected?.Id ?? string.Empty;
+        return [.. _items.Select(i => new DeviceDraft(i.Name, profileId, i.Host, (int)_portBox.Value, (int)_unitBox.Value,
             _siteBox.Text, _areaBox.Text, true, (int)_pollBox.Value, string.Empty))];
     }
 
     private void BuildPreview()
     {
         _previewDelay.Stop();
-        var result = DeviceBatchGenerator.Expand(_startBox.Text, _endBox.Text, (int)_numberBox.Value, _codeBox.Text, _nameBox.Text);
+        var result = DeviceBatchGenerator.Expand(_startBox.Text, _endBox.Text, (int)_numberBox.Value, _nameBox.Text);
         _batchError = result.Error;
         _items = result.Items;
         ProblemLabel.Text = string.Empty;
@@ -451,7 +442,6 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
         var item = _items[e.RowIndex];
         e.Value = _grid.Columns[e.ColumnIndex].Name switch
         {
-            "code" => item.Code,
             "name" => item.Name,
             "host" => item.Host,
             _ => _problems.Contains(e.RowIndex)
@@ -480,7 +470,7 @@ internal sealed class BulkCreateDialog : DeviceDialogBase
 
         var drafts = Drafts();
         var items = _items;
-        await RunAsync(() => _submit(drafts), p => p >= 0 && p < items.Count ? $"{items[p].Code} ({items[p].Host})" : string.Empty);
+        await RunAsync(() => _submit(drafts), p => p >= 0 && p < items.Count ? $"{items[p].Name} ({items[p].Host})" : string.Empty);
     }
 }
 
@@ -753,7 +743,7 @@ internal sealed class ImportPreviewDialog : DeviceDialogBase
     }
 }
 
-/// <summary>Yêu cầu sửa kênh: trường null = giữ nguyên. Tên là mẫu (<c>{device}</c>, <c>{name}</c>, <c>{kind}</c>, <c>{n}</c>).</summary>
+/// <summary>Yêu cầu sửa kênh: trường null = giữ nguyên. Tên là mẫu (<c>{name}</c>, <c>{kind}</c>, <c>{n}</c>).</summary>
 internal sealed record ChannelEditRequest(string? NameTemplate, ContactType? Contact, string? Zone);
 
 /// <summary>Sửa kênh (một hoặc nhiều): đổi tên theo mẫu, NO / NC, vùng.</summary>
@@ -780,7 +770,7 @@ internal sealed class ChannelEditDialog : DeviceDialogBase
         FormBorderStyle = FormBorderStyle.FixedDialog;
         _contactBox.Items.AddRange(["NO", "NC"]);
         _contactBox.SelectedIndex = single?.Contact == ContactType.NormallyClosed ? 1 : 0;
-        _nameBox.Text = single?.Name ?? "{device} {kind}{n}";
+        _nameBox.Text = single?.Name ?? "{name} {kind}{n}";
         _zoneBox.Text = single?.Zone ?? string.Empty;
         _hintLabel.MaximumSize = new Size(420, 0);
 
@@ -836,7 +826,7 @@ internal sealed class ChannelEditDialog : DeviceDialogBase
 }
 
 /// <summary>Thiết bị để chọn trong hộp Thêm kênh: hồ sơ (dải số kênh) và kênh đang có (gợi ý số trống).</summary>
-internal sealed record ChannelDeviceChoice(Guid Id, string Code, string Name, string Label, DeviceProfile? Profile, IReadOnlyList<ChannelRecord> Channels);
+internal sealed record ChannelDeviceChoice(Guid Id, string Name, string Label, DeviceProfile? Profile, IReadOnlyList<ChannelRecord> Channels);
 
 /// <summary>
 /// Thêm kênh (GD-02c): chọn thiết bị, DI / DO, dải số "Từ – Đến" (một hoặc nhiều kênh), tên theo mẫu, NO / NC, vùng. Số kênh đếm từ 0.
@@ -933,7 +923,7 @@ internal sealed class ChannelAddDialog : DeviceDialogBase
         var kind = Kind;
         var contact = _contactBox.SelectedIndex == 1 ? ContactType.NormallyClosed : ContactType.NormallyOpen;
         return [.. Enumerable.Range(From, To - From + 1).Select(n => new ChannelDraft(device.Id, kind, n,
-            DeviceBatchGenerator.ApplyChannelTemplate(_nameBox.Text, device.Code, device.Name, DeviceWorkbook.KindText(kind), n),
+            DeviceBatchGenerator.ApplyChannelTemplate(_nameBox.Text, device.Name, DeviceWorkbook.KindText(kind), n),
             contact, _zoneBox.Text))];
     }
 

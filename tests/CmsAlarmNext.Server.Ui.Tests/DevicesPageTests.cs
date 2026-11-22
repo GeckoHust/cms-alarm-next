@@ -104,7 +104,7 @@ public sealed class DevicesPageTests
         {
             var keys = UiText.AllKeys();
             var errors = new RecordingErrorReporter();
-            var profiles = new[] { new DeviceProfile("ADAM-6060", "ADAM-6060", 502, 6, 6) };
+            var profiles = new[] { new DeviceProfile("ADAM-6060", "ADAM-6060", "ADAM60XX", 502, 6, 6) };
             var preview = new ImportPreview([new ImportPreviewRow(ImportSheet.Devices, 2, "A", ImportAction.Error, [], [new DeviceProblem(DeviceIssue.HostInvalid, DeviceField.Host)])]);
             UiText.ResetMissingKeys();
             try
@@ -119,7 +119,7 @@ public sealed class DevicesPageTests
                         new DeleteDevicesDialog(new DeleteImpact(7, 4, 3, 1), ["A", "B", "C", "D", "E", "F", "G"], errors),
                         new ImportPreviewDialog("a.xlsx", preview, () => null, errors),
                         new ChannelEditDialog(2, null, _ => null, errors),
-                        new ChannelAddDialog([new ChannelDeviceChoice(Guid.NewGuid(), "A", "Thiết bị A", "Thiết bị A", profiles[0], [])], null, _ => null, errors),
+                        new ChannelAddDialog([new ChannelDeviceChoice(Guid.NewGuid(), "Thiết bị A", "Thiết bị A", profiles[0], [])], null, _ => null, errors),
                         new DeleteChannelsDialog(new ChannelDeleteImpact(7, 2, 1), ["A DI0", "A DI1"], errors),
                     };
                     foreach (var dialog in dialogs)

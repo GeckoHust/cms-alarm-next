@@ -100,7 +100,8 @@ public sealed class DevicesPageCompletionTests
     {
         using var catalog = new DemoDeviceCatalog(TimeProvider.System, new DemoAuditFeed(TimeProvider.System), deviceCount: 20, simulate: false);
         var existing = catalog.GetDevices().First(d => !d.Deleted).Settings;
-        DeviceDraft[] drafts = [Draft("V-1", "10.7.0.1"), Draft("v-1", "10.7.0.2"), Draft(existing.Code, "10.7.0.3"), Draft("V-4", existing.Host)];
+        // GD-02e: không còn mã — trùng địa chỉ trong lô / với thiết bị đang có, tên trống
+        DeviceDraft[] drafts = [Draft("V-1", "10.7.0.1"), Draft("V-2", "10.7.0.1"), Draft("V-3", "10.7.0.3") with { Name = " " }, Draft("V-4", existing.Host)];
         var version = catalog.ConfigurationVersion;
         var count = catalog.GetDevices().Count;
 
@@ -109,8 +110,8 @@ public sealed class DevicesPageCompletionTests
         Assert.Equal(version, catalog.ConfigurationVersion);
         Assert.Equal(count, catalog.GetDevices().Count);
         Assert.DoesNotContain(problems, p => p.Position == 0);
-        Assert.Contains(problems, p => p.Position == 1 && p.Problem.Issue == DeviceIssue.CodeDuplicate);
-        Assert.Contains(problems, p => p.Position == 2 && p.Problem.Issue == DeviceIssue.CodeDuplicate);
+        Assert.Contains(problems, p => p.Position == 1 && p.Problem.Issue == DeviceIssue.AddressDuplicate);
+        Assert.Contains(problems, p => p.Position == 2 && p.Problem.Issue == DeviceIssue.NameRequired);
         Assert.Contains(problems, p => p.Position == 3 && p.Problem.Issue == DeviceIssue.AddressDuplicate);
 
         var created = await catalog.CreateManyAsync(drafts, Admin, default);
@@ -157,7 +158,7 @@ public sealed class DevicesPageCompletionTests
         Sta.Run(() =>
         {
             var errors = new RecordingErrorReporter();
-            var profiles = new[] { new DeviceProfile("ADAM-6060", "ADAM-6060", 502, 6, 6) };
+            var profiles = new[] { new DeviceProfile("ADAM-6060", "ADAM-6060", "ADAM60XX", 502, 6, 6) };
             using var dialog = new BulkCreateDialog(profiles, [], [], _ => throw new TimeoutException("CSDL không trả lời"), _ => null, errors);
 
             dialog.RefreshPreview();
@@ -310,6 +311,10 @@ public sealed class DevicesPageCompletionTests
             page.Localize();
             var grid = page.DeviceGrid;
 
+            // GD-02e: Chủng loại ngay trước Mã hiệu (cột "profile", trước là "Loại"); chủng loại suy ra từ mã hiệu
+            Assert.Equal(grid.Columns["category"]!.DisplayIndex + 1, grid.Columns["profile"]!.DisplayIndex);
+            Assert.Equal(("Chủng loại", "Mã hiệu"), (grid.Columns["category"]!.HeaderText, grid.Columns["profile"]!.HeaderText));
+            Assert.Equal(("ADAM60XX", "ADAM-6060"), (grid.Rows[0].Cells["category"].Value, grid.Rows[0].Cells["profile"].Value));
             Assert.Equal(grid.Columns["profile"]!.DisplayIndex + 1, grid.Columns["di"]!.DisplayIndex);
             Assert.Equal(grid.Columns["profile"]!.DisplayIndex + 2, grid.Columns["do"]!.DisplayIndex);
             Assert.Equal("2", grid.Rows[0].Cells["di"].Value);
@@ -342,6 +347,6 @@ public sealed class DevicesPageCompletionTests
     private static ChannelDraft Channel(Guid device, ChannelKind kind, int index) =>
         new(device, kind, index, string.Empty, ContactType.NormallyOpen, string.Empty);
 
-    private static DeviceDraft Draft(string code, string host) =>
-        new(code, "Thiết bị " + code, "ADAM-6060", host, 502, 1, "Kho Hà Nội", "Kho chính", true, 500, string.Empty);
+    private static DeviceDraft Draft(string label, string host) =>
+        new("Thiết bị " + label, "ADAM-6060", host, 502, 1, "Kho Hà Nội", "Kho chính", true, 500, string.Empty);
 }

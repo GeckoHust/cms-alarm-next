@@ -8,8 +8,11 @@ namespace CmsAlarmNext.Server.Legacy;
 
 internal sealed record LegacyStation(int Id, string Name);
 
-/// <summary>Dòng <c>tblline</c>. Bản cũ dùng Line TCP: IP nằm ở <c>comport</c>, cổng ở <c>baudrate</c>.</summary>
-internal sealed record LegacyLine(int Id, string Name, int StationId, string ComPort, int BaudRate, bool Deactive);
+/// <summary>
+/// Dòng <c>tblline</c>. Bản cũ dùng Line TCP: IP nằm ở <c>comport</c>, cổng ở <c>baudrate</c>. <paramref name="DeviceType"/> =
+/// <c>devicetype</c> ("Loại thiết bị" của Line, mặc định 0 = ADAM60XX như lược đồ cũ) — chủng loại (GD-02e).
+/// </summary>
+internal sealed record LegacyLine(int Id, string Name, int StationId, string ComPort, int BaudRate, bool Deactive, int DeviceType = 0);
 
 /// <summary>Dòng <c>tbldevice</c> — chỉ các cột không nhạy cảm (không đọc username / password / installercode).</summary>
 internal sealed record LegacyDevice(int Id, string Name, string Model, int NodeId, int LineId, bool Deactive, string Description);
@@ -24,9 +27,23 @@ internal sealed record LegacyInputOutput(int Id, string Name, int DeviceId, int 
 /// </summary>
 internal static class LegacyDeviceMapper
 {
-    internal const int DefaultModbusPort = 502;
+    internal const int DefaultModbusPort = DeviceAddress.DefaultPort;
 
-    public static (IReadOnlyList<DeviceRecord> Devices, IReadOnlyList<ChannelRecord> Channels) Map(
+    /// <summary>
+    /// "Loại thiết bị" của Line ở CMS cũ theo chỉ số <c>tblline.devicetype</c> (enum <c>DeviceType</c>, chữ như ô chọn của hộp Line cũ) —
+    /// dùng làm chủng loại cho mã hiệu CMS Next chưa hỗ trợ (GD-02e).
+    /// </summary>
+    internal static readonly string[] LineDeviceTypes =
+    [
+        "ADAM60XX", "ADAM50XX", "ADAM40XX", "DVR", "OSM_SERVER", "REDSCAN", "CP", "DAHUA", "USB_RELAY", "LILIN_SMART_IO",
+        "KORENIX", "SOYAL_AR727CM", "STEK_CONTROLLER_VH1.2", "YOTTA1860", "EBYTE4040", "RISCO",
+    ];
+
+    /// <summary>
+    /// Chuyển thiết bị / kênh; trả kèm danh sách mã hiệu = <paramref name="profiles"/> (mã hiệu CMS Next hỗ trợ) + mã hiệu CMS Next chưa hỗ trợ
+    /// gặp trong dữ liệu (0 DI / 0 DO, chủng loại theo loại thiết bị của Line chứa nó) — để trang hiện được chủng loại của mọi thiết bị.
+    /// </summary>
+    public static (IReadOnlyList<DeviceRecord> Devices, IReadOnlyList<ChannelRecord> Channels, IReadOnlyList<DeviceProfile> Profiles) Map(
         IReadOnlyList<LegacyStation> stations,
         IReadOnlyList<LegacyLine> lines,
         IReadOnlyList<LegacyDevice> devices,
@@ -37,6 +54,7 @@ internal static class LegacyDeviceMapper
         var lineById = lines.ToDictionary(l => l.Id);
         var deviceRecords = new List<DeviceRecord>();
         var channelRecords = new List<ChannelRecord>();
+        var allProfiles = new List<DeviceProfile>(profiles);
 
         foreach (var device in devices.OrderBy(d => d.Id))
         {
@@ -47,11 +65,17 @@ internal static class LegacyDeviceMapper
             var enabled = !device.Deactive && line is { Deactive: false };
             var site = line is not null && stationNames.TryGetValue(line.StationId, out var name) ? name : string.Empty;
 
+            var profileId = ProfileId(device.Model, profiles);
+            if (profileId.Length > 0 && !allProfiles.Any(p => string.Equals(p.Id, profileId, StringComparison.OrdinalIgnoreCase)))
+            {
+                allProfiles.Add(new DeviceProfile(profileId, profileId, line is null ? string.Empty : LineCategory(line.DeviceType),
+                    DefaultModbusPort, 0, 0));
+            }
+
             var id = DeviceId(device.Id);
             var draft = new DeviceDraft(
-                Code: DeviceCode(device.Id),
                 Name: device.Name.Trim(),
-                ProfileId: ProfileId(device.Model, profiles),
+                ProfileId: profileId,
                 Host: host,
                 Port: port,
                 UnitId: device.NodeId,
@@ -77,11 +101,12 @@ internal static class LegacyDeviceMapper
             }
         }
 
-        return (deviceRecords, channelRecords);
+        return (deviceRecords, channelRecords, allProfiles);
     }
 
-    /// <summary>Bản cũ không có mã thiết bị → dùng id (mỗi Line hiện chỉ có một thiết bị).</summary>
-    public static string DeviceCode(int legacyId) => "D" + legacyId.ToString("000", CultureInfo.InvariantCulture);
+    /// <summary>Chỉ số <c>devicetype</c> lạ (ngoài enum cũ) ⇒ hiện nguyên số, không đoán.</summary>
+    public static string LineCategory(int deviceType) =>
+        deviceType >= 0 && deviceType < LineDeviceTypes.Length ? LineDeviceTypes[deviceType] : deviceType.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Id ổn định theo id cũ — giữ dòng đang chọn khi đọc lại.</summary>
     public static Guid DeviceId(int legacyId)

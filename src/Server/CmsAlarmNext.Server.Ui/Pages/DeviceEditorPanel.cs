@@ -21,8 +21,7 @@ internal sealed class DeviceEditorPanel : UserControl
     private readonly Label _msLabel = UiGrid.Label();
     private int _row;
     private readonly TextBox _nameBox = UiGrid.Input(200);
-    private readonly TextBox _codeBox = UiGrid.Input(200);
-    private readonly ComboBox _profileBox = UiGrid.Combo(200);
+    private readonly ProfilePicker _profilePicker;
     private readonly TextBox _hostBox = UiGrid.Input(200);
     private readonly IntBox _portBox = UiGrid.Number(1, 65535);
     private readonly IntBox _unitBox = UiGrid.Number(0, 247);
@@ -37,7 +36,6 @@ internal sealed class DeviceEditorPanel : UserControl
     private readonly Button _testButton = UiGrid.Button();
     private readonly Button _cancelButton = UiGrid.Button();
     private DeviceDraft? _original;
-    private int _profileIndex = -1;
     private TableLayoutPanel _body = null!;
     private FlowLayoutPanel _footer = null!;
 
@@ -48,8 +46,8 @@ internal sealed class DeviceEditorPanel : UserControl
         ForeColor = UiTheme.TextPrimary;
         Font = UiTheme.BodyFont;
 
-        _profileBox.Items.AddRange([.. profiles.Select(p => p.DisplayName)]);
-        _profileBox.SelectedIndexChanged += ProfileBox_SelectedIndexChanged;
+        _profilePicker = new ProfilePicker(profiles);
+        _profilePicker.ProfileChanged += ProfilePicker_ProfileChanged;
         _noteBox.Multiline = true;
         _noteBox.AcceptsReturn = true;
         _noteBox.Height = 44;
@@ -83,12 +81,13 @@ internal sealed class DeviceEditorPanel : UserControl
         Place(_nameBox, row, 1, 3);
         Errors((1, 3, nameCaption, [DeviceField.Name]));
 
+        // GD-02e: Chủng loại (thay chỗ Mã) → Mã hiệu (trước là "Loại")
         row = NextRow();
-        var codeCaption = Caption(row, 0, "Field_Code", required: true);
-        Place(_codeBox, row, 1);
+        Caption(row, 0, "Field_Category", required: true);
+        Place(_profilePicker.CategoryBox, row, 1);
         var profileCaption = Caption(row, 2, "Field_Profile", required: true);
-        Place(_profileBox, row, 3);
-        Errors((1, 1, codeCaption, [DeviceField.Code]), (3, 1, profileCaption, [DeviceField.Profile]));
+        Place(_profilePicker.ModelBox, row, 3);
+        Errors((3, 1, profileCaption, [DeviceField.Profile]));
 
         Section("Dev_SecConnection");
         row = NextRow();
@@ -211,8 +210,8 @@ internal sealed class DeviceEditorPanel : UserControl
 
     public bool IsDirty => Visible && _original is not null && Read() != _original;
 
-    /// <summary>Mã thiết bị lúc mở (tiêu đề "Sửa thiết bị …" không đổi theo chữ đang gõ).</summary>
-    public string OriginalCode => _original?.Code ?? string.Empty;
+    /// <summary>Tên thiết bị lúc mở (tiêu đề "Sửa thiết bị …" không đổi theo chữ đang gõ; không còn mã — GD-02e).</summary>
+    public string OriginalName => _original?.Name ?? string.Empty;
 
     public void SetChoices(IReadOnlyList<string> sites, IReadOnlyList<string> areas)
     {
@@ -226,7 +225,7 @@ internal sealed class DeviceEditorPanel : UserControl
         EditingId = null;
         EditingRevision = 0;
         var profile = _profiles[0];
-        Fill(template ?? new DeviceDraft(string.Empty, string.Empty, profile.Id, string.Empty, profile.DefaultPort, 1,
+        Fill(template ?? new DeviceDraft(string.Empty, profile.Id, string.Empty, profile.DefaultPort, DeviceAddress.DefaultUnitId,
             string.Empty, string.Empty, true, 500, string.Empty));
         ActiveControl = _nameBox;
     }
@@ -240,9 +239,8 @@ internal sealed class DeviceEditorPanel : UserControl
     }
 
     public DeviceDraft Read() => new(
-        _codeBox.Text,
         _nameBox.Text,
-        _profileBox.SelectedIndex >= 0 ? _profiles[_profileBox.SelectedIndex].Id : string.Empty,
+        _profilePicker.Selected?.Id ?? string.Empty,
         _hostBox.Text,
         (int)_portBox.Value,
         (int)_unitBox.Value,
@@ -312,11 +310,7 @@ internal sealed class DeviceEditorPanel : UserControl
 
     private void Fill(DeviceDraft draft)
     {
-        var index = _profiles.ToList().FindIndex(p => string.Equals(p.Id, draft.ProfileId, StringComparison.OrdinalIgnoreCase));
-        _profileIndex = -1;
-        _profileBox.SelectedIndex = Math.Max(index, 0);
-        _profileIndex = _profileBox.SelectedIndex;
-        _codeBox.Text = draft.Code;
+        _profilePicker.Select(draft.ProfileId);
         _nameBox.Text = draft.Name;
         _hostBox.Text = draft.Host;
         _portBox.Value = Math.Clamp(draft.Port, (int)_portBox.Minimum, (int)_portBox.Maximum);
@@ -427,8 +421,7 @@ internal sealed class DeviceEditorPanel : UserControl
         Control? target = field switch
         {
             DeviceField.Name => _nameBox,
-            DeviceField.Code => _codeBox,
-            DeviceField.Profile => _profileBox,
+            DeviceField.Profile => _profilePicker.ModelBox,
             DeviceField.Host => _hostBox,
             DeviceField.Port => _portBox,
             DeviceField.UnitId => _unitBox,
@@ -441,21 +434,20 @@ internal sealed class DeviceEditorPanel : UserControl
         target?.Focus();
     }
 
-    private void ProfileBox_SelectedIndexChanged(object? sender, EventArgs e)
+    private void ProfilePicker_ProfileChanged(DeviceProfile? old, DeviceProfile? current)
     {
-        // Đổi hồ sơ: cổng đang là mặc định của hồ sơ cũ thì đổi theo hồ sơ mới
-        if (_profileIndex >= 0 && _profileBox.SelectedIndex >= 0 && _portBox.Value == _profiles[_profileIndex].DefaultPort)
+        // Đổi mã hiệu: cổng đang là mặc định của mã hiệu cũ thì đổi theo mã hiệu mới
+        if (old is not null && current is not null && _portBox.Value == old.DefaultPort)
         {
-            _portBox.Value = _profiles[_profileBox.SelectedIndex].DefaultPort;
+            _portBox.Value = current.DefaultPort;
         }
 
-        _profileIndex = _profileBox.SelectedIndex;
         UpdateChannelsLabel();
     }
 
     private void UpdateChannelsLabel()
     {
-        var profile = _profileBox.SelectedIndex >= 0 ? _profiles[_profileBox.SelectedIndex] : null;
+        var profile = _profilePicker.Selected;
         _channelsLabel.Text = profile is null ? string.Empty : UiText.Format("Dev_ChannelsByProfile", profile.DigitalInputs, profile.DigitalOutputs);
     }
 

@@ -22,7 +22,8 @@ public sealed record WorkbookReadResult(DeviceImportSet Set, IReadOnlyList<Workb
 /// <summary>
 /// Tệp Excel nhập / xuất thiết bị (kế hoạch mục 5.2): 2 sheet <b>Thiết bị</b>, <b>Kênh</b>; tiêu đề cột tiếng Việt hoặc tiếng Anh
 /// (đọc nhận cả hai, ghi theo ngôn ngữ chọn). Chỉ đổi tệp ↔ dòng; kiểm tra nghiệp vụ và áp dụng do <see cref="IDeviceCatalog"/> làm.
-/// Cột không có trong tệp ⇒ trường null (thiết bị cũ giữ nguyên giá trị).
+/// Cột không có trong tệp ⇒ trường null (thiết bị cũ giữ nguyên giá trị). GD-02e: không còn cột Mã — thiết bị nhận diện bằng IP + cổng + Unit
+/// (bắt buộc cột IP ở cả hai sheet); tệp xuất trước GD-02e thiếu cột IP ở sheet Kênh ⇒ báo thiếu cột.
 /// </summary>
 public static class DeviceWorkbook
 {
@@ -30,7 +31,6 @@ public static class DeviceWorkbook
 
     private static readonly (DeviceField Field, string Key)[] DeviceColumns =
     [
-        (DeviceField.Code, "Xlsx_Code"),
         (DeviceField.Name, "Xlsx_Name"),
         (DeviceField.Profile, "Xlsx_Profile"),
         (DeviceField.Host, "Xlsx_Host"),
@@ -43,9 +43,12 @@ public static class DeviceWorkbook
         (DeviceField.Note, "Xlsx_Note"),
     ];
 
+    // Thiết bị của kênh: IP (+ cổng, unit tuỳ chọn) — cùng tiêu đề cột với sheet Thiết bị
     private static readonly (DeviceField Field, string Key)[] ChannelColumns =
     [
-        (DeviceField.Device, "Xlsx_Device"),
+        (DeviceField.Host, "Xlsx_Host"),
+        (DeviceField.Port, "Xlsx_Port"),
+        (DeviceField.UnitId, "Xlsx_Unit"),
         (DeviceField.ChannelKind, "Xlsx_Kind"),
         (DeviceField.ChannelIndex, "Xlsx_Index"),
         (DeviceField.Name, "Xlsx_ChannelName"),
@@ -59,7 +62,7 @@ public static class DeviceWorkbook
     {
         ArgumentNullException.ThrowIfNull(output);
         var list = devices.Where(d => !d.Deleted).ToList();
-        var codes = list.ToDictionary(d => d.Id, d => d.Settings.Code);
+        var settings = list.ToDictionary(d => d.Id, d => d.Settings);
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(UiText.GetFor("Xlsx_SheetDevices", language));
@@ -68,17 +71,16 @@ public static class DeviceWorkbook
         foreach (var device in list)
         {
             var s = device.Settings;
-            sheet.Cell(row, 1).Value = s.Code;
-            sheet.Cell(row, 2).Value = s.Name;
-            sheet.Cell(row, 3).Value = s.ProfileId;
-            sheet.Cell(row, 4).Value = s.Host;
-            sheet.Cell(row, 5).Value = s.Port;
-            sheet.Cell(row, 6).Value = s.UnitId;
-            sheet.Cell(row, 7).Value = s.Site;
-            sheet.Cell(row, 8).Value = s.Area;
-            sheet.Cell(row, 9).Value = UiText.GetFor(s.Enabled ? "Xlsx_Yes" : "Xlsx_No", language);
-            sheet.Cell(row, 10).Value = s.PollIntervalMs;
-            sheet.Cell(row, 11).Value = s.Note;
+            sheet.Cell(row, 1).Value = s.Name;
+            sheet.Cell(row, 2).Value = s.ProfileId;
+            sheet.Cell(row, 3).Value = s.Host;
+            sheet.Cell(row, 4).Value = s.Port;
+            sheet.Cell(row, 5).Value = s.UnitId;
+            sheet.Cell(row, 6).Value = s.Site;
+            sheet.Cell(row, 7).Value = s.Area;
+            sheet.Cell(row, 8).Value = UiText.GetFor(s.Enabled ? "Xlsx_Yes" : "Xlsx_No", language);
+            sheet.Cell(row, 9).Value = s.PollIntervalMs;
+            sheet.Cell(row, 10).Value = s.Note;
             row++;
         }
 
@@ -87,17 +89,19 @@ public static class DeviceWorkbook
         row = 2;
         foreach (var channel in channels)
         {
-            if (!codes.TryGetValue(channel.DeviceId, out var code))
+            if (!settings.TryGetValue(channel.DeviceId, out var device))
             {
                 continue;
             }
 
-            channelSheet.Cell(row, 1).Value = code;
-            channelSheet.Cell(row, 2).Value = KindText(channel.Kind);
-            channelSheet.Cell(row, 3).Value = channel.Index;
-            channelSheet.Cell(row, 4).Value = channel.Name;
-            channelSheet.Cell(row, 5).Value = ContactText(channel.Contact);
-            channelSheet.Cell(row, 6).Value = channel.Zone;
+            channelSheet.Cell(row, 1).Value = device.Host;
+            channelSheet.Cell(row, 2).Value = device.Port;
+            channelSheet.Cell(row, 3).Value = device.UnitId;
+            channelSheet.Cell(row, 4).Value = KindText(channel.Kind);
+            channelSheet.Cell(row, 5).Value = channel.Index;
+            channelSheet.Cell(row, 6).Value = channel.Name;
+            channelSheet.Cell(row, 7).Value = ContactText(channel.Contact);
+            channelSheet.Cell(row, 8).Value = channel.Zone;
             row++;
         }
 
@@ -119,12 +123,12 @@ public static class DeviceWorkbook
 
         var channelSheet = FindSheet(workbook, "Xlsx_SheetChannels");
         var deviceMap = MapHeader(deviceSheet, DeviceColumns);
-        RequireColumn(deviceMap, DeviceField.Code, DeviceColumns, deviceSheet, problems);
+        RequireColumn(deviceMap, DeviceField.Host, DeviceColumns, deviceSheet, problems);
         Dictionary<DeviceField, int>? channelMap = null;
         if (channelSheet is not null)
         {
             channelMap = MapHeader(channelSheet, ChannelColumns);
-            RequireColumn(channelMap, DeviceField.Device, ChannelColumns, channelSheet, problems);
+            RequireColumn(channelMap, DeviceField.Host, ChannelColumns, channelSheet, problems);
             RequireColumn(channelMap, DeviceField.ChannelKind, ChannelColumns, channelSheet, problems);
             RequireColumn(channelMap, DeviceField.ChannelIndex, ChannelColumns, channelSheet, problems);
         }
@@ -232,7 +236,6 @@ public static class DeviceWorkbook
         var problems = new List<DeviceProblem>();
         return new DeviceImportRow(
             Row: row,
-            Code: Text(cells, DeviceField.Code) ?? string.Empty,
             Name: Text(cells, DeviceField.Name),
             ProfileId: Text(cells, DeviceField.Profile),
             Host: Text(cells, DeviceField.Host),
@@ -286,7 +289,9 @@ public static class DeviceWorkbook
 
         return new ChannelImportRow(
             Row: row,
-            DeviceCode: Text(cells, DeviceField.Device) ?? string.Empty,
+            DeviceHost: Text(cells, DeviceField.Host) ?? string.Empty,
+            DevicePort: Number(cells, DeviceField.Port, problems),
+            DeviceUnitId: Number(cells, DeviceField.UnitId, problems),
             Kind: kind,
             Index: index ?? 0,
             Name: Text(cells, DeviceField.Name),

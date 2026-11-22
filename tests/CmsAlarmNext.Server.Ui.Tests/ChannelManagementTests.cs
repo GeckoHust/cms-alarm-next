@@ -122,8 +122,8 @@ public sealed class ChannelManagementTests : IDisposable
         var device = await NewDevice("CH-5", "10.50.0.5");
         var set = new DeviceImportSet([],
         [
-            new ChannelImportRow(2, "CH-5", ChannelKind.DigitalInput, 0, "Cửa", ContactType.NormallyClosed, "Z1", []),
-            new ChannelImportRow(3, "CH-5", ChannelKind.DigitalOutput, 5, null, null, null, []),
+            new ChannelImportRow(2, "10.50.0.5", null, null, ChannelKind.DigitalInput, 0, "Cửa", ContactType.NormallyClosed, "Z1", []),
+            new ChannelImportRow(3, "10.50.0.5", 502, 1, ChannelKind.DigitalOutput, 5, null, null, null, []),
         ]);
 
         var preview = _catalog.PreviewImport(set);
@@ -132,7 +132,7 @@ public sealed class ChannelManagementTests : IDisposable
         Assert.Equal([("DI0", "Cửa"), ("DO5", "DO5")], ChannelsOf(device).Select(c => ($"{DeviceWorkbook.KindText(c.Kind)}{c.Index}", c.Name)));
 
         var outOfRange = _catalog.PreviewImport(new DeviceImportSet([],
-            [new ChannelImportRow(2, "CH-5", ChannelKind.DigitalInput, 6, null, null, null, [])]));
+            [new ChannelImportRow(2, "10.50.0.5", null, null, ChannelKind.DigitalInput, 6, null, null, null, [])]));
         Assert.Contains(outOfRange.Rows.Single().Problems, p => p.Issue == DeviceIssue.ChannelInvalid);
     }
 
@@ -183,7 +183,7 @@ public sealed class ChannelManagementTests : IDisposable
                 new(id, ChannelKind.DigitalInput, 0, "A", ContactType.NormallyOpen, string.Empty, null, null),
                 new(id, ChannelKind.DigitalInput, 1, "B", ContactType.NormallyOpen, string.Empty, null, null),
             ];
-            var choice = new ChannelDeviceChoice(id, "KHO-1", "Kho 1", "Kho 1", _catalog.Profiles[0], existing);
+            var choice = new ChannelDeviceChoice(id, "Kho 1", "Kho 1", _catalog.Profiles[0], existing);
             using var dialog = new ChannelAddDialog([choice], id, _ => null, new RecordingErrorReporter());
 
             Assert.Equal((2, 2), (dialog.From, dialog.To));   // DI0, DI1 đã có ⇒ gợi ý DI2
@@ -254,15 +254,15 @@ public sealed class ChannelManagementTests : IDisposable
         });
     }
 
-    private async Task<Guid> NewDevice(string code, string host) => (await _catalog.SaveAsync(null, 0, Draft(code, host), Admin, default)).Ids[0];
+    private async Task<Guid> NewDevice(string label, string host) => (await _catalog.SaveAsync(null, 0, Draft(label, host), Admin, default)).Ids[0];
 
     private List<ChannelRecord> ChannelsOf(Guid device) => [.. _catalog.GetChannels().Where(c => c.DeviceId == device)];
 
     private static ChannelDraft Channel(Guid device, ChannelKind kind, int index) =>
         new(device, kind, index, string.Empty, ContactType.NormallyOpen, string.Empty);
 
-    private static DeviceDraft Draft(string code, string host) =>
-        new(code, "Thiết bị " + code, "ADAM-6060", host, 502, 1, "Kho Hà Nội", "Kho chính", true, 500, string.Empty);
+    private static DeviceDraft Draft(string label, string host) =>
+        new("Thiết bị " + label, "ADAM-6060", host, 502, 1, "Kho Hà Nội", "Kho chính", true, 500, string.Empty);
 
     private static DevicesPage NewPage(DemoEnvironment demo)
     {

@@ -574,7 +574,7 @@ Version {0}
     <value>In use (poll device)</value>
   </data>
   <data name="Dev_ChannelsByProfile" xml:space="preserve">
-    <value>Profile: up to {0} DI + {1} DO — add channels on the Channels tab</value>
+    <value>Model: up to {0} DI + {1} DO — add channels on the Channels tab</value>
   </data>
   <data name="Dev_TestConnection" xml:space="preserve">
     <value>Test connection</value>
@@ -610,7 +610,7 @@ Version {0}
     <value>Device name</value>
   </data>
   <data name="DevCol_profile" xml:space="preserve">
-    <value>Type</value>
+    <value>Model</value>
   </data>
   <data name="DevCol_site" xml:space="preserve">
     <value>Site</value>
@@ -669,14 +669,14 @@ Version {0}
   <data name="DevTest_Unknown" xml:space="preserve">
     <value>Result unknown</value>
   </data>
-  <data name="Field_Code" xml:space="preserve">
-    <value>Code</value>
-  </data>
   <data name="Field_Name" xml:space="preserve">
     <value>Name</value>
   </data>
   <data name="Field_Profile" xml:space="preserve">
-    <value>Type</value>
+    <value>Model</value>
+  </data>
+  <data name="Field_Category" xml:space="preserve">
+    <value>Category</value>
   </data>
   <data name="Field_Host" xml:space="preserve">
     <value>IP address</value>
@@ -717,20 +717,11 @@ Version {0}
   <data name="Field_Zone" xml:space="preserve">
     <value>Zone</value>
   </data>
-  <data name="DevIssue_CodeRequired" xml:space="preserve">
-    <value>is required</value>
-  </data>
-  <data name="DevIssue_CodeDuplicate" xml:space="preserve">
-    <value>another device already uses this code</value>
-  </data>
-  <data name="DevIssue_CodeOfDeletedDevice" xml:space="preserve">
-    <value>code belongs to a deleted device — restore it instead of creating a new one</value>
-  </data>
   <data name="DevIssue_NameRequired" xml:space="preserve">
     <value>is required</value>
   </data>
   <data name="DevIssue_ProfileUnknown" xml:space="preserve">
-    <value>unsupported device type</value>
+    <value>unsupported model</value>
   </data>
   <data name="DevIssue_HostInvalid" xml:space="preserve">
     <value>not a valid IPv4 address</value>
@@ -757,7 +748,7 @@ Version {0}
     <value>duplicated in the file</value>
   </data>
   <data name="DevIssue_ChannelDeviceUnknown" xml:space="preserve">
-    <value>no device with this code (in the catalog or in the file)</value>
+    <value>no device at this address (in the catalog or in the file)</value>
   </data>
   <data name="DevIssue_ChannelInvalid" xml:space="preserve">
     <value>outside the device range</value>
@@ -779,9 +770,6 @@ Version {0}
   </data>
   <data name="Bulk_StartNumber" xml:space="preserve">
     <value>Start number</value>
-  </data>
-  <data name="Bulk_CodeTemplate" xml:space="preserve">
-    <value>Code template</value>
   </data>
   <data name="Bulk_NameTemplate" xml:space="preserve">
     <value>Name template</value>
@@ -816,8 +804,8 @@ Version {0}
   <data name="BulkError_TooMany" xml:space="preserve">
     <value>More than {0} devices at once</value>
   </data>
-  <data name="BulkError_CodeTemplateNeedsNumber" xml:space="preserve">
-    <value>Code template must contain {{n}} so each device gets its own code</value>
+  <data name="BulkError_NameTemplateNeedsNumber" xml:space="preserve">
+    <value>Name template must contain {{n}} so each device gets its own name</value>
   </data>
   <data name="BulkEdit_Title" xml:space="preserve">
     <value>Bulk edit</value>
@@ -850,7 +838,7 @@ Version {0}
     <value>Row</value>
   </data>
   <data name="Import_ColKey" xml:space="preserve">
-    <value>Key</value>
+    <value>Device</value>
   </data>
   <data name="Import_ColAction" xml:space="preserve">
     <value>Result</value>
@@ -886,7 +874,7 @@ Version {0}
     <value>Name (template)</value>
   </data>
   <data name="ChanEdit_Hint" xml:space="preserve">
-    <value>Name template: {device} device code, {name} device name, {kind} DI / DO, {n} channel number — e.g. "{device} {kind}{n}".</value>
+    <value>Name template: {name} device name, {kind} DI / DO, {n} channel number — e.g. "{name} {kind}{n}".</value>
   </data>
   <data name="Xlsx_SheetDevices" xml:space="preserve">
     <value>Devices</value>
@@ -894,14 +882,11 @@ Version {0}
   <data name="Xlsx_SheetChannels" xml:space="preserve">
     <value>Channels</value>
   </data>
-  <data name="Xlsx_Code" xml:space="preserve">
-    <value>Code</value>
-  </data>
   <data name="Xlsx_Name" xml:space="preserve">
     <value>Name</value>
   </data>
   <data name="Xlsx_Profile" xml:space="preserve">
-    <value>Type</value>
+    <value>Model</value>
   </data>
   <data name="Xlsx_Host" xml:space="preserve">
     <value>IP</value>
@@ -926,9 +911,6 @@ Version {0}
   </data>
   <data name="Xlsx_Note" xml:space="preserve">
     <value>Note</value>
-  </data>
-  <data name="Xlsx_Device" xml:space="preserve">
-    <value>Device code</value>
   </data>
   <data name="Xlsx_Kind" xml:space="preserve">
     <value>Channel type</value>
@@ -975,6 +957,9 @@ Version {0}
   <data name="DevCol_port" xml:space="preserve">
     <value>Port</value>
   </data>
+  <data name="DevCol_category" xml:space="preserve">
+    <value>Category</value>
+  </data>
   <data name="Dev_AddDevice" xml:space="preserve">
     <value>Add device</value>
   </data>
@@ -988,7 +973,7 @@ Version {0}
     <value>Edit selected device (F2, double-click)</value>
   </data>
   <data name="Dev_TipClone" xml:space="preserve">
-    <value>Duplicate: code and IP increase by one (Ctrl+D)</value>
+    <value>Duplicate: IP increases by one (Ctrl+D)</value>
   </data>
   <data name="Dev_TipDelete" xml:space="preserve">
     <value>Delete selected devices (Del)</value>
@@ -997,7 +982,7 @@ Version {0}
     <value>View channels</value>
   </data>
   <data name="Dev_SearchPlaceholder" xml:space="preserve">
-    <value>Search name, IP, code…</value>
+    <value>Search name, IP…</value>
   </data>
   <data name="Dev_ChannelSearchPlaceholder" xml:space="preserve">
     <value>Search device, channel, zone…</value>

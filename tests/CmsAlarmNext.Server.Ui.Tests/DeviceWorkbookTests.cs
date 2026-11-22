@@ -29,10 +29,18 @@ public sealed class DeviceWorkbookTests
         {
             var s = device.Settings;
             Assert.Empty(row.Problems);
-            Assert.Equal((s.Code, s.Name, s.ProfileId, s.Host, s.Port, s.UnitId, s.Site, s.Area, s.Enabled, s.PollIntervalMs, s.Note),
-                (row.Code, row.Name, row.ProfileId, row.Host, row.Port!.Value, row.UnitId!.Value, row.Site, row.Area, row.Enabled!.Value,
+            Assert.Equal((s.Name, s.ProfileId, s.Host, s.Port, s.UnitId, s.Site, s.Area, s.Enabled, s.PollIntervalMs, s.Note),
+                (row.Name, row.ProfileId, row.Host, row.Port!.Value, row.UnitId!.Value, row.Site, row.Area, row.Enabled!.Value,
                     row.PollIntervalMs!.Value, row.Note));
         }
+
+        // GD-02e: kênh ghi thiết bị bằng IP + cổng + unit (không còn mã)
+        var addresses = active.Select(d => DeviceAddress.Of(d.Settings)).ToHashSet();
+        Assert.All(result.Set.Channels, c =>
+        {
+            Assert.Empty(c.Problems);
+            Assert.Contains(new DeviceAddress(c.DeviceHost, c.DevicePort!.Value, c.DeviceUnitId!.Value), addresses);
+        });
 
         // Nhập lại đúng tệp vừa xuất: mọi dòng "không đổi"
         var preview = catalog.PreviewImport(result.Set);
@@ -44,18 +52,15 @@ public sealed class DeviceWorkbookTests
     {
         using var stream = Build(sheet =>
         {
-            sheet.Cell(1, 1).Value = "Code";
-            sheet.Cell(1, 2).Value = "IP";
-            sheet.Cell(1, 3).Value = "port";
-            sheet.Cell(1, 4).Value = "Enabled";
-            sheet.Cell(2, 1).Value = "A-1";
-            sheet.Cell(2, 2).Value = "10.0.0.1";
-            sheet.Cell(2, 3).Value = 503;
-            sheet.Cell(2, 4).Value = "Có";
+            sheet.Cell(1, 1).Value = "IP";
+            sheet.Cell(1, 2).Value = "port";
+            sheet.Cell(1, 3).Value = "Enabled";
+            sheet.Cell(2, 1).Value = "10.0.0.1";
+            sheet.Cell(2, 2).Value = 503;
+            sheet.Cell(2, 3).Value = "Có";
             // dòng 3 trống
-            sheet.Cell(4, 1).Value = "A-2";
-            sheet.Cell(4, 3).Value = "abc";
-            sheet.Cell(4, 4).Value = "maybe";
+            sheet.Cell(4, 2).Value = "abc";
+            sheet.Cell(4, 3).Value = "maybe";
         });
 
         var result = DeviceWorkbook.Read(stream);
@@ -63,7 +68,7 @@ public sealed class DeviceWorkbookTests
         Assert.True(result.Succeeded);
         Assert.Equal([2, 4], result.Set.Devices.Select(r => r.Row));
         var first = result.Set.Devices[0];
-        Assert.Equal(("A-1", "10.0.0.1", 503, true), (first.Code, first.Host, first.Port!.Value, first.Enabled!.Value));
+        Assert.Equal(("10.0.0.1", 503, true), (first.Host, first.Port!.Value, first.Enabled!.Value));
         Assert.Null(first.Name);   // không có cột ⇒ giữ nguyên khi cập nhật
         Assert.Null(first.Site);
         Assert.Empty(first.Problems);
@@ -75,7 +80,7 @@ public sealed class DeviceWorkbookTests
     }
 
     [Fact]
-    public void Missing_code_column_is_a_file_problem()
+    public void Missing_ip_column_is_a_file_problem()
     {
         using var stream = Build(sheet =>
         {
@@ -95,28 +100,32 @@ public sealed class DeviceWorkbookTests
     {
         using var stream = Build(sheet =>
         {
-            sheet.Cell(1, 1).Value = "Mã";
-            sheet.Cell(2, 1).Value = "A-1";
+            sheet.Cell(1, 1).Value = "IP";
+            sheet.Cell(2, 1).Value = "10.0.0.1";
         }, channels =>
         {
-            channels.Cell(1, 1).Value = "Device code";
-            channels.Cell(1, 2).Value = "Loại kênh";
-            channels.Cell(1, 3).Value = "Số kênh";
-            channels.Cell(1, 4).Value = "NO / NC";
-            channels.Cell(2, 1).Value = "A-1";
-            channels.Cell(2, 2).Value = "do";
-            channels.Cell(2, 3).Value = 2;
-            channels.Cell(2, 4).Value = "nc";
-            channels.Cell(3, 1).Value = "A-1";
-            channels.Cell(3, 2).Value = "AI";
-            channels.Cell(3, 3).Value = "x";
+            channels.Cell(1, 1).Value = "IP";
+            channels.Cell(1, 2).Value = "Cổng";
+            channels.Cell(1, 3).Value = "Loại kênh";
+            channels.Cell(1, 4).Value = "Số kênh";
+            channels.Cell(1, 5).Value = "NO / NC";
+            channels.Cell(2, 1).Value = "10.0.0.1";
+            channels.Cell(2, 2).Value = 503;
+            channels.Cell(2, 3).Value = "do";
+            channels.Cell(2, 4).Value = 2;
+            channels.Cell(2, 5).Value = "nc";
+            channels.Cell(3, 1).Value = "10.0.0.1";
+            channels.Cell(3, 3).Value = "AI";
+            channels.Cell(3, 4).Value = "x";
         });
 
         var result = DeviceWorkbook.Read(stream);
 
         Assert.True(result.Succeeded);
         var ok = result.Set.Channels[0];
-        Assert.Equal((ChannelKind.DigitalOutput, 2, ContactType.NormallyClosed), (ok.Kind, ok.Index, ok.Contact!.Value));
+        Assert.Equal(("10.0.0.1", 503, ChannelKind.DigitalOutput, 2, ContactType.NormallyClosed),
+            (ok.DeviceHost, ok.DevicePort!.Value, ok.Kind, ok.Index, ok.Contact!.Value));
+        Assert.Null(ok.DeviceUnitId);   // không có cột Unit ⇒ danh mục lấy mặc định
         Assert.Null(ok.Zone);
         var bad = result.Set.Channels[1];
         Assert.Contains(bad.Problems, p => p.Field == DeviceField.ChannelKind);
@@ -124,14 +133,37 @@ public sealed class DeviceWorkbookTests
     }
 
     [Fact]
+    public void Old_channel_sheet_with_device_code_instead_of_ip_is_reported()
+    {
+        // Tệp xuất trước GD-02e: sheet Kênh có cột "Mã thiết bị", không có IP ⇒ báo thiếu cột (xuất lại tệp)
+        using var stream = Build(sheet =>
+        {
+            sheet.Cell(1, 1).Value = "IP";
+            sheet.Cell(2, 1).Value = "10.0.0.1";
+        }, channels =>
+        {
+            channels.Cell(1, 1).Value = "Mã thiết bị";
+            channels.Cell(1, 2).Value = "Loại kênh";
+            channels.Cell(1, 3).Value = "Số kênh";
+            channels.Cell(2, 1).Value = "D001";
+            channels.Cell(2, 2).Value = "DI";
+            channels.Cell(2, 3).Value = 0;
+        });
+
+        var result = DeviceWorkbook.Read(stream);
+
+        Assert.Equal(WorkbookIssue.ColumnMissing, Assert.Single(result.Problems).Issue);
+    }
+
+    [Fact]
     public void Too_many_rows_are_rejected()
     {
         using var stream = Build(sheet =>
         {
-            sheet.Cell(1, 1).Value = "Code";
+            sheet.Cell(1, 1).Value = "IP";
             for (var r = 2; r <= DeviceWorkbook.MaxRows + 2; r++)
             {
-                sheet.Cell(r, 1).Value = "D" + r;
+                sheet.Cell(r, 1).Value = "10.0.0." + (r % 250 + 1);
             }
         });
 

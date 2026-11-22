@@ -24,22 +24,6 @@ public sealed class DeviceBatchGeneratorTests
         Assert.Equal(expected, DeviceBatchGenerator.NextHost(host));
 
     [Theory]
-    [InlineData("KHO1-02", "KHO1-03")]
-    [InlineData("A9", "A10")]
-    [InlineData("X", "X-2")]
-    [InlineData("HN-099", "HN-100")]
-    public void Next_code_increments_trailing_number_and_keeps_width(string code, string expected) =>
-        Assert.Equal(expected, DeviceBatchGenerator.NextCode(code, new HashSet<string>()));
-
-    [Fact]
-    public void Next_code_skips_codes_already_taken_ignoring_case()
-    {
-        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "kho-03", "KHO-04" };
-
-        Assert.Equal("KHO-05", DeviceBatchGenerator.NextCode("KHO-02", taken));
-    }
-
-    [Theory]
     [InlineData("KHO-{n:000}", 7, "KHO-007")]
     [InlineData("KHO-{n}", 12, "KHO-12")]
     [InlineData("ADAM", 3, "ADAM")]
@@ -49,12 +33,11 @@ public sealed class DeviceBatchGeneratorTests
     [Fact]
     public void Range_crossing_subnet_skips_dot0_and_dot255()
     {
-        var result = DeviceBatchGenerator.Expand("10.0.0.253", "10.0.1.2", 1, "K-{n:00}", "ADAM {n}");
+        var result = DeviceBatchGenerator.Expand("10.0.0.253", "10.0.1.2", 1, "ADAM {n:00}");
 
         Assert.Null(result.Error);
         Assert.Equal(["10.0.0.253", "10.0.0.254", "10.0.1.1", "10.0.1.2"], result.Items.Select(i => i.Host));
-        Assert.Equal(["K-01", "K-02", "K-03", "K-04"], result.Items.Select(i => i.Code));
-        Assert.Equal("ADAM 4", result.Items[^1].Name);
+        Assert.Equal(["ADAM 01", "ADAM 02", "ADAM 03", "ADAM 04"], result.Items.Select(i => i.Name));
     }
 
     [Theory]
@@ -64,23 +47,24 @@ public sealed class DeviceBatchGeneratorTests
     [InlineData("10.0.0.1", "10.0.10.1", BatchError.TooMany)]
     public void Invalid_ranges_are_rejected(string start, string end, BatchError expected)
     {
-        var result = DeviceBatchGenerator.Expand(start, end, 1, "K-{n}", "N");
+        var result = DeviceBatchGenerator.Expand(start, end, 1, "K-{n}");
 
         Assert.Equal(expected, result.Error);
         Assert.Empty(result.Items);
     }
 
     [Fact]
-    public void Code_template_without_number_is_rejected_for_more_than_one_device()
+    public void Name_template_without_number_is_rejected_for_more_than_one_device()
     {
-        Assert.Equal(BatchError.CodeTemplateNeedsNumber, DeviceBatchGenerator.Expand("10.0.0.1", "10.0.0.2", 1, "KHO", "N").Error);
-        Assert.Null(DeviceBatchGenerator.Expand("10.0.0.1", "10.0.0.1", 1, "KHO", "N").Error);
+        // GD-02e: không còn mẫu mã — mẫu tên phải có {n} để mỗi thiết bị một tên
+        Assert.Equal(BatchError.NameTemplateNeedsNumber, DeviceBatchGenerator.Expand("10.0.0.1", "10.0.0.2", 1, "KHO").Error);
+        Assert.Null(DeviceBatchGenerator.Expand("10.0.0.1", "10.0.0.1", 1, "KHO").Error);
     }
 
     [Fact]
     public void Channel_template_replaces_all_tokens()
     {
-        Assert.Equal("HN-001 DI03 Kho", DeviceBatchGenerator.ApplyChannelTemplate("{device} {kind}{n:00} {name}", "HN-001", "Kho", "DI", 3));
-        Assert.Equal("Cửa chính", DeviceBatchGenerator.ApplyChannelTemplate("Cửa chính", "HN-001", "Kho", "DI", 3));
+        Assert.Equal("Kho DI03", DeviceBatchGenerator.ApplyChannelTemplate("{name} {kind}{n:00}", "Kho", "DI", 3));
+        Assert.Equal("Cửa chính", DeviceBatchGenerator.ApplyChannelTemplate("Cửa chính", "Kho", "DI", 3));
     }
 }

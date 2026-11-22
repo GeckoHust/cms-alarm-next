@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace CmsAlarmNext.Server.Ui.Data;
 
 /// <summary>Trạng thái kết nối thiết bị hiển thị trên danh sách. <see cref="Unknown"/> không bao giờ được coi là "mất kết nối".</summary>
@@ -22,12 +24,17 @@ public enum ContactType
     NormallyClosed,
 }
 
-/// <summary>Hồ sơ thiết bị: số kênh vào / ra tự sinh theo hồ sơ (kế hoạch mục 5.1), cổng mặc định.</summary>
-public sealed record DeviceProfile(string Id, string DisplayName, int DefaultPort, int DigitalInputs, int DigitalOutputs);
+/// <summary>
+/// Mã hiệu thiết bị (vd ADAM-6060): dải số kênh vào / ra (kế hoạch mục 5.1), cổng mặc định. <paramref name="Category"/> = chủng loại
+/// (GD-02e — "Loại thiết bị" của Line ở CMS cũ, vd ADAM60XX): mỗi mã hiệu thuộc đúng một chủng loại, nên chủng loại suy ra từ mã hiệu, không lưu riêng.
+/// </summary>
+public sealed record DeviceProfile(string Id, string DisplayName, string Category, int DefaultPort, int DigitalInputs, int DigitalOutputs);
 
-/// <summary>Phần cấu hình người dùng nhập cho một thiết bị (không có trạng thái sống). Bỏ Line: thiết bị tự mang địa chỉ.</summary>
+/// <summary>
+/// Phần cấu hình người dùng nhập cho một thiết bị (không có trạng thái sống). Bỏ Line: thiết bị tự mang địa chỉ.
+/// Không có mã thiết bị (GD-02e): thiết bị nhận diện bằng địa chỉ — xem <see cref="DeviceAddress"/>.
+/// </summary>
 public sealed record DeviceDraft(
-    string Code,
     string Name,
     string ProfileId,
     string Host,
@@ -38,6 +45,26 @@ public sealed record DeviceDraft(
     bool Enabled,
     int PollIntervalMs,
     string Note);
+
+/// <summary>
+/// Địa chỉ thiết bị IP + cổng + Unit ID — khoá nhận diện thiết bị (GD-02e bỏ Mã; như CMS cũ: Line = IP). Hai thiết bị chưa xoá không được
+/// cùng địa chỉ (không hai kết nối tới một bộ ADAM). So IP nguyên văn chuỗi (như luật địa chỉ trùng trước đây).
+/// </summary>
+public readonly record struct DeviceAddress(string Host, int Port, int UnitId)
+{
+    /// <summary>Cổng Modbus TCP — mặc định khi tệp nhập không ghi cổng và không rõ mã hiệu.</summary>
+    public const int DefaultPort = 502;
+
+    public const int DefaultUnitId = 1;
+
+    public static DeviceAddress Of(DeviceDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return new DeviceAddress(draft.Host.Trim(), draft.Port, draft.UnitId);
+    }
+
+    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Host}:{Port} / {UnitId}");
+}
 
 /// <summary>
 /// Thiết bị trong danh mục. <paramref name="Revision"/> tăng mỗi lần sửa — lưu kèm số này để phát hiện nơi khác (WPF, API) đã sửa trước.
@@ -68,9 +95,6 @@ public sealed record ChannelRecord(
 /// <summary>Mã lỗi kiểm tra — giao diện đổi sang chữ "DeviceIssue_&lt;mã&gt;". Luật nằm ở nơi cài đặt <see cref="IDeviceCatalog"/>.</summary>
 public enum DeviceIssue
 {
-    CodeRequired,
-    CodeDuplicate,
-    CodeOfDeletedDevice,
     NameRequired,
     ProfileUnknown,
     HostInvalid,
@@ -99,7 +123,6 @@ public enum DeviceIssue
 /// <summary>Trường cấu hình thiết bị / kênh — dùng để báo trường nào lỗi / đổi (chữ "Field_&lt;tên&gt;").</summary>
 public enum DeviceField
 {
-    Code,
     Name,
     Profile,
     Host,
@@ -161,11 +184,11 @@ public sealed record ConnectionTestResult(ConnectionTestOutcome Outcome, string 
 
 /// <summary>
 /// Dòng thiết bị đọc từ tệp nhập. Trường null = tệp không có cột đó → thiết bị cũ giữ nguyên, thiết bị mới lấy mặc định.
-/// <paramref name="Problems"/>: lỗi đọc giá trị (vd cổng không phải số).
+/// Dòng khớp thiết bị đang có theo địa chỉ (<paramref name="Host"/> + cổng + unit — GD-02e). <paramref name="Problems"/>: lỗi đọc giá trị
+/// (vd cổng không phải số).
 /// </summary>
 public sealed record DeviceImportRow(
     int Row,
-    string Code,
     string? Name,
     string? ProfileId,
     string? Host,
@@ -178,10 +201,15 @@ public sealed record DeviceImportRow(
     string? Note,
     IReadOnlyList<DeviceProblem> Problems);
 
-/// <summary>Dòng kênh đọc từ tệp nhập (kênh tự sinh theo hồ sơ → chỉ cập nhật tên, NO / NC, vùng).</summary>
+/// <summary>
+/// Dòng kênh đọc từ tệp nhập. Thiết bị chỉ theo địa chỉ (GD-02e): <paramref name="DeviceHost"/> + <paramref name="DevicePort"/> /
+/// <paramref name="DeviceUnitId"/> (null = tệp không ghi ⇒ <see cref="DeviceAddress.DefaultPort"/> / <see cref="DeviceAddress.DefaultUnitId"/>).
+/// </summary>
 public sealed record ChannelImportRow(
     int Row,
-    string DeviceCode,
+    string DeviceHost,
+    int? DevicePort,
+    int? DeviceUnitId,
     ChannelKind Kind,
     int Index,
     string? Name,
@@ -223,7 +251,7 @@ public sealed record ImportPreview(IReadOnlyList<ImportPreviewRow> Rows)
 
 /// <summary>
 /// Danh mục thiết bị cho trang Thiết bị (kế hoạch mục 5). Đọc: giao diện hỏi số phiên bản mỗi giây trên luồng giao diện → phải trả ngay
-/// từ bộ nhớ. Ghi: luật (mã trùng, địa chỉ trùng, IP / cổng hợp lệ…) và nhật ký thao tác nằm ở nơi cài đặt (bản thật: UseCase dùng chung
+/// từ bộ nhớ. Ghi: luật (địa chỉ trùng, IP / cổng hợp lệ…) và nhật ký thao tác nằm ở nơi cài đặt (bản thật: UseCase dùng chung
 /// WPF / API). Mọi thao tác ghi nhận người thực hiện; null ⇒ từ chối.
 /// </summary>
 public interface IDeviceCatalog
@@ -253,7 +281,7 @@ public interface IDeviceCatalog
     Task<DeviceWriteResult> CreateManyAsync(IReadOnlyList<DeviceDraft> drafts, AdminUser actor, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Kiểm trước một lô thêm mới — cùng luật với <see cref="CreateManyAsync"/> (mã trùng / trùng trong lô, địa chỉ trùng, giá trị sai), chỉ đọc,
+    /// Kiểm trước một lô thêm mới — cùng luật với <see cref="CreateManyAsync"/> (địa chỉ trùng / trùng trong lô, giá trị sai), chỉ đọc,
     /// không ghi. Dùng cho xem trước "Thêm hàng loạt"; lúc tạo vẫn kiểm lại (danh mục có thể đã đổi). Rỗng = hợp lệ.
     /// </summary>
     IReadOnlyList<(int Position, DeviceProblem Problem)> ValidateCreate(IReadOnlyList<DeviceDraft> drafts);
@@ -264,7 +292,7 @@ public interface IDeviceCatalog
 
     Task<DeviceWriteResult> DeleteAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken);
 
-    /// <summary>Khôi phục thiết bị đã xoá; lỗi nếu mã / địa chỉ nay đã có thiết bị khác dùng.</summary>
+    /// <summary>Khôi phục thiết bị đã xoá; lỗi nếu địa chỉ nay đã có thiết bị khác dùng.</summary>
     Task<DeviceWriteResult> RestoreAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken);
 
     Task<DeviceWriteResult> UpdateChannelsAsync(IReadOnlyList<ChannelUpdate> updates, AdminUser actor, CancellationToken cancellationToken);
@@ -281,7 +309,7 @@ public interface IDeviceCatalog
     /// <summary>Xoá HẲN kênh (chủ dự án chốt GD-02c — không khôi phục; thêm lại là kênh mới). Nguyên khối.</summary>
     Task<DeviceWriteResult> DeleteChannelsAsync(IReadOnlyList<ChannelKey> keys, AdminUser actor, CancellationToken cancellationToken);
 
-    /// <summary>Xem trước nhập tệp — khớp dòng theo mã thiết bị (Q-UI1). Không ghi gì.</summary>
+    /// <summary>Xem trước nhập tệp — khớp dòng theo địa chỉ thiết bị (GD-02e, trước là mã — Q-UI1). Không ghi gì.</summary>
     ImportPreview PreviewImport(DeviceImportSet set);
 
     /// <summary>Áp dụng nhập: kiểm lại toàn bộ rồi lưu nguyên khối (lỗi ⇒ không lưu gì). Không xoá thiết bị không có trong tệp.</summary>

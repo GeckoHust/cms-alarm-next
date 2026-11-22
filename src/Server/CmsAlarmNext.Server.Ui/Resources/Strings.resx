@@ -574,7 +574,7 @@ Phiên bản {0}
     <value>Đang dùng (đọc thiết bị)</value>
   </data>
   <data name="Dev_ChannelsByProfile" xml:space="preserve">
-    <value>Hồ sơ: tối đa {0} DI + {1} DO — thêm kênh ở tab Kênh</value>
+    <value>Mã hiệu: tối đa {0} DI + {1} DO — thêm kênh ở tab Kênh</value>
   </data>
   <data name="Dev_TestConnection" xml:space="preserve">
     <value>Kiểm tra kết nối</value>
@@ -610,7 +610,7 @@ Phiên bản {0}
     <value>Tên thiết bị</value>
   </data>
   <data name="DevCol_profile" xml:space="preserve">
-    <value>Loại</value>
+    <value>Mã hiệu</value>
   </data>
   <data name="DevCol_site" xml:space="preserve">
     <value>Địa điểm</value>
@@ -669,14 +669,14 @@ Phiên bản {0}
   <data name="DevTest_Unknown" xml:space="preserve">
     <value>Chưa rõ kết quả</value>
   </data>
-  <data name="Field_Code" xml:space="preserve">
-    <value>Mã</value>
-  </data>
   <data name="Field_Name" xml:space="preserve">
     <value>Tên</value>
   </data>
   <data name="Field_Profile" xml:space="preserve">
-    <value>Loại</value>
+    <value>Mã hiệu</value>
+  </data>
+  <data name="Field_Category" xml:space="preserve">
+    <value>Chủng loại</value>
   </data>
   <data name="Field_Host" xml:space="preserve">
     <value>Địa chỉ IP</value>
@@ -717,20 +717,11 @@ Phiên bản {0}
   <data name="Field_Zone" xml:space="preserve">
     <value>Vùng</value>
   </data>
-  <data name="DevIssue_CodeRequired" xml:space="preserve">
-    <value>chưa nhập</value>
-  </data>
-  <data name="DevIssue_CodeDuplicate" xml:space="preserve">
-    <value>đã có thiết bị khác dùng mã này</value>
-  </data>
-  <data name="DevIssue_CodeOfDeletedDevice" xml:space="preserve">
-    <value>mã thuộc thiết bị đã xoá — khôi phục thiết bị đó thay vì tạo mới</value>
-  </data>
   <data name="DevIssue_NameRequired" xml:space="preserve">
     <value>chưa nhập</value>
   </data>
   <data name="DevIssue_ProfileUnknown" xml:space="preserve">
-    <value>loại thiết bị không hỗ trợ</value>
+    <value>mã hiệu không hỗ trợ</value>
   </data>
   <data name="DevIssue_HostInvalid" xml:space="preserve">
     <value>không phải địa chỉ IPv4 hợp lệ</value>
@@ -757,7 +748,7 @@ Phiên bản {0}
     <value>trùng trong tệp</value>
   </data>
   <data name="DevIssue_ChannelDeviceUnknown" xml:space="preserve">
-    <value>không có thiết bị mã này (trong danh mục hoặc trong tệp)</value>
+    <value>không có thiết bị ở địa chỉ này (trong danh mục hoặc trong tệp)</value>
   </data>
   <data name="DevIssue_ChannelInvalid" xml:space="preserve">
     <value>ngoài dải của thiết bị</value>
@@ -779,9 +770,6 @@ Phiên bản {0}
   </data>
   <data name="Bulk_StartNumber" xml:space="preserve">
     <value>Số bắt đầu</value>
-  </data>
-  <data name="Bulk_CodeTemplate" xml:space="preserve">
-    <value>Mẫu mã</value>
   </data>
   <data name="Bulk_NameTemplate" xml:space="preserve">
     <value>Mẫu tên</value>
@@ -816,8 +804,8 @@ Phiên bản {0}
   <data name="BulkError_TooMany" xml:space="preserve">
     <value>Quá {0} thiết bị một lần</value>
   </data>
-  <data name="BulkError_CodeTemplateNeedsNumber" xml:space="preserve">
-    <value>Mẫu mã phải có {{n}} để mỗi thiết bị một mã</value>
+  <data name="BulkError_NameTemplateNeedsNumber" xml:space="preserve">
+    <value>Mẫu tên phải có {{n}} để mỗi thiết bị một tên</value>
   </data>
   <data name="BulkEdit_Title" xml:space="preserve">
     <value>Sửa hàng loạt</value>
@@ -850,7 +838,7 @@ Phiên bản {0}
     <value>Dòng</value>
   </data>
   <data name="Import_ColKey" xml:space="preserve">
-    <value>Mã</value>
+    <value>Thiết bị</value>
   </data>
   <data name="Import_ColAction" xml:space="preserve">
     <value>Kết quả</value>
@@ -886,7 +874,7 @@ Phiên bản {0}
     <value>Tên (mẫu)</value>
   </data>
   <data name="ChanEdit_Hint" xml:space="preserve">
-    <value>Mẫu tên: {device} mã thiết bị, {name} tên thiết bị, {kind} DI / DO, {n} số kênh — vd "{device} {kind}{n}".</value>
+    <value>Mẫu tên: {name} tên thiết bị, {kind} DI / DO, {n} số kênh — vd "{name} {kind}{n}".</value>
   </data>
   <data name="Xlsx_SheetDevices" xml:space="preserve">
     <value>Thiết bị</value>
@@ -894,14 +882,11 @@ Phiên bản {0}
   <data name="Xlsx_SheetChannels" xml:space="preserve">
     <value>Kênh</value>
   </data>
-  <data name="Xlsx_Code" xml:space="preserve">
-    <value>Mã</value>
-  </data>
   <data name="Xlsx_Name" xml:space="preserve">
     <value>Tên</value>
   </data>
   <data name="Xlsx_Profile" xml:space="preserve">
-    <value>Loại</value>
+    <value>Mã hiệu</value>
   </data>
   <data name="Xlsx_Host" xml:space="preserve">
     <value>IP</value>
@@ -926,9 +911,6 @@ Phiên bản {0}
   </data>
   <data name="Xlsx_Note" xml:space="preserve">
     <value>Ghi chú</value>
-  </data>
-  <data name="Xlsx_Device" xml:space="preserve">
-    <value>Mã thiết bị</value>
   </data>
   <data name="Xlsx_Kind" xml:space="preserve">
     <value>Loại kênh</value>
@@ -975,6 +957,9 @@ Phiên bản {0}
   <data name="DevCol_port" xml:space="preserve">
     <value>Port</value>
   </data>
+  <data name="DevCol_category" xml:space="preserve">
+    <value>Chủng loại</value>
+  </data>
   <data name="Dev_AddDevice" xml:space="preserve">
     <value>Thêm thiết bị</value>
   </data>
@@ -988,7 +973,7 @@ Phiên bản {0}
     <value>Sửa thiết bị đang chọn (F2, bấm đúp)</value>
   </data>
   <data name="Dev_TipClone" xml:space="preserve">
-    <value>Nhân bản: mã và IP tự tăng một (Ctrl+D)</value>
+    <value>Nhân bản: IP tự tăng một (Ctrl+D)</value>
   </data>
   <data name="Dev_TipDelete" xml:space="preserve">
     <value>Xoá thiết bị đang chọn (Del)</value>
@@ -997,7 +982,7 @@ Phiên bản {0}
     <value>Xem kênh</value>
   </data>
   <data name="Dev_SearchPlaceholder" xml:space="preserve">
-    <value>Tìm tên, IP, mã…</value>
+    <value>Tìm tên, IP…</value>
   </data>
   <data name="Dev_ChannelSearchPlaceholder" xml:space="preserve">
     <value>Tìm thiết bị, kênh, vùng…</value>

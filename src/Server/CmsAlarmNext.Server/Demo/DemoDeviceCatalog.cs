@@ -6,7 +6,7 @@ namespace CmsAlarmNext.Server.Demo;
 /// <summary>
 /// Danh mục thiết bị MẪU (GD-02), chạy trong bộ nhớ: không mở socket, không đọc / ghi CSDL. Tự đổi trạng thái giả (kênh DI đổi,
 /// thiết bị mất / có lại kết nối) để xem trang Thiết bị "sống" và thử walk test.
-/// Luật ở đây (mã trùng, địa chỉ trùng, nhập nguyên khối…) chỉ để xem giao diện — <b>không phải đặc tả</b>; luật thật viết trong UseCase
+/// Luật ở đây (địa chỉ trùng, nhập nguyên khối khớp theo địa chỉ…) chỉ để xem giao diện — <b>không phải đặc tả</b>; luật thật viết trong UseCase
 /// có test theo bảng kịch bản (kế hoạch mục 11), không chép code này sang Core.
 /// </summary>
 internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
@@ -15,7 +15,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     internal const int MinPollMs = 100;
     internal const int MaxPollMs = 60_000;
 
-    private static readonly DeviceProfile Adam6060 = new("ADAM-6060", "ADAM-6060", 502, 6, 6);
+    private static readonly DeviceProfile Adam6060 = new("ADAM-6060", "ADAM-6060", "ADAM60XX", 502, 6, 6);
     private static readonly string[] SiteNames = ["Kho Hà Nội", "CN Đà Nẵng", "CN Hồ Chí Minh", "Chi nhánh 2"];
     private static readonly string[] SitePrefixes = ["HN", "DN", "HCM", "CN2"];
     private static readonly string[] AreaNames = ["Kho chính", "Văn phòng", "Bãi xe", "Kho phụ"];
@@ -119,7 +119,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             if (index < 0)
             {
                 savedId = AddDevice(draft);
-                _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm thiết bị", $"{draft.Code} {draft.Host}:{draft.Port}");
+                _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm thiết bị", Describe(draft));
             }
             else
             {
@@ -133,7 +133,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 }
 
                 savedId = old.Id;
-                _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa thiết bị", draft.Code);
+                _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa thiết bị", Describe(draft));
             }
 
             ConfigurationChanged();
@@ -155,7 +155,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             }
 
             var ids = normalized.Select(AddDevice).ToList();
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm hàng loạt", $"{ids.Count} thiết bị: {normalized[0].Code} … {normalized[^1].Code}");
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm hàng loạt", $"{ids.Count} thiết bị: {Describe(normalized[0])} … {Describe(normalized[^1])}");
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(ids));
         }
@@ -255,7 +255,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 _devices[i] = _devices[i] with { Deleted = true, Revision = _devices[i].Revision + 1, State = DeviceConnectionState.Disabled };
             }
 
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Xoá thiết bị", string.Join(", ", indexes.Select(i => _devices[i].Settings.Code).Take(20)));
+            _audit.Record(actor.Login, AuditSource.ServerConsole, "Xoá thiết bị", string.Join(", ", indexes.Select(i => Describe(_devices[i].Settings)).Take(20)));
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(ids));
         }
@@ -394,7 +394,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             }
 
             _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm kênh",
-                string.Join(", ", channels.Take(20).Select(c => $"{CodeOf(c.DeviceId)}/{DeviceWorkbook.KindText(c.Kind)}{c.Index}")));
+                string.Join(", ", channels.Take(20).Select(c => $"{NameOf(c.DeviceId)}/{DeviceWorkbook.KindText(c.Kind)}{c.Index}")));
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(channels.Select(c => c.DeviceId).Distinct().ToList()));
         }
@@ -441,7 +441,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             }
 
             _audit.Record(actor.Login, AuditSource.ServerConsole, "Xoá kênh",
-                string.Join(", ", keys.Take(20).Select(k => $"{CodeOf(k.DeviceId)}/{DeviceWorkbook.KindText(k.Kind)}{k.Index}")));
+                string.Join(", ", keys.Take(20).Select(k => $"{NameOf(k.DeviceId)}/{DeviceWorkbook.KindText(k.Kind)}{k.Index}")));
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(keys.Select(k => k.DeviceId).Distinct().ToList()));
         }
@@ -486,9 +486,10 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 ids.Add(id);
             }
 
-            foreach (var channel in plan.Channels)
+            foreach (var (channel, address) in plan.Channels)
             {
-                var deviceId = _devices.First(d => !d.Deleted && CodeEquals(d.Settings.Code, channel.DeviceCode)).Id;
+                // Thiết bị mới trong cùng tệp đã được thêm ở trên ⇒ tìm theo địa chỉ thấy cả thiết bị mới
+                var deviceId = _devices.First(d => !d.Deleted && DeviceAddress.Of(d.Settings) == address).Id;
                 var list = _channels[deviceId];
                 var i = FindChannel(deviceId, channel.Kind, channel.Index);
                 if (i < 0)
@@ -629,159 +630,150 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         ImportPreview Preview,
         List<DeviceDraft> Creates,
         List<(Guid Id, DeviceDraft Draft)> Updates,
-        List<ChannelImportRow> Channels);
+        List<(ChannelImportRow Row, DeviceAddress Address)> Channels);
 
-    /// <summary>Lập kế hoạch nhập (gọi trong khoá). Kiểm trùng mã trong tệp, trùng địa chỉ trên trạng thái SAU khi nhập.</summary>
+    /// <summary>
+    /// Lập kế hoạch nhập (gọi trong khoá). GD-02e: dòng khớp thiết bị đang có theo địa chỉ IP + cổng + unit (không còn mã) — địa chỉ chưa có
+    /// ⇒ thêm mới; hai dòng cùng địa chỉ ⇒ lỗi trùng trong tệp. Kênh tìm thiết bị theo địa chỉ trên trạng thái SAU khi nhập.
+    /// </summary>
     private ImportPlan Plan(DeviceImportSet set)
     {
         var rows = new List<ImportPreviewRow>();
         var creates = new List<DeviceDraft>();
         var updates = new List<(Guid, DeviceDraft)>();
-        var channels = new List<ChannelImportRow>();
+        var channels = new List<(ChannelImportRow, DeviceAddress)>();
 
-        var duplicateCodes = set.Devices
-            .Where(r => r.Code.Trim().Length > 0)
-            .GroupBy(r => r.Code.Trim(), StringComparer.OrdinalIgnoreCase)
+        var active = _devices.Where(d => !d.Deleted).ToList();
+        var activeAddresses = active.Select(d => DeviceAddress.Of(d.Settings)).ToList();
+        var deviceRows = set.Devices
+            .Select(r => (Row: r, Address: ResolveAddress(r.Host, r.Port, r.UnitId, Profile(r.ProfileId)?.DefaultPort, activeAddresses)))
+            .ToList();
+        var duplicateAddresses = deviceRows
+            .Where(r => r.Address is not null)
+            .GroupBy(r => r.Address!.Value)
             .Where(g => g.Count() > 1)
             .Select(g => g.Key)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .ToHashSet();
 
-        // Trạng thái sau khi nhập: thiết bị đang có (đã thay bản cập nhật) + thiết bị mới → để kiểm trùng địa chỉ
-        var final = _devices.Where(d => !d.Deleted).ToDictionary(d => d.Settings.Code, d => d.Settings, StringComparer.OrdinalIgnoreCase);
-        var planned = new List<(DeviceImportRow Row, DeviceDraft? Draft, ImportAction Action, List<DeviceField> Changed, List<DeviceProblem> Problems)>();
+        // Trạng thái sau khi nhập theo địa chỉ: thiết bị đang có (đã thay bản cập nhật) + thiết bị mới → kênh trong tệp tìm thiết bị ở đây
+        var final = new Dictionary<DeviceAddress, DeviceDraft>();
+        foreach (var device in active)
+        {
+            final.TryAdd(DeviceAddress.Of(device.Settings), device.Settings);
+        }
 
-        foreach (var row in set.Devices)
+        foreach (var (row, address) in deviceRows)
         {
             var problems = new List<DeviceProblem>(row.Problems);
-            var code = row.Code.Trim();
             var changed = new List<DeviceField>();
-            DeviceDraft? draft = null;
             var action = ImportAction.Error;
 
-            if (code.Length == 0)
+            if (address is not { } key)
             {
-                problems.Add(new DeviceProblem(DeviceIssue.CodeRequired, DeviceField.Code));
+                problems.Add(new DeviceProblem(DeviceIssue.HostInvalid, DeviceField.Host));
             }
-            else if (duplicateCodes.Contains(code))
+            else if (duplicateAddresses.Contains(key))
             {
-                problems.Add(new DeviceProblem(DeviceIssue.DuplicateInFile, DeviceField.Code));
+                problems.Add(new DeviceProblem(DeviceIssue.DuplicateInFile, DeviceField.Host));
             }
             else
             {
-                var existing = _devices.FirstOrDefault(d => CodeEquals(d.Settings.Code, code));
-                if (existing is { Deleted: true })
+                var existing = active.FirstOrDefault(d => DeviceAddress.Of(d.Settings) == key);
+                DeviceDraft draft;
+                if (existing is not null)
                 {
-                    problems.Add(new DeviceProblem(DeviceIssue.CodeOfDeletedDevice, DeviceField.Code));
-                }
-                else if (existing is not null)
-                {
-                    draft = Normalize(Merge(existing.Settings, row));
+                    draft = Normalize(Merge(existing.Settings, row) with { Host = key.Host, Port = key.Port, UnitId = key.UnitId });
                     changed = Diff(existing.Settings, draft);
                     action = changed.Count == 0 ? ImportAction.Unchanged : ImportAction.Update;
-                    final[existing.Settings.Code] = draft;
                 }
                 else
                 {
                     var profile = Profile(row.ProfileId);
                     draft = Normalize(new DeviceDraft(
-                        code,
                         row.Name ?? string.Empty,
                         profile?.Id ?? row.ProfileId ?? string.Empty,
-                        row.Host ?? string.Empty,
-                        row.Port ?? profile?.DefaultPort ?? 502,
-                        row.UnitId ?? 1,
+                        key.Host,
+                        key.Port,
+                        key.UnitId,
                         row.Site ?? string.Empty,
                         row.Area ?? string.Empty,
                         row.Enabled ?? true,
                         row.PollIntervalMs ?? 500,
                         row.Note ?? string.Empty));
                     action = ImportAction.Create;
-                    final[code] = draft;
                 }
 
-                if (draft is not null)
+                final[key] = draft;
+                problems.AddRange(ValidateFields(draft));
+                if (problems.Count == 0 && action == ImportAction.Create)
                 {
-                    problems.AddRange(ValidateFields(draft));
+                    creates.Add(draft);
+                }
+                else if (problems.Count == 0 && action == ImportAction.Update)
+                {
+                    updates.Add((existing!.Id, draft));
                 }
             }
 
-            planned.Add((row, draft, problems.Count > 0 ? ImportAction.Error : action, changed, problems));
+            rows.Add(new ImportPreviewRow(ImportSheet.Devices, row.Row, address?.ToString() ?? row.Host?.Trim() ?? string.Empty,
+                problems.Count > 0 ? ImportAction.Error : action, changed, problems));
         }
 
-        foreach (var item in planned)
-        {
-            var problems = item.Problems;
-            if (item.Draft is not null
-                && final.Values.Count(s => SameAddress(s, item.Draft)) > 1
-                && !problems.Any(p => p.Issue == DeviceIssue.AddressDuplicate))
-            {
-                problems.Add(new DeviceProblem(DeviceIssue.AddressDuplicate, DeviceField.Host));
-            }
-
-            var action = problems.Count > 0 ? ImportAction.Error : item.Action;
-            rows.Add(new ImportPreviewRow(ImportSheet.Devices, item.Row.Row, item.Row.Code.Trim(), action, item.Changed, problems));
-            if (action == ImportAction.Create)
-            {
-                creates.Add(item.Draft!);
-            }
-            else if (action == ImportAction.Update)
-            {
-                var existing = _devices.First(d => !d.Deleted && CodeEquals(d.Settings.Code, item.Draft!.Code));
-                updates.Add((existing.Id, item.Draft!));
-            }
-        }
-
-        var seenChannels = new HashSet<(string, ChannelKind, int)>();
-        var duplicateChannels = set.Channels
-            .GroupBy(c => (c.DeviceCode.Trim().ToUpperInvariant(), c.Kind, c.Index))
+        var channelRows = set.Channels
+            .Select(c => (Row: c, Address: ResolveAddress(c.DeviceHost, c.DevicePort, c.DeviceUnitId, null, final.Keys)))
+            .ToList();
+        var duplicateChannels = channelRows
+            .Where(c => c.Address is not null)
+            .GroupBy(c => (c.Address!.Value, c.Row.Kind, c.Row.Index))
             .Where(g => g.Count() > 1)
             .Select(g => g.Key)
             .ToHashSet();
+        var seenChannels = new HashSet<(DeviceAddress, ChannelKind, int)>();
 
-        foreach (var row in set.Channels)
+        foreach (var (row, address) in channelRows)
         {
             var problems = new List<DeviceProblem>(row.Problems);
-            var key = (row.DeviceCode.Trim().ToUpperInvariant(), row.Kind, row.Index);
-            var label = $"{row.DeviceCode.Trim()}/{DeviceWorkbook.KindText(row.Kind)}{row.Index}";
+            var label = $"{address?.ToString() ?? row.DeviceHost.Trim()}/{DeviceWorkbook.KindText(row.Kind)}{row.Index}";
             var changed = new List<DeviceField>();
             var action = ImportAction.Error;
 
-            if (duplicateChannels.Contains(key))
-            {
-                problems.Add(new DeviceProblem(DeviceIssue.DuplicateInFile, DeviceField.ChannelIndex));
-            }
-            else if (!final.TryGetValue(row.DeviceCode.Trim(), out var device))
+            if (address is not { } key || !final.TryGetValue(key, out var device))
             {
                 problems.Add(new DeviceProblem(DeviceIssue.ChannelDeviceUnknown, DeviceField.Device));
             }
+            else if (duplicateChannels.Contains((key, row.Kind, row.Index)))
+            {
+                problems.Add(new DeviceProblem(DeviceIssue.DuplicateInFile, DeviceField.ChannelIndex));
+            }
+            else if (!InRange(Profile(device.ProfileId), row.Kind, row.Index))
+            {
+                problems.Add(new DeviceProblem(DeviceIssue.ChannelInvalid, DeviceField.ChannelIndex));
+            }
             else
             {
-                if (!InRange(Profile(device.ProfileId), row.Kind, row.Index))
+                // Tên kênh để trống = giữ tên cũ (kênh luôn phải có tên)
+                var existingDevice = active.FirstOrDefault(d => DeviceAddress.Of(d.Settings) == key);
+                var current = existingDevice is null ? null : _channels[existingDevice.Id].FirstOrDefault(c => c.Kind == row.Kind && c.Index == row.Index);
+                var defaultName = DefaultChannelName(row.Kind, row.Index);
+                if (!string.IsNullOrEmpty(row.Name) && row.Name != (current?.Name ?? defaultName))
                 {
-                    problems.Add(new DeviceProblem(DeviceIssue.ChannelInvalid, DeviceField.ChannelIndex));
+                    changed.Add(DeviceField.Name);
                 }
-                else
+
+                if (row.Contact is not null && row.Contact != (current?.Contact ?? ContactType.NormallyOpen))
                 {
-                    // Tên kênh để trống = giữ tên cũ (kênh luôn phải có tên)
-                    var existingDevice = _devices.FirstOrDefault(d => !d.Deleted && CodeEquals(d.Settings.Code, device.Code));
-                    var current = existingDevice is null ? null : _channels[existingDevice.Id].FirstOrDefault(c => c.Kind == row.Kind && c.Index == row.Index);
-                    var defaultName = DefaultChannelName(row.Kind, row.Index);
-                    if (!string.IsNullOrEmpty(row.Name) && row.Name != (current?.Name ?? defaultName))
-                    {
-                        changed.Add(DeviceField.Name);
-                    }
+                    changed.Add(DeviceField.Contact);
+                }
 
-                    if (row.Contact is not null && row.Contact != (current?.Contact ?? ContactType.NormallyOpen))
-                    {
-                        changed.Add(DeviceField.Contact);
-                    }
+                if (row.Zone is not null && row.Zone != (current?.Zone ?? string.Empty))
+                {
+                    changed.Add(DeviceField.Zone);
+                }
 
-                    if (row.Zone is not null && row.Zone != (current?.Zone ?? string.Empty))
-                    {
-                        changed.Add(DeviceField.Zone);
-                    }
-
-                    action = current is null ? ImportAction.Create : changed.Count == 0 ? ImportAction.Unchanged : ImportAction.Update;
+                action = current is null ? ImportAction.Create : changed.Count == 0 ? ImportAction.Unchanged : ImportAction.Update;
+                if (seenChannels.Add((key, row.Kind, row.Index)) && action != ImportAction.Unchanged)
+                {
+                    channels.Add((row, key));
                 }
             }
 
@@ -789,15 +781,39 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             {
                 action = ImportAction.Error;
             }
-            else if (seenChannels.Add(key) && action != ImportAction.Unchanged)
-            {
-                channels.Add(row);
-            }
 
             rows.Add(new ImportPreviewRow(ImportSheet.Channels, row.Row, label, action, changed, problems));
         }
 
         return new ImportPlan(new ImportPreview(rows), creates, updates, channels);
+    }
+
+    /// <summary>
+    /// Địa chỉ của một dòng nhập (null nếu không ghi IP). Tệp không ghi cổng / unit: nếu đúng một thiết bị trong <paramref name="known"/> có IP đó
+    /// (và khớp phần đã ghi) thì lấy địa chỉ của thiết bị đó — tránh tạo thiết bị thứ hai cùng IP khi thiết bị dùng cổng khác 502; không thì
+    /// cổng mặc định của mã hiệu (<paramref name="defaultPort"/>, không rõ ⇒ 502) và unit 1.
+    /// </summary>
+    private static DeviceAddress? ResolveAddress(string? host, int? port, int? unitId, int? defaultPort, IEnumerable<DeviceAddress> known)
+    {
+        host = host?.Trim();
+        if (string.IsNullOrEmpty(host))
+        {
+            return null;
+        }
+
+        if (port is null || unitId is null)
+        {
+            var matches = known
+                .Where(a => a.Host == host && (port is null || a.Port == port) && (unitId is null || a.UnitId == unitId))
+                .Take(2)
+                .ToList();
+            if (matches.Count == 1)
+            {
+                return matches[0];
+            }
+        }
+
+        return new DeviceAddress(host, port ?? defaultPort ?? DeviceAddress.DefaultPort, unitId ?? DeviceAddress.DefaultUnitId);
     }
 
     private static DeviceDraft Merge(DeviceDraft current, DeviceImportRow row) => current with
@@ -838,16 +854,13 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         return changed;
     }
 
-    /// <summary>Kiểm một thiết bị so với các thiết bị khác (<paramref name="others"/> gồm cả đã xoá — mã của thiết bị đã xoá vẫn giữ).</summary>
+    /// <summary>
+    /// Kiểm một thiết bị so với các thiết bị khác (<paramref name="others"/> gồm cả đã xoá). Không còn mã (GD-02e): chỉ chặn trùng địa chỉ với
+    /// thiết bị chưa xoá (thiết bị đã xoá cùng địa chỉ thì khôi phục sẽ báo trùng — như trước).
+    /// </summary>
     private List<DeviceProblem> Validate(DeviceDraft draft, IReadOnlyList<DeviceRecord> others)
     {
         var problems = ValidateFields(draft);
-        var sameCode = others.FirstOrDefault(d => CodeEquals(d.Settings.Code, draft.Code));
-        if (draft.Code.Length > 0 && sameCode is not null)
-        {
-            problems.Add(new DeviceProblem(sameCode.Deleted ? DeviceIssue.CodeOfDeletedDevice : DeviceIssue.CodeDuplicate, DeviceField.Code));
-        }
-
         if (others.Any(d => !d.Deleted && SameAddress(d.Settings, draft)))
         {
             problems.Add(new DeviceProblem(DeviceIssue.AddressDuplicate, DeviceField.Host));
@@ -859,11 +872,6 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     private List<DeviceProblem> ValidateFields(DeviceDraft draft)
     {
         var problems = new List<DeviceProblem>();
-        if (draft.Code.Length == 0)
-        {
-            problems.Add(new DeviceProblem(DeviceIssue.CodeRequired, DeviceField.Code));
-        }
-
         if (draft.Name.Length == 0)
         {
             problems.Add(new DeviceProblem(DeviceIssue.NameRequired, DeviceField.Name));
@@ -899,9 +907,10 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
 
     /// <summary>Hai thiết bị cùng IP + cổng + unit = cùng một bộ ADAM → không cho (không hai kết nối tới một ADAM).</summary>
     private static bool SameAddress(DeviceDraft a, DeviceDraft b) =>
-        a.Host == b.Host && a.Port == b.Port && a.UnitId == b.UnitId && a.Host.Length > 0;
+        a.Host.Trim().Length > 0 && DeviceAddress.Of(a) == DeviceAddress.Of(b);
 
-    private static bool CodeEquals(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Thiết bị trong nhật ký thao tác: tên + địa chỉ (không còn mã — GD-02e).</summary>
+    private static string Describe(DeviceDraft draft) => $"{draft.Name} ({DeviceAddress.Of(draft)})";
 
     private DeviceProfile? Profile(string? id) =>
         Profiles.FirstOrDefault(p => string.Equals(p.Id, id?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -911,7 +920,6 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         var profile = Profile(d.ProfileId);
         return d with
         {
-            Code = d.Code?.Trim() ?? string.Empty,
             Name = d.Name?.Trim() ?? string.Empty,
             ProfileId = profile?.Id ?? d.ProfileId?.Trim() ?? string.Empty,
             Host = d.Host?.Trim() ?? string.Empty,
@@ -973,7 +981,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     /// <summary>Kênh của một thiết bị luôn xếp DI trước DO, theo số kênh.</summary>
     private static ChannelRecord[] Sorted(IEnumerable<ChannelRecord> channels) => [.. channels.OrderBy(c => c.Kind).ThenBy(c => c.Index)];
 
-    private string CodeOf(Guid deviceId) => _devices.FirstOrDefault(d => d.Id == deviceId)?.Settings.Code ?? deviceId.ToString();
+    private string NameOf(Guid deviceId) =>
+        _devices.FirstOrDefault(d => d.Id == deviceId)?.Settings is { } s ? Describe(s) : deviceId.ToString();
 
     private static string DefaultChannelName(ChannelKind kind, int index) => $"{DeviceWorkbook.KindText(kind)}{index}";
 
@@ -994,12 +1003,12 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         {
             var site = i % SiteNames.Length;
             var number = ++perSite[site];
-            var code = $"{SitePrefixes[site]}-{number.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(width, '0')}";
+            // Nhãn ngắn chỉ để đặt tên vùng mẫu (thiết bị không còn mã — GD-02e)
+            var tag = $"{SitePrefixes[site]}-{number.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(width, '0')}";
             var area = AreaNames[number % AreaNames.Length];
             var enabled = i % 37 != 36;
             var draft = new DeviceDraft(
-                code,
-                // Tên có tiền tố địa điểm để không trùng giữa các địa điểm (danh sách không còn cột Mã)
+                // Tên có tiền tố địa điểm để không trùng giữa các địa điểm
                 $"{SitePrefixes[site]} {area.ToLowerInvariant()} {number:00}",
                 Adam6060.Id,
                 $"192.168.{10 + (i / 200)}.{10 + (i % 200)}",
@@ -1024,7 +1033,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             {
                 channels.Add(new ChannelRecord(id, ChannelKind.DigitalInput, n, InputNames[n],
                     n < 2 ? ContactType.NormallyClosed : ContactType.NormallyOpen,
-                    n < 4 ? $"{code} {InputNames[n]}" : string.Empty,
+                    n < 4 ? $"{tag} {InputNames[n]}" : string.Empty,
                     state == DeviceConnectionState.Connected ? false : null,
                     null));
             }

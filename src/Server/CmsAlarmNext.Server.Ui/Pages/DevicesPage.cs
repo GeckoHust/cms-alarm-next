@@ -23,8 +23,9 @@ internal sealed class DevicesPage : PageForm
 {
     // Thứ tự cột theo chủ dự án (2026-11-21): STT, Tên thiết bị, Địa chỉ IP, Port, Loại, Địa điểm, Khu vực, Trạng thái, rồi các cột phụ (bỏ Mã, Unit, Lần đọc cuối)
     // Số DI, Số DO sau cột Loại (chủ dự án yêu cầu 2026-11-21, bổ sung GD-02b)
+    // GD-02e (2026-11-22): thêm Chủng loại ngay trước Mã hiệu (cột "profile", trước là "Loại")
     private static readonly string[] DeviceColumnNames =
-        ["index", "name", "host", "port", "profile", "di", "do", "site", "area", "state", "poll", "note"];
+        ["index", "name", "host", "port", "category", "profile", "di", "do", "site", "area", "state", "poll", "note"];
     private static readonly HashSet<string> HiddenByDefault = ["poll", "note"];
 
     private readonly PageContext _context;
@@ -491,15 +492,16 @@ internal sealed class DevicesPage : PageForm
         filterRow.Controls.Add(chips, 0, 0);
         filterRow.Controls.Add(filters, 1, 0);
 
-        // Lưới
+        // Lưới. GD-02e thêm cột Chủng loại (10): STT 4 → 5, Tên 18 → 17, Số DI / Số DO 7 → 6 — ở 1280 px "STT" và "ADAM60XX" không bị cắt
         _deviceGrid.Columns.AddRange(
-            UiGrid.Column("index", 4),
-            UiGrid.Column("name", 18, sortable: true),
+            UiGrid.Column("index", 5),
+            UiGrid.Column("name", 17, sortable: true),
             UiGrid.Column("host", 11, sortable: true),
             UiGrid.Column("port", 5, sortable: true),
+            UiGrid.Column("category", 10, sortable: true),
             UiGrid.Column("profile", 9, sortable: true),
-            UiGrid.Column("di", 7, sortable: true),
-            UiGrid.Column("do", 7, sortable: true),
+            UiGrid.Column("di", 6, sortable: true),
+            UiGrid.Column("do", 6, sortable: true),
             UiGrid.Column("site", 12, sortable: true),
             UiGrid.Column("area", 10, sortable: true),
             UiGrid.Column("state", 11, sortable: true),
@@ -949,7 +951,7 @@ internal sealed class DevicesPage : PageForm
     }
 
     /// <summary>
-    /// Ô chọn thiết bị tab Kênh (GD-02c): "Tất cả" + thiết bị chưa xoá theo tên (tên trùng thì kèm mã). Danh mục đổi ⇒ dựng lại, giữ thiết bị đang chọn.
+    /// Ô chọn thiết bị tab Kênh (GD-02c): "Tất cả" + thiết bị chưa xoá theo tên (tên trùng thì kèm địa chỉ). Danh mục đổi ⇒ dựng lại, giữ thiết bị đang chọn.
     /// </summary>
     private void RefreshChannelDeviceFilter()
     {
@@ -977,13 +979,27 @@ internal sealed class DevicesPage : PageForm
     private Guid? SelectedFilterDevice =>
         _channelDeviceFilter.SelectedIndex > 0 && _channelDeviceFilter.SelectedIndex < _deviceFilterIds.Count ? _deviceFilterIds[_channelDeviceFilter.SelectedIndex] : null;
 
-    private List<DeviceRecord> ActiveDevicesByName() =>
-        [.. _devices.Where(d => !d.Deleted)
-            .OrderBy(d => d.Settings.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(d => d.Settings.Code, StringComparer.OrdinalIgnoreCase)];
+    private List<DeviceRecord> ActiveDevicesByName()
+    {
+        var list = _devices.Where(d => !d.Deleted).ToList();
+        list.Sort((a, b) =>
+        {
+            var byName = string.Compare(a.Settings.Name, b.Settings.Name, StringComparison.CurrentCultureIgnoreCase);
+            return byName != 0 ? byName : CompareAddress(a.Settings, b.Settings);
+        });
+        return list;
+    }
 
+    /// <summary>Tên trùng nhau ⇒ kèm địa chỉ để phân biệt (không còn mã — GD-02e).</summary>
     private static string DeviceLabel(DeviceRecord device, HashSet<string> duplicateNames) =>
-        duplicateNames.Contains(device.Settings.Name) ? $"{device.Settings.Name} ({device.Settings.Code})" : device.Settings.Name;
+        duplicateNames.Contains(device.Settings.Name) ? $"{device.Settings.Name} ({DeviceFormat.Address(device.Settings)})" : device.Settings.Name;
+
+    /// <summary>Mã hiệu của thiết bị (null nếu danh mục không khai báo).</summary>
+    private DeviceProfile? ProfileOf(DeviceDraft settings) =>
+        _catalog.Profiles.FirstOrDefault(p => string.Equals(p.Id, settings.ProfileId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Chủng loại suy ra từ mã hiệu (GD-02e); mã hiệu lạ ⇒ trống.</summary>
+    private string CategoryOf(DeviceDraft settings) => ProfileOf(settings)?.Category ?? string.Empty;
 
     /// <summary>Chọn thiết bị trong ô lọc tab Kênh (null = Tất cả).</summary>
     internal void FilterChannelsByDevice(Guid? id)
@@ -1015,7 +1031,6 @@ internal sealed class DevicesPage : PageForm
             && (profile is null || string.Equals(d.Settings.ProfileId, profile, StringComparison.OrdinalIgnoreCase))
             && (state is null || (!d.Deleted && d.State == state))
             && (search.Length == 0
-                || d.Settings.Code.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                 || d.Settings.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                 || d.Settings.Host.Contains(search, StringComparison.OrdinalIgnoreCase)));
         _visible = [.. query];
@@ -1052,6 +1067,7 @@ internal sealed class DevicesPage : PageForm
             "name" => string.Compare(a.Settings.Name, b.Settings.Name, StringComparison.CurrentCultureIgnoreCase),
             "host" => CompareAddress(a.Settings, b.Settings),
             "port" => a.Settings.Port.CompareTo(b.Settings.Port),
+            "category" => string.Compare(CategoryOf(a.Settings), CategoryOf(b.Settings), StringComparison.OrdinalIgnoreCase),
             "profile" => string.Compare(a.Settings.ProfileId, b.Settings.ProfileId, StringComparison.OrdinalIgnoreCase),
             "di" => ChannelCounts(a).Inputs.CompareTo(ChannelCounts(b).Inputs),
             "do" => ChannelCounts(a).Outputs.CompareTo(ChannelCounts(b).Outputs),
@@ -1063,7 +1079,8 @@ internal sealed class DevicesPage : PageForm
         };
         if (result == 0)
         {
-            result = string.Compare(a.Settings.Code, b.Settings.Code, StringComparison.OrdinalIgnoreCase);
+            // Thứ tự ổn định khi bằng nhau: theo địa chỉ (khoá thiết bị — GD-02e)
+            result = CompareAddress(a.Settings, b.Settings);
         }
 
         return _sortAscending ? result : -result;
@@ -1205,6 +1222,7 @@ internal sealed class DevicesPage : PageForm
             "index" => (e.RowIndex + 1).ToString(UiText.Culture),
             "host" => s.Host,
             "port" => s.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "category" => CategoryOf(s),
             "profile" => s.ProfileId,
             "di" => ChannelCounts(d).Inputs.ToString(UiText.Culture),
             "do" => ChannelCounts(d).Outputs.ToString(UiText.Culture),
@@ -1460,13 +1478,9 @@ internal sealed class DevicesPage : PageForm
             return;
         }
 
+        // Không còn mã (GD-02e): chỉ IP tự tăng một; trùng địa chỉ vẫn do danh mục kiểm khi lưu
         var source = selected[0].Settings;
-        var codes = _devices.Select(d => d.Settings.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        BeginAdd(source with
-        {
-            Code = DeviceBatchGenerator.NextCode(source.Code, codes),
-            Host = DeviceBatchGenerator.NextHost(source.Host) ?? source.Host,
-        });
+        BeginAdd(source with { Host = DeviceBatchGenerator.NextHost(source.Host) ?? source.Host });
     }
 
     private void BulkAdd()
@@ -1556,7 +1570,7 @@ internal sealed class DevicesPage : PageForm
         }
     }
 
-    /// <summary>Thao tác ghi không có hộp thoại riêng: lỗi kiểm tra hiện bằng hộp thông báo (theo mã thiết bị).</summary>
+    /// <summary>Thao tác ghi không có hộp thoại riêng: lỗi kiểm tra hiện bằng hộp thông báo (theo tên thiết bị).</summary>
     private async Task RunWriteAsync(Func<Task<DeviceWriteResult>> action, IReadOnlyList<Guid>? positions = null)
     {
         SetBusy(true);
@@ -1568,10 +1582,10 @@ internal sealed class DevicesPage : PageForm
             {
                 var lines = result.Problems.Select(p =>
                 {
-                    var code = positions is not null && p.Position < positions.Count && _byId.TryGetValue(positions[p.Position], out var d)
-                        ? d.Settings.Code + ": "
+                    var device = positions is not null && p.Position < positions.Count && _byId.TryGetValue(positions[p.Position], out var d)
+                        ? d.Settings.Name + ": "
                         : string.Empty;
-                    return code + DeviceFormat.Problem(p.Problem);
+                    return device + DeviceFormat.Problem(p.Problem);
                 });
                 MessageBox.Show(this, string.Join(Environment.NewLine, lines.Take(15)), UiText.Get("Page_Devices"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -1737,9 +1751,13 @@ internal sealed class DevicesPage : PageForm
         ChannelKind? kind = _kindFilter.SelectedIndex > 0 ? (ChannelKind)(_kindFilter.SelectedIndex - 1) : null;
         var site = _channelSiteFilter.SelectedIndex > 0 ? (string)_channelSiteFilter.SelectedItem! : null;
         var deviceFilter = SelectedFilterDevice;
-        // Gõ đúng mã một thiết bị ⇒ chỉ kênh của thiết bị đó (mã "HN-0001" không lẫn "HN-00010")
-        var exactDevice = search.Length == 0 ? null
-            : _devices.FirstOrDefault(d => !d.Deleted && string.Equals(d.Settings.Code, search, StringComparison.OrdinalIgnoreCase))?.Id;
+        // Gõ đúng IP một thiết bị ⇒ chỉ kênh của thiết bị đó ("10.0.0.3" không lẫn "10.0.0.33"; trước GD-02e là theo mã)
+        var exactDevices = search.Length == 0 ? null
+            : _devices.Where(d => !d.Deleted && string.Equals(d.Settings.Host, search, StringComparison.OrdinalIgnoreCase)).Select(d => d.Id).ToHashSet();
+        if (exactDevices is { Count: 0 })
+        {
+            exactDevices = null;
+        }
 
         _visibleChannels = [.. _channels.Where(c =>
         {
@@ -1750,13 +1768,13 @@ internal sealed class DevicesPage : PageForm
                 return false;
             }
 
-            if (exactDevice is not null)
+            if (exactDevices is not null)
             {
-                return c.DeviceId == exactDevice;
+                return exactDevices.Contains(c.DeviceId);
             }
 
             return search.Length == 0
-                || device.Settings.Code.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || device.Settings.Host.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || device.Settings.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                 || c.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                 || c.Zone.Contains(search, StringComparison.CurrentCultureIgnoreCase);
@@ -1903,8 +1921,7 @@ internal sealed class DevicesPage : PageForm
         var devices = ActiveDevicesByName();
         var duplicateNames = devices.GroupBy(d => d.Settings.Name, StringComparer.CurrentCultureIgnoreCase)
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
-        var choices = devices.Select(d => new ChannelDeviceChoice(d.Id, d.Settings.Code, d.Settings.Name, DeviceLabel(d, duplicateNames),
-            _catalog.Profiles.FirstOrDefault(p => string.Equals(p.Id, d.Settings.ProfileId, StringComparison.OrdinalIgnoreCase)),
+        var choices = devices.Select(d => new ChannelDeviceChoice(d.Id, d.Settings.Name, DeviceLabel(d, duplicateNames), ProfileOf(d.Settings),
             [.. byDevice[d.Id]])).ToList();
         if (choices.Count == 0)
         {
@@ -1968,7 +1985,7 @@ internal sealed class DevicesPage : PageForm
                 var device = _byId[c.DeviceId].Settings;
                 var name = request.NameTemplate is null
                     ? null
-                    : DeviceBatchGenerator.ApplyChannelTemplate(request.NameTemplate, device.Code, device.Name, DeviceWorkbook.KindText(c.Kind), c.Index);
+                    : DeviceBatchGenerator.ApplyChannelTemplate(request.NameTemplate, device.Name, DeviceWorkbook.KindText(c.Kind), c.Index);
                 return new ChannelUpdate(c.DeviceId, c.Kind, c.Index, name, request.Contact, request.Zone);
             }).ToList();
             return _catalog.UpdateChannelsAsync(updates, actor, CancellationToken.None);

@@ -15,23 +15,26 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
 {
     internal const string ProtectedDatabase = "monitoringdb";
 
-    private static readonly DeviceProfile Adam6060 = new("ADAM-6060", "ADAM-6060", 502, 6, 6);
+    private static readonly DeviceProfile Adam6060 = new("ADAM-6060", "ADAM-6060", "ADAM60XX", 502, 6, 6);
 
     private readonly IReadOnlyList<DeviceRecord> _devices;
     private readonly IReadOnlyList<ChannelRecord> _channels;
     private readonly IReadOnlyList<string> _sites;
 
-    internal LegacyDeviceCatalog(string databaseName, IReadOnlyList<DeviceRecord> devices, IReadOnlyList<ChannelRecord> channels, IReadOnlyList<string> sites)
+    /// <param name="profiles">Mã hiệu (kể cả mã hiệu chưa hỗ trợ gặp trong dữ liệu — <see cref="LegacyDeviceMapper.Map"/>); null ⇒ chỉ ADAM-6060.</param>
+    internal LegacyDeviceCatalog(string databaseName, IReadOnlyList<DeviceRecord> devices, IReadOnlyList<ChannelRecord> channels, IReadOnlyList<string> sites,
+        IReadOnlyList<DeviceProfile>? profiles = null)
     {
         DatabaseName = databaseName;
         _devices = devices;
         _channels = channels;
         _sites = sites;
+        Profiles = profiles ?? [Adam6060];
     }
 
     public string DatabaseName { get; }
 
-    public IReadOnlyList<DeviceProfile> Profiles { get; } = [Adam6060];
+    public IReadOnlyList<DeviceProfile> Profiles { get; }
 
     public long ConfigurationVersion => 1;
 
@@ -74,8 +77,8 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
         var stations = Read(connection, transaction, "SELECT id, coalesce(stationname, '') FROM tblstation",
             r => new LegacyStation(r.GetInt32(0), r.GetString(1)));
         var lines = Read(connection, transaction,
-            "SELECT id, coalesce(name, ''), coalesce(stationid, 0), coalesce(comport, ''), coalesce(baudrate, 0), coalesce(deactive, false) FROM tblline",
-            r => new LegacyLine(r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetString(3), r.GetInt32(4), r.GetBoolean(5)));
+            "SELECT id, coalesce(name, ''), coalesce(stationid, 0), coalesce(comport, ''), coalesce(baudrate, 0), coalesce(deactive, false), coalesce(devicetype, 0) FROM tblline",
+            r => new LegacyLine(r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetString(3), r.GetInt32(4), r.GetBoolean(5), r.GetInt32(6)));
         // Không SELECT username / password / installercode
         var devices = Read(connection, transaction,
             "SELECT id, coalesce(name, ''), coalesce(devicemodel, ''), coalesce(nodeid, 0), coalesce(lineid, 0), coalesce(deactive, false), coalesce(description, '') FROM tbldevice",
@@ -85,9 +88,9 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
             r => new LegacyInputOutput(r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5)));
         transaction.Rollback();
 
-        var (deviceRecords, channelRecords) = LegacyDeviceMapper.Map(stations, lines, devices, ios, [Adam6060]);
+        var (deviceRecords, channelRecords, profiles) = LegacyDeviceMapper.Map(stations, lines, devices, ios, [Adam6060]);
         var sites = stations.Select(s => s.Name.Trim()).Where(s => s.Length > 0).Distinct().ToList();
-        return new LegacyDeviceCatalog(builder.Database!, deviceRecords, channelRecords, sites);
+        return new LegacyDeviceCatalog(builder.Database!, deviceRecords, channelRecords, sites, profiles);
     }
 
     public IReadOnlyList<DeviceRecord> GetDevices() => _devices;
@@ -134,8 +137,8 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
         ReadOnly();
 
     public ImportPreview PreviewImport(DeviceImportSet set) => new(
-        [.. set.Devices.Select(r => new ImportPreviewRow(ImportSheet.Devices, r.Row, r.Code, ImportAction.Error, [], [ReadOnlyProblem])),
-            .. set.Channels.Select(r => new ImportPreviewRow(ImportSheet.Channels, r.Row, r.DeviceCode, ImportAction.Error, [], [ReadOnlyProblem]))]);
+        [.. set.Devices.Select(r => new ImportPreviewRow(ImportSheet.Devices, r.Row, r.Host?.Trim() ?? string.Empty, ImportAction.Error, [], [ReadOnlyProblem])),
+            .. set.Channels.Select(r => new ImportPreviewRow(ImportSheet.Channels, r.Row, r.DeviceHost.Trim(), ImportAction.Error, [], [ReadOnlyProblem]))]);
 
     public Task<DeviceWriteResult> ApplyImportAsync(DeviceImportSet set, AdminUser actor, CancellationToken cancellationToken) => ReadOnly();
 

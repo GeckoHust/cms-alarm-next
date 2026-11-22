@@ -27,7 +27,7 @@ internal static class DeviceFormat
 
     public static string Problems(IEnumerable<DeviceProblem> problems) => string.Join("; ", problems.Select(Problem));
 
-    public static string Address(DeviceDraft d) => $"{d.Host}:{d.Port} / {d.UnitId}";
+    public static string Address(DeviceDraft d) => DeviceAddress.Of(d).ToString();
 
     public static string Channel(ChannelRecord c) => $"{(c.Kind == ChannelKind.DigitalInput ? "DI" : "DO")}{c.Index}";
 

@@ -71,7 +71,7 @@ internal sealed class DeviceEditorDialog : Form
     public void Localize()
     {
         Panel.Localize();
-        Text = Panel.EditingId is null ? UiText.Get("Dev_EditorAdd") : UiText.Format("Dev_EditorEdit", Panel.OriginalCode);
+        Text = Panel.EditingId is null ? UiText.Get("Dev_EditorAdd") : UiText.Format("Dev_EditorEdit", Panel.OriginalName);
     }
 
     protected override void OnHandleCreated(EventArgs e)

@@ -26,37 +26,28 @@ public sealed class DemoDeviceCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task Duplicate_code_ignoring_case_and_same_address_are_rejected()
+    public async Task Same_address_is_rejected_but_other_unit_and_same_name_are_allowed()
     {
+        // GD-02e: không còn mã — thiết bị nhận diện bằng IP + cổng + unit; tên trùng vẫn cho
         var existing = Active()[0].Settings;
 
-        var sameCode = await Save(Draft(existing.Code.ToLowerInvariant(), "10.9.9.9"));
         var sameAddress = await Save(Draft("NEW-02", existing.Host) with { Port = existing.Port, UnitId = existing.UnitId });
         var otherUnit = await Save(Draft("NEW-03", existing.Host) with { Port = existing.Port, UnitId = existing.UnitId + 1 });
+        var sameName = await Save(Draft("NEW-04", "10.9.9.9") with { Name = existing.Name });
 
-        Assert.Contains(sameCode.Problems, p => p.Problem.Issue == DeviceIssue.CodeDuplicate);
         Assert.Contains(sameAddress.Problems, p => p.Problem.Issue == DeviceIssue.AddressDuplicate);
         Assert.True(otherUnit.Succeeded);
-    }
-
-    [Fact]
-    public async Task Code_of_deleted_device_stays_reserved()
-    {
-        var deleted = _catalog.GetDevices().Single(d => d.Deleted);
-
-        var result = await Save(Draft(deleted.Settings.Code, "10.9.9.9"));
-
-        Assert.Contains(result.Problems, p => p.Problem.Issue == DeviceIssue.CodeOfDeletedDevice);
+        Assert.True(sameName.Succeeded);
     }
 
     [Theory]
-    [InlineData("", "10.0.0.1", 502, 500, DeviceIssue.CodeRequired)]
+    [InlineData("", "10.0.0.1", 502, 500, DeviceIssue.NameRequired)]
     [InlineData("X", "10.0.0", 502, 500, DeviceIssue.HostInvalid)]
     [InlineData("X", "10.0.0.1", 0, 500, DeviceIssue.PortInvalid)]
     [InlineData("X", "10.0.0.1", 502, 50, DeviceIssue.PollIntervalInvalid)]
-    public async Task Invalid_fields_are_rejected(string code, string host, int port, int poll, DeviceIssue expected)
+    public async Task Invalid_fields_are_rejected(string name, string host, int port, int poll, DeviceIssue expected)
     {
-        var result = await Save(Draft(code, host) with { Port = port, PollIntervalMs = poll });
+        var result = await Save(Draft("X", host) with { Name = name, Port = port, PollIntervalMs = poll });
 
         Assert.Contains(result.Problems, p => p.Problem.Issue == expected);
     }
@@ -80,10 +71,10 @@ public sealed class DemoDeviceCatalogTests : IDisposable
         var version = _catalog.ConfigurationVersion;
 
         var result = await _catalog.CreateManyAsync(
-            [Draft("B-1", "10.8.0.1"), Draft("B-2", "10.8.0.2"), Draft("b-1", "10.8.0.3"), Draft("B-4", "bad")], Admin, default);
+            [Draft("B-1", "10.8.0.1"), Draft("B-2", "10.8.0.2"), Draft("B-3", "10.8.0.1"), Draft("B-4", "bad")], Admin, default);
 
         Assert.False(result.Succeeded);
-        Assert.Contains(result.Problems, p => p.Position == 2 && p.Problem.Issue == DeviceIssue.CodeDuplicate);
+        Assert.Contains(result.Problems, p => p.Position == 2 && p.Problem.Issue == DeviceIssue.AddressDuplicate);
         Assert.Contains(result.Problems, p => p.Position == 3 && p.Problem.Issue == DeviceIssue.HostInvalid);
         Assert.Equal(before, _catalog.GetDevices().Count);
         Assert.Equal(version, _catalog.ConfigurationVersion);
@@ -126,30 +117,53 @@ public sealed class DemoDeviceCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task Import_preview_classifies_rows_and_apply_saves_everything()
+    public async Task Import_preview_classifies_rows_by_address_and_apply_saves_everything()
     {
         var existing = Active()[0].Settings;
+        var second = Active()[1].Settings;
         var set = new DeviceImportSet(
             [
-                Row(2, existing.Code) with { Name = existing.Name },                       // không đổi
-                Row(3, Active()[1].Settings.Code.ToLowerInvariant()) with { Note = "đổi ghi chú" },   // khớp mã không phân biệt hoa / thường
-                Row(4, "IMP-1") with { Name = "Mới", ProfileId = "adam-6060", Host = "10.7.0.1" },
+                Row(2, existing.Host) with { Port = existing.Port, UnitId = existing.UnitId, Name = existing.Name },   // không đổi
+                Row(3, second.Host) with { Note = "đổi ghi chú" },   // không ghi cổng / unit, một thiết bị có IP này ⇒ khớp
+                Row(4, "10.7.0.1") with { Name = "Mới", ProfileId = "adam-6060" },   // địa chỉ chưa có ⇒ thêm
             ],
-            [new ChannelImportRow(5, "IMP-1", ChannelKind.DigitalInput, 1, "Cửa A", ContactType.NormallyClosed, "Vùng A", [])]);
+            [new ChannelImportRow(5, "10.7.0.1", null, null, ChannelKind.DigitalInput, 1, "Cửa A", ContactType.NormallyClosed, "Vùng A", [])]);
 
         var preview = _catalog.PreviewImport(set);
 
         Assert.Equal([ImportAction.Unchanged, ImportAction.Update, ImportAction.Create, ImportAction.Create], preview.Rows.Select(r => r.Action));
         Assert.Equal([DeviceField.Note], preview.Rows[1].ChangedFields);
+        Assert.Equal(DeviceAddress.Of(existing).ToString(), preview.Rows[0].Key);
         Assert.True(preview.CanApply);
 
         Assert.True((await _catalog.ApplyImportAsync(set, Admin, default)).Succeeded);
-        var created = _catalog.GetDevices().Single(d => d.Settings.Code == "IMP-1");
-        Assert.Equal("ADAM-6060", created.Settings.ProfileId);
-        Assert.Equal(502, created.Settings.Port);
+        var created = _catalog.GetDevices().Single(d => d.Settings.Host == "10.7.0.1");
+        Assert.Equal(("ADAM-6060", 502, 1), (created.Settings.ProfileId, created.Settings.Port, created.Settings.UnitId));
         var channel = _catalog.GetChannels().Single(c => c.DeviceId == created.Id && c.Kind == ChannelKind.DigitalInput && c.Index == 1);
         Assert.Equal(("Cửa A", ContactType.NormallyClosed, "Vùng A"), (channel.Name, channel.Contact, channel.Zone));
         Assert.Equal("đổi ghi chú", Active()[1].Settings.Note);
+    }
+
+    [Fact]
+    public async Task Import_without_port_matches_the_only_device_on_that_ip_even_on_a_non_default_port()
+    {
+        // Tránh tạo thiết bị thứ hai cùng IP chỉ vì tệp không có cột Cổng (thiết bị đang dùng cổng 503)
+        var saved = await Save(Draft("P503", "10.4.0.1") with { Port = 503 });
+        Assert.True(saved.Succeeded);
+        var set = new DeviceImportSet(
+            [
+                Row(2, "10.4.0.1") with { Note = "khớp cổng 503" },
+                Row(3, "10.4.0.1") with { Port = 502, Name = "Cổng 502", ProfileId = "ADAM-6060" },   // ghi rõ cổng khác ⇒ thiết bị khác
+            ],
+            [new ChannelImportRow(4, "10.4.0.1", 503, null, ChannelKind.DigitalInput, 0, "Cửa", null, null, [])]);
+
+        var preview = _catalog.PreviewImport(set);
+
+        Assert.Equal([ImportAction.Update, ImportAction.Create, ImportAction.Create], preview.Rows.Select(r => r.Action));
+        Assert.True((await _catalog.ApplyImportAsync(set, Admin, default)).Succeeded);
+        Assert.Equal("khớp cổng 503", Device(saved.Ids[0]).Settings.Note);
+        Assert.Contains(_catalog.GetChannels(), c => c.DeviceId == saved.Ids[0] && c.Kind == ChannelKind.DigitalInput && c.Index == 0);
+        Assert.Single(_catalog.GetDevices(), d => !d.Deleted && d.Settings.Host == "10.4.0.1" && d.Settings.Port == 502);
     }
 
     [Fact]
@@ -159,9 +173,9 @@ public sealed class DemoDeviceCatalogTests : IDisposable
         var version = _catalog.ConfigurationVersion;
         var set = new DeviceImportSet(
             [
-                Row(2, "OK-1") with { Name = "A", ProfileId = "ADAM-6060", Host = "10.6.0.1" },
-                Row(3, Active()[0].Settings.Code) with { Note = "đổi" },
-                Row(4, "BAD-1") with { Name = "B", ProfileId = "ADAM-6060", Host = "10.6.0.300" },
+                Row(2, "10.6.0.1") with { Name = "A", ProfileId = "ADAM-6060" },
+                Row(3, Active()[0].Settings.Host) with { Note = "đổi" },
+                Row(4, "10.6.0.300") with { Name = "B", ProfileId = "ADAM-6060" },
             ],
             []);
 
@@ -177,32 +191,37 @@ public sealed class DemoDeviceCatalogTests : IDisposable
     }
 
     [Fact]
-    public void Import_detects_duplicates_in_file_deleted_codes_and_address_clashes()
+    public void Import_detects_duplicate_addresses_missing_ip_unknown_model_and_bad_channels()
     {
-        var deleted = _catalog.GetDevices().Single(d => d.Deleted).Settings.Code;
-        var takenHost = Active()[0].Settings.Host;
+        var deletedHost = _catalog.GetDevices().Single(d => d.Deleted).Settings.Host;
+        var host = Active()[1].Settings.Host;
         var set = new DeviceImportSet(
             [
-                Row(2, "DUP") with { Name = "A", ProfileId = "ADAM-6060", Host = "10.5.0.1" },
-                Row(3, "dup") with { Name = "B", ProfileId = "ADAM-6060", Host = "10.5.0.2" },
-                Row(4, deleted) with { Name = "C" },
-                Row(5, "CLASH") with { Name = "D", ProfileId = "ADAM-6060", Host = takenHost },
-                Row(6, "NOPROFILE") with { Name = "E", Host = "10.5.0.3" },
+                Row(2, "10.5.0.1") with { Name = "A", ProfileId = "ADAM-6060" },
+                Row(3, "10.5.0.1") with { Name = "B", ProfileId = "ADAM-6060" },
+                Row(4, string.Empty) with { Name = "C" },
+                Row(5, "10.5.0.3") with { Name = "E" },
+                Row(6, deletedHost) with { Name = "D", ProfileId = "ADAM-6060" },   // địa chỉ của thiết bị đã xoá ⇒ thiết bị mới
             ],
             [
-                new ChannelImportRow(7, "UNKNOWN", ChannelKind.DigitalInput, 1, "x", null, null, []),
-                new ChannelImportRow(8, Active()[1].Settings.Code, ChannelKind.DigitalOutput, 7, "x", null, null, []),
+                new ChannelImportRow(7, "10.99.0.1", null, null, ChannelKind.DigitalInput, 1, "x", null, null, []),
+                new ChannelImportRow(8, host, null, null, ChannelKind.DigitalOutput, 7, "x", null, null, []),
+                new ChannelImportRow(9, host, null, null, ChannelKind.DigitalInput, 2, "y", null, null, []),
+                new ChannelImportRow(10, host, null, null, ChannelKind.DigitalInput, 2, "z", null, null, []),
             ]);
 
-        var issues = _catalog.PreviewImport(set).Rows.Select(r => r.Problems.Select(p => p.Issue).ToList()).ToList();
+        var rows = _catalog.PreviewImport(set).Rows;
+        var issues = rows.Select(r => r.Problems.Select(p => p.Issue).ToList()).ToList();
 
         Assert.Contains(DeviceIssue.DuplicateInFile, issues[0]);
         Assert.Contains(DeviceIssue.DuplicateInFile, issues[1]);
-        Assert.Contains(DeviceIssue.CodeOfDeletedDevice, issues[2]);
-        Assert.Contains(DeviceIssue.AddressDuplicate, issues[3]);
-        Assert.Contains(DeviceIssue.ProfileUnknown, issues[4]);
+        Assert.Contains(DeviceIssue.HostInvalid, issues[2]);
+        Assert.Contains(DeviceIssue.ProfileUnknown, issues[3]);
+        Assert.Equal(ImportAction.Create, rows[4].Action);
         Assert.Contains(DeviceIssue.ChannelDeviceUnknown, issues[5]);
         Assert.Contains(DeviceIssue.ChannelInvalid, issues[6]);
+        Assert.Contains(DeviceIssue.DuplicateInFile, issues[7]);
+        Assert.Contains(DeviceIssue.DuplicateInFile, issues[8]);
     }
 
     [Fact]
@@ -232,9 +251,10 @@ public sealed class DemoDeviceCatalogTests : IDisposable
 
     private Task<DeviceWriteResult> Save(DeviceDraft draft) => _catalog.SaveAsync(null, 0, draft, Admin, default);
 
-    private static DeviceDraft Draft(string code, string host) =>
-        new(code, "Thiết bị " + code, "ADAM-6060", host, 502, 1, "Kho Hà Nội", "Kho chính", true, 500, string.Empty);
+    private static DeviceDraft Draft(string label, string host) =>
+        new("Thiết bị " + label, "ADAM-6060", host, 502, 1, "Kho Hà Nội", "Kho chính", true, 500, string.Empty);
 
-    private static DeviceImportRow Row(int row, string code) =>
-        new(row, code, null, null, null, null, null, null, null, null, null, null, []);
+    /// <summary>Dòng nhập chỉ có IP (cột khác không có trong tệp ⇒ null).</summary>
+    private static DeviceImportRow Row(int row, string host) =>
+        new(row, null, null, host, null, null, null, null, null, null, null, []);
 }

@@ -9,12 +9,12 @@ namespace CmsAlarmNext.Server.Ui.Tests;
 /// </summary>
 public sealed class LegacyDeviceCatalogTests
 {
-    private static readonly DeviceProfile[] Profiles = [new("ADAM-6060", "ADAM-6060", 502, 6, 6)];
+    private static readonly DeviceProfile[] Profiles = [new("ADAM-6060", "ADAM-6060", "ADAM60XX", 502, 6, 6)];
 
     [Fact]
     public void Device_takes_address_from_its_line_and_line_is_dropped()
     {
-        var (devices, channels) = LegacyDeviceMapper.Map(
+        var (devices, channels, profiles) = LegacyDeviceMapper.Map(
             [new LegacyStation(1, "Trạm 1 ")],
             [new LegacyLine(1, "RD", 1, "192.168.0.168", 502, false)],
             [new LegacyDevice(1, "DV_0", "Adam6060", 0, 1, false, "")],
@@ -27,8 +27,9 @@ public sealed class LegacyDeviceCatalogTests
 
         var device = Assert.Single(devices);
         var s = device.Settings;
-        Assert.Equal(("D001", "DV_0", "ADAM-6060", "192.168.0.168", 502, 0, "Trạm 1", true),
-            (s.Code, s.Name, s.ProfileId, s.Host, s.Port, s.UnitId, s.Site, s.Enabled));
+        Assert.Equal(("DV_0", "ADAM-6060", "192.168.0.168", 502, 0, "Trạm 1", true),
+            (s.Name, s.ProfileId, s.Host, s.Port, s.UnitId, s.Site, s.Enabled));
+        Assert.Equal(Profiles, profiles);   // mã hiệu được hỗ trợ ⇒ không khai báo thêm
         Assert.Equal(DeviceConnectionState.Unknown, device.State);   // không kết nối thiết bị → chưa rõ
         // Số kênh giữ nguyên ioindex (đếm từ 0, GD-02c): ioindex 0 ⇒ DI0 / DO0
         Assert.Collection(channels,
@@ -40,9 +41,9 @@ public sealed class LegacyDeviceCatalogTests
     [Fact]
     public void Disabled_line_or_device_disables_the_device_and_com_lines_keep_their_port_name()
     {
-        var (devices, _) = LegacyDeviceMapper.Map(
+        var (devices, _, profiles) = LegacyDeviceMapper.Map(
             [],
-            [new LegacyLine(1, "A", 0, "10.0.0.1", 0, true), new LegacyLine(2, "B", 0, "COM3", 9600, false)],
+            [new LegacyLine(1, "A", 0, "10.0.0.1", 0, true), new LegacyLine(2, "B", 0, "COM3", 9600, false, DeviceType: 2)],
             [new LegacyDevice(1, "X", "Adam6060", 1, 1, false, ""), new LegacyDevice(2, "Y", "Adam4050", 2, 2, true, "ghi chú"), new LegacyDevice(3, "Z", "", 1, 99, false, "")],
             [],
             Profiles);
@@ -52,9 +53,21 @@ public sealed class LegacyDeviceCatalogTests
         Assert.Equal(502, devices[0].Settings.Port);            // cổng 0 trên Line TCP → mặc định Modbus
         Assert.Equal(("COM3", 9600, "Adam4050"), (devices[1].Settings.Host, devices[1].Settings.Port, devices[1].Settings.ProfileId));
         Assert.Equal(string.Empty, devices[2].Settings.Host);   // Line không tồn tại
+        // GD-02e: mã hiệu chưa hỗ trợ ⇒ khai báo thêm (0 kênh), chủng loại theo loại thiết bị của Line (2 = ADAM40XX); mã hiệu rỗng thì không
+        Assert.Equal(["ADAM-6060", "Adam4050"], profiles.Select(p => p.Id));
+        Assert.Equal(("ADAM40XX", 0, 0), (profiles[1].Category, profiles[1].DigitalInputs, profiles[1].DigitalOutputs));
         Assert.Equal(LegacyDeviceMapper.DeviceId(1), devices[0].Id);
         Assert.NotEqual(LegacyDeviceMapper.DeviceId(1), LegacyDeviceMapper.DeviceId(2));
     }
+
+    [Theory]
+    [InlineData(0, "ADAM60XX")]
+    [InlineData(6, "CP")]
+    [InlineData(15, "RISCO")]
+    [InlineData(16, "16")]
+    [InlineData(-1, "-1")]
+    public void Line_device_type_maps_to_the_old_category_name(int deviceType, string expected) =>
+        Assert.Equal(expected, LegacyDeviceMapper.LineCategory(deviceType));
 
     [Theory]
     [InlineData("Host=localhost;Database=monitoringdb;Username=postgres")]
@@ -68,7 +81,7 @@ public sealed class LegacyDeviceCatalogTests
     {
         var catalog = new LegacyDeviceCatalog("cmsalarm_next", [], [], []);
         var admin = new AdminUser("admin", "admin");
-        var draft = new DeviceDraft("A", "A", "ADAM-6060", "10.0.0.1", 502, 1, "", "", true, 500, "");
+        var draft = new DeviceDraft("A", "ADAM-6060", "10.0.0.1", 502, 1, "", "", true, 500, "");
 
         var results = new[]
         {
@@ -82,7 +95,7 @@ public sealed class LegacyDeviceCatalogTests
         };
 
         Assert.All(results, r => Assert.Contains(r.Problems, p => p.Problem.Issue == DeviceIssue.ReadOnlySource));
-        Assert.False(catalog.PreviewImport(new DeviceImportSet([new DeviceImportRow(2, "A", null, null, null, null, null, null, null, null, null, null, [])], [])).CanApply);
+        Assert.False(catalog.PreviewImport(new DeviceImportSet([new DeviceImportRow(2, "A", null, "10.0.0.1", null, null, null, null, null, null, null, [])], [])).CanApply);
         Assert.Equal(ConnectionTestOutcome.Unknown, (await catalog.TestConnectionAsync(draft, default)).Outcome);
     }
 
