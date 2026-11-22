@@ -38,6 +38,7 @@ internal sealed class DatabaseConfigDialog : Form
     private readonly Button _saveButton = new();
     private readonly Button _cancelButton = new();
     private bool _hasSavedPassword;
+    private DatabaseSettingsView? _saved;
     private string? _initialMessage;
     private bool _busy;
     private bool _migrating;
@@ -143,6 +144,7 @@ internal sealed class DatabaseConfigDialog : Form
         DatabaseProbeOutcome.Ready => UiText.Get("DbConfig_Ready"),
         DatabaseProbeOutcome.NeedsMigration => UiText.Format("DbConfig_NeedsMigration", probe.PendingMigrations),
         DatabaseProbeOutcome.DatabaseMissing => UiText.Format("DbConfig_DatabaseMissing", database),
+        DatabaseProbeOutcome.ForeignDatabase => UiText.Format("DbConfig_ForeignDatabase", database),
         DatabaseProbeOutcome.AuthenticationFailed => UiText.Get("DbConfig_AuthFailed"),
         DatabaseProbeOutcome.InvalidSettings => UiText.Format("DbConfig_Invalid", probe.Detail),
         DatabaseProbeOutcome.Unreachable => UiText.Format("DbConfig_Unreachable", probe.Detail),
@@ -208,6 +210,7 @@ internal sealed class DatabaseConfigDialog : Form
         _databaseBox.Text = s?.Database ?? DefaultDatabase;
         _userBox.Text = s?.Username ?? DefaultUser;
         _hasSavedPassword = s?.HasPassword == true;
+        _saved = s;
         _initialMessage = saved.Error;
     }
 
@@ -248,8 +251,17 @@ internal sealed class DatabaseConfigDialog : Form
             return null;
         }
 
-        return new DatabaseSettingsInput(_hostBox.Text.Trim(), port, _databaseBox.Text.Trim(), _userBox.Text.Trim(),
+        var input = new DatabaseSettingsInput(_hostBox.Text.Trim(), port, _databaseBox.Text.Trim(), _userBox.Text.Trim(),
             string.IsNullOrEmpty(_passwordBox.Text) ? null : _passwordBox.Text);
+        if (_saved?.RequiresNewPassword(input) == true)
+        {
+            // Review S1.1: không đem mật khẩu đã lưu đi thử với máy chủ / tài khoản khác
+            ShowResult(UiText.Get("DbConfig_PasswordRequired"), UiTheme.StatusAlarm);
+            _passwordBox.Focus();
+            return null;
+        }
+
+        return input;
     }
 
     private async void TestButton_Click(object? sender, EventArgs e)

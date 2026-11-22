@@ -126,6 +126,36 @@ public sealed class DatabaseIntegrationTests
         Assert.Equal(1, await context.SystemInfo.CountAsync(s => s.Key == SystemInfo.SchemaCreatedAtKey));
     }
 
+    [Fact]
+    public async Task Database_of_another_application_is_reported_and_never_migrated()
+    {
+        // Review S1.3: PostgreSQL dùng chung với VMS — CSDL đã có bảng của ứng dụng khác thì không ghi lược đồ CMS vào
+        if (TestDatabase.TryGetOptions() is not { } options)
+        {
+            return;
+        }
+
+        await ResetSchemaAsync(options);
+        await using (var connection = new NpgsqlConnection(options.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var create = new NpgsqlCommand("CREATE TABLE tbl_camera (id int PRIMARY KEY)", connection);
+            await create.ExecuteNonQueryAsync();
+        }
+
+        var report = await new DatabaseHealthCheck(options).CheckAsync();
+        var ex = await Assert.ThrowsAsync<DatabaseConfigurationException>(() => new DatabaseMigrator(options).MigrateAsync());
+
+        Assert.Equal(DatabaseHealthState.Unhealthy, report.State);
+        Assert.True(report.IsForeignDatabase);
+        Assert.Contains(options.Database, ex.Message, StringComparison.Ordinal);
+        await using var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options));
+        var tables = await context.Database
+            .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
+            .ToListAsync();
+        Assert.Equal(["tbl_camera"], tables);   // không tạo bảng nào của CMS
+    }
+
     private static async Task ResetSchemaAsync(DatabaseOptions options)
     {
         await using var connection = new NpgsqlConnection(options.ConnectionString);

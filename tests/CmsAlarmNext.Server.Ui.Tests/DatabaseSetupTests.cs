@@ -125,17 +125,86 @@ public sealed class DatabaseSetupServiceTests : IDisposable
         Assert.Null(saved.Error);
     }
 
-    [Fact]
-    public void Empty_password_keeps_the_saved_one()
+    [Theory]
+    [InlineData("localhost", "cmsnext_khac")]
+    [InlineData("LOCALHOST", "cmsnext")]
+    public void Empty_password_keeps_the_saved_one_on_the_same_server_and_user(string host, string database)
     {
         var service = CreateService();
         service.Save(new DatabaseSettingsInput("localhost", 5432, "cmsnext", "postgres", "Bi-mat-2026"));
 
-        Assert.Null(service.Save(new DatabaseSettingsInput("127.0.0.1", 5432, "cmsnext", "postgres", NewPassword: null)));
+        Assert.Null(service.Save(new DatabaseSettingsInput(host, 5432, database, "postgres", NewPassword: null)));
 
         var settings = DatabaseConfigFile.Load(_temp.File("dbconfig.json")).Settings!;
-        Assert.Equal("127.0.0.1", settings.Host);
+        Assert.Equal(database, settings.Database);
         Assert.Equal("Bi-mat-2026", settings.Password);
+    }
+
+    [Theory]
+    [InlineData("10.0.0.99", 5432, "postgres")]
+    [InlineData("localhost", 5433, "postgres")]
+    [InlineData("localhost", 5432, "cms")]
+    public async Task Saved_password_is_never_sent_to_another_server_or_user(string host, int port, string user)
+    {
+        // Review S1.1: đổi máy chủ / cổng / tài khoản mà để trống mật khẩu ⇒ không kết nối, không lưu
+        var service = CreateService();
+        service.Save(new DatabaseSettingsInput("localhost", 5432, "cmsnext", "postgres", "Bi-mat-2026"));
+        var changed = new DatabaseSettingsInput(host, port, "cmsnext", user, NewPassword: null);
+
+        var probe = await service.TestAsync(changed, CancellationToken.None);
+        var migrate = await service.MigrateAsync(changed, CancellationToken.None);
+        var saveError = service.Save(changed);
+
+        Assert.Equal(DatabaseProbeOutcome.InvalidSettings, probe.Outcome);
+        Assert.False(migrate.Succeeded);
+        Assert.NotNull(saveError);
+        var settings = DatabaseConfigFile.Load(_temp.File("dbconfig.json")).Settings!;
+        Assert.Equal(("localhost", 5432, "postgres"), (settings.Host, settings.Port, settings.Username));
+    }
+
+    [Fact]
+    public void New_password_can_be_entered_for_another_server()
+    {
+        var service = CreateService();
+        service.Save(new DatabaseSettingsInput("localhost", 5432, "cmsnext", "postgres", "Bi-mat-2026"));
+
+        Assert.Null(service.Save(new DatabaseSettingsInput("10.0.0.99", 5432, "cmsnext", "postgres", "Mat-khau-moi-1")));
+
+        Assert.Equal("Mat-khau-moi-1", DatabaseConfigFile.Load(_temp.File("dbconfig.json")).Settings!.Password);
+    }
+
+    [Fact]
+    public void Without_a_saved_password_another_server_is_allowed_with_pgpass()
+    {
+        var service = CreateService();
+        service.Save(new DatabaseSettingsInput("localhost", 5432, "cmsnext", "postgres", null));
+
+        Assert.Null(service.Save(new DatabaseSettingsInput("10.0.0.99", 5432, "cmsnext", "postgres", null)));
+        Assert.Null(DatabaseConfigFile.Load(_temp.File("dbconfig.json")).Settings!.Password);
+    }
+
+    [Theory]
+    [InlineData("localhost", 5432, "postgres", null, false)]
+    [InlineData("LOCALHOST", 5432, "postgres", null, false)]
+    [InlineData("10.0.0.99", 5432, "postgres", null, true)]
+    [InlineData("localhost", 5433, "postgres", null, true)]
+    [InlineData("localhost", 5432, "cms", null, true)]
+    [InlineData("10.0.0.99", 5432, "postgres", "Mat-khau-moi-1", false)]
+    public void Dialog_asks_for_the_password_when_the_server_changes(string host, int port, string user, string? password, bool expected)
+    {
+        var saved = new DatabaseSettingsView("localhost", 5432, "cmsnext", "postgres", HasPassword: true);
+
+        Assert.Equal(expected, saved.RequiresNewPassword(new DatabaseSettingsInput(host, port, "cmsnext", user, password)));
+        Assert.False((saved with { HasPassword = false }).RequiresNewPassword(new DatabaseSettingsInput(host, port, "cmsnext", user, password)));
+    }
+
+    [Fact]
+    public void Foreign_database_maps_to_its_own_outcome()
+    {
+        var report = new DatabaseHealthReport(DatabaseHealthState.Unhealthy, "vms", "localhost:5432", TimeSpan.Zero, ["20261121115758_Initial"],
+            "CSDL của ứng dụng khác", DateTimeOffset.UtcNow, null, IsForeignDatabase: true);
+
+        Assert.Equal(DatabaseProbeOutcome.ForeignDatabase, DatabaseSetupService.ToProbeResult(report).Outcome);
     }
 
     [Fact]

@@ -3,6 +3,9 @@
 ## Vòng 1
 
 - **Mốc code:** `main`, commit `4e48d31` (so với `670e369`: `git diff 670e369 4e48d31`). SDK .NET 10.0.4xx.
+- **Claude đã tự rà trước** (`claude-review-v1.md`, mã `S1.x`): S1.1 (P1), S1.2, S1.3 **đã sửa** theo duyệt của chủ dự án — phần sửa nằm sau `4e48d31`
+  (`git diff 4e48d31`, chưa commit tại lúc ghi); S1.4, S1.5 duyệt không sửa (`ledger.md`). Codex review cả phần sửa; không báo lại S1.4 / S1.5 nếu thiếu
+  bằng chứng mới.
 - **Kế hoạch / phiếu:** `docs/Ke-hoach-dang-nhap.md` (đã duyệt, mục 7 chấp nhận đề xuất Q-DN1…Q-DN5), `docs/tasks/DN-01-dang-nhap-loi-va-giao-dien-server.md`,
   `docs/tasks/DB-01-cau-hinh-ket-noi-csdl.md` (đề xuất đã duyệt: như VMS.Server nhưng `%ProgramData%`, DPAPI phạm vi máy, không mật khẩu mặc định, pool 20).
 - **Phạm vi và tệp chính:**

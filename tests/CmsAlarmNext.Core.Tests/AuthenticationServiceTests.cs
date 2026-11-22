@@ -87,8 +87,40 @@ public sealed class AuthenticationServiceTests
         Assert.Equal(1, _hasher.VerifyCalls);
         var record = Assert.Single(_audit.Records);
         Assert.Equal(IdentityAuditActions.LoginFailed, record.Action);
-        Assert.Equal("ghost", record.ActorLogin);
+        Assert.Equal("gh…(5 ký tự)", record.ActorLogin);   // review S1.2: tên không có tài khoản chỉ ghi dạng che
         Assert.DoesNotContain(Password, record.Detail ?? "", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Password_typed_into_the_login_box_never_reaches_the_audit_log()
+    {
+        _store.Add("trucban1", _hasher.Hash(Password), OperatorRole);
+
+        await LoginAsync(CreateService(), "Ca-Truc-Dem-2026", "");
+        await LoginAsync(CreateService(), "Ca-Truc-Dem-2026", "anything");
+
+        var record = Assert.Single(_audit.Records);
+        Assert.Equal("ca…(16 ký tự)", record.ActorLogin);
+        Assert.DoesNotContain("truc-dem", (record.ActorLogin ?? "") + record.Detail + record.Target, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("abcd", "…(4 ký tự)")]
+    [InlineData("abcde", "ab…(5 ký tự)")]
+    [InlineData("x", "…(1 ký tự)")]
+    public void Unknown_login_mask_keeps_only_two_characters_and_length(string login, string expected)
+    {
+        Assert.Equal(expected, AuthenticationService.MaskUnknownLogin(login));
+    }
+
+    [Fact]
+    public async Task Existing_account_name_is_still_recorded_in_full()
+    {
+        _store.Add("trucban1", _hasher.Hash(Password), OperatorRole);
+
+        await LoginAsync(CreateService(), "trucban1", "wrong");
+
+        Assert.Equal("trucban1", Assert.Single(_audit.Records).ActorLogin);
     }
 
     [Theory]

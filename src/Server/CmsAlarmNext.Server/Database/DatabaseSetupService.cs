@@ -76,6 +76,8 @@ internal sealed class DatabaseSetupService(string configPath, DatabaseConfigSour
     {
         DatabaseHealthState.Healthy => new DatabaseProbeResult(DatabaseProbeOutcome.Ready, 0, null),
         DatabaseHealthState.Degraded => new DatabaseProbeResult(DatabaseProbeOutcome.NeedsMigration, report.PendingMigrations.Count, null),
+        DatabaseHealthState.Unhealthy when report.IsForeignDatabase =>
+            new DatabaseProbeResult(DatabaseProbeOutcome.ForeignDatabase, report.PendingMigrations.Count, report.Error),
         DatabaseHealthState.Unhealthy when report.IsAuthenticationFailure =>
             new DatabaseProbeResult(DatabaseProbeOutcome.AuthenticationFailed, 0, report.Error),
         DatabaseHealthState.Unhealthy when report.IsDatabaseMissing => new DatabaseProbeResult(DatabaseProbeOutcome.DatabaseMissing, 0, report.Error),
@@ -99,11 +101,35 @@ internal sealed class DatabaseSetupService(string configPath, DatabaseConfigSour
         }
     }
 
-    /// <summary>Mật khẩu để trống ⇒ lấy mật khẩu đã lưu (nếu tệp đọc được); không có ⇒ không mật khẩu (pgpass / PGPASSWORD).</summary>
+    /// <summary>
+    /// Mật khẩu để trống ⇒ dùng mật khẩu đã lưu, CHỈ khi máy chủ, cổng, tài khoản không đổi (review S1.1: không gửi mật khẩu đã lưu tới máy chủ khác —
+    /// Npgsql trả mật khẩu thô nếu máy chủ yêu cầu). Đổi tên CSDL vẫn giữ được. Chưa lưu mật khẩu ⇒ không mật khẩu (pgpass / PGPASSWORD).
+    /// </summary>
+    /// <exception cref="DatabaseConfigurationException">Đổi máy chủ / cổng / tài khoản mà không nhập mật khẩu.</exception>
     private DatabaseConnectionSettings ToSettings(DatabaseSettingsInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var password = string.IsNullOrEmpty(input.NewPassword) ? DatabaseConfigFile.Load(ConfigPath).Settings?.Password : input.NewPassword;
-        return new DatabaseConnectionSettings(input.Host, input.Port, input.Database, input.Username, password);
+        if (!string.IsNullOrEmpty(input.NewPassword))
+        {
+            return new DatabaseConnectionSettings(input.Host, input.Port, input.Database, input.Username, input.NewPassword);
+        }
+
+        var saved = DatabaseConfigFile.Load(ConfigPath).Settings;
+        if (saved is null || string.IsNullOrEmpty(saved.Password))
+        {
+            return new DatabaseConnectionSettings(input.Host, input.Port, input.Database, input.Username, null);
+        }
+
+        if (!SameServerAndUser(saved, input))
+        {
+            throw new DatabaseConfigurationException("Đổi máy chủ, cổng hoặc tài khoản thì phải nhập lại mật khẩu (mật khẩu đã lưu chỉ dùng cho máy chủ cũ)");
+        }
+
+        return new DatabaseConnectionSettings(input.Host, input.Port, input.Database, input.Username, saved.Password);
     }
+
+    internal static bool SameServerAndUser(DatabaseConnectionSettings saved, DatabaseSettingsInput input) =>
+        string.Equals(saved.Host.Trim(), input.Host.Trim(), StringComparison.OrdinalIgnoreCase)
+        && saved.Port == input.Port
+        && string.Equals(saved.Username.Trim(), input.Username.Trim(), StringComparison.Ordinal);
 }

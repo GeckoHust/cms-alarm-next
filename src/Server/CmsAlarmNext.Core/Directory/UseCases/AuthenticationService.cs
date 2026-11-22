@@ -169,7 +169,8 @@ public sealed class AuthenticationService
         if (user is null)
         {
             _hasher.Verify(_dummyHash.Value, password);
-            await AuditAsync(channel, normalized, failedAction, null, $"{context}: không có tài khoản", cancellationToken).ConfigureAwait(false);
+            await AuditAsync(channel, MaskUnknownLogin(normalized), failedAction, null, $"{context}: không có tài khoản", cancellationToken)
+                .ConfigureAwait(false);
             return CredentialCheck.Invalid;
         }
 
@@ -210,6 +211,15 @@ public sealed class AuthenticationService
 
     private Task AuditAsync(AccessChannel channel, string? actor, string action, string? target, string detail, CancellationToken cancellationToken) =>
         _audit.WriteAsync(new AuditRecord(Now, actor, channel, action, target, detail), cancellationToken);
+
+    /// <summary>
+    /// Tên gõ vào mà không có tài khoản nào có thể là MẬT KHẨU gõ nhầm ô (review S1.2) — nhật ký chỉ giữ 2 ký tự đầu và độ dài (ngắn ≤ 4 ký tự: chỉ độ dài),
+    /// vẫn đủ để nhận ra dò tên hàng loạt.
+    /// </summary>
+    internal static string MaskUnknownLogin(string normalizedLogin) =>
+        normalizedLogin.Length <= 4
+            ? $"…({normalizedLogin.Length} ký tự)"
+            : $"{normalizedLogin[..2]}…({normalizedLogin.Length} ký tự)";
 
     private static string Utc(DateTimeOffset value) =>
         value.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);

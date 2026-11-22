@@ -1279,7 +1279,7 @@ Version {0}
     <value>Password</value>
   </data>
   <data name="DbConfig_KeepPassword" xml:space="preserve">
-    <value>(leave empty to keep the saved password)</value>
+    <value>(leave empty to keep the saved password if host, port and user name are unchanged)</value>
   </data>
   <data name="DbConfig_File" xml:space="preserve">
     <value>Configuration file: {0}</value>
@@ -1337,5 +1337,11 @@ Version {0}
   </data>
   <data name="DbConfig_RestartPrompt" xml:space="preserve">
     <value>Database configuration saved. Restart the Server window now to apply it?</value>
+  </data>
+  <data name="DbConfig_PasswordRequired" xml:space="preserve">
+    <value>Host, port or user name changed — enter the password again (the saved password is only used for the previous server).</value>
+  </data>
+  <data name="DbConfig_ForeignDatabase" xml:space="preserve">
+    <value>Database "{0}" already holds tables of another application (e.g. VMS) — it cannot be used for CMS Alarm Next. Choose or create a separate database.</value>
   </data>
 </root>

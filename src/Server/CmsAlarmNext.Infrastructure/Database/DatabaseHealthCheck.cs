@@ -25,7 +25,8 @@ public sealed record DatabaseHealthReport(
     IReadOnlyList<string> PendingMigrations,
     string? Error,
     DateTimeOffset CheckedAt,
-    string? SqlState = null)
+    string? SqlState = null,
+    bool IsForeignDatabase = false)
 {
     /// <summary>PostgreSQL từ chối đăng nhập: sai mật khẩu (28P01) / sai cách xác thực (28000).</summary>
     public bool IsAuthenticationFailure => SqlState is PostgresErrorCodes.InvalidPassword or PostgresErrorCodes.InvalidAuthorizationSpecification;
@@ -48,8 +49,9 @@ public sealed class DatabaseHealthCheck(DatabaseOptions options)
         using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(timeout ?? DefaultTimeout);
 
-        DatabaseHealthReport Report(DatabaseHealthState state, IReadOnlyList<string>? pending = null, string? error = null, string? sqlState = null) =>
-            new(state, options.Database, options.Endpoint, watch.Elapsed, pending ?? [], error, DateTimeOffset.UtcNow, sqlState);
+        DatabaseHealthReport Report(
+            DatabaseHealthState state, IReadOnlyList<string>? pending = null, string? error = null, string? sqlState = null, bool foreign = false) =>
+            new(state, options.Database, options.Endpoint, watch.Elapsed, pending ?? [], error, DateTimeOffset.UtcNow, sqlState, foreign);
 
         try
         {
@@ -62,6 +64,12 @@ public sealed class DatabaseHealthCheck(DatabaseOptions options)
 
             await using var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options, enableRetry: false));
             var pending = (await context.Database.GetPendingMigrationsAsync(timeoutSource.Token).ConfigureAwait(false)).ToList();
+            if (pending.Count > 0 && await DatabaseSchemaGuard.IsForeignAsync(context, timeoutSource.Token).ConfigureAwait(false))
+            {
+                // Review S1.3: CSDL của ứng dụng khác — không phải "chỉ còn thiếu migration"
+                return Report(DatabaseHealthState.Unhealthy, pending, DatabaseSchemaGuard.ForeignMessage(options.Database), foreign: true);
+            }
+
             return Report(pending.Count == 0 ? DatabaseHealthState.Healthy : DatabaseHealthState.Degraded, pending);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -92,10 +100,16 @@ public sealed class DatabaseHealthCheck(DatabaseOptions options)
 public sealed class DatabaseMigrator(DatabaseOptions options)
 {
     /// <summary>Trả về danh sách migration vừa chạy (rỗng nếu đã đủ).</summary>
+    /// <exception cref="DatabaseConfigurationException">CSDL của ứng dụng khác (có bảng nhưng chưa có lịch sử migration của CMS) — không ghi gì.</exception>
     public async Task<IReadOnlyList<string>> MigrateAsync(CancellationToken cancellationToken = default)
     {
         await using var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options));
         var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
+        if (pending.Count > 0 && await DatabaseSchemaGuard.IsForeignAsync(context, cancellationToken).ConfigureAwait(false))
+        {
+            throw new DatabaseConfigurationException(DatabaseSchemaGuard.ForeignMessage(options.Database));
+        }
+
         await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
 
         // Một câu lệnh nguyên tử (review C1.1): hai migrator chạy cùng lúc không lỗi khoá chính, giữ giá trị đã có

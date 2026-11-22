@@ -20,7 +20,22 @@ public enum DatabaseConfigSource
 }
 
 /// <summary>Cấu hình đã lưu, KHÔNG kèm mật khẩu (chỉ biết có hay không).</summary>
-public sealed record DatabaseSettingsView(string Host, int Port, string Database, string Username, bool HasPassword);
+public sealed record DatabaseSettingsView(string Host, int Port, string Database, string Username, bool HasPassword)
+{
+    /// <summary>
+    /// Mật khẩu đã lưu chỉ dùng lại được khi máy chủ, cổng, tài khoản không đổi (review S1.1) — đổi thì phải nhập lại.
+    /// Nơi cài đặt <see cref="IDatabaseSetup"/> vẫn kiểm lại; hộp thoại dùng hàm này để báo sớm bằng chữ VI / EN.
+    /// </summary>
+    public bool RequiresNewPassword(DatabaseSettingsInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return HasPassword
+            && string.IsNullOrEmpty(input.NewPassword)
+            && !(string.Equals(Host.Trim(), input.Host.Trim(), StringComparison.OrdinalIgnoreCase)
+                && Port == input.Port
+                && string.Equals(Username.Trim(), input.Username.Trim(), StringComparison.Ordinal));
+    }
+}
 
 public sealed record SavedDatabaseSettings(DatabaseSettingsView? Settings, string? Error);
 
@@ -40,6 +55,9 @@ public enum DatabaseProbeOutcome
 
     /// <summary>Máy chủ trả lời nhưng chưa có CSDL.</summary>
     DatabaseMissing,
+
+    /// <summary>CSDL đã có bảng của ứng dụng khác (vd VMS) — không dùng, không cập nhật lược đồ vào đó (review S1.3).</summary>
+    ForeignDatabase,
 
     /// <summary>Sai tên đăng nhập / mật khẩu PostgreSQL.</summary>
     AuthenticationFailed,

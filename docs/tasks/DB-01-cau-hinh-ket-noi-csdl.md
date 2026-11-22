@@ -76,6 +76,10 @@ của bộ cài VMS), mã hoá DPAPI phạm vi máy (thay khoá AES viết cứn
     `admin`. Tệp `.run\config\dbconfig.json` tạo lúc 18:04. Claude đọc lại bằng chính tệp (chỉ đọc, không in mật khẩu): giải mã được, CSDL Tốt,
     migration `Initial` + `Identity`, nhật ký đăng nhập đủ (chi tiết ở phiếu DN-01).
   - Test tích hợp với `CMSNEXT_TEST_DBCONFIG` (đổi CSDL sang `cmsnext_test_a`): Infrastructure 67/67 — người chạy test không cần biết mật khẩu.
+  - **Claude tự rà** (`reviews/2026-11-22-dang-nhap-csdl/claude-review-v1.md`), đã sửa theo duyệt 2026-11-22 (chưa commit):
+    S1.1 (P1) mật khẩu đã lưu chỉ dùng khi máy chủ / cổng / tài khoản không đổi; S1.3 (P2) không cập nhật lược đồ vào CSDL của ứng dụng khác
+    (`DatabaseSchemaGuard`, kết quả kiểm "CSDL của ứng dụng khác"). Sau sửa: Core 59/59, Infrastructure 68/68 (test tích hợp thật trên `cmsnext_test_a`,
+    gồm CSDL lạ không bị ghi), Server.Ui 194/194.
 - Chưa kiểm / lý do:
   - Tệp cấu hình chép sang máy khác ⇒ không giải mã được: chỉ có test chuỗi mã hỏng / bị sửa (không có máy thứ hai).
   - Thẻ CSDL "Cấu hình CSDL lỗi" và mở hộp khi CSDL đang Tốt (cần quyền `system.manage`): có unit test, chủ dự án chưa thử trên F5.

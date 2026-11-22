@@ -1279,7 +1279,7 @@ Phiên bản {0}
     <value>Mật khẩu</value>
   </data>
   <data name="DbConfig_KeepPassword" xml:space="preserve">
-    <value>(để trống: giữ mật khẩu đã lưu)</value>
+    <value>(để trống: giữ mật khẩu đã lưu, nếu không đổi máy chủ / cổng / tài khoản)</value>
   </data>
   <data name="DbConfig_File" xml:space="preserve">
     <value>Tệp cấu hình: {0}</value>
@@ -1337,5 +1337,11 @@ Phiên bản {0}
   </data>
   <data name="DbConfig_RestartPrompt" xml:space="preserve">
     <value>Đã lưu cấu hình CSDL. Khởi động lại giao diện Server ngay để áp dụng?</value>
+  </data>
+  <data name="DbConfig_PasswordRequired" xml:space="preserve">
+    <value>Đã đổi máy chủ, cổng hoặc tài khoản — nhập lại mật khẩu (mật khẩu đã lưu chỉ dùng cho máy chủ cũ).</value>
+  </data>
+  <data name="DbConfig_ForeignDatabase" xml:space="preserve">
+    <value>CSDL "{0}" đã có bảng của ứng dụng khác (vd VMS) — không dùng làm CSDL của CMS Alarm Next. Chọn hoặc tạo CSDL riêng.</value>
   </data>
 </root>
