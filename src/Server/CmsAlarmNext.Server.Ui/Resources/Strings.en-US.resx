@@ -62,7 +62,7 @@
     <value>CMS Alarm Next Server</value>
   </data>
   <data name="App_TitleWithVersion" xml:space="preserve">
-    <value>CMS Alarm Next Server {0}</value>
+    <value>CMS Alarm Next Server - Version {0}</value>
   </data>
   <data name="Header_Demo" xml:space="preserve">
     <value>Sample data</value>
@@ -80,10 +80,10 @@
     <value>{0} troubles</value>
   </data>
   <data name="Header_NotLoggedIn" xml:space="preserve">
-    <value>Not signed in</value>
+    <value>Not signed in - Click to sign in</value>
   </data>
   <data name="Header_LoggedIn" xml:space="preserve">
-    <value>Signed in: {0}</value>
+    <value>{0} (Signed in) - Click to sign out / change password</value>
   </data>
   <data name="Header_Language" xml:space="preserve">
     <value>English</value>

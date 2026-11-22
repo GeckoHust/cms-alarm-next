@@ -11,12 +11,15 @@ using ReaLTaiizor.Forms;
 namespace CmsAlarmNext.Server.Ui.Shell;
 
 /// <summary>
-/// Cửa sổ chính của Server (kế hoạch mục 4.1), theo cách VMS.Server: thanh tiêu đề MaterialForm, dải trạng thái (nhãn dữ liệu mẫu,
-/// ô ARM, sự cố, đồng hồ, đăng nhập, ngôn ngữ), menu trái 10 mục, thanh trạng thái dưới; X → ẩn xuống khay, thoát cần đăng nhập +
-/// xác nhận. Form không chứa luật nghiệp vụ — chỉ hiển thị <see cref="UiServices"/> và gọi qua đó.
+/// Cửa sổ chính của Server (kế hoạch mục 4.1), theo cách VMS.Server: thanh tiêu đề MaterialForm (tên + phiên bản; đăng nhập, ngôn ngữ
+/// sát phải — GD-01b), dải trạng thái (nhãn dữ liệu mẫu, ô ARM, sự cố, đồng hồ), menu trái 10 mục, thanh trạng thái dưới;
+/// X → ẩn xuống khay, thoát cần đăng nhập + xác nhận. Form không chứa luật nghiệp vụ — chỉ hiển thị <see cref="UiServices"/> và gọi qua đó.
 /// </summary>
 public partial class MainForm : MaterialForm
 {
+    /// <summary>Chiều cao dải tiêu đề của MaterialForm (ACTION_BAR_HEIGHT_DEFAULT, FormStyle mặc định ActionBar_40), đơn vị logic 96 DPI.</summary>
+    private const int TitleBarHeight = 40;
+
     private readonly UiServices _services;
     private readonly AdminSession _session;
     private readonly AdminGate _gate;
@@ -38,6 +41,11 @@ public partial class MainForm : MaterialForm
         InitializeComponent();
         UiTheme.ApplySkin(this);
         ApplyChromeColors();
+        UiIcons.Set(loginButton, IconChar.UserLarge);
+        UiIcons.Set(languageButton, IconChar.Globe);
+        ClientSizeChanged += (_, _) => PlaceTitleBarPanel();
+        PaddingChanged += (_, _) => PlaceTitleBarPanel();
+        titleBarPanel.SizeChanged += (_, _) => PlaceTitleBarPanel();
         Icon = _appIcon;
         notifyIcon.Icon = _appIcon;
 
@@ -80,6 +88,7 @@ public partial class MainForm : MaterialForm
         drawer.IsOpen = true;
 
         ApplyLocalization();
+        PlaceTitleBarPanel();
         RefreshStatus();
         refreshTimer.Start();
     }
@@ -186,15 +195,37 @@ public partial class MainForm : MaterialForm
             bar.BackColor = UiTheme.HeaderBackground;
         }
 
-        foreach (var chip in new Control[] { armSummaryLabel, loginLabel, languageLabel })
+        armSummaryLabel.BackColor = UiTheme.ChipBackground;
+
+        // Thanh tiêu đề MaterialForm tô màu Primary (BlueGrey800 = ChipBackground): nút đăng nhập / ngôn ngữ dùng cùng nền như VMS
+        titleBarPanel.BackColor = UiTheme.ChipBackground;
+        foreach (var button in new[] { loginButton, languageButton })
         {
-            chip.BackColor = UiTheme.ChipBackground;
+            button.BackColor = UiTheme.ChipBackground;
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(69, 90, 100);   // BlueGrey700
+            button.FlatAppearance.MouseDownBackColor = Color.FromArgb(84, 110, 122);  // BlueGrey600
         }
+
+        languageButton.ForeColor = UiTheme.TextPrimary;
 
         demoBadgeLabel.BackColor = UiTheme.DemoBadgeBackground;
         demoBadgeLabel.ForeColor = UiTheme.DemoBadgeText;
         UiTheme.StyleButton(armButton);
         UiTheme.StyleButton(disarmButton);
+    }
+
+    /// <summary>
+    /// Đặt nhóm Đăng nhập / Ngôn ngữ sát phải thanh tiêu đề MaterialForm, canh giữa theo chiều dọc dải tiêu đề (40 px logic, nằm ngay
+    /// trên <see cref="Control.Padding"/>.Top). Gọi lại khi cửa sổ đổi cỡ / DPI hoặc nhóm đổi độ rộng (đổi ngôn ngữ, đăng nhập):
+    /// Anchor không đủ vì nhóm AutoSize nở sang phải, chữ dài ra sẽ tràn khỏi cửa sổ.
+    /// </summary>
+    private void PlaceTitleBarPanel()
+    {
+        var barHeight = LogicalToDeviceUnits(TitleBarHeight);
+        var barTop = Math.Max(0, Padding.Top - barHeight);
+        titleBarPanel.Location = new Point(
+            Math.Max(0, ClientSize.Width - Padding.Right - titleBarPanel.Width - LogicalToDeviceUnits(8)),
+            barTop + Math.Max(0, (barHeight - titleBarPanel.Height) / 2));
     }
 
     private void Navigate(string pageKey)
@@ -216,9 +247,9 @@ public partial class MainForm : MaterialForm
             : UiText.Get("Header_Demo");
         armButton.Text = UiText.Get("Header_Arm");
         disarmButton.Text = UiText.Get("Header_Disarm");
-        languageLabel.Text = UiText.Get("Header_Language");
-        toolTip.SetToolTip(languageLabel, UiText.Get("Header_LanguageTip"));
-        toolTip.SetToolTip(loginLabel, UiText.Get("Header_LoginTip"));
+        languageButton.Text = UiText.Get("Header_Language");
+        toolTip.SetToolTip(languageButton, UiText.Get("Header_LanguageTip"));
+        toolTip.SetToolTip(loginButton, UiText.Get("Header_LoginTip"));
         _changePasswordItem.Text = UiText.Get("Account_ChangePassword");
         _logoutItem.Text = UiText.Get("Account_Logout");
         toolTip.SetToolTip(armSummaryLabel, UiText.Get("Header_ArmTip"));
@@ -232,7 +263,7 @@ public partial class MainForm : MaterialForm
             tab.Text = UiText.Get(definition.TitleKey);
         }
 
-        UpdateLoginLabel();
+        UpdateLoginButton();
         if (_lastSnapshot is not null)
         {
             ShowStatus(_lastSnapshot);
@@ -303,7 +334,7 @@ public partial class MainForm : MaterialForm
 
     private void UiText_CultureChanged(object? sender, EventArgs e) => ApplyLocalization();
 
-    private void LanguageLabel_Click(object? sender, EventArgs e)
+    private void LanguageButton_Click(object? sender, EventArgs e)
     {
         UiText.SetCulture(UiText.IsVietnamese ? UiText.English : UiText.Vietnamese);
         try
@@ -318,11 +349,11 @@ public partial class MainForm : MaterialForm
     }
 
     /// <summary>Chưa đăng nhập → hộp đăng nhập; đã đăng nhập → menu Đổi mật khẩu / Đăng xuất.</summary>
-    private void LoginLabel_Click(object? sender, EventArgs e)
+    private void LoginButton_Click(object? sender, EventArgs e)
     {
         if (_session.IsLoggedIn)
         {
-            _accountMenu.Show(loginLabel, new Point(0, loginLabel.Height));
+            _accountMenu.Show(loginButton, new Point(0, loginButton.Height));
         }
         else
         {
@@ -356,15 +387,16 @@ public partial class MainForm : MaterialForm
         return menu;
     }
 
-    private void Session_Changed(object? sender, EventArgs e) => UpdateLoginLabel();
+    private void Session_Changed(object? sender, EventArgs e) => UpdateLoginButton();
 
-    private void UpdateLoginLabel()
+    /// <summary>Như VMS: tên đăng nhập + "(Đã đăng nhập)" màu xanh; chưa đăng nhập màu cam. Icon đổi màu theo chữ (UiIcons).</summary>
+    private void UpdateLoginButton()
     {
         var user = _session.CurrentUser;
-        loginLabel.Text = user is null
+        loginButton.Text = user is null
             ? UiText.Get("Header_NotLoggedIn")
-            : UiText.Format("Header_LoggedIn", user.DisplayName);
-        loginLabel.ForeColor = user is null ? UiTheme.StatusTrouble : UiTheme.StatusOk;
+            : UiText.Format("Header_LoggedIn", user.Login);
+        loginButton.ForeColor = user is null ? UiTheme.StatusTrouble : UiTheme.StatusOk;
     }
 
     private void Inactivity_LoggedOutForIdle(object? sender, EventArgs e)

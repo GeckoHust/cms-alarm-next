@@ -182,8 +182,11 @@ public sealed class UiOperationTests
     [Fact]
     public void English_and_Vietnamese_header_texts_no_longer_say_administrator_only()
     {
-        Assert.Equal("Signed in: {0}", Resources.GetString("Header_LoggedIn", CultureInfo.GetCultureInfo("en-US")));
-        Assert.Equal("Đã đăng nhập: {0}", Resources.GetString("Header_LoggedIn", CultureInfo.InvariantCulture));
+        // GD-01b: như VMS — tên đăng nhập + trạng thái + gợi ý bấm
+        Assert.Equal("{0} (Signed in) - Click to sign out / change password",
+            Resources.GetString("Header_LoggedIn", CultureInfo.GetCultureInfo("en-US")));
+        Assert.Equal("{0} (Đã đăng nhập) - Bấm để đăng xuất / đổi mật khẩu",
+            Resources.GetString("Header_LoggedIn", CultureInfo.InvariantCulture));
     }
 }
 

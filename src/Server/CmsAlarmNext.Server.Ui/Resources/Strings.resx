@@ -62,7 +62,7 @@
     <value>CMS Alarm Next Server</value>
   </data>
   <data name="App_TitleWithVersion" xml:space="preserve">
-    <value>CMS Alarm Next Server {0}</value>
+    <value>CMS Alarm Next Server - Phiên bản {0}</value>
   </data>
   <data name="Header_Demo" xml:space="preserve">
     <value>Dữ liệu mẫu</value>
@@ -80,10 +80,10 @@
     <value>{0} sự cố</value>
   </data>
   <data name="Header_NotLoggedIn" xml:space="preserve">
-    <value>Chưa đăng nhập</value>
+    <value>Chưa đăng nhập - Bấm để đăng nhập</value>
   </data>
   <data name="Header_LoggedIn" xml:space="preserve">
-    <value>Đã đăng nhập: {0}</value>
+    <value>{0} (Đã đăng nhập) - Bấm để đăng xuất / đổi mật khẩu</value>
   </data>
   <data name="Header_Language" xml:space="preserve">
     <value>Tiếng Việt</value>

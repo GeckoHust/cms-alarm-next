@@ -33,8 +33,9 @@ namespace CmsAlarmNext.Server.Ui.Shell
             drawer = new ReaLTaiizor.Controls.MaterialDrawer();
             headerPanel = new Panel();
             headerRight = new FlowLayoutPanel();
-            languageLabel = new Label();
-            loginLabel = new Label();
+            titleBarPanel = new FlowLayoutPanel();
+            languageButton = new Button();
+            loginButton = new Button();
             clockLabel = new Label();
             troubleLabel = new Label();
             headerLeft = new FlowLayoutPanel();
@@ -55,6 +56,7 @@ namespace CmsAlarmNext.Server.Ui.Shell
             toolTip = new ToolTip(components);
             headerPanel.SuspendLayout();
             headerRight.SuspendLayout();
+            titleBarPanel.SuspendLayout();
             headerLeft.SuspendLayout();
             footerPanel.SuspendLayout();
             trayMenu.SuspendLayout();
@@ -111,43 +113,69 @@ namespace CmsAlarmNext.Server.Ui.Shell
             //
             headerRight.AutoSize = true;
             headerRight.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            headerRight.Controls.Add(languageLabel);
-            headerRight.Controls.Add(loginLabel);
             headerRight.Controls.Add(clockLabel);
             headerRight.Controls.Add(troubleLabel);
             headerRight.Dock = DockStyle.Right;
             headerRight.FlowDirection = FlowDirection.RightToLeft;
-            headerRight.Location = new Point(760, 4);
+            headerRight.Location = new Point(1000, 4);
             headerRight.Name = "headerRight";
-            headerRight.Size = new Size(508, 32);
+            headerRight.Size = new Size(268, 32);
             headerRight.TabIndex = 1;
             headerRight.WrapContents = false;
             //
-            // languageLabel
+            // titleBarPanel — trên thanh tiêu đề MaterialForm (như VMS), không Dock; vị trí đặt lại trong PlaceTitleBarPanel
             //
-            languageLabel.AutoSize = true;
-            languageLabel.BackColor = Color.FromArgb(55, 71, 79);
-            languageLabel.Cursor = Cursors.Hand;
-            languageLabel.ForeColor = Color.FromArgb(236, 239, 241);
-            languageLabel.Margin = new Padding(6, 4, 0, 0);
-            languageLabel.Name = "languageLabel";
-            languageLabel.Padding = new Padding(8, 3, 8, 3);
-            languageLabel.TabIndex = 0;
-            languageLabel.Text = "Tiếng Việt";
-            languageLabel.Click += LanguageLabel_Click;
+            titleBarPanel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            titleBarPanel.AutoSize = true;
+            titleBarPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            titleBarPanel.BackColor = Color.FromArgb(55, 71, 79);
+            titleBarPanel.Controls.Add(languageButton);
+            titleBarPanel.Controls.Add(loginButton);
+            titleBarPanel.FlowDirection = FlowDirection.RightToLeft;
+            titleBarPanel.Location = new Point(840, 28);
+            titleBarPanel.Margin = new Padding(0);
+            titleBarPanel.Name = "titleBarPanel";
+            titleBarPanel.Size = new Size(430, 32);
+            titleBarPanel.TabIndex = 4;
+            titleBarPanel.WrapContents = false;
             //
-            // loginLabel
+            // languageButton
             //
-            loginLabel.AutoSize = true;
-            loginLabel.BackColor = Color.FromArgb(55, 71, 79);
-            loginLabel.Cursor = Cursors.Hand;
-            loginLabel.ForeColor = Color.FromArgb(255, 183, 77);
-            loginLabel.Margin = new Padding(6, 4, 0, 0);
-            loginLabel.Name = "loginLabel";
-            loginLabel.Padding = new Padding(8, 3, 8, 3);
-            loginLabel.TabIndex = 1;
-            loginLabel.Text = "Chưa đăng nhập";
-            loginLabel.Click += LoginLabel_Click;
+            languageButton.AutoSize = true;
+            languageButton.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            languageButton.BackColor = Color.FromArgb(55, 71, 79);
+            languageButton.Cursor = Cursors.Hand;
+            languageButton.FlatAppearance.BorderSize = 0;
+            languageButton.FlatStyle = FlatStyle.Flat;
+            languageButton.Font = new Font("Segoe UI", 10.5F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            languageButton.ForeColor = Color.FromArgb(236, 239, 241);
+            languageButton.Margin = new Padding(4, 0, 0, 0);
+            languageButton.Name = "languageButton";
+            languageButton.Padding = new Padding(4, 2, 4, 2);
+            languageButton.TabIndex = 0;
+            languageButton.TabStop = false;
+            languageButton.Text = "Tiếng Việt";
+            languageButton.UseVisualStyleBackColor = false;
+            languageButton.Click += LanguageButton_Click;
+            //
+            // loginButton
+            //
+            loginButton.AutoSize = true;
+            loginButton.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            loginButton.BackColor = Color.FromArgb(55, 71, 79);
+            loginButton.Cursor = Cursors.Hand;
+            loginButton.FlatAppearance.BorderSize = 0;
+            loginButton.FlatStyle = FlatStyle.Flat;
+            loginButton.Font = new Font("Segoe UI", 10.5F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            loginButton.ForeColor = Color.FromArgb(255, 167, 38);
+            loginButton.Margin = new Padding(4, 0, 0, 0);
+            loginButton.Name = "loginButton";
+            loginButton.Padding = new Padding(4, 2, 4, 2);
+            loginButton.TabIndex = 1;
+            loginButton.TabStop = false;
+            loginButton.Text = "Chưa đăng nhập - Bấm để đăng nhập";
+            loginButton.UseVisualStyleBackColor = false;
+            loginButton.Click += LoginButton_Click;
             //
             // clockLabel
             //
@@ -305,6 +333,7 @@ namespace CmsAlarmNext.Server.Ui.Shell
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1280, 800);
+            Controls.Add(titleBarPanel);
             Controls.Add(tabControl);
             Controls.Add(drawer);
             Controls.Add(headerPanel);
@@ -320,6 +349,8 @@ namespace CmsAlarmNext.Server.Ui.Shell
             headerPanel.PerformLayout();
             headerRight.ResumeLayout(false);
             headerRight.PerformLayout();
+            titleBarPanel.ResumeLayout(false);
+            titleBarPanel.PerformLayout();
             headerLeft.ResumeLayout(false);
             headerLeft.PerformLayout();
             footerPanel.ResumeLayout(false);
@@ -334,8 +365,9 @@ namespace CmsAlarmNext.Server.Ui.Shell
         private ReaLTaiizor.Controls.MaterialDrawer drawer;
         private Panel headerPanel;
         private FlowLayoutPanel headerRight;
-        private Label languageLabel;
-        private Label loginLabel;
+        private FlowLayoutPanel titleBarPanel;
+        private Button languageButton;
+        private Button loginButton;
         private Label clockLabel;
         private Label troubleLabel;
         private FlowLayoutPanel headerLeft;
