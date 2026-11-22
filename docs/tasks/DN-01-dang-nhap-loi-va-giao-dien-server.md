@@ -79,7 +79,7 @@ khi chạy với `--db`; trang quản lý người dùng / vai trò là DN-02.
   - **Chủ dự án chạy thật trên `cmsnext`** (2026-11-22, F5 profile CSDL): Cập nhật lược đồ ⇒ đã chạy `Initial`, `Identity`; Claude đọc lại (chỉ đọc):
     `admin` đã đổi mật khẩu, hết cờ buộc đổi; `audit_log` đủ chuỗi `default_admin_created` (18:04:27) → `login_password_change_required` →
     `password_changed` → `login_succeeded` (18:05:04) → `logged_out` "Thoát giao diện" (18:06:43 — chờ ghi khi thoát hoạt động).
-  - **Claude tự rà** (`reviews/2026-11-22-dang-nhap-csdl/claude-review-v1.md`), đã sửa theo duyệt 2026-11-22 (chưa commit): S1.2 (P2) đăng nhập
+  - **Claude tự rà** (`reviews/2026-11-22-dang-nhap-csdl/claude-review-v1.md`), đã sửa theo duyệt 2026-11-22 (commit `90e8b60`): S1.2 (P2) đăng nhập
     với tên không có tài khoản chỉ ghi nhật ký dạng che (`ab…(8 ký tự)`) — mật khẩu gõ nhầm ô tên không hiện ở trang Nhật ký. S1.5 (P3) duyệt không sửa.
 - Chưa kiểm / lý do:
   - Người dùng không phải quản trị bị chặn trên giao diện thật: chỉ có unit test (chưa có DN-02 để tạo người dùng).
