@@ -1,6 +1,6 @@
 # GD-01b — Đăng nhập và ngôn ngữ trên thanh tiêu đề (như VMS.Server) — 2026-11-22
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt 2026-11-22 "Duyệt, làm luôn"; Claude làm xong cùng ngày, chưa commit — chờ chủ dự án yêu cầu)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt 2026-11-22 "Duyệt, làm luôn"; Claude làm xong cùng ngày, commit `a732bb5` trên `main`)
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex

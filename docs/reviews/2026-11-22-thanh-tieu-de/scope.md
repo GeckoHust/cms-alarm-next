@@ -2,7 +2,8 @@
 
 ## Vòng 1
 
-- **Mốc code:** `main`, HEAD `8512a95` + thay đổi **chưa commit** (`git diff` trên cây làm việc). Chủ dự án chưa yêu cầu commit.
+- **Mốc code:** `main`, commit `a732bb5` (so với `8512a95`: `git diff 8512a95 a732bb5`). Đã build + test riêng commit này (worktree tạm):
+  0 cảnh báo, Server.Ui 194/194.
 - **Phiếu:** `docs/tasks/GD-01b-thanh-tieu-de-dang-nhap-ngon-ngu.md` (đã duyệt 2026-11-22). Tham chiếu VMS.Server:
   `D:\My Projects\VMSPro\VMSServer\MainForm.Designer.cs` (`labelLoginInfo`, `labelLanguage` đặt thẳng lên form, y = 33, Anchor Top | Right).
 - **Phạm vi và tệp chính:**

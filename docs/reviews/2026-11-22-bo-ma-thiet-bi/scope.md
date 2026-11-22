@@ -2,9 +2,9 @@
 
 ## Vòng 1
 
-- **Mốc code:** `main`, HEAD `8512a95` + thay đổi **chưa commit**. Cây làm việc còn có GD-01b (thanh tiêu đề — review riêng
-  `docs/reviews/2026-11-22-thanh-tieu-de/`); tệp chung hai phiếu: `Resources/Strings*.resx` (GD-01b chỉ 3 khoá `App_TitleWithVersion`,
-  `Header_NotLoggedIn`, `Header_LoggedIn`), `tests/.../LoginModuleTests.cs` thuộc GD-01b.
+- **Mốc code:** `main`, commit `1aa88fe` (so với `a732bb5`: `git diff a732bb5 1aa88fe`). `a732bb5` là GD-01b (thanh tiêu đề — review riêng
+  `docs/reviews/2026-11-22-thanh-tieu-de/`); hai phiếu chung `Resources/Strings*.resx`, phần của GD-01b (3 khoá `App_TitleWithVersion`,
+  `Header_NotLoggedIn`, `Header_LoggedIn`) nằm trong `a732bb5`.
 - **Phiếu:** `docs/tasks/GD-02e-bo-ma-chung-loai-ma-hieu.md` (chủ dự án chọn "Bỏ hẳn Mã" 2026-11-22). Kế hoạch: `docs/Ke-hoach-giao-dien-server.md`
   mục 5.1 (ghi chú GD-02e), Q-UI1 (thay bằng khớp theo địa chỉ). Tham chiếu CMS cũ: `cms_alarm_x64/CMS/Enums.cs` (`DeviceType`),
   `CMS/Device Properties/LineProperty.resx` (chữ loại thiết bị), `schema/postgres/001_schema.sql` (`tblline.devicetype`).

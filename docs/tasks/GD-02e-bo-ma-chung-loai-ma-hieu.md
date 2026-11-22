@@ -1,6 +1,6 @@
 # GD-02e — Bỏ Mã thiết bị; thêm Chủng loại; "Loại" thành "Mã hiệu" — 2026-11-22
 
-Trạng thái: Chờ kiểm tra (chủ dự án yêu cầu 2026-11-22, chọn "Bỏ hẳn Mã"; Claude làm xong cùng ngày, chưa commit — chờ chủ dự án yêu cầu)
+Trạng thái: Chờ kiểm tra (chủ dự án yêu cầu 2026-11-22, chọn "Bỏ hẳn Mã"; Claude làm xong cùng ngày, commit `1aa88fe` trên `main`)
 Loại: Giao diện + luật danh mục mẫu
 Người triển khai: Claude
 Người kiểm tra: Codex
