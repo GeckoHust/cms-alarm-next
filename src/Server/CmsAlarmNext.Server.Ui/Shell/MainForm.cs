@@ -1,3 +1,4 @@
+using CmsAlarmNext.Server.Ui.Controls;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Pages;
@@ -20,6 +21,9 @@ public partial class MainForm : MaterialForm
     private readonly AdminSession _session;
     private readonly AdminGate _gate;
     private readonly InactivityMonitor _inactivity;
+    private readonly ToolStripMenuItem _changePasswordItem = new();
+    private readonly ToolStripMenuItem _logoutItem = new();
+    private readonly ContextMenuStrip _accountMenu;
     private readonly List<(PageDefinition Definition, TabPage Tab, PageForm Page)> _pages = [];
     private readonly ImageList _pageIcons = new() { ColorDepth = ColorDepth.Depth32Bit };
     private readonly System.Drawing.Icon _appIcon = (System.Drawing.Icon)SystemIcons.Shield.Clone();
@@ -40,6 +44,7 @@ public partial class MainForm : MaterialForm
         _session = new AdminSession(services.Auth, services.Errors);
         _gate = new AdminGate(_session);
         _inactivity = new InactivityMonitor(_session);
+        _accountMenu = CreateAccountMenu();
         _session.Changed += Session_Changed;
         _inactivity.LoggedOutForIdle += Inactivity_LoggedOutForIdle;
         UiText.CultureChanged += UiText_CultureChanged;
@@ -133,6 +138,7 @@ public partial class MainForm : MaterialForm
             page.Dispose();
         }
 
+        _accountMenu.Dispose();
         _pageIcons.Dispose();
         _appIcon.Dispose();
         UiTheme.RemoveSkin(this);
@@ -213,6 +219,8 @@ public partial class MainForm : MaterialForm
         languageLabel.Text = UiText.Get("Header_Language");
         toolTip.SetToolTip(languageLabel, UiText.Get("Header_LanguageTip"));
         toolTip.SetToolTip(loginLabel, UiText.Get("Header_LoginTip"));
+        _changePasswordItem.Text = UiText.Get("Account_ChangePassword");
+        _logoutItem.Text = UiText.Get("Account_Logout");
         toolTip.SetToolTip(armSummaryLabel, UiText.Get("Header_ArmTip"));
         footerHintLabel.Text = UiText.Get("Footer_HideHint");
         trayShowItem.Text = UiText.Get("Tray_Show");
@@ -309,8 +317,20 @@ public partial class MainForm : MaterialForm
         }
     }
 
-    private void LoginLabel_Click(object? sender, EventArgs e) => ToggleLogin();
+    /// <summary>Chưa đăng nhập → hộp đăng nhập; đã đăng nhập → menu Đổi mật khẩu / Đăng xuất.</summary>
+    private void LoginLabel_Click(object? sender, EventArgs e)
+    {
+        if (_session.IsLoggedIn)
+        {
+            _accountMenu.Show(loginLabel, new Point(0, loginLabel.Height));
+        }
+        else
+        {
+            _gate.Require(this, UiOperation.Login);
+        }
+    }
 
+    /// <summary>Ctrl+L: đăng nhập / đăng xuất ngay (như trước).</summary>
     private void ToggleLogin()
     {
         if (_session.IsLoggedIn)
@@ -319,8 +339,21 @@ public partial class MainForm : MaterialForm
         }
         else
         {
-            _gate.Require(this, UiText.Get("Op_Login"));
+            _gate.Require(this, UiOperation.Login);
         }
+    }
+
+    private ContextMenuStrip CreateAccountMenu()
+    {
+        var menu = new ContextMenuStrip();
+        _changePasswordItem.Click += (_, _) => ChangePasswordDialog.ShowForCurrentUser(this, _session);
+        _logoutItem.Click += (_, _) => _session.Logout(SignOutReason.Manual);
+        menu.Items.AddRange([_changePasswordItem, _logoutItem]);
+        UiMenus.ApplyDark(menu);
+        // Gắn icon sau khi mục đã nằm trong menu: icon vẽ theo ImageScalingSize của menu chứa
+        UiIcons.Set(_changePasswordItem, IconChar.Key);
+        UiIcons.Set(_logoutItem, IconChar.RightFromBracket);
+        return menu;
     }
 
     private void Session_Changed(object? sender, EventArgs e) => UpdateLoginLabel();
@@ -346,7 +379,7 @@ public partial class MainForm : MaterialForm
 
     private void ArmButton_Click(object? sender, EventArgs e)
     {
-        if (_gate.Require(this, UiText.Get("Op_Arm")))
+        if (_gate.Require(this, UiOperation.Arm))
         {
             PlannedPage.ShowNotYet(this, "GD-03", "6.2");
         }
@@ -354,7 +387,7 @@ public partial class MainForm : MaterialForm
 
     private void DisarmButton_Click(object? sender, EventArgs e)
     {
-        if (_gate.Require(this, UiText.Get("Op_Disarm")))
+        if (_gate.Require(this, UiOperation.Disarm))
         {
             PlannedPage.ShowNotYet(this, "GD-03", "6.2");
         }
@@ -399,7 +432,7 @@ public partial class MainForm : MaterialForm
     private void RequestExit()
     {
         IWin32Window? owner = Visible ? this : null;
-        if (!_gate.Require(owner, UiText.Get("Op_Exit")))
+        if (!_gate.Require(owner, UiOperation.Exit))
         {
             return;
         }

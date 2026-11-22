@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CmsAlarmNext.Server.Ui\CmsAlarmNext.Server.Ui.csproj" />
+    <ProjectReference Include="..\CmsAlarmNext.Core\CmsAlarmNext.Core.csproj" />
     <ProjectReference Include="..\CmsAlarmNext.Infrastructure\CmsAlarmNext.Infrastructure.csproj" />
   </ItemGroup>
 

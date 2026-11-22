@@ -16,4 +16,5 @@ public sealed record UiServices(
     IUiErrorReporter Errors,
     bool IsDemo,
     string Version,
-    string? DeviceSourceName = null);
+    string? DeviceSourceName = null,
+    IDatabaseSetup? DatabaseSetup = null);

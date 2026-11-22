@@ -3,8 +3,8 @@ using CmsAlarmNext.Server.Ui.Data;
 namespace CmsAlarmNext.Server.Ui.Security;
 
 /// <summary>
-/// Phiên quản trị của giao diện Server (như VMS: xem tự do, thao tác ghi cần đăng nhập). Luật thuần, không phụ thuộc WinForms.
-/// Fail-closed: chỉ <see cref="AuthOutcome.Succeeded"/> kèm người dùng mới đăng nhập; lỗi / không rõ → từ chối.
+/// Phiên quản trị của giao diện Server (như VMS: xem tự do, thao tác ghi cần đăng nhập + quyền). Luật thuần, không phụ thuộc WinForms.
+/// Fail-closed: chỉ <see cref="AuthOutcome.Succeeded"/> kèm người dùng mới đăng nhập; lỗi / không rõ / bị khoá / phải đổi mật khẩu → chưa có phiên.
 /// Đây chỉ là lớp ngoài — quyền thật phải kiểm lại trong UseCase khi có lõi.
 /// </summary>
 public sealed class AdminSession
@@ -66,6 +66,40 @@ public sealed class AdminSession
         CurrentUser = result.User;
         Changed?.Invoke(this, EventArgs.Empty);
         return result;
+    }
+
+    /// <summary>Người dùng hiện tại được làm thao tác này không (chưa đăng nhập / thiếu quyền → false).</summary>
+    public bool Can(UiOperation operation)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        return operation.IsAllowedFor(CurrentUser);
+    }
+
+    /// <summary>
+    /// Đổi mật khẩu qua lõi. Không đổi phiên hiện tại: sau đổi bắt buộc, nơi gọi tự đăng nhập lại bằng mật khẩu mới.
+    /// Lỗi / không rõ → <see cref="PasswordChangeOutcome.Unavailable"/> (fail-closed), báo lỗi.
+    /// </summary>
+    public async Task<PasswordChangeResult> ChangePasswordAsync(
+        string login, string currentPassword, string newPassword, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(currentPassword))
+        {
+            return PasswordChangeResult.InvalidCurrent();
+        }
+
+        try
+        {
+            return await _auth.ChangePasswordAsync(login.Trim(), currentPassword, newPassword ?? string.Empty, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _errors.Report($"Đổi mật khẩu ({login.Trim()})", ex);
+            return PasswordChangeResult.Unavailable(ex.Message);
+        }
     }
 
     public void Logout(SignOutReason reason)

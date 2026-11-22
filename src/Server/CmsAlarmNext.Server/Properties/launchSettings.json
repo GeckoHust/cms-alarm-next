@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "Server (CSDL cmsnext)": {
+      "commandName": "Project",
+      "commandLineArgs": "--db-config=../../../../../../.run/config/dbconfig.json"
+    },
+    "Server (dữ liệu mẫu)": {
+      "commandName": "Project",
+      "commandLineArgs": "--no-db"
+    }
+  }
+}

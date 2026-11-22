@@ -1,6 +1,7 @@
 using CmsAlarmNext.Infrastructure.Database;
 using CmsAlarmNext.Server.Database;
 using CmsAlarmNext.Server.Demo;
+using CmsAlarmNext.Server.Identity;
 using CmsAlarmNext.Server.Legacy;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Shell;
@@ -35,32 +36,49 @@ internal static class Program
             }
         }
 
-        // --db="Host=localhost;Database=cmsnext;Username=postgres": thẻ CSDL ở Tổng quan kiểm CSDL thật (mật khẩu qua pgpass / PGPASSWORD)
-        DatabaseOptions? databaseOptions = null;
-        if (ArgValue(args, "--db=") is { } databaseConnection)
+        // CSDL (DB-01, như VMS.Server): --no-db ⇒ bản mẫu; --db="Host=…;Database=cmsnext;Username=postgres" (mật khẩu qua pgpass);
+        // không thì tệp dbconfig.json (--db-config= hoặc %ProgramData%\CMSAlarmNext\config\) — mật khẩu mã hoá DPAPI
+        DatabaseStartup startup;
+        try
         {
-            try
-            {
-                databaseOptions = DatabaseOptions.Create(databaseConnection);
-            }
-            catch (DatabaseConfigurationException ex)
-            {
-                MessageBox.Show("Cấu hình CSDL (--db) không hợp lệ: " + ex.Message, "CMS Alarm Next Server", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
+            startup = DatabaseStartup.Resolve(args, AppContext.BaseDirectory);
+        }
+        catch (DatabaseConfigurationException ex)
+        {
+            MessageBox.Show("Cấu hình CSDL (--db) không hợp lệ: " + ex.Message, "CMS Alarm Next Server", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
         }
 
+        var databaseOptions = startup.Options;
         DatabaseStatusMonitor? monitor = null;
-        Func<DatabaseStatus>? databaseStatus = databaseOptions is null
-            ? null
-            : () => monitor?.Current ?? new DatabaseStatus(databaseOptions.Endpoint, databaseOptions.Database, HealthState.Unknown);
+        Func<DatabaseStatus> databaseStatus = databaseOptions is null
+            ? startup.StaticStatus
+            : () => monitor?.Current ?? new DatabaseStatus(databaseOptions.Endpoint, databaseOptions.Database, HealthState.Unknown, startup.Source);
 
-        using var demo = DemoEnvironment.Create(deviceCount: DemoDeviceCount(args), legacyDevices: legacy, databaseStatus: databaseStatus);
+        // Có CSDL: đăng nhập thật (DN-01) — tài khoản, quyền, khoá tạm, nhật ký audit_log. Tệp cấu hình lỗi: không xác thực được
+        // (không rơi về tài khoản mẫu). Chưa cấu hình / --no-db: tài khoản mẫu
+        ServerConsoleAuthService? consoleAuth = null;
+        Func<DemoAuditFeed, DemoLogFeed, IAdminAuthService>? authFactory = startup.Source switch
+        {
+            _ when databaseOptions is not null => (audit, logs) => consoleAuth = ServerConsoleAuthService.Create(databaseOptions, audit, logs),
+            DatabaseConfigSource.InvalidConfigFile => (_, _) => new UnavailableAuthService(startup.Error ?? "Tệp cấu hình CSDL không dùng được"),
+            _ => null,
+        };
+
+        using var demo = DemoEnvironment.Create(deviceCount: DemoDeviceCount(args), legacyDevices: legacy, databaseStatus: databaseStatus,
+            authFactory: authFactory, databaseSetup: new DatabaseSetupService(startup.ConfigPath, startup.Source));
+        if (startup.Error is not null)
+        {
+            demo.Errors.Report("Cấu hình CSDL", new InvalidOperationException(startup.Error));
+        }
+
         if (databaseOptions is not null)
         {
             monitor = new DatabaseStatusMonitor(databaseOptions, demo.Errors);
             monitor.Start();
         }
+
+        consoleAuth?.StartInitialization();
 
         using var monitorScope = monitor;
         Application.ThreadException += (_, e) => ReportUnhandled(demo, e.Exception);
@@ -73,6 +91,12 @@ internal static class Program
         };
 
         Application.Run(new MainForm(demo.Services));
+
+        // Vòng lặp giao diện đã dừng: chờ ngắn để dòng nhật ký "Thoát giao diện" kịp ghi vào CSDL
+        if (consoleAuth is not null && !consoleAuth.WaitForPendingWrites(TimeSpan.FromSeconds(3)))
+        {
+            demo.Errors.Report("Thoát giao diện", new TimeoutException("Chưa ghi xong nhật ký đăng xuất sau 3 giây — bỏ qua"));
+        }
     }
 
     /// <summary>Tham số <c>--demo-devices=N</c> (1…20 000): số thiết bị mẫu, để thử lưới lớn (GD-02).</summary>
@@ -92,7 +116,7 @@ internal static class Program
     /// </summary>
     private static string? LegacyConnectionString(string[] args) => ArgValue(args, "--legacy-db=");
 
-    private static string? ArgValue(string[] args, string prefix)
+    internal static string? ArgValue(IReadOnlyList<string> args, string prefix)
     {
         var arg = args.FirstOrDefault(a => a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
         return arg is null ? null : arg[prefix.Length..].Trim('"');

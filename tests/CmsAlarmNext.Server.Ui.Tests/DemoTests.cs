@@ -17,8 +17,20 @@ public sealed class DemoTests
 
         Assert.Equal(AuthOutcome.Succeeded, ok.Outcome);
         Assert.NotNull(ok.User);
+        Assert.True(ok.User.Permissions.IsAdministrator);   // tài khoản mẫu toàn quyền: mọi thao tác như trước DN-01
         Assert.Equal(AuthOutcome.InvalidCredentials, wrong.Outcome);
         Assert.Equal(before + 2, audit.GetSince(0).Count);
+    }
+
+    [Fact]
+    public async Task Demo_account_cannot_change_password()
+    {
+        var auth = new DemoAdminAuthService(new DemoAuditFeed(TimeProvider.System));
+
+        var result = await auth.ChangePasswordAsync(DemoAdminAuthService.DemoLogin, DemoAdminAuthService.DemoPassword, "New-pass-2026",
+            CancellationToken.None);
+
+        Assert.Equal(PasswordChangeOutcome.NotSupported, result.Outcome);
     }
 
     [Fact]

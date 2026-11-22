@@ -18,7 +18,7 @@ làm cùng kế hoạch Server hai chế độ. Bảng nghiệp vụ (thiết b�
 | CSDL lược đồ mới | `cmsnext` (trống, tạo mới). `cmsalarm_next` giữ là bản sao lược đồ cũ, chỉ đọc — không trộn |
 | CSDL test tích hợp | `cmsnext_test_a` (D5 cho phép) |
 | Máy chủ | PostgreSQL 18.6 `localhost:5432` (service `postgresql_vms`, VMS cũng dùng) — test **không** tắt service |
-| Mật khẩu | Không nằm trong chuỗi kết nối / repo: Npgsql lấy từ pgpass hoặc `PGPASSWORD`. Mã hoá mật khẩu khi cài: việc của bộ cài |
+| Mật khẩu | Không nằm trong chuỗi kết nối / repo: Npgsql lấy từ pgpass hoặc `PGPASSWORD`. Mã hoá mật khẩu khi cài: việc của bộ cài. **Bổ sung 2026-11-22 (DB-01):** thêm tệp `dbconfig.json` như VMS.Server — mật khẩu mã hoá DPAPI theo máy, nhập qua hộp Cấu hình CSDL; `--db=` vẫn cấm mật khẩu (phiếu `tasks/DB-01-cau-hinh-ket-noi-csdl.md`) |
 | Gói | `Microsoft.EntityFrameworkCore` 10.0.14 (2026-10-25), `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.3 (2026-07-10), `Microsoft.EntityFrameworkCore.Design` 10.0.14, công cụ cục bộ `dotnet-ef` 10.0.14 |
 | Đặt tên | Bảng / cột `snake_case` chữ thường, thời gian `timestamptz` (UTC) |
 

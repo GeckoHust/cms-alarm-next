@@ -24,7 +24,15 @@ public sealed record DatabaseHealthReport(
     TimeSpan Duration,
     IReadOnlyList<string> PendingMigrations,
     string? Error,
-    DateTimeOffset CheckedAt);
+    DateTimeOffset CheckedAt,
+    string? SqlState = null)
+{
+    /// <summary>PostgreSQL từ chối đăng nhập: sai mật khẩu (28P01) / sai cách xác thực (28000).</summary>
+    public bool IsAuthenticationFailure => SqlState is PostgresErrorCodes.InvalidPassword or PostgresErrorCodes.InvalidAuthorizationSpecification;
+
+    /// <summary>Máy chủ trả lời nhưng chưa có CSDL (3D000).</summary>
+    public bool IsDatabaseMissing => SqlState == PostgresErrorCodes.InvalidCatalogName;
+}
 
 /// <summary>
 /// Kiểm sức khoẻ CSDL: mở kết nối, <c>SELECT 1</c>, đếm migration chưa chạy. Có giới hạn thời gian, không thử lại, không ném lỗi ra ngoài
@@ -40,8 +48,8 @@ public sealed class DatabaseHealthCheck(DatabaseOptions options)
         using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(timeout ?? DefaultTimeout);
 
-        DatabaseHealthReport Report(DatabaseHealthState state, IReadOnlyList<string>? pending = null, string? error = null) =>
-            new(state, options.Database, options.Endpoint, watch.Elapsed, pending ?? [], error, DateTimeOffset.UtcNow);
+        DatabaseHealthReport Report(DatabaseHealthState state, IReadOnlyList<string>? pending = null, string? error = null, string? sqlState = null) =>
+            new(state, options.Database, options.Endpoint, watch.Elapsed, pending ?? [], error, DateTimeOffset.UtcNow, sqlState);
 
         try
         {
@@ -71,7 +79,8 @@ public sealed class DatabaseHealthCheck(DatabaseOptions options)
         }
         catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException or System.Net.Sockets.SocketException)
         {
-            return Report(DatabaseHealthState.Unhealthy, error: ex.Message);
+            var sqlState = (ex as PostgresException ?? ex.InnerException as PostgresException)?.SqlState;
+            return Report(DatabaseHealthState.Unhealthy, error: ex.Message, sqlState: sqlState);
         }
     }
 }

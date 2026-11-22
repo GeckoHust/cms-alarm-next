@@ -1,3 +1,5 @@
+using CmsAlarmNext.Infrastructure.Audit;
+using CmsAlarmNext.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace CmsAlarmNext.Infrastructure.Database;
@@ -23,8 +25,25 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
 {
     public DbSet<SystemInfo> SystemInfo => Set<SystemInfo>();
 
+    // [1] Directory — người dùng, vai trò, quyền (kế hoạch đăng nhập mục 3.6)
+    public DbSet<UserEntity> Users => Set<UserEntity>();
+
+    public DbSet<RoleEntity> Roles => Set<RoleEntity>();
+
+    public DbSet<RolePermissionEntity> RolePermissions => Set<RolePermissionEntity>();
+
+    public DbSet<UserRoleEntity> UserRoles => Set<UserRoleEntity>();
+
+    public DbSet<AuditLogEntity> AuditLog => Set<AuditLogEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new UserEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new RoleEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new RolePermissionEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new UserRoleEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new AuditLogEntityConfiguration());
+
         modelBuilder.Entity<SystemInfo>(entity =>
         {
             entity.ToTable("system_info");

@@ -30,13 +30,19 @@ internal sealed class DemoEnvironment : IDisposable
     /// <param name="deviceCount">Số thiết bị mẫu (thử lưới lớn: tham số dòng lệnh <c>--demo-devices=5000</c>).</param>
     /// <param name="startBackgroundLog">false = không chạy bộ hẹn giờ nền (log mẫu, giả lập thiết bị) — dùng cho test.</param>
     /// <param name="legacyDevices">Có ⇒ trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc) thay danh mục mẫu; các trang khác vẫn dữ liệu mẫu.</param>
+    /// <param name="databaseSetup">Có ⇒ bấm thẻ CSDL ở Tổng quan mở hộp Cấu hình CSDL (DB-01).</param>
+    /// <param name="authFactory">
+    /// Có ⇒ đăng nhập thật thay tài khoản mẫu (DN-01, chạy với <c>--db</c>); nhận feed nhật ký thao tác + log để hiện lên giao diện.
+    /// </param>
     public static DemoEnvironment Create(
         TimeProvider? time = null,
         string? preferencesPath = null,
         bool startBackgroundLog = true,
         int deviceCount = DemoDeviceCatalog.DefaultDeviceCount,
         Legacy.LegacyDeviceCatalog? legacyDevices = null,
-        Func<DatabaseStatus>? databaseStatus = null)
+        Func<DatabaseStatus>? databaseStatus = null,
+        Func<DemoAuditFeed, DemoLogFeed, IAdminAuthService>? authFactory = null,
+        IDatabaseSetup? databaseSetup = null)
     {
         time ??= TimeProvider.System;
         var logs = new DemoLogFeed(time, startBackgroundLog);
@@ -47,12 +53,13 @@ internal sealed class DemoEnvironment : IDisposable
             Logs: logs,
             Audit: audit,
             Devices: (IDeviceCatalog?)legacyDevices ?? devices,
-            Auth: new DemoAdminAuthService(audit),
+            Auth: authFactory?.Invoke(audit, logs) ?? new DemoAdminAuthService(audit),
             Preferences: new JsonUiPreferencesStore(preferencesPath ?? JsonUiPreferencesStore.DefaultFilePath),
             Errors: logs,
             IsDemo: true,
             Version: ProductVersion(),
-            DeviceSourceName: legacyDevices?.DatabaseName);
+            DeviceSourceName: legacyDevices?.DatabaseName,
+            DatabaseSetup: databaseSetup);
         return new DemoEnvironment(logs, devices, services);
     }
 

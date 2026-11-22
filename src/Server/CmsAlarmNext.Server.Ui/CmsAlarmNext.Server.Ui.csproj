@@ -16,6 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Chỉ dùng danh mục quyền / luật mật khẩu dùng chung (Core thuần, không kéo hạ tầng) -->
+    <ProjectReference Include="..\CmsAlarmNext.Core\CmsAlarmNext.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="CmsAlarmNext.Server.Ui.Tests" />
   </ItemGroup>
 

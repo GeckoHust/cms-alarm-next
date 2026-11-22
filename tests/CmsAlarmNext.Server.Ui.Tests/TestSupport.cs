@@ -83,6 +83,20 @@ internal sealed class FakeAuthService : IAdminAuthService
         return Task.FromResult(Authenticate(login, password));
     }
 
+    public Func<string, string, string, PasswordChangeResult> ChangePassword { get; set; } = (_, _, _) => PasswordChangeResult.InvalidCurrent();
+
+    public Exception? ThrowOnChangePassword { get; set; }
+
+    public Task<PasswordChangeResult> ChangePasswordAsync(string login, string currentPassword, string newPassword, CancellationToken cancellationToken)
+    {
+        if (ThrowOnChangePassword is not null)
+        {
+            return Task.FromException<PasswordChangeResult>(ThrowOnChangePassword);
+        }
+
+        return Task.FromResult(ChangePassword(login, currentPassword, newPassword));
+    }
+
     public void RecordSignOut(AdminUser user, SignOutReason reason)
     {
         SignOuts.Add((user, reason));

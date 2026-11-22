@@ -38,6 +38,10 @@ Mỗi giai đoạn kết thúc bằng: build + test xanh → Codex review → s�
 - G1-A1 **rút gọn**: `CmsAlarmNext.Infrastructure` (EF Core + Npgsql, `CmsDbContext`, migration đầu, kiểm sức khoẻ CSDL), CSDL `cmsnext`,
   `cmsnext_test_a` — `Ke-hoach-csdl-nen.md`. Còn lại của G1-A1: `/health/ready`, Serilog (làm cùng host hai chế độ).
 - Bản sao CSDL CMS cũ `cmsalarm_next` (chỉ đọc, `scripts/dev/New-CmsAlarmNextDb.ps1`); trang Thiết bị đọc được qua `--legacy-db`.
+- 2026-11-22 — **DN-01** đăng nhập (`Ke-hoach-dang-nhap.md`): project `CmsAlarmNext.Core` (Directory: người dùng, vai trò Quản trị + vai trò tuỳ chỉnh,
+  danh mục quyền, mật khẩu PBKDF2, khoá tạm, nhật ký `audit_log`), giao diện Server kiểm quyền theo thao tác, đổi mật khẩu. Phần lõi đăng nhập của G1-A6
+  dùng lại được; còn API / JWT (G1-A6), trang Người dùng (DN-02). **DB-01** cấu hình CSDL như VMS.Server (`dbconfig.json`, mật khẩu DPAPI, hộp Cấu hình CSDL).
+  Chờ Codex review (`reviews/2026-11-22-dang-nhap-csdl/`).
 
 ## 3. Môi trường làm việc
 

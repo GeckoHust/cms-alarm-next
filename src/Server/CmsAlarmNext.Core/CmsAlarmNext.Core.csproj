@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Lõi nghiệp vụ thuần: không EF Core / Npgsql / ASP.NET / WinForms, không gói ngoài (docs/Cau-truc-Server-chi-tiet.md mục 3) -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CmsAlarmNext.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CmsAlarmNext.Core.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -3,6 +3,7 @@ using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Devices;
 using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Preferences;
+using CmsAlarmNext.Server.Ui.Security;
 using CmsAlarmNext.Server.Ui.Shell;
 using CmsAlarmNext.Server.Ui.Theme;
 using FontAwesome.Sharp;
@@ -1403,17 +1404,17 @@ internal sealed class DevicesPage : PageForm
     // ───────────────────────────── Thao tác thiết bị
 
     /// <summary>Thao tác ghi: đăng nhập quản trị (fail-closed) → người thực hiện; null = từ chối / huỷ.</summary>
-    private AdminUser? RequireActor(string operationKey) =>
-        _context.Gate.Require(FindForm(), UiText.Get(operationKey)) ? _context.Session.CurrentUser : null;
+    private AdminUser? RequireActor(UiOperation operation) =>
+        _context.Gate.Require(FindForm(), operation) ? _context.Session.CurrentUser : null;
 
     /// <summary>
     /// Thêm / sửa thiết bị bằng hộp thoại riêng (chủ dự án chốt 2026-11-21). Lưu xong ⇒ đọc lại danh mục, chọn dòng vừa lưu.
     /// Đăng nhập hỏi ngay khi mở như mọi thao tác ghi khác (GD-02b L5: không để điền xong form mới bị từ chối); trước khi lưu vẫn kiểm lại
     /// vì phiên có thể hết khi hộp đang mở.
     /// </summary>
-    private void OpenEditor(string operationKey, Action<DeviceEditorDialog> begin)
+    private void OpenEditor(UiOperation operation, Action<DeviceEditorDialog> begin)
     {
-        if (RequireActor(operationKey) is null)
+        if (RequireActor(operation) is null)
         {
             return;
         }
@@ -1422,7 +1423,7 @@ internal sealed class DevicesPage : PageForm
             _catalog.Profiles,
             Choices(_catalog.GetSites(), d => d.Site),
             Choices(_catalog.GetAreas(), d => d.Area),
-            (id, revision, draft) => RequireActor(id is null ? "Op_DeviceAdd" : "Op_DeviceEdit") is { } actor
+            (id, revision, draft) => RequireActor(id is null ? UiOperation.DeviceAdd : UiOperation.DeviceEdit) is { } actor
                 ? _catalog.SaveAsync(id, revision, draft, actor, CancellationToken.None)
                 : null,
             draft => _catalog.TestConnectionAsync(draft, CancellationToken.None),
@@ -1437,7 +1438,7 @@ internal sealed class DevicesPage : PageForm
         _deviceGrid.Focus();
     }
 
-    private void BeginAdd(DeviceDraft? template) => OpenEditor("Op_DeviceAdd", d => d.BeginAdd(template));
+    private void BeginAdd(DeviceDraft? template) => OpenEditor(UiOperation.DeviceAdd, d => d.BeginAdd(template));
 
     private void BeginEditSelected()
     {
@@ -1448,7 +1449,7 @@ internal sealed class DevicesPage : PageForm
         }
 
         var device = selected[0];
-        OpenEditor("Op_DeviceEdit", d => d.BeginEdit(device));
+        OpenEditor(UiOperation.DeviceEdit, d => d.BeginEdit(device));
     }
 
     private void CloneSelected()
@@ -1470,14 +1471,14 @@ internal sealed class DevicesPage : PageForm
 
     private void BulkAdd()
     {
-        if (RequireActor("Op_DeviceAdd") is null)
+        if (RequireActor(UiOperation.DeviceAdd) is null)
         {
             return;
         }
 
         using var dialog = new BulkCreateDialog(_catalog.Profiles, Choices(_catalog.GetSites(), d => d.Site), Choices(_catalog.GetAreas(), d => d.Area),
             _catalog.ValidateCreate,
-            drafts => RequireActor("Op_DeviceAdd") is { } actor ? _catalog.CreateManyAsync(drafts, actor, CancellationToken.None) : null,
+            drafts => RequireActor(UiOperation.DeviceAdd) is { } actor ? _catalog.CreateManyAsync(drafts, actor, CancellationToken.None) : null,
             _context.Services.Errors);
         if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
         {
@@ -1488,13 +1489,13 @@ internal sealed class DevicesPage : PageForm
     private void BulkEdit()
     {
         var ids = SelectedDevices().Where(d => !d.Deleted).Select(d => d.Id).ToList();
-        if (ids.Count == 0 || RequireActor("Op_DeviceEdit") is null)
+        if (ids.Count == 0 || RequireActor(UiOperation.DeviceEdit) is null)
         {
             return;
         }
 
         using var dialog = new BulkEditDialog(ids.Count, Choices(_catalog.GetSites(), d => d.Site), Choices(_catalog.GetAreas(), d => d.Area),
-            patch => RequireActor("Op_DeviceEdit") is { } actor ? _catalog.UpdateManyAsync(ids, patch, actor, CancellationToken.None) : null,
+            patch => RequireActor(UiOperation.DeviceEdit) is { } actor ? _catalog.UpdateManyAsync(ids, patch, actor, CancellationToken.None) : null,
             _context.Services.Errors);
         if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
         {
@@ -1510,7 +1511,7 @@ internal sealed class DevicesPage : PageForm
             return;
         }
 
-        var actor = RequireActor("Op_DeviceDelete");
+        var actor = RequireActor(UiOperation.DeviceDelete);
         if (actor is null)
         {
             return;
@@ -1529,7 +1530,7 @@ internal sealed class DevicesPage : PageForm
         }
 
         // Phiên có thể đã hết trong lúc hộp mở
-        actor = RequireActor("Op_DeviceDelete");
+        actor = RequireActor(UiOperation.DeviceDelete);
         if (actor is null)
         {
             return;
@@ -1548,7 +1549,7 @@ internal sealed class DevicesPage : PageForm
             return;
         }
 
-        var actor = RequireActor("Op_DeviceRestore");
+        var actor = RequireActor(UiOperation.DeviceRestore);
         if (actor is not null)
         {
             await RunWriteAsync(() => _catalog.RestoreAsync(ids, actor, CancellationToken.None), ids);
@@ -1588,7 +1589,7 @@ internal sealed class DevicesPage : PageForm
 
     private async Task ImportAsync()
     {
-        if (RequireActor("Op_DeviceImport") is null)
+        if (RequireActor(UiOperation.DeviceImport) is null)
         {
             return;
         }
@@ -1630,7 +1631,7 @@ internal sealed class DevicesPage : PageForm
 
         var preview = _catalog.PreviewImport(read.Set);
         using var dialog = new ImportPreviewDialog(Path.GetFileName(open.FileName), preview,
-            () => RequireActor("Op_DeviceImport") is { } actor ? _catalog.ApplyImportAsync(read.Set, actor, CancellationToken.None) : null,
+            () => RequireActor(UiOperation.DeviceImport) is { } actor ? _catalog.ApplyImportAsync(read.Set, actor, CancellationToken.None) : null,
             _context.Services.Errors);
         if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
         {
@@ -1640,7 +1641,7 @@ internal sealed class DevicesPage : PageForm
 
     private async Task ExportAsync()
     {
-        if (RequireActor("Op_DeviceExport") is null)
+        if (RequireActor(UiOperation.DeviceExport) is null)
         {
             return;
         }
@@ -1893,7 +1894,7 @@ internal sealed class DevicesPage : PageForm
     /// </summary>
     internal void AddChannels(Guid? deviceId = null)
     {
-        if (RequireActor("Op_ChannelAdd") is null)
+        if (RequireActor(UiOperation.ChannelAdd) is null)
         {
             return;
         }
@@ -1912,7 +1913,7 @@ internal sealed class DevicesPage : PageForm
 
         var initial = deviceId ?? SelectedFilterDevice ?? SelectedChannels().FirstOrDefault()?.DeviceId;
         using var dialog = new ChannelAddDialog(choices, initial,
-            drafts => RequireActor("Op_ChannelAdd") is { } actor ? _catalog.AddChannelsAsync(drafts, actor, CancellationToken.None) : null,
+            drafts => RequireActor(UiOperation.ChannelAdd) is { } actor ? _catalog.AddChannelsAsync(drafts, actor, CancellationToken.None) : null,
             _context.Services.Errors);
         if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
         {
@@ -1924,7 +1925,7 @@ internal sealed class DevicesPage : PageForm
     private async Task DeleteChannelsAsync()
     {
         var selected = SelectedChannels();
-        if (selected.Count == 0 || RequireActor("Op_ChannelDelete") is null)
+        if (selected.Count == 0 || RequireActor(UiOperation.ChannelDelete) is null)
         {
             return;
         }
@@ -1939,7 +1940,7 @@ internal sealed class DevicesPage : PageForm
             }
         }
 
-        if (RequireActor("Op_ChannelDelete") is not { } actor)
+        if (RequireActor(UiOperation.ChannelDelete) is not { } actor)
         {
             return;
         }
@@ -1950,14 +1951,14 @@ internal sealed class DevicesPage : PageForm
     private void EditChannels()
     {
         var selected = SelectedChannels();
-        if (selected.Count == 0 || RequireActor("Op_ChannelEdit") is null)
+        if (selected.Count == 0 || RequireActor(UiOperation.ChannelEdit) is null)
         {
             return;
         }
 
         using var dialog = new ChannelEditDialog(selected.Count, selected.Count == 1 ? selected[0] : null, request =>
         {
-            if (RequireActor("Op_ChannelEdit") is not { } actor)
+            if (RequireActor(UiOperation.ChannelEdit) is not { } actor)
             {
                 return null;
             }

@@ -1,6 +1,7 @@
 using CmsAlarmNext.Server.Ui.Controls;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
+using CmsAlarmNext.Server.Ui.Security;
 using CmsAlarmNext.Server.Ui.Shell;
 using CmsAlarmNext.Server.Ui.Theme;
 using FontAwesome.Sharp;
@@ -107,7 +108,10 @@ internal sealed class OverviewPage : PageForm
         _alarmUnack = alarms.AddRow("Alarms_Unacknowledged");
         _alarmAreas = alarms.AddRow("Alarms_AreasArmed");
 
-        var database = AddCard(grid, "Card_Database", IconChar.Database, PageCatalog.System, context);
+        // DB-01: có cấu hình CSDL ⇒ bấm thẻ mở hộp Cấu hình CSDL (như bấm nhãn CSDL của VMS.Server); không thì sang trang Hệ thống như cũ
+        var database = context.Services.DatabaseSetup is { } setup
+            ? AddCard(grid, "Card_Database", IconChar.Database, null, context, activate: () => OpenDatabaseConfig(context, setup))
+            : AddCard(grid, "Card_Database", IconChar.Database, PageCatalog.System, context);
         _dbServer = database.AddRow("Database_Server");
         _dbName = database.AddRow("Database_Name");
         _desktopClients = database.AddRow("Clients_Desktop");
@@ -165,9 +169,7 @@ internal sealed class OverviewPage : PageForm
         SetCount(_alarmUnack, a.Unacknowledged, UiTheme.StatusAlarm);
         _alarmAreas.Text = $"{UiFormat.Number(a.AreasArmed)} / {UiFormat.Number(a.AreasTotal)}";
 
-        _dbServer.Text = "● " + snapshot.Database.Endpoint;
-        _dbServer.ForeColor = UiTheme.ForHealth(snapshot.Database.State);
-        _dbName.Text = snapshot.Database.Name;
+        ShowDatabase(snapshot.Database);
         _desktopClients.Text = UiFormat.Number(snapshot.Clients.DesktopClients);
         _webClients.Text = UiFormat.Number(snapshot.Clients.WebClients);
 
@@ -192,16 +194,57 @@ internal sealed class OverviewPage : PageForm
         }
     }
 
+    private void ShowDatabase(DatabaseStatus database)
+    {
+        var stateKey = database.Source switch
+        {
+            DatabaseConfigSource.NotConfigured => "Database_NotConfigured",
+            DatabaseConfigSource.InvalidConfigFile => "Database_ConfigInvalid",
+            DatabaseConfigSource.Disabled => "Database_Disabled",
+            _ => null,
+        };
+        _dbServer.ForeColor = UiTheme.ForHealth(database.State);
+        if (stateKey is null)
+        {
+            _dbServer.Text = "● " + database.Endpoint;
+            _dbName.Text = database.Name;
+            return;
+        }
+
+        _dbServer.Text = "● " + UiText.Get(stateKey);
+        _dbName.Text = database.Source == DatabaseConfigSource.Disabled ? "—" : UiText.Get("Database_ClickToConfigure");
+    }
+
+    /// <summary>
+    /// CSDL đang Tốt ⇒ đăng nhập được ⇒ cần quyền <c>system.manage</c>. Chưa cấu hình / lỗi / còn migration ⇒ không đăng nhập được (hoặc chưa có
+    /// tài khoản) ⇒ mở không cần đăng nhập, như VMS.Server — nếu không thì không ai sửa được cấu hình.
+    /// </summary>
+    private void OpenDatabaseConfig(PageContext context, IDatabaseSetup setup)
+    {
+        var owner = FindForm();
+        if (_last?.Database.State == HealthState.Ok && !context.Gate.Require(owner, UiOperation.DatabaseConfig))
+        {
+            return;
+        }
+
+        DatabaseConfigDialog.ShowAndApply(owner, setup);
+    }
+
     private static void SetCount(Label label, int value, Color whenPositive)
     {
         label.Text = UiFormat.Number(value);
         label.ForeColor = value > 0 ? whenPositive : UiTheme.TextPrimary;
     }
 
-    private InfoCard AddCard(TableLayoutPanel grid, string titleKey, IconChar icon, string? targetPage, PageContext context, int columnPairs = 1)
+    private InfoCard AddCard(
+        TableLayoutPanel grid, string titleKey, IconChar icon, string? targetPage, PageContext context, int columnPairs = 1, Action? activate = null)
     {
-        var card = new InfoCard(titleKey, icon, clickable: targetPage is not null, columnPairs);
-        if (targetPage is not null)
+        var card = new InfoCard(titleKey, icon, clickable: targetPage is not null || activate is not null, columnPairs);
+        if (activate is not null)
+        {
+            card.Activated += (_, _) => activate();
+        }
+        else if (targetPage is not null)
         {
             card.Activated += (_, _) => context.Navigate(targetPage);
         }

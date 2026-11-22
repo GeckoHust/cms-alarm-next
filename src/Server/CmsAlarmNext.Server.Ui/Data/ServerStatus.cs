@@ -38,7 +38,8 @@ public sealed record DeviceSummary(int Total, int Connected, int Disconnected, i
 
 public sealed record AlarmSummary(int Open, int Unacknowledged, int AreasArmed, int AreasTotal);
 
-public sealed record DatabaseStatus(string Endpoint, string Name, HealthState State);
+/// <param name="Source">Nguồn cấu hình — chưa cấu hình / cấu hình lỗi thì thẻ CSDL hiện chữ tương ứng thay cho tên CSDL.</param>
+public sealed record DatabaseStatus(string Endpoint, string Name, HealthState State, DatabaseConfigSource Source = DatabaseConfigSource.ConfigFile);
 
 public sealed record ClientSummary(int DesktopClients, int WebClients);
 

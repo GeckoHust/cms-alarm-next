@@ -13,8 +13,21 @@ Thư mục này cài các interface của `CmsAlarmNext.Server.Ui` bằng dữ l
 |---|---|
 | `admin` | `demo-1234` |
 
-Chỉ dùng để thử hộp đăng nhập, tự đăng xuất, thoát có xác nhận. **Phải gỡ / thay `DemoAdminAuthService` trước khi phát hành**
-(bản thật: UseCase đăng nhập — mật khẩu băm trong CSDL, kiểm quyền, khoá khi sai nhiều lần, ghi nhật ký ở lõi).
+Chỉ dùng khi chạy **không** có `--db` (tài khoản mẫu toàn quyền, không đổi được mật khẩu). **Phải gỡ `DemoAdminAuthService` trước khi phát hành.**
+
+## Đăng nhập thật (DN-01, chạy với `--db`)
+
+Cấu hình CSDL (DB-01, như VMS.Server): tệp `dbconfig.json` (mật khẩu mã hoá DPAPI theo máy). Visual Studio: profile mặc định
+**"Server (CSDL cmsnext)"** dùng `<repo>\.run\config\dbconfig.json`; lần đầu bấm thẻ CSDL ở Tổng quan ⇒ hộp Cấu hình CSDL ⇒ nhập mật khẩu,
+Kiểm tra kết nối, Cập nhật lược đồ, Lưu ⇒ khởi động lại. Profile "Server (dữ liệu mẫu)" chạy `--no-db`. Bản cài: `%ProgramData%\CMSAlarmNext\config\`.
+Dev / test vẫn dùng được `--db="Host=localhost;Database=cmsnext;Username=postgres"` (mật khẩu qua pgpass). Có CSDL ⇒ đăng nhập qua `Identity/ServerConsoleAuthService` → UseCase Core: mật khẩu băm PBKDF2
+trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật ký `audit_log` (hiện cả ở trang Nhật ký thao tác). Kế hoạch: `docs/Ke-hoach-dang-nhap.md`.
+
+- CSDL phải chạy migration `Identity` trước (nút "Cập nhật lược đồ" trong hộp Cấu hình CSDL); thiếu bảng ⇒ đăng nhập báo "không xác thực được" (fail-closed).
+- Tệp cấu hình có nhưng hỏng / chép từ máy khác ⇒ không đăng nhập được (không rơi về tài khoản mẫu) cho tới khi sửa trong hộp Cấu hình CSDL.
+- Bảng `users` trống ⇒ Server tự tạo `admin` / `Admin@12345`, **buộc đặt mật khẩu mới** ở lần đăng nhập đầu. Chỉ tạo một lần (khoá `default_admin_created_at`
+  trong `system_info`).
+- Các trang khác vẫn là dữ liệu mẫu (nhãn "Dữ liệu mẫu" vẫn hiện).
 
 ## Thiết bị mẫu (GD-02)
 

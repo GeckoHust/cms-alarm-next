@@ -147,23 +147,13 @@ internal sealed class LoginDialog : Form
             return;
         }
 
+        var login = _userBox.Text;
+        var password = _passwordBox.Text;
         SetBusy(true);
-        string? errorKey = null;
+        AuthResult? result = null;
         try
         {
-            var result = await _session.LoginAsync(_userBox.Text, _passwordBox.Text, _cancellation.Token);
-            if (IsDisposed)
-            {
-                return;
-            }
-
-            if (result.Outcome == AuthOutcome.Succeeded && _session.IsLoggedIn)
-            {
-                DialogResult = DialogResult.OK;
-                return;
-            }
-
-            errorKey = result.Outcome == AuthOutcome.InvalidCredentials ? "Login_Invalid" : "Login_Unavailable";
+            result = await _session.LoginAsync(login, password, _cancellation.Token);
         }
         catch (OperationCanceledException)
         {
@@ -177,15 +167,44 @@ internal sealed class LoginDialog : Form
             }
         }
 
-        if (errorKey is not null && !IsDisposed)
+        if (result is null || IsDisposed)
         {
-            // Chỉ đặt focus sau khi ô đã bật lại: Focus() vào ô đang tắt bị bỏ qua → focus nhảy sang nút Huỷ,
-            // gõ lại mật khẩu rồi Enter sẽ huỷ hộp (lỗi đã gặp khi chạy thử)
-            _errorLabel.Text = UiText.Get(errorKey);
-            _passwordBox.Clear();
-            _passwordBox.Focus();
+            return;
         }
+
+        if (result.Outcome == AuthOutcome.Succeeded && _session.IsLoggedIn)
+        {
+            DialogResult = DialogResult.OK;
+            return;
+        }
+
+        _passwordBox.Clear();
+        if (result.Outcome == AuthOutcome.PasswordChangeRequired)
+        {
+            // Tài khoản mặc định / bị đặt lại: phải có mật khẩu mới rồi mới có phiên (Q-DN1)
+            _errorLabel.Text = string.Empty;
+            if (ChangePasswordDialog.ShowForced(this, _session, login.Trim(), password) && _session.IsLoggedIn)
+            {
+                DialogResult = DialogResult.OK;
+                return;
+            }
+
+            _passwordBox.Focus();
+            return;
+        }
+
+        // Chỉ đặt focus sau khi ô đã bật lại: Focus() vào ô đang tắt bị bỏ qua → focus nhảy sang nút Huỷ,
+        // gõ lại mật khẩu rồi Enter sẽ huỷ hộp (lỗi đã gặp khi chạy thử)
+        _errorLabel.Text = ErrorText(result);
+        _passwordBox.Focus();
     }
+
+    internal static string ErrorText(AuthResult result) => result.Outcome switch
+    {
+        AuthOutcome.InvalidCredentials => UiText.Get("Login_Invalid"),
+        AuthOutcome.LockedOut => UiText.Format("Login_LockedOut", UiFormat.Time(result.LockedUntil ?? DateTimeOffset.Now)),
+        _ => UiText.Get("Login_Unavailable"),
+    };
 
     private void SetBusy(bool busy)
     {
@@ -210,25 +229,37 @@ internal sealed class LoginDialog : Form
 }
 
 /// <summary>
-/// Cửa kiểm đăng nhập cho thao tác ghi: đã đăng nhập → cho qua; chưa → hiện hộp đăng nhập; huỷ / lỗi → từ chối (fail-closed).
+/// Cửa kiểm cho thao tác ghi: chưa đăng nhập → hiện hộp đăng nhập; đã đăng nhập → kiểm quyền của thao tác.
+/// Huỷ / lỗi / thiếu quyền → từ chối (fail-closed).
 /// </summary>
 public sealed class AdminGate(AdminSession session)
 {
     public AdminSession Session { get; } = session;
 
-    public bool Require(IWin32Window? owner, string operation)
+    public bool Require(IWin32Window? owner, UiOperation operation)
     {
-        if (Session.IsLoggedIn)
+        ArgumentNullException.ThrowIfNull(operation);
+        if (!Session.IsLoggedIn)
+        {
+            using var dialog = new LoginDialog(Session, operation.DisplayText);
+            if (owner is null)
+            {
+                dialog.StartPosition = FormStartPosition.CenterScreen;
+            }
+
+            if (dialog.ShowDialog(owner) != DialogResult.OK || !Session.IsLoggedIn)
+            {
+                return false;
+            }
+        }
+
+        if (Session.Can(operation))
         {
             return true;
         }
 
-        using var dialog = new LoginDialog(Session, operation);
-        if (owner is null)
-        {
-            dialog.StartPosition = FormStartPosition.CenterScreen;
-        }
-
-        return dialog.ShowDialog(owner) == DialogResult.OK && Session.IsLoggedIn;
+        MessageBox.Show(owner, UiText.Format("Gate_Denied", Session.CurrentUser?.DisplayName, operation.DisplayText),
+            UiText.Get("Gate_DeniedTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        return false;
     }
 }

@@ -1,0 +1,72 @@
+using CmsAlarmNext.Core.Directory.Model;
+using CmsAlarmNext.Server.Ui.Data;
+using CmsAlarmNext.Server.Ui.Localization;
+
+namespace CmsAlarmNext.Server.Ui.Security;
+
+/// <summary>
+/// Thao tác cần đăng nhập trên giao diện Server: khoá chữ hiển thị (<c>Op_*</c> trong resx) + quyền cần có (kế hoạch đăng nhập mục 3.2).
+/// Kiểu riêng (không dùng chuỗi) để mọi chỗ gọi <see cref="AdminGate.Require"/> phải khai báo quyền — trình biên dịch bắt chỗ sót.
+/// Đây chỉ là lớp ngoài: UseCase thật phải kiểm lại quyền của người thao tác.
+/// </summary>
+public sealed class UiOperation
+{
+    private UiOperation(string textKey, string? permission)
+    {
+        TextKey = textKey;
+        Permission = permission;
+    }
+
+    /// <summary>Đăng nhập thuần (bấm ô đăng nhập) — không cần quyền.</summary>
+    public static UiOperation Login { get; } = new("Op_Login", null);
+
+    public static UiOperation Exit { get; } = new("Op_Exit", Permissions.ServerExit);
+
+    public static UiOperation Arm { get; } = new("Op_Arm", Permissions.ArmingControl);
+
+    public static UiOperation Disarm { get; } = new("Op_Disarm", Permissions.ArmingControl);
+
+    public static UiOperation ExportSupport { get; } = new("Op_ExportSupport", Permissions.SupportExport);
+
+    public static UiOperation DeviceAdd { get; } = new("Op_DeviceAdd", Permissions.DevicesManage);
+
+    public static UiOperation DeviceEdit { get; } = new("Op_DeviceEdit", Permissions.DevicesManage);
+
+    public static UiOperation DeviceDelete { get; } = new("Op_DeviceDelete", Permissions.DevicesManage);
+
+    public static UiOperation DeviceRestore { get; } = new("Op_DeviceRestore", Permissions.DevicesManage);
+
+    public static UiOperation DeviceImport { get; } = new("Op_DeviceImport", Permissions.DevicesManage);
+
+    public static UiOperation DeviceExport { get; } = new("Op_DeviceExport", Permissions.DevicesExport);
+
+    public static UiOperation ChannelAdd { get; } = new("Op_ChannelAdd", Permissions.DevicesManage);
+
+    public static UiOperation ChannelEdit { get; } = new("Op_ChannelEdit", Permissions.DevicesManage);
+
+    public static UiOperation ChannelDelete { get; } = new("Op_ChannelDelete", Permissions.DevicesManage);
+
+    /// <summary>Sửa cấu hình kết nối CSDL khi CSDL đang Tốt (DB-01). CSDL chưa dùng được thì hộp mở không cần đăng nhập, như VMS.Server.</summary>
+    public static UiOperation DatabaseConfig { get; } = new("Op_DatabaseConfig", Permissions.SystemManage);
+
+    public static IReadOnlyList<UiOperation> All { get; } =
+    [
+        Login, Exit, Arm, Disarm, ExportSupport,
+        DeviceAdd, DeviceEdit, DeviceDelete, DeviceRestore, DeviceImport, DeviceExport,
+        ChannelAdd, ChannelEdit, ChannelDelete,
+        DatabaseConfig,
+    ];
+
+    public string TextKey { get; }
+
+    /// <summary>Quyền cần có; null chỉ cho <see cref="Login"/>.</summary>
+    public string? Permission { get; }
+
+    public string DisplayText => UiText.Get(TextKey);
+
+    /// <summary>Đã đăng nhập và có quyền (fail-closed: chưa đăng nhập / thiếu quyền / quyền lạ → false).</summary>
+    public bool IsAllowedFor(AdminUser? user) =>
+        user is not null && (Permission is null || user.HasPermission(Permission));
+
+    public override string ToString() => TextKey;
+}

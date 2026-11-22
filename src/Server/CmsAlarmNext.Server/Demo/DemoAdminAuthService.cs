@@ -1,12 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
+using CmsAlarmNext.Core.Directory.Model;
 using CmsAlarmNext.Server.Ui.Data;
 
 namespace CmsAlarmNext.Server.Demo;
 
 /// <summary>
-/// Xác thực MẪU cho bản mẫu giao diện — một tài khoản cố định ghi trong <c>Demo/README.md</c>.
-/// KHÔNG dùng cho bản phát hành: bản thật là UseCase đăng nhập (mật khẩu băm trong CSDL, kiểm quyền, khoá khi sai nhiều lần).
+/// Xác thực MẪU cho bản mẫu giao diện — một tài khoản cố định (toàn quyền) ghi trong <c>Demo/README.md</c>.
+/// Chỉ dùng khi chạy không có <c>--db</c>. Đăng nhập thật: <c>Identity/ServerConsoleAuthService</c> (DN-01). Phải gỡ trước khi phát hành.
 /// </summary>
 internal sealed class DemoAdminAuthService(DemoAuditFeed audit) : IAdminAuthService
 {
@@ -24,12 +25,16 @@ internal sealed class DemoAdminAuthService(DemoAuditFeed audit) : IAdminAuthServ
         if (loginOk && passwordOk)
         {
             audit.Record(DemoLogin, AuditSource.ServerConsole, "Đăng nhập", "Giao diện Server");
-            return AuthResult.Success(new AdminUser(DemoLogin, "admin (mẫu)"));
+            return AuthResult.Success(new AdminUser(DemoLogin, "admin (mẫu)") { Permissions = PermissionSet.Administrator });
         }
 
         audit.Record(login, AuditSource.ServerConsole, "Đăng nhập sai", "Giao diện Server");
         return AuthResult.Invalid();
     }
+
+    /// <summary>Bản mẫu không lưu mật khẩu — đổi mật khẩu có ở đăng nhập thật (chạy với <c>--db</c>).</summary>
+    public Task<PasswordChangeResult> ChangePasswordAsync(string login, string currentPassword, string newPassword, CancellationToken cancellationToken) =>
+        Task.FromResult(PasswordChangeResult.NotSupported());
 
     public void RecordSignOut(AdminUser user, SignOutReason reason) =>
         audit.Record(user.Login, AuditSource.ServerConsole, "Đăng xuất", reason switch

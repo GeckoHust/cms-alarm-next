@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
+using CmsAlarmNext.Server.Ui.Security;
 using CmsAlarmNext.Server.Ui.Shell;
 using CmsAlarmNext.Server.Ui.Theme;
 
@@ -367,7 +368,7 @@ internal sealed class LogPage : PageForm
 
     private void ExportButton_Click(object? sender, EventArgs e)
     {
-        if (!_context.Gate.Require(this, UiText.Get("Op_ExportSupport")))
+        if (!_context.Gate.Require(this, UiOperation.ExportSupport))
         {
             return;
         }

@@ -83,7 +83,7 @@
     <value>Chưa đăng nhập</value>
   </data>
   <data name="Header_LoggedIn" xml:space="preserve">
-    <value>Quản trị: {0}</value>
+    <value>Đã đăng nhập: {0}</value>
   </data>
   <data name="Header_Language" xml:space="preserve">
     <value>Tiếng Việt</value>
@@ -92,7 +92,7 @@
     <value>Bấm để đổi sang English</value>
   </data>
   <data name="Header_LoginTip" xml:space="preserve">
-    <value>Bấm hoặc Ctrl+L để đăng nhập / đăng xuất quản trị</value>
+    <value>Bấm để đăng nhập, đổi mật khẩu hoặc đăng xuất · Ctrl+L: đăng nhập / đăng xuất nhanh</value>
   </data>
   <data name="Header_ArmTip" xml:space="preserve">
     <value>Số khu vực đang ARM / tổng khu vực — bấm để mở Bản đồ, giám sát</value>
@@ -1160,5 +1160,182 @@ Phiên bản {0}
   </data>
   <data name="ChanDel_Confirm" xml:space="preserve">
     <value>Xoá {0} kênh</value>
+  </data>
+  <data name="Login_LockedOut" xml:space="preserve">
+    <value>Tài khoản tạm khoá do nhập sai mật khẩu nhiều lần. Thử lại sau {0}.</value>
+  </data>
+  <data name="Gate_DeniedTitle" xml:space="preserve">
+    <value>Không có quyền</value>
+  </data>
+  <data name="Gate_Denied" xml:space="preserve">
+    <value>Tài khoản {0} không có quyền: {1}.</value>
+  </data>
+  <data name="Account_ChangePassword" xml:space="preserve">
+    <value>Đổi mật khẩu</value>
+  </data>
+  <data name="Account_Logout" xml:space="preserve">
+    <value>Đăng xuất</value>
+  </data>
+  <data name="Pwd_Title" xml:space="preserve">
+    <value>Đổi mật khẩu</value>
+  </data>
+  <data name="Pwd_PromptForced" xml:space="preserve">
+    <value>Tài khoản {0} phải đặt mật khẩu mới trước khi sử dụng.</value>
+  </data>
+  <data name="Pwd_Prompt" xml:space="preserve">
+    <value>Đổi mật khẩu cho tài khoản {0}.</value>
+  </data>
+  <data name="Pwd_Current" xml:space="preserve">
+    <value>Mật khẩu hiện tại</value>
+  </data>
+  <data name="Pwd_New" xml:space="preserve">
+    <value>Mật khẩu mới</value>
+  </data>
+  <data name="Pwd_Confirm" xml:space="preserve">
+    <value>Nhập lại mật khẩu mới</value>
+  </data>
+  <data name="Pwd_Hint" xml:space="preserve">
+    <value>Ít nhất {0} ký tự, có cả chữ và số; khác tên đăng nhập và mật khẩu cũ.</value>
+  </data>
+  <data name="Pwd_Ok" xml:space="preserve">
+    <value>Đổi mật khẩu</value>
+  </data>
+  <data name="Pwd_Mismatch" xml:space="preserve">
+    <value>Hai lần nhập mật khẩu mới không khớp.</value>
+  </data>
+  <data name="Pwd_InvalidCurrent" xml:space="preserve">
+    <value>Mật khẩu hiện tại không đúng.</value>
+  </data>
+  <data name="Pwd_NotSupported" xml:space="preserve">
+    <value>Bản mẫu không hỗ trợ đổi mật khẩu.</value>
+  </data>
+  <data name="Pwd_Changed" xml:space="preserve">
+    <value>Đã đổi mật khẩu.</value>
+  </data>
+  <data name="Pwd_ChangedLoginFailed" xml:space="preserve">
+    <value>Đã đổi mật khẩu nhưng chưa đăng nhập được: {0} Đóng hộp này rồi đăng nhập bằng mật khẩu mới.</value>
+  </data>
+  <data name="Pwd_Rule_TooShort" xml:space="preserve">
+    <value>Mật khẩu phải có ít nhất {0} ký tự.</value>
+  </data>
+  <data name="Pwd_Rule_TooLong" xml:space="preserve">
+    <value>Mật khẩu không được dài quá {0} ký tự.</value>
+  </data>
+  <data name="Pwd_Rule_MissingLetter" xml:space="preserve">
+    <value>Mật khẩu phải có chữ cái.</value>
+  </data>
+  <data name="Pwd_Rule_MissingDigit" xml:space="preserve">
+    <value>Mật khẩu phải có chữ số.</value>
+  </data>
+  <data name="Pwd_Rule_SameAsLogin" xml:space="preserve">
+    <value>Mật khẩu không được trùng tên đăng nhập.</value>
+  </data>
+  <data name="Pwd_Rule_SameAsCurrent" xml:space="preserve">
+    <value>Mật khẩu mới phải khác mật khẩu hiện tại.</value>
+  </data>
+  <data name="Pwd_Rule_DefaultPassword" xml:space="preserve">
+    <value>Không được dùng mật khẩu mặc định.</value>
+  </data>
+  <data name="Op_DatabaseConfig" xml:space="preserve">
+    <value>cấu hình CSDL</value>
+  </data>
+  <data name="Database_NotConfigured" xml:space="preserve">
+    <value>Chưa cấu hình CSDL</value>
+  </data>
+  <data name="Database_ConfigInvalid" xml:space="preserve">
+    <value>Cấu hình CSDL lỗi</value>
+  </data>
+  <data name="Database_Disabled" xml:space="preserve">
+    <value>Không dùng CSDL (--no-db)</value>
+  </data>
+  <data name="Database_ClickToConfigure" xml:space="preserve">
+    <value>Bấm để cấu hình</value>
+  </data>
+  <data name="DbConfig_Title" xml:space="preserve">
+    <value>Cấu hình CSDL</value>
+  </data>
+  <data name="DbConfig_Intro" xml:space="preserve">
+    <value>Kết nối PostgreSQL của CMS Alarm Next. Mật khẩu được mã hoá, chỉ giải mã được trên máy này.</value>
+  </data>
+  <data name="DbConfig_SourceCommandLine" xml:space="preserve">
+    <value>Server đang chạy bằng tham số --db; tệp này chỉ dùng khi chạy không có --db.</value>
+  </data>
+  <data name="DbConfig_SourceDisabled" xml:space="preserve">
+    <value>Server đang chạy --no-db (dữ liệu mẫu); tệp này dùng khi chạy không có --no-db.</value>
+  </data>
+  <data name="DbConfig_Host" xml:space="preserve">
+    <value>Máy chủ</value>
+  </data>
+  <data name="DbConfig_Port" xml:space="preserve">
+    <value>Cổng</value>
+  </data>
+  <data name="DbConfig_Database" xml:space="preserve">
+    <value>CSDL</value>
+  </data>
+  <data name="DbConfig_User" xml:space="preserve">
+    <value>Tài khoản</value>
+  </data>
+  <data name="DbConfig_Password" xml:space="preserve">
+    <value>Mật khẩu</value>
+  </data>
+  <data name="DbConfig_KeepPassword" xml:space="preserve">
+    <value>(để trống: giữ mật khẩu đã lưu)</value>
+  </data>
+  <data name="DbConfig_File" xml:space="preserve">
+    <value>Tệp cấu hình: {0}</value>
+  </data>
+  <data name="DbConfig_LoadError" xml:space="preserve">
+    <value>Tệp hiện tại không dùng được: {0} Nhập lại thông số (kể cả mật khẩu) rồi Lưu.</value>
+  </data>
+  <data name="DbConfig_Test" xml:space="preserve">
+    <value>Kiểm tra kết nối</value>
+  </data>
+  <data name="DbConfig_Migrate" xml:space="preserve">
+    <value>Cập nhật lược đồ</value>
+  </data>
+  <data name="DbConfig_Migrating" xml:space="preserve">
+    <value>Đang cập nhật lược đồ…</value>
+  </data>
+  <data name="DbConfig_InvalidPort" xml:space="preserve">
+    <value>Cổng phải là số từ 1 đến 65535.</value>
+  </data>
+  <data name="DbConfig_Ready" xml:space="preserve">
+    <value>Kết nối được. Lược đồ CSDL đã cập nhật.</value>
+  </data>
+  <data name="DbConfig_NeedsMigration" xml:space="preserve">
+    <value>Kết nối được. Còn {0} bản cập nhật lược đồ chưa chạy — bấm "Cập nhật lược đồ".</value>
+  </data>
+  <data name="DbConfig_DatabaseMissing" xml:space="preserve">
+    <value>Máy chủ trả lời nhưng chưa có CSDL "{0}". Tạo CSDL bằng pgAdmin hoặc bộ cài rồi thử lại.</value>
+  </data>
+  <data name="DbConfig_AuthFailed" xml:space="preserve">
+    <value>Sai tài khoản hoặc mật khẩu PostgreSQL.</value>
+  </data>
+  <data name="DbConfig_Invalid" xml:space="preserve">
+    <value>Thông số không hợp lệ: {0}</value>
+  </data>
+  <data name="DbConfig_Unreachable" xml:space="preserve">
+    <value>Không kết nối được: {0}</value>
+  </data>
+  <data name="DbConfig_Unknown" xml:space="preserve">
+    <value>Hết thời gian chờ, chưa biết kết quả: {0}</value>
+  </data>
+  <data name="DbConfig_MigrateConfirm" xml:space="preserve">
+    <value>Cập nhật lược đồ CSDL "{0}" trên {1} ({2} bản cập nhật)? Nên sao lưu CSDL trước nếu đã có dữ liệu thật.</value>
+  </data>
+  <data name="DbConfig_MigrateDone" xml:space="preserve">
+    <value>Đã chạy {0} bản cập nhật lược đồ.</value>
+  </data>
+  <data name="DbConfig_MigrateFailed" xml:space="preserve">
+    <value>Cập nhật lược đồ lỗi: {0}</value>
+  </data>
+  <data name="DbConfig_SaveUntested" xml:space="preserve">
+    <value>Chưa kiểm tra kết nối thành công với thông số này. Vẫn lưu?</value>
+  </data>
+  <data name="DbConfig_SaveFailed" xml:space="preserve">
+    <value>Không lưu được cấu hình: {0}</value>
+  </data>
+  <data name="DbConfig_RestartPrompt" xml:space="preserve">
+    <value>Đã lưu cấu hình CSDL. Khởi động lại giao diện Server ngay để áp dụng?</value>
   </data>
 </root>

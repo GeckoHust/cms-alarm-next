@@ -83,7 +83,7 @@
     <value>Not signed in</value>
   </data>
   <data name="Header_LoggedIn" xml:space="preserve">
-    <value>Admin: {0}</value>
+    <value>Signed in: {0}</value>
   </data>
   <data name="Header_Language" xml:space="preserve">
     <value>English</value>
@@ -92,7 +92,7 @@
     <value>Click to switch to Tiếng Việt</value>
   </data>
   <data name="Header_LoginTip" xml:space="preserve">
-    <value>Click or press Ctrl+L to sign in / out as administrator</value>
+    <value>Click to sign in, change password or sign out · Ctrl+L: quick sign in / out</value>
   </data>
   <data name="Header_ArmTip" xml:space="preserve">
     <value>Armed areas / all areas — click to open Map, monitoring</value>
@@ -1160,5 +1160,182 @@ Version {0}
   </data>
   <data name="ChanDel_Confirm" xml:space="preserve">
     <value>Delete {0} channels</value>
+  </data>
+  <data name="Login_LockedOut" xml:space="preserve">
+    <value>Account temporarily locked after too many failed attempts. Try again after {0}.</value>
+  </data>
+  <data name="Gate_DeniedTitle" xml:space="preserve">
+    <value>Not allowed</value>
+  </data>
+  <data name="Gate_Denied" xml:space="preserve">
+    <value>Account {0} is not allowed to: {1}.</value>
+  </data>
+  <data name="Account_ChangePassword" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Account_Logout" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Pwd_Title" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Pwd_PromptForced" xml:space="preserve">
+    <value>Account {0} must set a new password before continuing.</value>
+  </data>
+  <data name="Pwd_Prompt" xml:space="preserve">
+    <value>Change the password of account {0}.</value>
+  </data>
+  <data name="Pwd_Current" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="Pwd_New" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Pwd_Confirm" xml:space="preserve">
+    <value>Confirm new password</value>
+  </data>
+  <data name="Pwd_Hint" xml:space="preserve">
+    <value>At least {0} characters with both letters and digits; different from the user name and the current password.</value>
+  </data>
+  <data name="Pwd_Ok" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Pwd_Mismatch" xml:space="preserve">
+    <value>The new passwords do not match.</value>
+  </data>
+  <data name="Pwd_InvalidCurrent" xml:space="preserve">
+    <value>The current password is incorrect.</value>
+  </data>
+  <data name="Pwd_NotSupported" xml:space="preserve">
+    <value>The demo build does not support changing passwords.</value>
+  </data>
+  <data name="Pwd_Changed" xml:space="preserve">
+    <value>Password changed.</value>
+  </data>
+  <data name="Pwd_ChangedLoginFailed" xml:space="preserve">
+    <value>The password was changed but signing in failed: {0} Close this dialog and sign in with the new password.</value>
+  </data>
+  <data name="Pwd_Rule_TooShort" xml:space="preserve">
+    <value>The password must be at least {0} characters long.</value>
+  </data>
+  <data name="Pwd_Rule_TooLong" xml:space="preserve">
+    <value>The password must not exceed {0} characters.</value>
+  </data>
+  <data name="Pwd_Rule_MissingLetter" xml:space="preserve">
+    <value>The password must contain a letter.</value>
+  </data>
+  <data name="Pwd_Rule_MissingDigit" xml:space="preserve">
+    <value>The password must contain a digit.</value>
+  </data>
+  <data name="Pwd_Rule_SameAsLogin" xml:space="preserve">
+    <value>The password must not be the same as the user name.</value>
+  </data>
+  <data name="Pwd_Rule_SameAsCurrent" xml:space="preserve">
+    <value>The new password must differ from the current one.</value>
+  </data>
+  <data name="Pwd_Rule_DefaultPassword" xml:space="preserve">
+    <value>The default password cannot be used.</value>
+  </data>
+  <data name="Op_DatabaseConfig" xml:space="preserve">
+    <value>configure the database</value>
+  </data>
+  <data name="Database_NotConfigured" xml:space="preserve">
+    <value>Database not configured</value>
+  </data>
+  <data name="Database_ConfigInvalid" xml:space="preserve">
+    <value>Invalid database configuration</value>
+  </data>
+  <data name="Database_Disabled" xml:space="preserve">
+    <value>Database disabled (--no-db)</value>
+  </data>
+  <data name="Database_ClickToConfigure" xml:space="preserve">
+    <value>Click to configure</value>
+  </data>
+  <data name="DbConfig_Title" xml:space="preserve">
+    <value>Database configuration</value>
+  </data>
+  <data name="DbConfig_Intro" xml:space="preserve">
+    <value>PostgreSQL connection of CMS Alarm Next. The password is encrypted and can only be decrypted on this machine.</value>
+  </data>
+  <data name="DbConfig_SourceCommandLine" xml:space="preserve">
+    <value>The Server is running with --db; this file is only used when running without --db.</value>
+  </data>
+  <data name="DbConfig_SourceDisabled" xml:space="preserve">
+    <value>The Server is running with --no-db (sample data); this file is used when running without --no-db.</value>
+  </data>
+  <data name="DbConfig_Host" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="DbConfig_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="DbConfig_Database" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="DbConfig_User" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="DbConfig_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="DbConfig_KeepPassword" xml:space="preserve">
+    <value>(leave empty to keep the saved password)</value>
+  </data>
+  <data name="DbConfig_File" xml:space="preserve">
+    <value>Configuration file: {0}</value>
+  </data>
+  <data name="DbConfig_LoadError" xml:space="preserve">
+    <value>The current file cannot be used: {0} Enter the settings again (including the password) and save.</value>
+  </data>
+  <data name="DbConfig_Test" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="DbConfig_Migrate" xml:space="preserve">
+    <value>Update schema</value>
+  </data>
+  <data name="DbConfig_Migrating" xml:space="preserve">
+    <value>Updating the schema…</value>
+  </data>
+  <data name="DbConfig_InvalidPort" xml:space="preserve">
+    <value>The port must be a number from 1 to 65535.</value>
+  </data>
+  <data name="DbConfig_Ready" xml:space="preserve">
+    <value>Connected. The database schema is up to date.</value>
+  </data>
+  <data name="DbConfig_NeedsMigration" xml:space="preserve">
+    <value>Connected. {0} schema update(s) have not been applied — click "Update schema".</value>
+  </data>
+  <data name="DbConfig_DatabaseMissing" xml:space="preserve">
+    <value>The server answered but database "{0}" does not exist. Create it with pgAdmin or the installer, then try again.</value>
+  </data>
+  <data name="DbConfig_AuthFailed" xml:space="preserve">
+    <value>Wrong PostgreSQL user name or password.</value>
+  </data>
+  <data name="DbConfig_Invalid" xml:space="preserve">
+    <value>Invalid settings: {0}</value>
+  </data>
+  <data name="DbConfig_Unreachable" xml:space="preserve">
+    <value>Cannot connect: {0}</value>
+  </data>
+  <data name="DbConfig_Unknown" xml:space="preserve">
+    <value>Timed out, result unknown: {0}</value>
+  </data>
+  <data name="DbConfig_MigrateConfirm" xml:space="preserve">
+    <value>Update the schema of database "{0}" on {1} ({2} update(s))? Back up the database first if it already holds real data.</value>
+  </data>
+  <data name="DbConfig_MigrateDone" xml:space="preserve">
+    <value>Applied {0} schema update(s).</value>
+  </data>
+  <data name="DbConfig_MigrateFailed" xml:space="preserve">
+    <value>Schema update failed: {0}</value>
+  </data>
+  <data name="DbConfig_SaveUntested" xml:space="preserve">
+    <value>The connection has not been tested successfully with these settings. Save anyway?</value>
+  </data>
+  <data name="DbConfig_SaveFailed" xml:space="preserve">
+    <value>Could not save the configuration: {0}</value>
+  </data>
+  <data name="DbConfig_RestartPrompt" xml:space="preserve">
+    <value>Database configuration saved. Restart the Server window now to apply it?</value>
   </data>
 </root>

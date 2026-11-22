@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Cài đặt các cổng (Ports) của Core: lưu trữ, băm mật khẩu, nhật ký -->
+    <ProjectReference Include="..\CmsAlarmNext.Core\CmsAlarmNext.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="CmsAlarmNext.Infrastructure.Tests" />
   </ItemGroup>
 
