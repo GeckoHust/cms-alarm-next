@@ -1,6 +1,6 @@
 # DN-01 — Đăng nhập: lõi Identity, CSDL, giao diện Server — 2026-11-22
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt 2026-11-22 "Duyệt, làm DN-01" — gồm các đề xuất Q-DN1…Q-DN5 và thao tác CSDL ở mục 5 kế hoạch; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt 2026-11-22 "Duyệt, làm DN-01" — gồm các đề xuất Q-DN1…Q-DN5 và thao tác CSDL ở mục 5 kế hoạch; Claude làm xong cùng ngày, commit `4e48d31` trên `main`)
 Loại: Tính năng
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -52,7 +52,7 @@ khi chạy với `--db`; trang quản lý người dùng / vai trò là DN-02.
 - `dotnet ef database update` vào `cmsnext`; chạy Server với `--db`: đăng nhập `admin` → buộc đổi mật khẩu; sai 5 lần → khoá; đổi mật khẩu qua menu; VI / EN.
 
 ## Kết quả — người triển khai ghi
-- Tệp đã sửa (chưa commit, nhánh `main`):
+- Tệp đã sửa (commit `4e48d31` trên `main`, chung với DB-01):
   - Mới: `src/Server/CmsAlarmNext.Core/` (`Directory/Model/{Permissions, PermissionSet, UserAccount, PasswordPolicy, AdministratorRules}.cs`,
     `Directory/Ports/{IIdentityStore, IPasswordHasher, IAuditLog}.cs`, `Directory/UseCases/AuthenticationService.cs`);
     `tests/CmsAlarmNext.Core.Tests/`; Infrastructure `Identity/{IdentityEntities, EfIdentityStore, Pbkdf2PasswordHasher}.cs`, `Audit/AuditLogEntity.cs`

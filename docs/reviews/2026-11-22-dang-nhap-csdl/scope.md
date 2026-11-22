@@ -2,7 +2,7 @@
 
 ## Vòng 1
 
-- **Mốc code:** `main` HEAD `670e369`. **Toàn bộ thay đổi chưa commit** (xem `git status`). SDK .NET 10.0.4xx.
+- **Mốc code:** `main`, commit `4e48d31` (so với `670e369`: `git diff 670e369 4e48d31`). SDK .NET 10.0.4xx.
 - **Kế hoạch / phiếu:** `docs/Ke-hoach-dang-nhap.md` (đã duyệt, mục 7 chấp nhận đề xuất Q-DN1…Q-DN5), `docs/tasks/DN-01-dang-nhap-loi-va-giao-dien-server.md`,
   `docs/tasks/DB-01-cau-hinh-ket-noi-csdl.md` (đề xuất đã duyệt: như VMS.Server nhưng `%ProgramData%`, DPAPI phạm vi máy, không mật khẩu mặc định, pool 20).
 - **Phạm vi và tệp chính:**

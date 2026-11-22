@@ -1,6 +1,6 @@
 # DB-01 — Cấu hình kết nối CSDL như VMS.Server (dbconfig.json, mật khẩu mã hoá, hộp Cấu hình CSDL) — 2026-11-22
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt 2026-11-22 "Duyệt đề xuất"; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt 2026-11-22 "Duyệt đề xuất"; Claude làm xong cùng ngày, commit `4e48d31` trên `main`)
 Loại: Tính năng
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -52,7 +52,7 @@ của bộ cài VMS), mã hoá DPAPI phạm vi máy (thay khoá AES viết cứn
 - Sau khi có tệp `.run\config\dbconfig.json`: Claude chạy test tích hợp với `CMSNEXT_TEST_DBCONFIG`.
 
 ## Kết quả — người triển khai ghi
-- Tệp đã sửa (chưa commit, nhánh `main`, cùng đợt với DN-01):
+- Tệp đã sửa (commit `4e48d31` trên `main`, chung với DN-01):
   - Mới: Infrastructure `Database/{DatabaseConfigFile, MachinePasswordProtector}.cs`; Server `Database/{DatabaseStartup, DatabaseSetupService}.cs`,
     `Identity/UnavailableAuthService.cs`; Server.Ui `Data/DatabaseSetup.cs`, `Pages/DatabaseConfigDialog.cs`; test `Infrastructure.Tests/DatabaseConfigTests.cs`,
     `Server.Ui.Tests/DatabaseSetupTests.cs`.
