@@ -1,6 +1,6 @@
 # GD-02f — Danh mục Site một cấp thay Địa điểm / Khu vực — 2026-11-22
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch 2026-11-22; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch 2026-11-22; Claude làm xong cùng ngày, commit `6cb85c0` trên `main`)
 Loại: Giao diện + luật danh mục mẫu
 Người triển khai: Claude
 Người kiểm tra: Codex

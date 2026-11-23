@@ -1,6 +1,6 @@
 # DB-02 — Lưu thiết bị, kênh, site vào CSDL — 2026-11-22
 
-Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-23 "Làm tiếp DB-02"; Claude làm xong cùng ngày, chưa commit — còn test tích hợp PostgreSQL chủ dự án chạy)
+Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-23 "Làm tiếp DB-02"; Claude làm xong cùng ngày, commit `6cb85c0` trên `main` — còn test tích hợp PostgreSQL chủ dự án chạy)
 Loại: CSDL + danh mục thiết bị
 Người triển khai: Claude
 Người kiểm tra: Codex

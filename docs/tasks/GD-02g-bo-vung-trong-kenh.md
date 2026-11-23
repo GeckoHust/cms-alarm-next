@@ -1,6 +1,6 @@
 # GD-02g — Bỏ Vùng khỏi kênh — 2026-11-23
 
-Trạng thái: Chờ kiểm tra (chủ dự án yêu cầu 2026-11-23, chọn "Bỏ hẳn khỏi kênh"; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án yêu cầu 2026-11-23, chọn "Bỏ hẳn khỏi kênh"; Claude làm xong cùng ngày, commit `6cb85c0` trên `main`)
 Loại: Giao diện + luật danh mục mẫu
 Người triển khai: Claude
 Người kiểm tra: Codex
