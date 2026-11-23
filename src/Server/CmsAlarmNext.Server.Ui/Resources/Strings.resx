@@ -613,10 +613,7 @@ Phiên bản {0}
     <value>Mã hiệu</value>
   </data>
   <data name="DevCol_site" xml:space="preserve">
-    <value>Địa điểm</value>
-  </data>
-  <data name="DevCol_area" xml:space="preserve">
-    <value>Khu vực</value>
+    <value>Site</value>
   </data>
   <data name="DevCol_poll" xml:space="preserve">
     <value>Chu kỳ đọc (ms)</value>
@@ -635,9 +632,6 @@ Phiên bản {0}
   </data>
   <data name="ChanCol_contact" xml:space="preserve">
     <value>NO / NC</value>
-  </data>
-  <data name="ChanCol_zone" xml:space="preserve">
-    <value>Vùng</value>
   </data>
   <data name="ChanCol_value" xml:space="preserve">
     <value>Mức tín hiệu</value>
@@ -688,10 +682,7 @@ Phiên bản {0}
     <value>Unit / node</value>
   </data>
   <data name="Field_Site" xml:space="preserve">
-    <value>Địa điểm</value>
-  </data>
-  <data name="Field_Area" xml:space="preserve">
-    <value>Khu vực</value>
+    <value>Site</value>
   </data>
   <data name="Field_Enabled" xml:space="preserve">
     <value>Sử dụng</value>
@@ -713,9 +704,6 @@ Phiên bản {0}
   </data>
   <data name="Field_Contact" xml:space="preserve">
     <value>NO / NC</value>
-  </data>
-  <data name="Field_Zone" xml:space="preserve">
-    <value>Vùng</value>
   </data>
   <data name="DevIssue_NameRequired" xml:space="preserve">
     <value>chưa nhập</value>
@@ -898,10 +886,10 @@ Phiên bản {0}
     <value>Unit</value>
   </data>
   <data name="Xlsx_Site" xml:space="preserve">
-    <value>Địa điểm</value>
+    <value>Site</value>
   </data>
-  <data name="Xlsx_Area" xml:space="preserve">
-    <value>Khu vực</value>
+  <data name="Xlsx_SiteOld" xml:space="preserve">
+    <value>Địa điểm</value>
   </data>
   <data name="Xlsx_Enabled" xml:space="preserve">
     <value>Bật</value>
@@ -923,9 +911,6 @@ Phiên bản {0}
   </data>
   <data name="Xlsx_Contact" xml:space="preserve">
     <value>NO / NC</value>
-  </data>
-  <data name="Xlsx_Zone" xml:space="preserve">
-    <value>Vùng</value>
   </data>
   <data name="Xlsx_Yes" xml:space="preserve">
     <value>Có</value>
@@ -985,7 +970,7 @@ Phiên bản {0}
     <value>Tìm tên, IP…</value>
   </data>
   <data name="Dev_ChannelSearchPlaceholder" xml:space="preserve">
-    <value>Tìm thiết bị, kênh, vùng…</value>
+    <value>Tìm thiết bị, kênh…</value>
   </data>
   <data name="Dev_ChipAll" xml:space="preserve">
     <value>Tất cả</value>
@@ -1038,9 +1023,6 @@ Phiên bản {0}
   <data name="Delete_ImpactCaption" xml:space="preserve">
     <value>Sẽ ảnh hưởng:</value>
   </data>
-  <data name="Delete_ImpactZones" xml:space="preserve">
-    <value>{0} kênh đang gắn vùng</value>
-  </data>
   <data name="Delete_ImpactRules" xml:space="preserve">
     <value>{0} luật báo động</value>
   </data>
@@ -1079,6 +1061,78 @@ Phiên bản {0}
   </data>
   <data name="DevIssue_ChannelNotFound" xml:space="preserve">
     <value>kênh không còn (có thể đã bị xoá)</value>
+  </data>
+  <data name="DevIssue_SiteNameRequired" xml:space="preserve">
+    <value>chưa nhập tên site</value>
+  </data>
+  <data name="DevIssue_SiteTextTooLong" xml:space="preserve">
+    <value>tên site tối đa 100 ký tự, mô tả tối đa 500 ký tự</value>
+  </data>
+  <data name="DevIssue_SiteNameDuplicate" xml:space="preserve">
+    <value>đã có site cùng tên</value>
+  </data>
+  <data name="DevIssue_SiteNotEmpty" xml:space="preserve">
+    <value>site còn thiết bị (kể cả thiết bị đã xoá) — chuyển thiết bị sang site khác trước</value>
+  </data>
+  <data name="DevIssue_SiteNotFound" xml:space="preserve">
+    <value>site không còn (có thể đã bị xoá)</value>
+  </data>
+  <data name="DevIssue_PermissionDenied" xml:space="preserve">
+    <value>tài khoản không có quyền quản lý thiết bị</value>
+  </data>
+  <data name="DevIssue_SourceUnavailable" xml:space="preserve">
+    <value>chưa đọc được danh mục thiết bị từ CSDL (kiểm tra kết nối / cập nhật lược đồ) — chưa lưu gì</value>
+  </data>
+  <data name="Header_DemoWithDatabaseDevices" xml:space="preserve">
+    <value>Dữ liệu mẫu · Thiết bị: CSDL {0}</value>
+  </data>
+  <data name="Site_None" xml:space="preserve">
+    <value>(Chưa có site)</value>
+  </data>
+  <data name="Site_Missing" xml:space="preserve">
+    <value>(site không còn)</value>
+  </data>
+  <data name="Site_Title" xml:space="preserve">
+    <value>Quản lý site</value>
+  </data>
+  <data name="Site_Add" xml:space="preserve">
+    <value>Thêm site</value>
+  </data>
+  <data name="Site_EditTitle" xml:space="preserve">
+    <value>Sửa site {0}</value>
+  </data>
+  <data name="Site_SecInfo" xml:space="preserve">
+    <value>Thông tin</value>
+  </data>
+  <data name="Site_ColName" xml:space="preserve">
+    <value>Tên site</value>
+  </data>
+  <data name="Site_ColDescription" xml:space="preserve">
+    <value>Mô tả</value>
+  </data>
+  <data name="Site_ColDevices" xml:space="preserve">
+    <value>Số thiết bị</value>
+  </data>
+  <data name="Site_Count" xml:space="preserve">
+    <value>{0} site</value>
+  </data>
+  <data name="Site_DeleteConfirm" xml:space="preserve">
+    <value>Xoá site "{0}"?</value>
+  </data>
+  <data name="Site_DeleteBlocked" xml:space="preserve">
+    <value>Không xoá được site "{0}": còn {1} thiết bị. Chuyển các thiết bị sang site khác (Sửa hàng loạt) rồi xoá lại.</value>
+  </data>
+  <data name="Dev_ManageSites" xml:space="preserve">
+    <value>Quản lý site…</value>
+  </data>
+  <data name="Op_SiteManage" xml:space="preserve">
+    <value>Quản lý site</value>
+  </data>
+  <data name="Import_NewSites" xml:space="preserve">
+    <value>Sẽ tạo {0} site mới: {1}</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Đóng</value>
   </data>
   <data name="Op_ChannelAdd" xml:space="preserve">
     <value>Thêm kênh</value>

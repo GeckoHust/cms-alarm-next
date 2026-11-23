@@ -126,7 +126,7 @@ public sealed class UiIconsTests
     {
         Sta.Run(() =>
         {
-            using var dialog = new DeleteDevicesDialog(new DeleteImpact(2, 0, 0, 0), ["A", "B"], new RecordingErrorReporter());
+            using var dialog = new DeleteDevicesDialog(new DeleteImpact(2, 0, 0), ["A", "B"], new RecordingErrorReporter());
             var buttons = Descendants(dialog).OfType<Button>().ToList();
             var ok = Assert.Single(buttons, b => b.Text == UiText.Format("Delete_Confirm", 2));
             var cancel = Assert.Single(buttons, b => b.Text == UiText.Get("Common_Cancel"));

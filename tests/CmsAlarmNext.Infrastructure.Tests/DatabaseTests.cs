@@ -1,5 +1,6 @@
 using CmsAlarmNext.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
 
 // Test tích hợp dùng chung một CSDL thử → không chạy song song
@@ -99,7 +100,8 @@ public sealed class DatabaseIntegrationTests
         var tables = await context.Database
             .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
             .ToListAsync();
-        Assert.Equal(["__ef_migrations_history", "audit_log", "role_permissions", "roles", "system_info", "user_roles", "users"], tables);
+        Assert.Equal(["__ef_migrations_history", "audit_log", "device_channels", "devices", "role_permissions", "roles", "sites", "system_info", "user_roles", "users"],
+            tables);
     }
 
     [Fact]
@@ -155,6 +157,39 @@ public sealed class DatabaseIntegrationTests
             .ToListAsync();
         Assert.Equal(["tbl_camera"], tables);   // không tạo bảng nào của CMS
     }
+
+    [Fact]
+    public async Task Devices_migration_goes_down_and_up_again()
+    {
+        // DB-02: migration Devices có Down (xoá 3 bảng thiết bị, giữ bảng tài khoản) và chạy lại được
+        if (TestDatabase.TryGetOptions() is not { } options)
+        {
+            return;
+        }
+
+        await ResetSchemaAsync(options);
+        await new DatabaseMigrator(options).MigrateAsync();
+        await using (var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options)))
+        {
+            var previous = context.Database.GetMigrations().Reverse().Skip(1).First();
+            await context.Database.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync(previous);
+            Assert.Equal(["audit_log", "users"], await TablesAsync(context, ["audit_log", "users", "sites", "devices", "device_channels"]));
+        }
+
+        var reapplied = await new DatabaseMigrator(options).MigrateAsync();
+
+        Assert.Single(reapplied);
+        Assert.EndsWith("_Devices", reapplied[0], StringComparison.Ordinal);
+        await using var after = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options));
+        Assert.Equal(["device_channels", "devices", "sites"], await TablesAsync(after, ["sites", "devices", "device_channels"]));
+    }
+
+    private static async Task<List<string>> TablesAsync(CmsDbContext context, string[] names) =>
+        (await context.Database
+            .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
+            .ToListAsync())
+        .Where(names.Contains)
+        .ToList();
 
     private static async Task ResetSchemaAsync(DatabaseOptions options)
     {

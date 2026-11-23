@@ -19,10 +19,10 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
 
     private readonly IReadOnlyList<DeviceRecord> _devices;
     private readonly IReadOnlyList<ChannelRecord> _channels;
-    private readonly IReadOnlyList<string> _sites;
+    private readonly IReadOnlyList<DeviceSite> _sites;
 
     /// <param name="profiles">Mã hiệu (kể cả mã hiệu chưa hỗ trợ gặp trong dữ liệu — <see cref="LegacyDeviceMapper.Map"/>); null ⇒ chỉ ADAM-6060.</param>
-    internal LegacyDeviceCatalog(string databaseName, IReadOnlyList<DeviceRecord> devices, IReadOnlyList<ChannelRecord> channels, IReadOnlyList<string> sites,
+    internal LegacyDeviceCatalog(string databaseName, IReadOnlyList<DeviceRecord> devices, IReadOnlyList<ChannelRecord> channels, IReadOnlyList<DeviceSite> sites,
         IReadOnlyList<DeviceProfile>? profiles = null)
     {
         DatabaseName = databaseName;
@@ -88,8 +88,7 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
             r => new LegacyInputOutput(r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5)));
         transaction.Rollback();
 
-        var (deviceRecords, channelRecords, profiles) = LegacyDeviceMapper.Map(stations, lines, devices, ios, [Adam6060]);
-        var sites = stations.Select(s => s.Name.Trim()).Where(s => s.Length > 0).Distinct().ToList();
+        var (deviceRecords, channelRecords, profiles, sites) = LegacyDeviceMapper.Map(stations, lines, devices, ios, [Adam6060]);
         return new LegacyDeviceCatalog(builder.Database!, deviceRecords, channelRecords, sites, profiles);
     }
 
@@ -97,9 +96,15 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
 
     public IReadOnlyList<ChannelRecord> GetChannels() => _channels;
 
-    public IReadOnlyList<string> GetSites() => _sites;
+    public IReadOnlyList<DeviceSite> GetSites() => _sites;
 
-    public IReadOnlyList<string> GetAreas() => [];
+    public Task<DeviceWriteResult> CreateSiteAsync(string name, string description, AdminUser actor, CancellationToken cancellationToken) =>
+        ReadOnly();
+
+    public Task<DeviceWriteResult> UpdateSiteAsync(Guid id, long expectedRevision, string name, string description, AdminUser actor,
+        CancellationToken cancellationToken) => ReadOnly();
+
+    public Task<DeviceWriteResult> DeleteSiteAsync(Guid id, AdminUser actor, CancellationToken cancellationToken) => ReadOnly();
 
     public DeviceSummary GetSummary() => new(
         _devices.Count,
@@ -119,7 +124,7 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
     public Task<DeviceWriteResult> UpdateManyAsync(IReadOnlyList<Guid> ids, DevicePatch patch, AdminUser actor, CancellationToken cancellationToken) =>
         ReadOnly();
 
-    public DeleteImpact PreviewDelete(IReadOnlyList<Guid> ids) => new(0, 0, 0, 0);
+    public DeleteImpact PreviewDelete(IReadOnlyList<Guid> ids) => new(0, 0, 0);
 
     public Task<DeviceWriteResult> DeleteAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken) => ReadOnly();
 
@@ -131,7 +136,7 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
     public Task<DeviceWriteResult> AddChannelsAsync(IReadOnlyList<ChannelDraft> channels, AdminUser actor, CancellationToken cancellationToken) =>
         ReadOnly();
 
-    public ChannelDeleteImpact PreviewDeleteChannels(IReadOnlyList<ChannelKey> keys) => new(0, 0, 0);
+    public ChannelDeleteImpact PreviewDeleteChannels(IReadOnlyList<ChannelKey> keys) => new(0, 0);
 
     public Task<DeviceWriteResult> DeleteChannelsAsync(IReadOnlyList<ChannelKey> keys, AdminUser actor, CancellationToken cancellationToken) =>
         ReadOnly();

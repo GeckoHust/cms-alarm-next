@@ -24,8 +24,9 @@ internal sealed class DevicesPage : PageForm
     // Thứ tự cột theo chủ dự án (2026-11-21): STT, Tên thiết bị, Địa chỉ IP, Port, Loại, Địa điểm, Khu vực, Trạng thái, rồi các cột phụ (bỏ Mã, Unit, Lần đọc cuối)
     // Số DI, Số DO sau cột Loại (chủ dự án yêu cầu 2026-11-21, bổ sung GD-02b)
     // GD-02e (2026-11-22): thêm Chủng loại ngay trước Mã hiệu (cột "profile", trước là "Loại")
+    // GD-02f (2026-11-22): một cột Site (danh mục) thay hai cột Địa điểm / Khu vực
     private static readonly string[] DeviceColumnNames =
-        ["index", "name", "host", "port", "category", "profile", "di", "do", "site", "area", "state", "poll", "note"];
+        ["index", "name", "host", "port", "category", "profile", "di", "do", "site", "state", "poll", "note"];
     private static readonly HashSet<string> HiddenByDefault = ["poll", "note"];
 
     private readonly PageContext _context;
@@ -52,6 +53,7 @@ internal sealed class DevicesPage : PageForm
     private readonly ToolStripMenuItem _restoreItem = new();
     private readonly ToolStripMenuItem _importItem = new();
     private readonly ToolStripMenuItem _exportItem = new();
+    private readonly ToolStripMenuItem _sitesItem = new();
     private readonly ToolStripMenuItem _columnsItem = new();
     private readonly TextBox _searchBox = UiGrid.Input(240);
 
@@ -114,6 +116,8 @@ internal sealed class DevicesPage : PageForm
 
     // Số kênh DI / DO thật của từng thiết bị (đếm theo danh sách kênh, không theo hồ sơ — dữ liệu CMS cũ có thể ít kênh hơn hồ sơ)
     private Dictionary<Guid, (int Inputs, int Outputs)> _channelCounts = [];
+    private IReadOnlyList<DeviceSite> _sites = [];
+    private Dictionary<Guid, DeviceSite> _siteById = [];
     private long _configurationVersion = -1;
     private long _liveVersion = -1;
     private string _sortColumn = "name";
@@ -261,6 +265,7 @@ internal sealed class DevicesPage : PageForm
         _restoreItem.Text = UiText.Get("Dev_Restore");
         _importItem.Text = UiText.Get("Dev_Import");
         _exportItem.Text = UiText.Get("Dev_Export");
+        _sitesItem.Text = UiText.Get("Dev_ManageSites");
         _columnsItem.Text = UiText.Get("Dev_Columns");
         _rowEdit.Text = UiText.Get("Dev_Edit");
         _rowClone.Text = UiText.Get("Dev_Clone");
@@ -332,6 +337,8 @@ internal sealed class DevicesPage : PageForm
         _channels = _catalog.GetChannels();
         if (configurationChanged)
         {
+            _sites = _catalog.GetSites();
+            _siteById = _sites.ToDictionary(s => s.Id);
             // Mẫu số tab Kênh không tính kênh của thiết bị đã xoá (tab không bao giờ hiện chúng — trước đây "1.428 / 1.440" dù không lọc gì)
             _activeChannelCount = _channels.Count(c => _byId.TryGetValue(c.DeviceId, out var d) && !d.Deleted);
             _channelCounts = _channels.GroupBy(c => c.DeviceId).ToDictionary(
@@ -416,7 +423,8 @@ internal sealed class DevicesPage : PageForm
         foreach (var (item, icon) in new (ToolStripMenuItem, IconChar)[]
         {
             (_bulkAddItem, IconChar.LayerGroup), (_bulkEditItem, IconChar.PenToSquare), (_restoreItem, IconChar.TrashArrowUp),
-            (_importItem, IconChar.FileImport), (_exportItem, IconChar.FileExport), (_columnsItem, IconChar.TableColumns),
+            (_importItem, IconChar.FileImport), (_exportItem, IconChar.FileExport), (_sitesItem, IconChar.Sitemap),
+            (_columnsItem, IconChar.TableColumns),
             (_rowEdit, IconChar.PenToSquare), (_rowClone, IconChar.Clone), (_rowDelete, IconChar.TrashCan),
             (_rowRestore, IconChar.TrashArrowUp), (_rowChannels, IconChar.ListUl),
             (_channelAddItem, IconChar.Plus), (_channelEditItem, IconChar.PenToSquare), (_channelDeleteItem, IconChar.TrashCan),
@@ -456,8 +464,9 @@ internal sealed class DevicesPage : PageForm
         _restoreItem.Click += async (_, _) => await RestoreSelectedAsync();
         _importItem.Click += async (_, _) => await ImportAsync();
         _exportItem.Click += async (_, _) => await ExportAsync();
+        _sitesItem.Click += (_, _) => ManageSites();
         _moreMenu.Items.AddRange([_bulkAddItem, _bulkEditItem, _restoreItem, new ToolStripSeparator(), _importItem, _exportItem,
-            new ToolStripSeparator(), _columnsItem]);
+            new ToolStripSeparator(), _sitesItem, _columnsItem]);
         UiMenus.ApplyDark(_moreMenu);
 
         // Hàng 2: chip trạng thái bên trái, bộ lọc neo bên phải — số trên chip đổi mỗi giây không làm bộ lọc nhảy ngang (lỗi đã gặp 2026-11-21)
@@ -502,8 +511,7 @@ internal sealed class DevicesPage : PageForm
             UiGrid.Column("profile", 9, sortable: true),
             UiGrid.Column("di", 6, sortable: true),
             UiGrid.Column("do", 6, sortable: true),
-            UiGrid.Column("site", 12, sortable: true),
-            UiGrid.Column("area", 10, sortable: true),
+            UiGrid.Column("site", 22, sortable: true),
             UiGrid.Column("state", 11, sortable: true),
             UiGrid.Column("poll", 7, sortable: true),
             UiGrid.Column("note", 14, sortable: true));
@@ -653,9 +661,8 @@ internal sealed class DevicesPage : PageForm
         _channelGrid.Columns.AddRange(
             UiGrid.Column("deviceName", 18, sortable: true),
             UiGrid.Column("channel", 6, sortable: true),
-            UiGrid.Column("name", 18, sortable: true),
+            UiGrid.Column("name", 28, sortable: true),
             UiGrid.Column("contact", 7, sortable: true),
-            UiGrid.Column("zone", 20, sortable: true),
             UiGrid.Column("value", 9, sortable: true),
             UiGrid.Column("changedAt", 13, sortable: true));
         _channelGrid.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 6, 4, 6);
@@ -934,18 +941,46 @@ internal sealed class DevicesPage : PageForm
         _searchDelay.Start();
     }
 
-    private List<string> Choices(IReadOnlyList<string> catalog, Func<DeviceDraft, string> select) =>
-        catalog.Concat(_devices.Select(d => select(d.Settings)))
-            .Where(s => s.Length > 0)
-            .Distinct(StringComparer.CurrentCultureIgnoreCase)
-            .Order(StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+    /// <summary>Mục ô lọc Site: <see cref="Filter"/> null = tất cả; <c>SiteFilter(null)</c> = chưa có site (GD-02f).</summary>
+    private sealed record SiteFilterItem(SiteFilter? Filter, string Text)
+    {
+        public override string ToString() => Text;
+    }
+
+    private readonly record struct SiteFilter(Guid? SiteId)
+    {
+        public bool Matches(DeviceDraft device) => device.SiteId == SiteId;
+    }
+
+    /// <summary>Điền ô lọc Site, giữ lựa chọn theo id (danh mục đổi thứ tự khi thêm / đổi tên site); site đang chọn bị xoá ⇒ về "Tất cả".</summary>
+    private void FillSiteFilter(ComboBox combo)
+    {
+        var selected = SelectedSiteFilter(combo);
+        List<SiteFilterItem> items =
+        [
+            new(null, UiText.Get("Dev_AllSites")),
+            new(new SiteFilter(null), UiText.Get("Site_None")),
+            .. _sites.Select(s => new SiteFilterItem(new SiteFilter(s.Id), s.Name)),
+        ];
+        combo.BeginUpdate();
+        combo.Items.Clear();
+        combo.Items.AddRange([.. items]);
+        combo.EndUpdate();
+        var index = items.FindIndex(i => i.Filter == selected);
+        combo.SelectedIndex = index >= 0 ? index : 0;
+    }
+
+    private static SiteFilter? SelectedSiteFilter(ComboBox combo) => (combo.SelectedItem as SiteFilterItem)?.Filter;
+
+    /// <summary>Site mặc định cho thiết bị thêm mới: site đang lọc ở tab Thiết bị (không lọc / lọc "Chưa có site" ⇒ không có).</summary>
+    private Guid? DefaultSiteId => SelectedSiteFilter(_siteFilter)?.SiteId;
+
+    private string SiteName(DeviceDraft device) => SitePicker.NameOf(_siteById, device.SiteId);
 
     private void RefreshFilterChoices()
     {
-        List<string> sites = [UiText.Get("Dev_AllSites"), .. Choices(_catalog.GetSites(), d => d.Site)];
-        UiGrid.SetItems(_siteFilter, sites);
-        UiGrid.SetItems(_channelSiteFilter, sites);
+        FillSiteFilter(_siteFilter);
+        FillSiteFilter(_channelSiteFilter);
         UiGrid.SetItems(_profileFilter, [UiText.Get("Dev_AllProfiles"), .. _catalog.Profiles.Select(p => p.DisplayName)]);
         RefreshChannelDeviceFilter();
     }
@@ -1020,14 +1055,14 @@ internal sealed class DevicesPage : PageForm
         var firstRow = _deviceGrid.FirstDisplayedScrollingRowIndex;
 
         var search = _searchBox.Text.Trim();
-        var site = _siteFilter.SelectedIndex > 0 ? (string)_siteFilter.SelectedItem! : null;
+        var site = SelectedSiteFilter(_siteFilter);
         var profile = _profileFilter.SelectedIndex > 0 ? _catalog.Profiles[_profileFilter.SelectedIndex - 1].Id : null;
         var state = _stateChoice;
         var showDeleted = _showDeletedBox.Checked;
 
         var query = _devices.Where(d =>
             (showDeleted || !d.Deleted)
-            && (site is null || string.Equals(d.Settings.Site, site, StringComparison.CurrentCultureIgnoreCase))
+            && (site is not { } siteFilter || siteFilter.Matches(d.Settings))
             && (profile is null || string.Equals(d.Settings.ProfileId, profile, StringComparison.OrdinalIgnoreCase))
             && (state is null || (!d.Deleted && d.State == state))
             && (search.Length == 0
@@ -1071,8 +1106,7 @@ internal sealed class DevicesPage : PageForm
             "profile" => string.Compare(a.Settings.ProfileId, b.Settings.ProfileId, StringComparison.OrdinalIgnoreCase),
             "di" => ChannelCounts(a).Inputs.CompareTo(ChannelCounts(b).Inputs),
             "do" => ChannelCounts(a).Outputs.CompareTo(ChannelCounts(b).Outputs),
-            "site" => string.Compare(a.Settings.Site, b.Settings.Site, StringComparison.CurrentCultureIgnoreCase),
-            "area" => string.Compare(a.Settings.Area, b.Settings.Area, StringComparison.CurrentCultureIgnoreCase),
+            "site" => string.Compare(SiteName(a.Settings), SiteName(b.Settings), StringComparison.CurrentCultureIgnoreCase),
             "poll" => a.Settings.PollIntervalMs.CompareTo(b.Settings.PollIntervalMs),
             "note" => string.Compare(a.Settings.Note, b.Settings.Note, StringComparison.CurrentCultureIgnoreCase),
             _ => 0,
@@ -1226,8 +1260,7 @@ internal sealed class DevicesPage : PageForm
             "profile" => s.ProfileId,
             "di" => ChannelCounts(d).Inputs.ToString(UiText.Culture),
             "do" => ChannelCounts(d).Outputs.ToString(UiText.Culture),
-            "site" => s.Site,
-            "area" => s.Area,
+            "site" => SiteName(s),
             "poll" => s.PollIntervalMs.ToString(UiText.Culture),
             _ => s.Note,
         };
@@ -1439,8 +1472,7 @@ internal sealed class DevicesPage : PageForm
 
         using var dialog = new DeviceEditorDialog(
             _catalog.Profiles,
-            Choices(_catalog.GetSites(), d => d.Site),
-            Choices(_catalog.GetAreas(), d => d.Area),
+            _catalog.GetSites(),
             (id, revision, draft) => RequireActor(id is null ? UiOperation.DeviceAdd : UiOperation.DeviceEdit) is { } actor
                 ? _catalog.SaveAsync(id, revision, draft, actor, CancellationToken.None)
                 : null,
@@ -1456,7 +1488,7 @@ internal sealed class DevicesPage : PageForm
         _deviceGrid.Focus();
     }
 
-    private void BeginAdd(DeviceDraft? template) => OpenEditor(UiOperation.DeviceAdd, d => d.BeginAdd(template));
+    private void BeginAdd(DeviceDraft? template) => OpenEditor(UiOperation.DeviceAdd, d => d.BeginAdd(template, DefaultSiteId));
 
     private void BeginEditSelected()
     {
@@ -1490,7 +1522,7 @@ internal sealed class DevicesPage : PageForm
             return;
         }
 
-        using var dialog = new BulkCreateDialog(_catalog.Profiles, Choices(_catalog.GetSites(), d => d.Site), Choices(_catalog.GetAreas(), d => d.Area),
+        using var dialog = new BulkCreateDialog(_catalog.Profiles, _catalog.GetSites(), DefaultSiteId,
             _catalog.ValidateCreate,
             drafts => RequireActor(UiOperation.DeviceAdd) is { } actor ? _catalog.CreateManyAsync(drafts, actor, CancellationToken.None) : null,
             _context.Services.Errors);
@@ -1508,7 +1540,7 @@ internal sealed class DevicesPage : PageForm
             return;
         }
 
-        using var dialog = new BulkEditDialog(ids.Count, Choices(_catalog.GetSites(), d => d.Site), Choices(_catalog.GetAreas(), d => d.Area),
+        using var dialog = new BulkEditDialog(ids.Count, _catalog.GetSites(),
             patch => RequireActor(UiOperation.DeviceEdit) is { } actor ? _catalog.UpdateManyAsync(ids, patch, actor, CancellationToken.None) : null,
             _context.Services.Errors);
         if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
@@ -1653,6 +1685,32 @@ internal sealed class DevicesPage : PageForm
         }
     }
 
+    /// <summary>Hộp Quản lý site (GD-02f). Mỗi thao tác ghi hỏi đăng nhập như thao tác thiết bị.</summary>
+    private void ManageSites()
+    {
+        if (RequireActor(UiOperation.SiteManage) is null)
+        {
+            return;
+        }
+
+        using var dialog = new SiteManagerDialog(
+            _catalog.GetSites,
+            () => _catalog.GetDevices().Where(d => d.Settings.SiteId is not null).GroupBy(d => d.Settings.SiteId!.Value)
+                .ToDictionary(g => g.Key, g => g.Count()),
+            (name, description) => RequireActor(UiOperation.SiteManage) is { } actor
+                ? _catalog.CreateSiteAsync(name, description, actor, CancellationToken.None)
+                : null,
+            (site, name, description) => RequireActor(UiOperation.SiteManage) is { } actor
+                ? _catalog.UpdateSiteAsync(site.Id, site.Revision, name, description, actor, CancellationToken.None)
+                : null,
+            site => RequireActor(UiOperation.SiteManage) is { } actor
+                ? _catalog.DeleteSiteAsync(site.Id, actor, CancellationToken.None)
+                : null,
+            _context.Services.Errors);
+        dialog.ShowDialog(FindForm());
+        Poll();
+    }
+
     private async Task ExportAsync()
     {
         if (RequireActor(UiOperation.DeviceExport) is null)
@@ -1675,6 +1733,7 @@ internal sealed class DevicesPage : PageForm
         var devices = _visible.Where(d => !d.Deleted).ToList();
         var ids = devices.Select(d => d.Id).ToHashSet();
         var channels = _channels.Where(c => ids.Contains(c.DeviceId)).ToList();
+        var sites = _sites;
         var culture = UiText.Culture;
         var path = save.FileName;
         SetBusy(true);
@@ -1683,7 +1742,7 @@ internal sealed class DevicesPage : PageForm
             await Task.Run(() =>
             {
                 using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-                DeviceWorkbook.Write(stream, devices, channels, culture);
+                DeviceWorkbook.Write(stream, devices, channels, sites, culture);
             });
             MessageBox.Show(this, UiText.Format("Dev_Exported", devices.Count, path), UiText.Get("Dev_Export"), MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
@@ -1749,7 +1808,7 @@ internal sealed class DevicesPage : PageForm
         var firstRow = _channelGrid.FirstDisplayedScrollingRowIndex;
         var search = _channelSearchBox.Text.Trim();
         ChannelKind? kind = _kindFilter.SelectedIndex > 0 ? (ChannelKind)(_kindFilter.SelectedIndex - 1) : null;
-        var site = _channelSiteFilter.SelectedIndex > 0 ? (string)_channelSiteFilter.SelectedItem! : null;
+        var site = SelectedSiteFilter(_channelSiteFilter);
         var deviceFilter = SelectedFilterDevice;
         // Gõ đúng IP một thiết bị ⇒ chỉ kênh của thiết bị đó ("10.0.0.3" không lẫn "10.0.0.33"; trước GD-02e là theo mã)
         var exactDevices = search.Length == 0 ? null
@@ -1763,7 +1822,7 @@ internal sealed class DevicesPage : PageForm
         {
             if (!_byId.TryGetValue(c.DeviceId, out var device) || device.Deleted || (kind is not null && c.Kind != kind)
                 || (deviceFilter is not null && c.DeviceId != deviceFilter)
-                || (site is not null && !string.Equals(device.Settings.Site, site, StringComparison.CurrentCultureIgnoreCase)))
+                || (site is { } siteFilter && !siteFilter.Matches(device.Settings)))
             {
                 return false;
             }
@@ -1776,8 +1835,7 @@ internal sealed class DevicesPage : PageForm
             return search.Length == 0
                 || device.Settings.Host.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || device.Settings.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-                || c.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-                || c.Zone.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+                || c.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase);
         })];
         if (_channelSortColumn is not null)
         {
@@ -1818,7 +1876,6 @@ internal sealed class DevicesPage : PageForm
             "channel" => a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Index.CompareTo(b.Index),
             "name" => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase),
             "contact" => a.Contact.CompareTo(b.Contact),
-            "zone" => string.Compare(a.Zone, b.Zone, StringComparison.CurrentCultureIgnoreCase),
             // Mức 1 trước Mức 0, chưa rõ cuối
             "value" => LevelRank(a.Value).CompareTo(LevelRank(b.Value)),
             // Chưa đổi lần nào xếp đầu khi tăng dần (bấm lần nữa: đổi gần nhất lên đầu — tiện khi walk test)
@@ -1986,7 +2043,7 @@ internal sealed class DevicesPage : PageForm
                 var name = request.NameTemplate is null
                     ? null
                     : DeviceBatchGenerator.ApplyChannelTemplate(request.NameTemplate, device.Name, DeviceWorkbook.KindText(c.Kind), c.Index);
-                return new ChannelUpdate(c.DeviceId, c.Kind, c.Index, name, request.Contact, request.Zone);
+                return new ChannelUpdate(c.DeviceId, c.Kind, c.Index, name, request.Contact);
             }).ToList();
             return _catalog.UpdateChannelsAsync(updates, actor, CancellationToken.None);
         }, _context.Services.Errors);
@@ -2011,7 +2068,6 @@ internal sealed class DevicesPage : PageForm
             "channel" => DeviceFormat.Channel(c),
             "name" => c.Name,
             "contact" => DeviceFormat.Contact(c.Contact),
-            "zone" => c.Zone,
             "value" => DeviceFormat.Level(c.Value),
             _ => DeviceFormat.LastRead(c.ChangedAt),
         };

@@ -1,4 +1,5 @@
 using CmsAlarmNext.Infrastructure.Audit;
+using CmsAlarmNext.Infrastructure.Devices;
 using CmsAlarmNext.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,8 +37,18 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
 
     public DbSet<AuditLogEntity> AuditLog => Set<AuditLogEntity>();
 
+    // Danh mục thiết bị (DB-02): site, thiết bị, kênh — theo trường của trang Thiết bị
+    public DbSet<SiteEntity> Sites => Set<SiteEntity>();
+
+    public DbSet<DeviceEntity> Devices => Set<DeviceEntity>();
+
+    public DbSet<DeviceChannelEntity> DeviceChannels => Set<DeviceChannelEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new SiteEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new DeviceEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new DeviceChannelEntityConfiguration());
         modelBuilder.ApplyConfiguration(new UserEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RoleEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RolePermissionEntityConfiguration());

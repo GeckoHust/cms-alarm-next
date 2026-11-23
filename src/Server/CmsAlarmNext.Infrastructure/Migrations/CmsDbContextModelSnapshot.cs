@@ -94,6 +94,177 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                     b.ToTable("system_info", (string)null);
                 });
 
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Devices.DeviceChannelEntity", b =>
+                {
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("ChannelIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel_index");
+
+                    b.Property<string>("Contact")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("contact");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.HasKey("DeviceId", "Kind", "ChannelIndex")
+                        .HasName("pk_device_channels");
+
+                    b.ToTable("device_channels", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_device_channels_contact", "contact IN ('NO', 'NC')");
+
+                            t.HasCheckConstraint("ck_device_channels_index", "channel_index >= 0");
+
+                            t.HasCheckConstraint("ck_device_channels_kind", "kind IN ('DI', 'DO')");
+                        });
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Devices.DeviceEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deleted");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("host");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("PollIntervalMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("poll_interval_ms");
+
+                    b.Property<int>("Port")
+                        .HasColumnType("integer")
+                        .HasColumnName("port");
+
+                    b.Property<string>("ProfileId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("profile_id");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_id");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("integer")
+                        .HasColumnName("unit_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_devices");
+
+                    b.HasIndex("SiteId")
+                        .HasDatabaseName("ix_devices_site_id");
+
+                    b.HasIndex("Host", "Port", "UnitId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_devices_address")
+                        .HasFilter("NOT deleted");
+
+                    b.ToTable("devices", (string)null);
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Devices.SiteEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_normalized");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sites");
+
+                    b.HasIndex("ParentId", "NameNormalized")
+                        .IsUnique()
+                        .HasDatabaseName("ux_sites_parent_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ParentId", "NameNormalized"), false);
+
+                    b.ToTable("sites", (string)null);
+                });
+
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Identity.RoleEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -256,6 +427,34 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasDatabaseName("ix_user_roles_role_id");
 
                     b.ToTable("user_roles", (string)null);
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Devices.DeviceChannelEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.DeviceEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_device_channels_devices");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Devices.DeviceEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.SiteEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_devices_sites");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Devices.SiteEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.SiteEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sites_parent");
                 });
 
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Identity.RolePermissionEntity", b =>

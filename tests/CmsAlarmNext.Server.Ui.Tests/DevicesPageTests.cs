@@ -114,13 +114,13 @@ public sealed class DevicesPageTests
                     UiText.SetCulture(culture);
                     var dialogs = new DeviceDialogBase[]
                     {
-                        new BulkCreateDialog(profiles, ["Kho"], ["Khu A"], _ => [], _ => null, errors),
-                        new BulkEditDialog(3, ["Kho"], ["Khu A"], _ => null, errors),
-                        new DeleteDevicesDialog(new DeleteImpact(7, 4, 3, 1), ["A", "B", "C", "D", "E", "F", "G"], errors),
+                        new BulkCreateDialog(profiles, [new DeviceSite(Guid.NewGuid(), "Kho", string.Empty, 1)], null, _ => [], _ => null, errors),
+                        new BulkEditDialog(3, [new DeviceSite(Guid.NewGuid(), "Kho", string.Empty, 1)], _ => null, errors),
+                        new DeleteDevicesDialog(new DeleteImpact(7, 3, 1), ["A", "B", "C", "D", "E", "F", "G"], errors),
                         new ImportPreviewDialog("a.xlsx", preview, () => null, errors),
                         new ChannelEditDialog(2, null, _ => null, errors),
                         new ChannelAddDialog([new ChannelDeviceChoice(Guid.NewGuid(), "Thiết bị A", "Thiết bị A", profiles[0], [])], null, _ => null, errors),
-                        new DeleteChannelsDialog(new ChannelDeleteImpact(7, 2, 1), ["A DI0", "A DI1"], errors),
+                        new DeleteChannelsDialog(new ChannelDeleteImpact(7, 1), ["A DI0", "A DI1"], errors),
                     };
                     foreach (var dialog in dialogs)
                     {
@@ -130,7 +130,7 @@ public sealed class DevicesPageTests
                         }
                     }
 
-                    using var editor = new DeviceEditorDialog(profiles, ["Kho"], ["Khu A"], (_, _, _) => null,
+                    using var editor = new DeviceEditorDialog(profiles, [new DeviceSite(Guid.NewGuid(), "Kho", string.Empty, 1)], (_, _, _) => null,
                         _ => Task.FromResult(new ConnectionTestResult(ConnectionTestOutcome.Unknown, string.Empty)), errors);
                     editor.BeginAdd(null);
                     AssertNoRawKeys(editor, keys);

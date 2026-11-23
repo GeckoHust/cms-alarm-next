@@ -46,6 +46,9 @@ public sealed class UiOperation
 
     public static UiOperation ChannelDelete { get; } = new("Op_ChannelDelete", Permissions.DevicesManage);
 
+    /// <summary>Thêm / sửa / xoá site (GD-02f) — cùng quyền quản lý thiết bị.</summary>
+    public static UiOperation SiteManage { get; } = new("Op_SiteManage", Permissions.DevicesManage);
+
     /// <summary>Sửa cấu hình kết nối CSDL khi CSDL đang Tốt (DB-01). CSDL chưa dùng được thì hộp mở không cần đăng nhập, như VMS.Server.</summary>
     public static UiOperation DatabaseConfig { get; } = new("Op_DatabaseConfig", Permissions.SystemManage);
 
@@ -53,7 +56,7 @@ public sealed class UiOperation
     [
         Login, Exit, Arm, Disarm, ExportSupport,
         DeviceAdd, DeviceEdit, DeviceDelete, DeviceRestore, DeviceImport, DeviceExport,
-        ChannelAdd, ChannelEdit, ChannelDelete,
+        ChannelAdd, ChannelEdit, ChannelDelete, SiteManage,
         DatabaseConfig,
     ];
 

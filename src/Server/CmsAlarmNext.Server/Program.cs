@@ -1,6 +1,7 @@
 using CmsAlarmNext.Infrastructure.Database;
 using CmsAlarmNext.Server.Database;
 using CmsAlarmNext.Server.Demo;
+using CmsAlarmNext.Server.Devices;
 using CmsAlarmNext.Server.Identity;
 using CmsAlarmNext.Server.Legacy;
 using CmsAlarmNext.Server.Ui.Data;
@@ -65,8 +66,12 @@ internal static class Program
             _ => null,
         };
 
+        // DB-02: có CSDL ⇒ trang Thiết bị đọc / ghi CSDL (bảng sites / devices / device_channels), nạp ở nền — CSDL chưa cập nhật lược đồ
+        // hay mất kết nối thì báo lỗi, thử lại, chưa cho ghi (không rơi về dữ liệu mẫu). --legacy-db (bản sao CMS cũ, chỉ đọc) được ưu tiên.
+        var deviceStore = databaseOptions is not null && legacy is null ? new EfDeviceStore(databaseOptions) : null;
         using var demo = DemoEnvironment.Create(deviceCount: DemoDeviceCount(args), legacyDevices: legacy, databaseStatus: databaseStatus,
-            authFactory: authFactory, databaseSetup: new DatabaseSetupService(startup.ConfigPath, startup.Source));
+            authFactory: authFactory, databaseSetup: new DatabaseSetupService(startup.ConfigPath, startup.Source), deviceStore: deviceStore);
+        demo.DeviceCatalog.StartLoading();
         if (startup.Error is not null)
         {
             demo.Errors.Report("Cấu hình CSDL", new InvalidOperationException(startup.Error));

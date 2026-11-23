@@ -65,7 +65,7 @@ public sealed class EfAuditLog(DatabaseOptions options) : IAuditLog
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    internal static string SourceName(AccessChannel channel) => channel switch
+    public static string SourceName(AccessChannel channel) => channel switch
     {
         AccessChannel.ServerConsole => "server_console",
         AccessChannel.Api => "api",

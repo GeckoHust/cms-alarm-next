@@ -31,8 +31,24 @@ public enum ContactType
 public sealed record DeviceProfile(string Id, string DisplayName, string Category, int DefaultPort, int DigitalInputs, int DigitalOutputs);
 
 /// <summary>
+/// Site — danh mục nhóm thiết bị một cấp (GD-02f, thay hai ô chữ Địa điểm / Khu vực). Tên duy nhất không phân biệt hoa / thường.
+/// Sau sẽ mở rộng thành cây nhiều cấp kiểu VMS (bảng CSDL có sẵn <c>parent_id</c> — DB-02). <paramref name="Revision"/> tăng mỗi lần sửa.
+/// </summary>
+public sealed record DeviceSite(Guid Id, string Name, string Description, long Revision)
+{
+    public const int MaxNameLength = 100;
+
+    public const int MaxDescriptionLength = 500;
+
+    /// <summary>Quy tắc so tên site (cùng quy tắc với cột <c>name_normalized</c> chữ thường ở CSDL).</summary>
+    public static bool SameName(string? a, string? b) =>
+        string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
 /// Phần cấu hình người dùng nhập cho một thiết bị (không có trạng thái sống). Bỏ Line: thiết bị tự mang địa chỉ.
 /// Không có mã thiết bị (GD-02e): thiết bị nhận diện bằng địa chỉ — xem <see cref="DeviceAddress"/>.
+/// <paramref name="SiteId"/>: site của thiết bị (<see cref="DeviceSite"/>), null = chưa có site (GD-02f).
 /// </summary>
 public sealed record DeviceDraft(
     string Name,
@@ -40,8 +56,7 @@ public sealed record DeviceDraft(
     string Host,
     int Port,
     int UnitId,
-    string Site,
-    string Area,
+    Guid? SiteId,
     bool Enabled,
     int PollIntervalMs,
     string Note);
@@ -81,6 +96,7 @@ public sealed record DeviceRecord(
 /// <summary>
 /// Kênh vào / ra của thiết bị. <paramref name="Value"/> null = chưa rõ (chưa đọc được). <paramref name="Index"/> đếm từ 0 (DI0…DI5 như nhãn
 /// trên ADAM-6060 và <c>ioindex</c> của CMS cũ — GD-02c), trong dải hồ sơ thiết bị.
+/// Kênh không mang vùng (GD-02g): gắn vùng ↔ kênh làm ở tab Vùng của trang Hệ thống (GD-03).
 /// </summary>
 public sealed record ChannelRecord(
     Guid DeviceId,
@@ -88,7 +104,6 @@ public sealed record ChannelRecord(
     int Index,
     string Name,
     ContactType Contact,
-    string Zone,
     bool? Value,
     DateTimeOffset? ChangedAt);
 
@@ -118,6 +133,27 @@ public enum DeviceIssue
 
     /// <summary>Kênh không còn (có thể đã bị xoá ở nơi khác).</summary>
     ChannelNotFound,
+
+    /// <summary>Tên site trống (GD-02f).</summary>
+    SiteNameRequired,
+
+    /// <summary>Tên site dài quá <see cref="DeviceSite.MaxNameLength"/> hoặc mô tả quá <see cref="DeviceSite.MaxDescriptionLength"/> ký tự.</summary>
+    SiteTextTooLong,
+
+    /// <summary>Đã có site cùng tên (không phân biệt hoa / thường).</summary>
+    SiteNameDuplicate,
+
+    /// <summary>Site còn thiết bị (kể cả thiết bị đã xoá mềm) — không xoá được.</summary>
+    SiteNotEmpty,
+
+    /// <summary>Site không còn (có thể đã bị xoá ở nơi khác).</summary>
+    SiteNotFound,
+
+    /// <summary>Người thao tác không có quyền quản lý thiết bị (DB-02 — nơi lưu kiểm lại, không chỉ dựa vào giao diện).</summary>
+    PermissionDenied,
+
+    /// <summary>Chưa đọc được danh mục từ CSDL (chưa kết nối / chưa cập nhật lược đồ) — chưa cho ghi (DB-02).</summary>
+    SourceUnavailable,
 }
 
 /// <summary>Trường cấu hình thiết bị / kênh — dùng để báo trường nào lỗi / đổi (chữ "Field_&lt;tên&gt;").</summary>
@@ -129,7 +165,6 @@ public enum DeviceField
     Port,
     UnitId,
     Site,
-    Area,
     Enabled,
     PollInterval,
     Note,
@@ -137,7 +172,6 @@ public enum DeviceField
     ChannelKind,
     ChannelIndex,
     Contact,
-    Zone,
 }
 
 public sealed record DeviceProblem(DeviceIssue Issue, DeviceField? Field = null);
@@ -150,17 +184,20 @@ public sealed record DeviceWriteResult(bool Succeeded, IReadOnlyList<Guid> Ids, 
     public static DeviceWriteResult Failure(IReadOnlyList<(int Position, DeviceProblem Problem)> problems) => new(false, [], problems);
 }
 
-/// <summary>Sửa hàng loạt: trường null = giữ nguyên.</summary>
-public sealed record DevicePatch(string? Site = null, string? Area = null, int? PollIntervalMs = null, bool? Enabled = null);
+/// <summary>Đổi site trong sửa hàng loạt: <paramref name="SiteId"/> null = bỏ site (chưa có site).</summary>
+public sealed record SiteChange(Guid? SiteId);
 
-/// <summary>Ảnh hưởng khi xoá (kế hoạch mục 5.2) — hiện trong hộp xác nhận.</summary>
-public sealed record DeleteImpact(int Devices, int ChannelsWithZone, int Rules, int MapItems);
+/// <summary>Sửa hàng loạt: trường null = giữ nguyên.</summary>
+public sealed record DevicePatch(SiteChange? Site = null, int? PollIntervalMs = null, bool? Enabled = null);
+
+/// <summary>Ảnh hưởng khi xoá (kế hoạch mục 5.2) — hiện trong hộp xác nhận. GD-02g bỏ "số kênh gắn vùng" (kênh không còn vùng).</summary>
+public sealed record DeleteImpact(int Devices, int Rules, int MapItems);
 
 /// <summary>Sửa kênh: trường null = giữ nguyên.</summary>
-public sealed record ChannelUpdate(Guid DeviceId, ChannelKind Kind, int Index, string? Name, ContactType? Contact, string? Zone);
+public sealed record ChannelUpdate(Guid DeviceId, ChannelKind Kind, int Index, string? Name, ContactType? Contact);
 
 /// <summary>Kênh thêm mới (GD-02c: kênh do người dùng thêm, không tự sinh). Tên rỗng ⇒ tên mặc định ("DI0").</summary>
-public sealed record ChannelDraft(Guid DeviceId, ChannelKind Kind, int Index, string Name, ContactType Contact, string Zone);
+public sealed record ChannelDraft(Guid DeviceId, ChannelKind Kind, int Index, string Name, ContactType Contact);
 
 /// <summary>Khoá một kênh: thiết bị + loại + số kênh.</summary>
 public sealed record ChannelKey(Guid DeviceId, ChannelKind Kind, int Index)
@@ -169,7 +206,7 @@ public sealed record ChannelKey(Guid DeviceId, ChannelKind Kind, int Index)
 }
 
 /// <summary>Ảnh hưởng khi xoá kênh — hiện trong hộp xác nhận.</summary>
-public sealed record ChannelDeleteImpact(int Channels, int ChannelsWithZone, int Rules);
+public sealed record ChannelDeleteImpact(int Channels, int Rules);
 
 public enum ConnectionTestOutcome
 {
@@ -185,7 +222,7 @@ public sealed record ConnectionTestResult(ConnectionTestOutcome Outcome, string 
 /// <summary>
 /// Dòng thiết bị đọc từ tệp nhập. Trường null = tệp không có cột đó → thiết bị cũ giữ nguyên, thiết bị mới lấy mặc định.
 /// Dòng khớp thiết bị đang có theo địa chỉ (<paramref name="Host"/> + cổng + unit — GD-02e). <paramref name="Problems"/>: lỗi đọc giá trị
-/// (vd cổng không phải số).
+/// (vd cổng không phải số). <paramref name="SiteName"/>: tên site (GD-02f) — "" = bỏ site; site chưa có ⇒ tạo khi áp dụng.
 /// </summary>
 public sealed record DeviceImportRow(
     int Row,
@@ -194,8 +231,7 @@ public sealed record DeviceImportRow(
     string? Host,
     int? Port,
     int? UnitId,
-    string? Site,
-    string? Area,
+    string? SiteName,
     bool? Enabled,
     int? PollIntervalMs,
     string? Note,
@@ -214,7 +250,6 @@ public sealed record ChannelImportRow(
     int Index,
     string? Name,
     ContactType? Contact,
-    string? Zone,
     IReadOnlyList<DeviceProblem> Problems);
 
 public sealed record DeviceImportSet(IReadOnlyList<DeviceImportRow> Devices, IReadOnlyList<ChannelImportRow> Channels);
@@ -241,8 +276,11 @@ public sealed record ImportPreviewRow(
     IReadOnlyList<DeviceField> ChangedFields,
     IReadOnlyList<DeviceProblem> Problems);
 
-public sealed record ImportPreview(IReadOnlyList<ImportPreviewRow> Rows)
+/// <summary><paramref name="NewSites"/>: tên site trong tệp chưa có trong danh mục — sẽ tạo khi áp dụng (GD-02f).</summary>
+public sealed record ImportPreview(IReadOnlyList<ImportPreviewRow> Rows, IReadOnlyList<string>? NewSites = null)
 {
+    public IReadOnlyList<string> SitesToCreate => NewSites ?? [];
+
     /// <summary>Còn dòng lỗi thì không cho áp dụng (áp dụng nguyên khối).</summary>
     public bool CanApply => Rows.Count > 0 && Rows.All(r => r.Action != ImportAction.Error);
 
@@ -258,7 +296,7 @@ public interface IDeviceCatalog
 {
     IReadOnlyList<DeviceProfile> Profiles { get; }
 
-    /// <summary>Tăng khi danh sách / cấu hình thiết bị hoặc kênh đổi.</summary>
+    /// <summary>Tăng khi danh sách / cấu hình thiết bị, kênh hoặc site đổi.</summary>
     long ConfigurationVersion { get; }
 
     /// <summary>Tăng khi trạng thái sống đổi (kết nối, giá trị kênh, lần đọc cuối).</summary>
@@ -269,10 +307,18 @@ public interface IDeviceCatalog
 
     IReadOnlyList<ChannelRecord> GetChannels();
 
-    /// <summary>Địa điểm, khu vực có sẵn để chọn (danh mục đầy đủ ở trang Hệ thống — GD-03).</summary>
-    IReadOnlyList<string> GetSites();
+    /// <summary>Danh mục site (GD-02f), xếp theo tên.</summary>
+    IReadOnlyList<DeviceSite> GetSites();
 
-    IReadOnlyList<string> GetAreas();
+    /// <summary>Thêm site. Tên bắt buộc, duy nhất (không phân biệt hoa / thường). Thành công: <c>Ids[0]</c> = id site mới.</summary>
+    Task<DeviceWriteResult> CreateSiteAsync(string name, string description, AdminUser actor, CancellationToken cancellationToken);
+
+    /// <summary>Sửa tên / mô tả site, kèm <paramref name="expectedRevision"/> (khác ⇒ <see cref="DeviceIssue.ModifiedElsewhere"/>).</summary>
+    Task<DeviceWriteResult> UpdateSiteAsync(Guid id, long expectedRevision, string name, string description, AdminUser actor,
+        CancellationToken cancellationToken);
+
+    /// <summary>Xoá site. Site còn thiết bị (kể cả đã xoá mềm) ⇒ <see cref="DeviceIssue.SiteNotEmpty"/>.</summary>
+    Task<DeviceWriteResult> DeleteSiteAsync(Guid id, AdminUser actor, CancellationToken cancellationToken);
 
     /// <summary>Thêm (<paramref name="id"/> null) hoặc sửa một thiết bị. Sửa phải kèm <paramref name="expectedRevision"/>.</summary>
     Task<DeviceWriteResult> SaveAsync(Guid? id, long expectedRevision, DeviceDraft draft, AdminUser actor, CancellationToken cancellationToken);

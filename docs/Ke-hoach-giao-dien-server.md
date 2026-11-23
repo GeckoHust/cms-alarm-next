@@ -483,3 +483,36 @@ id ổn định, từ chối CSDL gốc / thiếu Database, mọi thao tác ghi 
 - Line COM / RS-485 chỉ thử bằng dữ liệu giả (bản sao chỉ có Line TCP). Ý nghĩa `normalstate` = 1 là NC — suy theo tên cột, chưa đối chiếu code CMS cũ.
 - Adapter đọc lược đồ cũ là tạm cho bản mẫu; khi làm Migrator chuyển sang `src/Tools/CmsAlarmNext.Migrator` (ADR 0003).
 - Bản sao chứa dữ liệu nhạy cảm của CMS cũ (mật khẩu thiết bị / người dùng) — chỉ để trên máy dev.
+
+
+## 17. Danh mục Site một cấp thay Địa điểm / Khu vực (GD-02f) và lưu thiết bị vào CSDL (DB-02) — 2026-11-22
+
+Chủ dự án chốt: bảng thiết bị trong CSDL **theo đúng các trường trên giao diện**; luật dùng chung `DemoDeviceCatalog`; **bỏ hai ô chữ Địa điểm và
+Khu vực**, thay bằng **một danh mục Site một cấp** (sau mở rộng thành cây nhiều cấp kiểu VMS). Phiếu: `tasks/GD-02f-danh-muc-site.md`,
+`tasks/DB-02-thiet-bi-luu-csdl.md`.
+
+**Bài học từ nhóm của VMS** (`D:\My Projects\VMSPro`, bảng `tbl_groups`) — dùng khi mở cây:
+
+| VMS | CMS Alarm Next |
+|---|---|
+| `tbl_groups(id uuid, name, description, parent_id)` tự tham chiếu; camera có **một** `group_id` nullable (null = không nhóm); xếp theo tên; nạp phẳng rồi dựng cây trong bộ nhớ | Giữ mô hình: bảng `sites` có `parent_id` (đợt này luôn null), `devices.site_id` nullable |
+| Không FK / index ⇒ xoá nhóm cha để lại nhóm con mồ côi (WinForms mất cả nhánh) | FK `RESTRICT` + index |
+| Tên trùng kiểm không nhất quán (chỗ phân biệt hoa / thường, chỗ không kiểm) | Duy nhất không phân biệt hoa / thường trong cùng cha: unique `(parent_id, name_normalized)` NULLS NOT DISTINCT |
+| Chống vòng chỉ ở vài đường (API `update_group` không kiểm) | Khi mở cây: mọi thao tác đổi cha qua một hàm kiểm vòng |
+| Xoá nhóm: chỉ web chặn khi còn con / camera | Chặn xoá site còn thiết bị (kể cả đã xoá mềm) ở danh mục và FK |
+| Excel 3 cột cố định Khu vực / Chi nhánh / Nhóm, khớp theo tên bỏ qua cha; `ToDictionary` nổ khi tên trùng | Đợt này một cột Site (tên); khi mở cây: một cột đường dẫn `A / B / C`, khớp từng cấp theo cha |
+
+**GD-02f (Claude, chưa commit):**
+- Model: `DeviceSite`, `DeviceDraft.SiteId`, `DevicePatch.Site` (`SiteChange`), `DeviceImportRow.SiteName`, `ImportPreview.SitesToCreate`; `IDeviceCatalog`
+  thêm `CreateSiteAsync` / `UpdateSiteAsync` (revision) / `DeleteSiteAsync`, `GetSites()` trả `DeviceSite`, bỏ `GetAreas()`; lỗi mới `SiteNameRequired`,
+  `SiteTextTooLong`, `SiteNameDuplicate`, `SiteNotEmpty`, `SiteNotFound`.
+- Giao diện: lọc Site (Tất cả / Chưa có site / từng site) ở tab Thiết bị và tab Kênh; cột Site; menu Khác → **Quản lý site…** (`SiteManagerDialog`:
+  Thêm / Sửa / Xoá, số thiết bị); ô chọn Site (`SitePicker`) ở hộp thiết bị, Thêm hàng loạt, Sửa hàng loạt (bỏ site được); thêm mới mặc định site đang lọc.
+  Site của thiết bị không còn trong danh mục hiện "(site không còn)", không lặng lẽ bỏ.
+- Excel: cột Site = tên; đọc tệp cũ: cột "Địa điểm" đọc như Site, cột "Khu vực" bỏ qua; site chưa có ⇒ tạo khi áp dụng (xem trước ghi tên site sẽ tạo).
+- Bản sao CSDL cũ: trạm ⇒ site cùng tên (gộp trạm trùng tên, id ổn định theo tên).
+- **GD-02g (2026-11-23):** bỏ hẳn Vùng khỏi kênh (model, tab Kênh, hộp Thêm / Sửa kênh, Excel, hộp xoá) — gắn vùng ↔ kênh làm ở tab Vùng
+  (GD-03); bảng `device_channels` ở DB-02 không có cột vùng. Phiếu `tasks/GD-02g-bo-vung-trong-kenh.md`.
+- **DB-02 (2026-11-23, Claude, chưa commit):** migration `Devices` (bảng `sites`, `devices`, `device_channels`); có CSDL thì trang Thiết bị nạp ở nền từ
+  CSDL và ghi qua `EfDeviceStore` — áp luật trong bộ nhớ, lưu nguyên khối kèm `audit_log`, commit xong mới công bố; chưa nạp được ⇒ báo lỗi, thử lại,
+  chưa cho ghi. Chi tiết, cách chạy test tích hợp: `tasks/DB-02-thiet-bi-luu-csdl.md`.

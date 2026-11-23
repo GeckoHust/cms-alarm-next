@@ -25,8 +25,8 @@ internal sealed class DeviceEditorPanel : UserControl
     private readonly TextBox _hostBox = UiGrid.Input(200);
     private readonly IntBox _portBox = UiGrid.Number(1, 65535);
     private readonly IntBox _unitBox = UiGrid.Number(0, 247);
-    private readonly ComboBox _siteBox = UiGrid.Combo(200, editable: true);
-    private readonly ComboBox _areaBox = UiGrid.Combo(200, editable: true);
+    private readonly ComboBox _siteBox = UiGrid.Combo(200);
+    private IReadOnlyList<DeviceSite> _sites = [];
     private readonly IntBox _pollBox = UiGrid.Number(100, 60000, increment: 100);
     private readonly CheckBox _enabledBox = UiGrid.Check();
     private readonly TextBox _noteBox = UiGrid.Input(200);
@@ -110,11 +110,10 @@ internal sealed class DeviceEditorPanel : UserControl
 
         Section("Dev_SecLocation");
         row = NextRow();
+        // GD-02f: một ô Site (danh mục) thay hai ô chữ Địa điểm / Khu vực
         var siteCaption = Caption(row, 0, "Field_Site", required: false);
         Place(_siteBox, row, 1);
-        var areaCaption = Caption(row, 2, "Field_Area", required: false);
-        Place(_areaBox, row, 3);
-        Errors((1, 1, siteCaption, [DeviceField.Site]), (3, 1, areaCaption, [DeviceField.Area]));
+        Errors((1, 1, siteCaption, [DeviceField.Site]));
 
         Section("Dev_SecOther");
         row = NextRow();
@@ -186,16 +185,6 @@ internal sealed class DeviceEditorPanel : UserControl
     /// <summary>Nội dung cao lên / thấp xuống (hiện lỗi, kết quả kiểm tra) — form tự đổi chiều cao, không để thanh cuộn.</summary>
     public event EventHandler? ContentHeightChanged;
 
-    /// <summary>Bỏ bôi đen chữ trong ô chọn gõ được (WinForms tự chọn hết chữ khi điền / khi form hiện).</summary>
-    public void ClearComboSelection()
-    {
-        foreach (var combo in new[] { _siteBox, _areaBox })
-        {
-            combo.SelectionStart = combo.Text.Length;
-            combo.SelectionLength = 0;
-        }
-    }
-
     /// <summary>Chiều cao vừa đủ nội dung (form tự co theo, không thừa khoảng trống dưới).</summary>
     internal int PreferredContentHeight =>
         _body.GetPreferredSize(new Size(Math.Max(1, ClientSize.Width), 0)).Height + _footer.Height + 1;
@@ -213,20 +202,24 @@ internal sealed class DeviceEditorPanel : UserControl
     /// <summary>Tên thiết bị lúc mở (tiêu đề "Sửa thiết bị …" không đổi theo chữ đang gõ; không còn mã — GD-02e).</summary>
     public string OriginalName => _original?.Name ?? string.Empty;
 
-    public void SetChoices(IReadOnlyList<string> sites, IReadOnlyList<string> areas)
+    /// <summary>Danh mục site cho ô chọn (gọi trước <see cref="BeginAdd"/> / <see cref="BeginEdit"/>).</summary>
+    public void SetSites(IReadOnlyList<DeviceSite> sites)
     {
-        ReplaceItems(_siteBox, sites);
-        ReplaceItems(_areaBox, areas);
+        _sites = sites ?? [];
+        SitePicker.Fill(_siteBox, _sites, SitePicker.Selected(_siteBox));
     }
 
-    /// <summary>Mở để thêm mới, điền sẵn theo <paramref name="template"/> (nhân bản) hoặc mặc định của hồ sơ đầu tiên.</summary>
-    public void BeginAdd(DeviceDraft? template)
+    /// <summary>
+    /// Mở để thêm mới, điền sẵn theo <paramref name="template"/> (nhân bản) hoặc mặc định của hồ sơ đầu tiên; thiết bị mới thuộc
+    /// <paramref name="defaultSiteId"/> (site đang lọc trên trang).
+    /// </summary>
+    public void BeginAdd(DeviceDraft? template, Guid? defaultSiteId = null)
     {
         EditingId = null;
         EditingRevision = 0;
         var profile = _profiles[0];
         Fill(template ?? new DeviceDraft(string.Empty, profile.Id, string.Empty, profile.DefaultPort, DeviceAddress.DefaultUnitId,
-            string.Empty, string.Empty, true, 500, string.Empty));
+            defaultSiteId, true, 500, string.Empty));
         ActiveControl = _nameBox;
     }
 
@@ -244,8 +237,7 @@ internal sealed class DeviceEditorPanel : UserControl
         _hostBox.Text,
         (int)_portBox.Value,
         (int)_unitBox.Value,
-        _siteBox.Text,
-        _areaBox.Text,
+        SitePicker.Selected(_siteBox),
         _enabledBox.Checked,
         (int)_pollBox.Value,
         _noteBox.Text);
@@ -300,6 +292,7 @@ internal sealed class DeviceEditorPanel : UserControl
         }
 
         _msLabel.Text = UiText.Get("Dev_UnitMs");
+        SitePicker.Fill(_siteBox, _sites, SitePicker.Selected(_siteBox));
 
         _enabledBox.Text = UiText.Get("Dev_EnabledHint");
         SaveButton.Text = UiText.Get("Common_Save");
@@ -315,8 +308,7 @@ internal sealed class DeviceEditorPanel : UserControl
         _hostBox.Text = draft.Host;
         _portBox.Value = Math.Clamp(draft.Port, (int)_portBox.Minimum, (int)_portBox.Maximum);
         _unitBox.Value = Math.Clamp(draft.UnitId, (int)_unitBox.Minimum, (int)_unitBox.Maximum);
-        _siteBox.Text = draft.Site;
-        _areaBox.Text = draft.Area;
+        SitePicker.Fill(_siteBox, _sites, draft.SiteId);
         _pollBox.Value = Math.Clamp(draft.PollIntervalMs, (int)_pollBox.Minimum, (int)_pollBox.Maximum);
         _enabledBox.Checked = draft.Enabled;
         _noteBox.Text = draft.Note;
@@ -326,7 +318,6 @@ internal sealed class DeviceEditorPanel : UserControl
         SetBusy(false);
         Visible = true;
         Localize();
-        ClearComboSelection();
     }
 
     private int NextRow()
@@ -426,7 +417,6 @@ internal sealed class DeviceEditorPanel : UserControl
             DeviceField.Port => _portBox,
             DeviceField.UnitId => _unitBox,
             DeviceField.Site => _siteBox,
-            DeviceField.Area => _areaBox,
             DeviceField.PollInterval => _pollBox,
             DeviceField.Note => _noteBox,
             _ => null,
@@ -449,15 +439,5 @@ internal sealed class DeviceEditorPanel : UserControl
     {
         var profile = _profilePicker.Selected;
         _channelsLabel.Text = profile is null ? string.Empty : UiText.Format("Dev_ChannelsByProfile", profile.DigitalInputs, profile.DigitalOutputs);
-    }
-
-    private static void ReplaceItems(ComboBox combo, IReadOnlyList<string> items)
-    {
-        var text = combo.Text;
-        combo.BeginUpdate();
-        combo.Items.Clear();
-        combo.Items.AddRange([.. items]);
-        combo.EndUpdate();
-        combo.Text = text;
     }
 }

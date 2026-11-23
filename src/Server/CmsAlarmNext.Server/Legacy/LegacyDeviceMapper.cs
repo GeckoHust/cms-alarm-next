@@ -42,15 +42,36 @@ internal static class LegacyDeviceMapper
     /// <summary>
     /// Chuyển thiết bị / kênh; trả kèm danh sách mã hiệu = <paramref name="profiles"/> (mã hiệu CMS Next hỗ trợ) + mã hiệu CMS Next chưa hỗ trợ
     /// gặp trong dữ liệu (0 DI / 0 DO, chủng loại theo loại thiết bị của Line chứa nó) — để trang hiện được chủng loại của mọi thiết bị.
+    /// Trạm (<c>tblstation</c>) ⇒ site cùng tên (GD-02f); các trạm trùng tên (không phân biệt hoa / thường) gộp một site; tên trống ⇒ không có site.
     /// </summary>
-    public static (IReadOnlyList<DeviceRecord> Devices, IReadOnlyList<ChannelRecord> Channels, IReadOnlyList<DeviceProfile> Profiles) Map(
+    public static (IReadOnlyList<DeviceRecord> Devices, IReadOnlyList<ChannelRecord> Channels, IReadOnlyList<DeviceProfile> Profiles,
+        IReadOnlyList<DeviceSite> Sites) Map(
         IReadOnlyList<LegacyStation> stations,
         IReadOnlyList<LegacyLine> lines,
         IReadOnlyList<LegacyDevice> devices,
         IReadOnlyList<LegacyInputOutput> ios,
         IReadOnlyList<DeviceProfile> profiles)
     {
-        var stationNames = stations.ToDictionary(s => s.Id, s => s.Name.Trim());
+        var sites = new List<DeviceSite>();
+        var siteByStation = new Dictionary<int, Guid>();
+        foreach (var station in stations.OrderBy(s => s.Id))
+        {
+            var name = station.Name.Trim();
+            if (name.Length == 0)
+            {
+                continue;
+            }
+
+            var site = sites.FirstOrDefault(s => DeviceSite.SameName(s.Name, name));
+            if (site is null)
+            {
+                site = new DeviceSite(SiteId(name), name, string.Empty, 1);
+                sites.Add(site);
+            }
+
+            siteByStation[station.Id] = site.Id;
+        }
+
         var lineById = lines.ToDictionary(l => l.Id);
         var deviceRecords = new List<DeviceRecord>();
         var channelRecords = new List<ChannelRecord>();
@@ -63,7 +84,7 @@ internal static class LegacyDeviceMapper
             var host = line?.ComPort.Trim() ?? string.Empty;
             var port = isTcp ? (line!.BaudRate is >= 1 and <= 65535 ? line.BaudRate : DefaultModbusPort) : line?.BaudRate ?? 0;
             var enabled = !device.Deactive && line is { Deactive: false };
-            var site = line is not null && stationNames.TryGetValue(line.StationId, out var name) ? name : string.Empty;
+            Guid? siteId = line is not null && siteByStation.TryGetValue(line.StationId, out var stationSite) ? stationSite : null;
 
             var profileId = ProfileId(device.Model, profiles);
             if (profileId.Length > 0 && !allProfiles.Any(p => string.Equals(p.Id, profileId, StringComparison.OrdinalIgnoreCase)))
@@ -79,8 +100,7 @@ internal static class LegacyDeviceMapper
                 Host: host,
                 Port: port,
                 UnitId: device.NodeId,
-                Site: site,
-                Area: string.Empty,
+                SiteId: siteId,
                 Enabled: enabled,
                 PollIntervalMs: 500,
                 Note: device.Description.Trim());
@@ -95,13 +115,19 @@ internal static class LegacyDeviceMapper
                     io.IoIndex,   // GD-02c: số kênh đếm từ 0 như ioindex của CMS cũ (trước đây + 1)
                     io.Name.Trim(),
                     io.NormalState == 1 ? ContactType.NormallyClosed : ContactType.NormallyOpen,
-                    string.Empty,
                     null,
                     null));
             }
         }
 
-        return (deviceRecords, channelRecords, allProfiles);
+        return (deviceRecords, channelRecords, allProfiles, [.. sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)]);
+    }
+
+    /// <summary>Id site ổn định theo tên trạm (chữ thường) — giữ bộ lọc đang chọn khi đọc lại.</summary>
+    public static Guid SiteId(string stationName)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes("monitoringdb.tblstation:" + stationName.Trim().ToLowerInvariant()));
+        return new Guid(hash.AsSpan(0, 16));
     }
 
     /// <summary>Chỉ số <c>devicetype</c> lạ (ngoài enum cũ) ⇒ hiện nguyên số, không đoán.</summary>

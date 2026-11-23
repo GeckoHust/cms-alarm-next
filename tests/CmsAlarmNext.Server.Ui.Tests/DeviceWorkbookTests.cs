@@ -17,7 +17,8 @@ public sealed class DeviceWorkbookTests
         var devices = catalog.GetDevices();
         using var stream = new MemoryStream();
 
-        DeviceWorkbook.Write(stream, devices, catalog.GetChannels(), System.Globalization.CultureInfo.GetCultureInfo(language));
+        var sites = catalog.GetSites().ToDictionary(s => s.Id, s => s.Name);
+        DeviceWorkbook.Write(stream, devices, catalog.GetChannels(), catalog.GetSites(), System.Globalization.CultureInfo.GetCultureInfo(language));
         stream.Position = 0;
         var result = DeviceWorkbook.Read(stream);
 
@@ -29,8 +30,10 @@ public sealed class DeviceWorkbookTests
         {
             var s = device.Settings;
             Assert.Empty(row.Problems);
-            Assert.Equal((s.Name, s.ProfileId, s.Host, s.Port, s.UnitId, s.Site, s.Area, s.Enabled, s.PollIntervalMs, s.Note),
-                (row.Name, row.ProfileId, row.Host, row.Port!.Value, row.UnitId!.Value, row.Site, row.Area, row.Enabled!.Value,
+            // GD-02f: cột Site ghi tên site; thiết bị chưa có site ⇒ ô trống
+            var siteName = s.SiteId is { } siteId ? sites[siteId] : string.Empty;
+            Assert.Equal((s.Name, s.ProfileId, s.Host, s.Port, s.UnitId, siteName, s.Enabled, s.PollIntervalMs, s.Note),
+                (row.Name, row.ProfileId, row.Host, row.Port!.Value, row.UnitId!.Value, row.SiteName, row.Enabled!.Value,
                     row.PollIntervalMs!.Value, row.Note));
         }
 
@@ -70,7 +73,7 @@ public sealed class DeviceWorkbookTests
         var first = result.Set.Devices[0];
         Assert.Equal(("10.0.0.1", 503, true), (first.Host, first.Port!.Value, first.Enabled!.Value));
         Assert.Null(first.Name);   // không có cột ⇒ giữ nguyên khi cập nhật
-        Assert.Null(first.Site);
+        Assert.Null(first.SiteName);
         Assert.Empty(first.Problems);
         var second = result.Set.Devices[1];
         Assert.Equal(string.Empty, second.Host);   // có cột, ô trống
@@ -126,7 +129,6 @@ public sealed class DeviceWorkbookTests
         Assert.Equal(("10.0.0.1", 503, ChannelKind.DigitalOutput, 2, ContactType.NormallyClosed),
             (ok.DeviceHost, ok.DevicePort!.Value, ok.Kind, ok.Index, ok.Contact!.Value));
         Assert.Null(ok.DeviceUnitId);   // không có cột Unit ⇒ danh mục lấy mặc định
-        Assert.Null(ok.Zone);
         var bad = result.Set.Channels[1];
         Assert.Contains(bad.Problems, p => p.Field == DeviceField.ChannelKind);
         Assert.Contains(bad.Problems, p => p.Field == DeviceField.ChannelIndex);
@@ -168,6 +170,44 @@ public sealed class DeviceWorkbookTests
         });
 
         Assert.Equal(WorkbookIssue.TooManyRows, Assert.Single(DeviceWorkbook.Read(stream).Problems).Issue);
+    }
+
+    [Fact]
+    public void Old_channel_zone_column_is_ignored_and_export_has_no_zone_column()
+    {
+        // GD-02g: kênh không còn vùng — tệp cũ có cột "Vùng" vẫn nhập được (cột bị bỏ qua); tệp xuất không còn cột này
+        using var stream = Build(
+            devices => devices.Cell(1, 1).Value = "IP",
+            channels =>
+            {
+                string[] header = ["IP", "Loại kênh", "Số kênh", "Tên kênh", "Vùng"];
+                for (var c = 0; c < header.Length; c++)
+                {
+                    channels.Cell(1, c + 1).Value = header[c];
+                }
+
+                channels.Cell(2, 1).Value = "10.0.0.1";
+                channels.Cell(2, 2).Value = "DI";
+                channels.Cell(2, 3).Value = 0;
+                channels.Cell(2, 4).Value = "Cửa";
+                channels.Cell(2, 5).Value = "Vùng A";
+            });
+
+        var result = DeviceWorkbook.Read(stream);
+
+        Assert.True(result.Succeeded);
+        var row = Assert.Single(result.Set.Channels);
+        Assert.Equal(("Cửa", 0), (row.Name, row.Index));
+        Assert.Empty(row.Problems);
+
+        using var catalog = new DemoDeviceCatalog(TimeProvider.System, new DemoAuditFeed(TimeProvider.System), deviceCount: 2, simulate: false);
+        using var output = new MemoryStream();
+        DeviceWorkbook.Write(output, catalog.GetDevices(), catalog.GetChannels(), catalog.GetSites(), UiText.Vietnamese);
+        output.Position = 0;
+        using var workbook = new XLWorkbook(output);
+        var headers = workbook.Worksheet(2).Row(1).CellsUsed().Select(c => c.GetString()).ToList();
+        Assert.DoesNotContain("Vùng", headers);
+        Assert.Contains("Tên kênh", headers);
     }
 
     private static MemoryStream Build(Action<IXLWorksheet> devices, Action<IXLWorksheet>? channels = null)

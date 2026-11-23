@@ -18,8 +18,7 @@ internal sealed class DeviceEditorDialog : Form
 
     public DeviceEditorDialog(
         IReadOnlyList<DeviceProfile> profiles,
-        IReadOnlyList<string> sites,
-        IReadOnlyList<string> areas,
+        IReadOnlyList<DeviceSite> sites,
         Func<Guid?, long, DeviceDraft, Task<DeviceWriteResult>?> save,
         Func<DeviceDraft, Task<ConnectionTestResult>> test,
         IUiErrorReporter errors)
@@ -43,7 +42,7 @@ internal sealed class DeviceEditorDialog : Form
 
         Panel = new DeviceEditorPanel(profiles) { Dock = DockStyle.Fill };
         AcceptButton = Panel.SaveButton;
-        Panel.SetChoices(sites, areas);
+        Panel.SetSites(sites);
         Panel.SaveRequested += async (_, _) => await SaveAsync();
         Panel.CancelRequested += (_, _) => Close();
         Panel.TestRequested += async (_, _) => await TestAsync();
@@ -56,9 +55,9 @@ internal sealed class DeviceEditorDialog : Form
     /// <summary>Thiết bị vừa lưu (để trang chọn lại dòng).</summary>
     public IReadOnlyList<Guid> SavedIds { get; private set; } = [];
 
-    public void BeginAdd(DeviceDraft? template)
+    public void BeginAdd(DeviceDraft? template, Guid? defaultSiteId = null)
     {
-        Panel.BeginAdd(template);
+        Panel.BeginAdd(template, defaultSiteId);
         Localize();
     }
 
@@ -84,12 +83,6 @@ internal sealed class DeviceEditorDialog : Form
     {
         base.OnLoad(e);
         FitHeight();
-    }
-
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        Panel.ClearComboSelection();
     }
 
     /// <summary>Co / giãn chiều cao theo nội dung (không thừa khoảng trống, không thanh cuộn), tối đa 90 % vùng làm việc của màn hình.</summary>

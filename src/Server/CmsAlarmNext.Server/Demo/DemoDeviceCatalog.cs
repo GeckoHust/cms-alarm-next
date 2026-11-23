@@ -1,16 +1,40 @@
+using CmsAlarmNext.Server.Devices;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Devices;
 
 namespace CmsAlarmNext.Server.Demo;
 
 /// <summary>
-/// Danh mục thiết bị MẪU (GD-02), chạy trong bộ nhớ: không mở socket, không đọc / ghi CSDL. Tự đổi trạng thái giả (kênh DI đổi,
-/// thiết bị mất / có lại kết nối) để xem trang Thiết bị "sống" và thử walk test.
-/// Luật ở đây (địa chỉ trùng, nhập nguyên khối khớp theo địa chỉ…) chỉ để xem giao diện — <b>không phải đặc tả</b>; luật thật viết trong UseCase
-/// có test theo bảng kịch bản (kế hoạch mục 11), không chép code này sang Core.
+/// Danh mục thiết bị (GD-02), luật chạy trong bộ nhớ, không mở socket tới thiết bị. Hai chế độ:
+/// <list type="bullet">
+/// <item><b>Mẫu</b> (không có nơi lưu): dữ liệu mẫu, tự đổi trạng thái giả (kênh DI đổi, thiết bị mất / có lại kết nối) để xem trang "sống".</item>
+/// <item><b>CSDL</b> (DB-02, có <see cref="IDeviceStore"/>): nạp từ CSDL nền; mỗi thao tác ghi áp luật trên bản sao → lưu nguyên khối (kèm nhật ký) →
+/// <b>chỉ công bố trạng thái mới sau khi CSDL đã commit</b>. Lỗi CSDL ⇒ bộ nhớ giữ nguyên. Đọc vẫn trả ngay từ bộ nhớ. Không mô phỏng;
+/// trạng thái sống "chưa rõ" (Device Gateway chưa chạy).</item>
+/// </list>
+/// Luật ở đây (địa chỉ trùng, nhập nguyên khối khớp theo địa chỉ…) chưa phải đặc tả lõi — chủ dự án chốt DB-02 dùng chung luật này;
+/// luật thật viết trong UseCase có test theo bảng kịch bản (kế hoạch mục 11, G1-A3).
 /// </summary>
 internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
 {
+    // Mã hành động nhật ký lưu CSDL (ổn định) theo chữ hiện trên trang Nhật ký thao tác
+    private static readonly Dictionary<string, string> AuditCodes = new(StringComparer.Ordinal)
+    {
+        ["Thêm site"] = "site_created",
+        ["Sửa site"] = "site_updated",
+        ["Xoá site"] = "site_deleted",
+        ["Thêm thiết bị"] = "device_created",
+        ["Sửa thiết bị"] = "device_updated",
+        ["Thêm hàng loạt"] = "devices_created",
+        ["Sửa hàng loạt"] = "devices_updated",
+        ["Xoá thiết bị"] = "devices_deleted",
+        ["Khôi phục thiết bị"] = "devices_restored",
+        ["Sửa kênh"] = "channels_updated",
+        ["Thêm kênh"] = "channels_created",
+        ["Xoá kênh"] = "channels_deleted",
+        ["Nhập Excel thiết bị"] = "devices_imported",
+    };
+
     internal const int DefaultDeviceCount = 120;
     internal const int MinPollMs = 100;
     internal const int MaxPollMs = 60_000;
@@ -28,14 +52,24 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     private readonly Random _random = new(20261121);
     private readonly List<DeviceRecord> _devices = [];
     private readonly Dictionary<Guid, ChannelRecord[]> _channels = [];
+    private readonly List<DeviceSite> _sites = [];
 
     // Thiết bị mất kết nối giả lập → số nhịp còn lại tới khi có lại
     private readonly Dictionary<Guid, int> _reconnectIn = [];
     private readonly ITimer? _timer;
     private DeviceRecord[]? _deviceSnapshot;
     private ChannelRecord[]? _channelSnapshot;
+    private DeviceSite[]? _siteSnapshot;
     private long _configurationVersion = 1;
     private long _liveVersion = 1;
+
+    // Chế độ CSDL (DB-02)
+    private readonly IDeviceStore? _store;
+    private readonly IUiErrorReporter? _errors;
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
+    private readonly CancellationTokenSource _stopping = new();
+    private List<DeviceAuditEntry>? _pendingAudit;
+    private int _loaded;
 
     public DemoDeviceCatalog(TimeProvider time, DemoAuditFeed audit, int deviceCount = DefaultDeviceCount, bool simulate = true)
     {
@@ -48,13 +82,287 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         }
     }
 
+    /// <summary>
+    /// Chế độ CSDL (DB-02): danh mục rỗng cho tới khi nạp xong (<see cref="StartLoading"/> / <see cref="ReloadAsync"/>); trước đó mọi thao tác ghi
+    /// bị từ chối (<see cref="DeviceIssue.SourceUnavailable"/>) — không ghi dựa trên danh mục rỗng (bỏ sót địa chỉ trùng).
+    /// </summary>
+    public DemoDeviceCatalog(TimeProvider time, DemoAuditFeed audit, IDeviceStore store, IUiErrorReporter errors)
+    {
+        _time = time;
+        _audit = audit;
+        _store = store ?? throw new ArgumentNullException(nameof(store));
+        _errors = errors ?? throw new ArgumentNullException(nameof(errors));
+    }
+
     public IReadOnlyList<DeviceProfile> Profiles { get; } = [Adam6060];
 
     public long ConfigurationVersion => Interlocked.Read(ref _configurationVersion);
 
     public long LiveVersion => Interlocked.Read(ref _liveVersion);
 
-    public void Dispose() => _timer?.Dispose();
+    /// <summary>Tên nơi lưu (tên CSDL); null = dữ liệu mẫu.</summary>
+    public string? StoreName => _store?.Name;
+
+    /// <summary>Đã nạp danh mục từ CSDL (chế độ mẫu: luôn true).</summary>
+    public bool IsLoaded => _store is null || Volatile.Read(ref _loaded) == 1;
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+        // Dừng vòng nạp nền. Không Dispose _writeGate / _stopping: thao tác ghi hoặc vòng nạp có thể còn dở lúc thoát (SemaphoreSlim chưa
+        // cấp WaitHandle thì không giữ tài nguyên hệ điều hành)
+        _stopping.Cancel();
+    }
+
+    // ───────────── Ghi: mẫu = đổi bộ nhớ ngay; CSDL = lưu nguyên khối rồi mới công bố
+
+    public Task<DeviceWriteResult> CreateSiteAsync(string name, string description, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => CreateSiteInMemory(name, description, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> UpdateSiteAsync(Guid id, long expectedRevision, string name, string description, AdminUser actor,
+        CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => UpdateSiteInMemory(id, expectedRevision, name, description, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> DeleteSiteAsync(Guid id, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => DeleteSiteInMemory(id, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> SaveAsync(Guid? id, long expectedRevision, DeviceDraft draft, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => SaveInMemory(id, expectedRevision, draft, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> CreateManyAsync(IReadOnlyList<DeviceDraft> drafts, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => CreateManyInMemory(drafts, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> UpdateManyAsync(IReadOnlyList<Guid> ids, DevicePatch patch, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => UpdateManyInMemory(ids, patch, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> DeleteAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => DeleteInMemory(ids, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> RestoreAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => RestoreInMemory(ids, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> UpdateChannelsAsync(IReadOnlyList<ChannelUpdate> updates, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => UpdateChannelsInMemory(updates, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> AddChannelsAsync(IReadOnlyList<ChannelDraft> channels, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => AddChannelsInMemory(channels, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> DeleteChannelsAsync(IReadOnlyList<ChannelKey> keys, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => DeleteChannelsInMemory(keys, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> ApplyImportAsync(DeviceImportSet set, AdminUser actor, CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => ApplyImportInMemory(set, actor), cancellationToken);
+
+    /// <summary>Bắt đầu nạp từ CSDL ở nền; lỗi (chưa cập nhật lược đồ, mất kết nối) ⇒ ghi log, thử lại có giãn cách (5 s → 60 s).</summary>
+    public void StartLoading()
+    {
+        if (_store is null)
+        {
+            return;
+        }
+
+        _ = LoadLoopAsync(_stopping.Token);
+    }
+
+    /// <summary>Đọc lại toàn bộ từ CSDL (chờ thao tác ghi đang chạy xong). Lỗi ném ra cho nơi gọi.</summary>
+    public async Task ReloadAsync(CancellationToken cancellationToken)
+    {
+        if (_store is null)
+        {
+            return;
+        }
+
+        await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await ReloadUnlockedAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
+    }
+
+    private async Task ReloadUnlockedAsync(CancellationToken cancellationToken)
+    {
+        var state = await _store!.LoadAsync(cancellationToken).ConfigureAwait(false);
+        lock (_gate)
+        {
+            Replace(state);
+            Volatile.Write(ref _loaded, 1);
+            ConfigurationChanged();
+        }
+    }
+
+    private async Task LoadLoopAsync(CancellationToken cancellationToken)
+    {
+        var delay = TimeSpan.FromSeconds(5);
+        string? lastError = null;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                await ReloadAsync(cancellationToken).ConfigureAwait(false);
+                return;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                // Chỉ báo khi lỗi đổi — không ghi cùng một lỗi mỗi lần thử lại
+                if (ex.Message != lastError)
+                {
+                    lastError = ex.Message;
+                    _errors!.Report($"Đọc danh mục thiết bị từ CSDL {_store!.Name} (sẽ thử lại)", ex);
+                }
+            }
+
+            try
+            {
+                await Task.Delay(delay + TimeSpan.FromMilliseconds(Random.Shared.Next(0, 1000)), _time, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 60));
+        }
+    }
+
+    private Task<DeviceWriteResult> WriteAsync(AdminUser actor, Func<Task<DeviceWriteResult>> inMemory, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return _store is null ? inMemory() : PersistAsync(actor, inMemory, cancellationToken);
+    }
+
+    /// <summary>
+    /// Ghi chế độ CSDL: một thao tác ghi một lúc (<see cref="_writeGate"/>). Áp luật trên trạng thái hiện tại, chụp kết quả rồi trả bộ nhớ về như cũ
+    /// (người đọc không thấy thay đổi chưa lưu) → lưu phần khác biệt + nhật ký trong một giao dịch → commit xong mới công bố. CSDL báo xung đột
+    /// (nơi khác đã sửa, trùng…) ⇒ đọc lại toàn bộ từ CSDL để bộ nhớ khớp, trả lỗi. Lỗi hạ tầng ⇒ ném ra, bộ nhớ giữ nguyên.
+    /// </summary>
+    private async Task<DeviceWriteResult> PersistAsync(AdminUser actor, Func<Task<DeviceWriteResult>> inMemory, CancellationToken cancellationToken)
+    {
+        // Fail-closed: kiểm lại quyền ở nơi ghi, không chỉ dựa vào giao diện
+        if (!actor.HasPermission(Core.Directory.Model.Permissions.DevicesManage))
+        {
+            return DeviceWriteResult.Failure([(0, new DeviceProblem(DeviceIssue.PermissionDenied))]);
+        }
+
+        await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!IsLoaded)
+            {
+                return DeviceWriteResult.Failure([(0, new DeviceProblem(DeviceIssue.SourceUnavailable))]);
+            }
+
+            DeviceCatalogState before;
+            DeviceCatalogState after;
+            DeviceWriteResult result;
+            List<DeviceAuditEntry> audit = [];
+            lock (_gate)
+            {
+                before = Capture();
+                _pendingAudit = audit;
+                try
+                {
+                    // Bước trong bộ nhớ chạy đồng bộ (Task đã xong)
+                    result = inMemory().GetAwaiter().GetResult();
+                }
+                finally
+                {
+                    _pendingAudit = null;
+                }
+
+                if (!result.Succeeded)
+                {
+                    return result;
+                }
+
+                after = Capture();
+                Replace(before);
+            }
+
+            var changes = DeviceChangeSet.Diff(before, after);
+            if (!changes.IsEmpty)
+            {
+                var problem = await _store!.SaveAsync(changes, actor.Login, audit, cancellationToken).ConfigureAwait(false);
+                if (problem is not null)
+                {
+                    await TryReloadAfterConflictAsync(cancellationToken).ConfigureAwait(false);
+                    return DeviceWriteResult.Failure([(0, problem)]);
+                }
+            }
+
+            lock (_gate)
+            {
+                Replace(after);
+                ConfigurationChanged();
+            }
+
+            foreach (var entry in audit)
+            {
+                _audit.Record(actor.Login, AuditSource.ServerConsole, entry.Text, entry.Detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
+    }
+
+    private async Task TryReloadAfterConflictAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ReloadUnlockedAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Đọc lại không được: giữ bộ nhớ cũ; lần ghi sau CSDL vẫn kiểm phiên bản nên không ghi đè sai
+            _errors!.Report("Đọc lại danh mục thiết bị sau xung đột", ex);
+        }
+    }
+
+    /// <summary>Ghi nhật ký thao tác: chế độ CSDL gom lại để lưu cùng giao dịch và chỉ hiện sau khi commit.</summary>
+    private void Audit(AdminUser actor, string text, string detail)
+    {
+        if (_pendingAudit is { } pending)
+        {
+            pending.Add(new DeviceAuditEntry(AuditCodes.GetValueOrDefault(text, "devices_changed"), text, detail));
+            return;
+        }
+
+        _audit.Record(actor.Login, AuditSource.ServerConsole, text, detail);
+    }
+
+    /// <summary>Chụp trạng thái (gọi trong khoá). Bản ghi bất biến nên chép danh sách là đủ.</summary>
+    private DeviceCatalogState Capture() =>
+        new([.. _sites], [.. _devices], [.. _devices.SelectMany(d => _channels[d.Id])]);
+
+    /// <summary>Thay toàn bộ trạng thái (gọi trong khoá). Kênh của mỗi thiết bị xếp DI trước DO, theo số.</summary>
+    private void Replace(DeviceCatalogState state)
+    {
+        var channelsByDevice = state.Channels.ToLookup(c => c.DeviceId);
+        _sites.Clear();
+        _sites.AddRange(state.Sites);
+        _devices.Clear();
+        _devices.AddRange(state.Devices);
+        _channels.Clear();
+        foreach (var device in _devices)
+        {
+            _channels[device.Id] = Sorted(channelsByDevice[device.Id]);
+        }
+
+        _deviceSnapshot = null;
+        _channelSnapshot = null;
+        _siteSnapshot = null;
+    }
 
     public IReadOnlyList<DeviceRecord> GetDevices()
     {
@@ -72,9 +380,107 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         }
     }
 
-    public IReadOnlyList<string> GetSites() => SiteNames;
+    public IReadOnlyList<DeviceSite> GetSites()
+    {
+        lock (_gate)
+        {
+            return _siteSnapshot ??= [.. _sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+    }
 
-    public IReadOnlyList<string> GetAreas() => AreaNames;
+    private Task<DeviceWriteResult> CreateSiteInMemory(string name, string description, AdminUser actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        name = name?.Trim() ?? string.Empty;
+        description = description?.Trim() ?? string.Empty;
+        lock (_gate)
+        {
+            if (ValidateSite(null, name, description) is { } problem)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure([(0, problem)]));
+            }
+
+            var site = new DeviceSite(Guid.NewGuid(), name, description, 1);
+            _sites.Add(site);
+            Audit(actor, "Thêm site", name);
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success([site.Id]));
+        }
+    }
+
+    private Task<DeviceWriteResult> UpdateSiteInMemory(Guid id, long expectedRevision, string name, string description, AdminUser actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        name = name?.Trim() ?? string.Empty;
+        description = description?.Trim() ?? string.Empty;
+        lock (_gate)
+        {
+            var index = _sites.FindIndex(s => s.Id == id);
+            if (index < 0)
+            {
+                return Fail(0, DeviceIssue.SiteNotFound);
+            }
+
+            if (_sites[index].Revision != expectedRevision)
+            {
+                return Fail(0, DeviceIssue.ModifiedElsewhere);
+            }
+
+            if (ValidateSite(id, name, description) is { } problem)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure([(0, problem)]));
+            }
+
+            var old = _sites[index];
+            _sites[index] = old with { Name = name, Description = description, Revision = old.Revision + 1 };
+            Audit(actor, "Sửa site", old.Name == name ? name : $"{old.Name} → {name}");
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success([id]));
+        }
+    }
+
+    private Task<DeviceWriteResult> DeleteSiteInMemory(Guid id, AdminUser actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        lock (_gate)
+        {
+            var index = _sites.FindIndex(s => s.Id == id);
+            if (index < 0)
+            {
+                return Fail(0, DeviceIssue.SiteNotFound);
+            }
+
+            // Như khoá ngoại RESTRICT ở CSDL (DB-02): còn thiết bị — kể cả đã xoá mềm (khôi phục được) — thì không xoá
+            if (_devices.Any(d => d.Settings.SiteId == id))
+            {
+                return Fail(0, DeviceIssue.SiteNotEmpty);
+            }
+
+            var name = _sites[index].Name;
+            _sites.RemoveAt(index);
+            Audit(actor, "Xoá site", name);
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success([id]));
+        }
+    }
+
+    /// <summary>Luật tên / mô tả site (gọi trong khoá). <paramref name="id"/> null = site mới.</summary>
+    private DeviceProblem? ValidateSite(Guid? id, string name, string description)
+    {
+        if (name.Length == 0)
+        {
+            return new DeviceProblem(DeviceIssue.SiteNameRequired);
+        }
+
+        if (name.Length > DeviceSite.MaxNameLength || description.Length > DeviceSite.MaxDescriptionLength)
+        {
+            return new DeviceProblem(DeviceIssue.SiteTextTooLong);
+        }
+
+        return _sites.Any(s => s.Id != id && DeviceSite.SameName(s.Name, name))
+            ? new DeviceProblem(DeviceIssue.SiteNameDuplicate)
+            : null;
+    }
 
     /// <summary>Số liệu cho thẻ Thiết bị ở Tổng quan (không tính thiết bị đã xoá; "chưa rõ" không tính là mất kết nối).</summary>
     public DeviceSummary GetSummary()
@@ -90,7 +496,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         }
     }
 
-    public Task<DeviceWriteResult> SaveAsync(Guid? id, long expectedRevision, DeviceDraft draft, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> SaveInMemory(Guid? id, long expectedRevision, DeviceDraft draft, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(draft);
@@ -119,7 +525,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             if (index < 0)
             {
                 savedId = AddDevice(draft);
-                _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm thiết bị", Describe(draft));
+                Audit(actor, "Thêm thiết bị", Describe(draft));
             }
             else
             {
@@ -133,7 +539,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 }
 
                 savedId = old.Id;
-                _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa thiết bị", Describe(draft));
+                Audit(actor, "Sửa thiết bị", Describe(draft));
             }
 
             ConfigurationChanged();
@@ -141,7 +547,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         }
     }
 
-    public Task<DeviceWriteResult> CreateManyAsync(IReadOnlyList<DeviceDraft> drafts, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> CreateManyInMemory(IReadOnlyList<DeviceDraft> drafts, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(drafts);
@@ -155,7 +561,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             }
 
             var ids = normalized.Select(AddDevice).ToList();
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm hàng loạt", $"{ids.Count} thiết bị: {Describe(normalized[0])} … {Describe(normalized[^1])}");
+            Audit(actor, "Thêm hàng loạt", $"{ids.Count} thiết bị: {Describe(normalized[0])} … {Describe(normalized[^1])}");
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(ids));
         }
@@ -187,7 +593,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         return problems;
     }
 
-    public Task<DeviceWriteResult> UpdateManyAsync(IReadOnlyList<Guid> ids, DevicePatch patch, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> UpdateManyInMemory(IReadOnlyList<Guid> ids, DevicePatch patch, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(ids);
@@ -205,19 +611,23 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 return Fail(missing, DeviceIssue.NotFound);
             }
 
+            if (patch.Site?.SiteId is { } siteId && !SiteExists(siteId))
+            {
+                return Fail(0, DeviceIssue.SiteNotFound, DeviceField.Site);
+            }
+
             foreach (var i in indexes)
             {
                 var s = _devices[i].Settings;
                 _devices[i] = WithSettings(_devices[i], s with
                 {
-                    Site = patch.Site?.Trim() ?? s.Site,
-                    Area = patch.Area?.Trim() ?? s.Area,
+                    SiteId = patch.Site is { } site ? site.SiteId : s.SiteId,
                     PollIntervalMs = patch.PollIntervalMs ?? s.PollIntervalMs,
                     Enabled = patch.Enabled ?? s.Enabled,
                 });
             }
 
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa hàng loạt", $"{indexes.Count} thiết bị");
+            Audit(actor, "Sửa hàng loạt", $"{indexes.Count} thiết bị");
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(ids));
         }
@@ -229,17 +639,12 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         {
             var set = ids.ToHashSet();
             var targets = _devices.Where(d => set.Contains(d.Id) && !d.Deleted).ToList();
-            var zoned = targets.SelectMany(d => _channels[d.Id]).Where(c => c.Zone.Length > 0).ToList();
-            // Dữ liệu mẫu: mỗi vùng một luật; mỗi thiết bị có khu vực có một biểu tượng trên bản đồ
-            return new DeleteImpact(
-                targets.Count,
-                zoned.Count,
-                zoned.Select(c => c.Zone).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
-                targets.Count(d => d.Settings.Area.Length > 0));
+            // Dữ liệu mẫu: chưa có luật (GD-04) ⇒ 0; mỗi thiết bị có site có một biểu tượng trên bản đồ
+            return new DeleteImpact(targets.Count, 0, targets.Count(d => d.Settings.SiteId is not null));
         }
     }
 
-    public Task<DeviceWriteResult> DeleteAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> DeleteInMemory(IReadOnlyList<Guid> ids, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         lock (_gate)
@@ -255,13 +660,13 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 _devices[i] = _devices[i] with { Deleted = true, Revision = _devices[i].Revision + 1, State = DeviceConnectionState.Disabled };
             }
 
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Xoá thiết bị", string.Join(", ", indexes.Select(i => Describe(_devices[i].Settings)).Take(20)));
+            Audit(actor, "Xoá thiết bị", string.Join(", ", indexes.Select(i => Describe(_devices[i].Settings)).Take(20)));
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(ids));
         }
     }
 
-    public Task<DeviceWriteResult> RestoreAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> RestoreInMemory(IReadOnlyList<Guid> ids, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         lock (_gate)
@@ -306,13 +711,13 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 }
             }
 
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Khôi phục thiết bị", $"{ids.Count} thiết bị");
+            Audit(actor, "Khôi phục thiết bị", $"{ids.Count} thiết bị");
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(ids));
         }
     }
 
-    public Task<DeviceWriteResult> UpdateChannelsAsync(IReadOnlyList<ChannelUpdate> updates, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> UpdateChannelsInMemory(IReadOnlyList<ChannelUpdate> updates, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         lock (_gate)
@@ -345,17 +750,16 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 {
                     Name = u.Name?.Trim() ?? list[i].Name,
                     Contact = u.Contact ?? list[i].Contact,
-                    Zone = u.Zone?.Trim() ?? list[i].Zone,
                 };
             }
 
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Sửa kênh", $"{updates.Count} kênh");
+            Audit(actor, "Sửa kênh", $"{updates.Count} kênh");
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(updates.Select(u => u.DeviceId).Distinct().ToList()));
         }
     }
 
-    public Task<DeviceWriteResult> AddChannelsAsync(IReadOnlyList<ChannelDraft> channels, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> AddChannelsInMemory(IReadOnlyList<ChannelDraft> channels, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(channels);
@@ -389,11 +793,11 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             foreach (var group in channels.GroupBy(c => c.DeviceId))
             {
                 var added = group.Select(c => new ChannelRecord(c.DeviceId, c.Kind, c.Index,
-                    c.Name.Trim().Length > 0 ? c.Name.Trim() : DefaultChannelName(c.Kind, c.Index), c.Contact, c.Zone.Trim(), null, null));
+                    c.Name.Trim().Length > 0 ? c.Name.Trim() : DefaultChannelName(c.Kind, c.Index), c.Contact, null, null));
                 _channels[group.Key] = Sorted(_channels[group.Key].Concat(added));
             }
 
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Thêm kênh",
+            Audit(actor, "Thêm kênh",
                 string.Join(", ", channels.Take(20).Select(c => $"{NameOf(c.DeviceId)}/{DeviceWorkbook.KindText(c.Kind)}{c.Index}")));
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(channels.Select(c => c.DeviceId).Distinct().ToList()));
@@ -409,13 +813,12 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 .Select(k => FindChannel(k.DeviceId, k.Kind, k.Index) is var i and >= 0 ? _channels[k.DeviceId][i] : null)
                 .OfType<ChannelRecord>()
                 .ToList();
-            var zoned = targets.Where(c => c.Zone.Length > 0).ToList();
-            // Dữ liệu mẫu: mỗi vùng một luật
-            return new ChannelDeleteImpact(targets.Count, zoned.Count, zoned.Select(c => c.Zone).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            // Dữ liệu mẫu: chưa có luật (GD-04) ⇒ 0
+            return new ChannelDeleteImpact(targets.Count, 0);
         }
     }
 
-    public Task<DeviceWriteResult> DeleteChannelsAsync(IReadOnlyList<ChannelKey> keys, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> DeleteChannelsInMemory(IReadOnlyList<ChannelKey> keys, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(keys);
@@ -440,7 +843,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 _channels[deviceId] = [.. _channels[deviceId].Where(c => !set.Contains((c.DeviceId, c.Kind, c.Index)))];
             }
 
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Xoá kênh",
+            Audit(actor, "Xoá kênh",
                 string.Join(", ", keys.Take(20).Select(k => $"{NameOf(k.DeviceId)}/{DeviceWorkbook.KindText(k.Kind)}{k.Index}")));
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(keys.Select(k => k.DeviceId).Distinct().ToList()));
@@ -456,7 +859,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         }
     }
 
-    public Task<DeviceWriteResult> ApplyImportAsync(DeviceImportSet set, AdminUser actor, CancellationToken cancellationToken)
+    private Task<DeviceWriteResult> ApplyImportInMemory(DeviceImportSet set, AdminUser actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(set);
@@ -471,6 +874,12 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                     .SelectMany(r => r.Problems.Select(p => (r.Row, p)))
                     .ToList();
                 return Task.FromResult(DeviceWriteResult.Failure(problems));
+            }
+
+            // Site chưa có trong danh mục: tạo trước (id đã cấp lúc lập kế hoạch — thiết bị trong plan trỏ tới id này)
+            foreach (var (siteId, siteName) in plan.NewSites)
+            {
+                _sites.Add(new DeviceSite(siteId, siteName, string.Empty, 1));
             }
 
             var ids = new List<Guid>();
@@ -497,7 +906,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                     // Kênh chưa có (trong dải hồ sơ — Plan đã kiểm) ⇒ thêm mới (GD-02c: kênh không tự sinh)
                     var name = string.IsNullOrEmpty(channel.Name) ? DefaultChannelName(channel.Kind, channel.Index) : channel.Name;
                     _channels[deviceId] = Sorted(list.Append(new ChannelRecord(deviceId, channel.Kind, channel.Index, name,
-                        channel.Contact ?? ContactType.NormallyOpen, channel.Zone ?? string.Empty, null, null)));
+                        channel.Contact ?? ContactType.NormallyOpen, null, null)));
                     continue;
                 }
 
@@ -505,12 +914,11 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 {
                     Name = string.IsNullOrEmpty(channel.Name) ? list[i].Name : channel.Name,
                     Contact = channel.Contact ?? list[i].Contact,
-                    Zone = channel.Zone ?? list[i].Zone,
                 };
             }
 
-            _audit.Record(actor.Login, AuditSource.ServerConsole, "Nhập Excel thiết bị",
-                $"{plan.Creates.Count} thêm, {plan.Updates.Count} cập nhật, {plan.Channels.Count} kênh");
+            Audit(actor, "Nhập Excel thiết bị",
+                $"{plan.Creates.Count} thêm, {plan.Updates.Count} cập nhật, {plan.Channels.Count} kênh, {plan.NewSites.Count} site mới");
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(ids));
         }
@@ -518,6 +926,12 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
 
     public async Task<ConnectionTestResult> TestConnectionAsync(DeviceDraft draft, CancellationToken cancellationToken)
     {
+        if (_store is not null)
+        {
+            // Chế độ CSDL: chưa có Device Gateway — không mở socket tới thiết bị, không giả kết quả. "Không rõ" ≠ thất bại
+            return new ConnectionTestResult(ConnectionTestOutcome.Unknown, "chưa kiểm được: Device Gateway chưa chạy (không kết nối thiết bị)");
+        }
+
         // Bản mẫu: không mở kết nối thật, chỉ giả thời gian chờ và kết quả theo địa chỉ
         await Task.Delay(TimeSpan.FromMilliseconds(700), _time, cancellationToken).ConfigureAwait(false);
         if (!DeviceBatchGenerator.TryParseIPv4(draft.Host, out var value))
@@ -630,7 +1044,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         ImportPreview Preview,
         List<DeviceDraft> Creates,
         List<(Guid Id, DeviceDraft Draft)> Updates,
-        List<(ChannelImportRow Row, DeviceAddress Address)> Channels);
+        List<(ChannelImportRow Row, DeviceAddress Address)> Channels,
+        List<(Guid Id, string Name)> NewSites);
 
     /// <summary>
     /// Lập kế hoạch nhập (gọi trong khoá). GD-02e: dòng khớp thiết bị đang có theo địa chỉ IP + cổng + unit (không còn mã) — địa chỉ chưa có
@@ -642,6 +1057,44 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         var creates = new List<DeviceDraft>();
         var updates = new List<(Guid, DeviceDraft)>();
         var channels = new List<(ChannelImportRow, DeviceAddress)>();
+        var newSites = new List<(Guid Id, string Name)>();
+
+        // GD-02f: cột Site ghi tên — khớp danh mục không phân biệt hoa / thường; tên chưa có ⇒ cấp id mới, tạo khi áp dụng.
+        // null = tệp không có cột (giữ site cũ / thiết bị mới không có site); "" = bỏ site
+        Guid? ResolveSite(string? name, Guid? current, List<DeviceProblem> problems)
+        {
+            if (name is null)
+            {
+                return current;
+            }
+
+            name = name.Trim();
+            if (name.Length == 0)
+            {
+                return null;
+            }
+
+            if (name.Length > DeviceSite.MaxNameLength)
+            {
+                problems.Add(new DeviceProblem(DeviceIssue.SiteTextTooLong, DeviceField.Site));
+                return current;
+            }
+
+            if (_sites.FirstOrDefault(s => DeviceSite.SameName(s.Name, name)) is { } existing)
+            {
+                return existing.Id;
+            }
+
+            var pending = newSites.FirstOrDefault(s => DeviceSite.SameName(s.Name, name));
+            if (pending.Id != Guid.Empty)
+            {
+                return pending.Id;
+            }
+
+            var id = Guid.NewGuid();
+            newSites.Add((id, name));
+            return id;
+        }
 
         var active = _devices.Where(d => !d.Deleted).ToList();
         var activeAddresses = active.Select(d => DeviceAddress.Of(d.Settings)).ToList();
@@ -682,7 +1135,13 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 DeviceDraft draft;
                 if (existing is not null)
                 {
-                    draft = Normalize(Merge(existing.Settings, row) with { Host = key.Host, Port = key.Port, UnitId = key.UnitId });
+                    draft = Normalize(Merge(existing.Settings, row) with
+                    {
+                        Host = key.Host,
+                        Port = key.Port,
+                        UnitId = key.UnitId,
+                        SiteId = ResolveSite(row.SiteName, existing.Settings.SiteId, problems),
+                    });
                     changed = Diff(existing.Settings, draft);
                     action = changed.Count == 0 ? ImportAction.Unchanged : ImportAction.Update;
                 }
@@ -695,8 +1154,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                         key.Host,
                         key.Port,
                         key.UnitId,
-                        row.Site ?? string.Empty,
-                        row.Area ?? string.Empty,
+                        ResolveSite(row.SiteName, null, problems),
                         row.Enabled ?? true,
                         row.PollIntervalMs ?? 500,
                         row.Note ?? string.Empty));
@@ -704,7 +1162,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 }
 
                 final[key] = draft;
-                problems.AddRange(ValidateFields(draft));
+                problems.AddRange(ValidateFields(draft, newSites.Select(s => s.Id)));
                 if (problems.Count == 0 && action == ImportAction.Create)
                 {
                     creates.Add(draft);
@@ -765,11 +1223,6 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                     changed.Add(DeviceField.Contact);
                 }
 
-                if (row.Zone is not null && row.Zone != (current?.Zone ?? string.Empty))
-                {
-                    changed.Add(DeviceField.Zone);
-                }
-
                 action = current is null ? ImportAction.Create : changed.Count == 0 ? ImportAction.Unchanged : ImportAction.Update;
                 if (seenChannels.Add((key, row.Kind, row.Index)) && action != ImportAction.Unchanged)
                 {
@@ -785,7 +1238,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             rows.Add(new ImportPreviewRow(ImportSheet.Channels, row.Row, label, action, changed, problems));
         }
 
-        return new ImportPlan(new ImportPreview(rows), creates, updates, channels);
+        return new ImportPlan(new ImportPreview(rows, [.. newSites.Select(s => s.Name)]), creates, updates, channels, newSites);
     }
 
     /// <summary>
@@ -823,8 +1276,6 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         Host = row.Host ?? current.Host,
         Port = row.Port ?? current.Port,
         UnitId = row.UnitId ?? current.UnitId,
-        Site = row.Site ?? current.Site,
-        Area = row.Area ?? current.Area,
         Enabled = row.Enabled ?? current.Enabled,
         PollIntervalMs = row.PollIntervalMs ?? current.PollIntervalMs,
         Note = row.Note ?? current.Note,
@@ -846,8 +1297,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         Check(a.Host == b.Host, DeviceField.Host);
         Check(a.Port == b.Port, DeviceField.Port);
         Check(a.UnitId == b.UnitId, DeviceField.UnitId);
-        Check(a.Site == b.Site, DeviceField.Site);
-        Check(a.Area == b.Area, DeviceField.Area);
+        Check(a.SiteId == b.SiteId, DeviceField.Site);
         Check(a.Enabled == b.Enabled, DeviceField.Enabled);
         Check(a.PollIntervalMs == b.PollIntervalMs, DeviceField.PollInterval);
         Check(a.Note == b.Note, DeviceField.Note);
@@ -869,9 +1319,15 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         return problems;
     }
 
-    private List<DeviceProblem> ValidateFields(DeviceDraft draft)
+    /// <param name="pendingSites">Site sẽ tạo cùng lô (nhập Excel) — coi như đã có.</param>
+    private List<DeviceProblem> ValidateFields(DeviceDraft draft, IEnumerable<Guid>? pendingSites = null)
     {
         var problems = new List<DeviceProblem>();
+        if (draft.SiteId is { } siteId && !SiteExists(siteId) && pendingSites?.Contains(siteId) != true)
+        {
+            problems.Add(new DeviceProblem(DeviceIssue.SiteNotFound, DeviceField.Site));
+        }
+
         if (draft.Name.Length == 0)
         {
             problems.Add(new DeviceProblem(DeviceIssue.NameRequired, DeviceField.Name));
@@ -912,6 +1368,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     /// <summary>Thiết bị trong nhật ký thao tác: tên + địa chỉ (không còn mã — GD-02e).</summary>
     private static string Describe(DeviceDraft draft) => $"{draft.Name} ({DeviceAddress.Of(draft)})";
 
+    private bool SiteExists(Guid id) => _sites.Exists(s => s.Id == id);
+
     private DeviceProfile? Profile(string? id) =>
         Profiles.FirstOrDefault(p => string.Equals(p.Id, id?.Trim(), StringComparison.OrdinalIgnoreCase));
 
@@ -923,8 +1381,6 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             Name = d.Name?.Trim() ?? string.Empty,
             ProfileId = profile?.Id ?? d.ProfileId?.Trim() ?? string.Empty,
             Host = d.Host?.Trim() ?? string.Empty,
-            Site = d.Site?.Trim() ?? string.Empty,
-            Area = d.Area?.Trim() ?? string.Empty,
             Note = d.Note?.Trim() ?? string.Empty,
         };
     }
@@ -990,6 +1446,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     {
         _deviceSnapshot = null;
         _channelSnapshot = null;
+        _siteSnapshot = null;
         Interlocked.Increment(ref _configurationVersion);
         Interlocked.Increment(ref _liveVersion);
     }
@@ -997,14 +1454,17 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     private void Seed(int count)
     {
         var now = _time.GetUtcNow();
-        var width = count > 999 ? 4 : 3;
+        var siteIds = SiteNames.Select(name =>
+        {
+            var site = new DeviceSite(Guid.NewGuid(), name, string.Empty, 1);
+            _sites.Add(site);
+            return site.Id;
+        }).ToArray();
         var perSite = new int[SiteNames.Length];
         for (var i = 0; i < count; i++)
         {
             var site = i % SiteNames.Length;
             var number = ++perSite[site];
-            // Nhãn ngắn chỉ để đặt tên vùng mẫu (thiết bị không còn mã — GD-02e)
-            var tag = $"{SitePrefixes[site]}-{number.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(width, '0')}";
             var area = AreaNames[number % AreaNames.Length];
             var enabled = i % 37 != 36;
             var draft = new DeviceDraft(
@@ -1014,8 +1474,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 $"192.168.{10 + (i / 200)}.{10 + (i % 200)}",
                 Adam6060.DefaultPort,
                 1,
-                SiteNames[site],
-                area,
+                // Mỗi 29 thiết bị có một thiết bị chưa gắn site — để thử bộ lọc "Chưa có site"
+                i % 29 == 28 ? null : siteIds[site],
                 enabled,
                 500,
                 i % 11 == 0 ? "Lắp 2025, tủ điện tầng 1" : string.Empty);
@@ -1033,14 +1493,13 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             {
                 channels.Add(new ChannelRecord(id, ChannelKind.DigitalInput, n, InputNames[n],
                     n < 2 ? ContactType.NormallyClosed : ContactType.NormallyOpen,
-                    n < 4 ? $"{tag} {InputNames[n]}" : string.Empty,
                     state == DeviceConnectionState.Connected ? false : null,
                     null));
             }
 
             for (var n = 0; n < Adam6060.DigitalOutputs; n++)
             {
-                channels.Add(new ChannelRecord(id, ChannelKind.DigitalOutput, n, OutputNames[n], ContactType.NormallyOpen, string.Empty,
+                channels.Add(new ChannelRecord(id, ChannelKind.DigitalOutput, n, OutputNames[n], ContactType.NormallyOpen,
                     state == DeviceConnectionState.Connected ? false : null, null));
             }
 

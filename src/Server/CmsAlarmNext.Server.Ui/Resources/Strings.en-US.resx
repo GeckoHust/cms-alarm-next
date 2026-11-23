@@ -615,9 +615,6 @@ Version {0}
   <data name="DevCol_site" xml:space="preserve">
     <value>Site</value>
   </data>
-  <data name="DevCol_area" xml:space="preserve">
-    <value>Area</value>
-  </data>
   <data name="DevCol_poll" xml:space="preserve">
     <value>Poll interval (ms)</value>
   </data>
@@ -635,9 +632,6 @@ Version {0}
   </data>
   <data name="ChanCol_contact" xml:space="preserve">
     <value>NO / NC</value>
-  </data>
-  <data name="ChanCol_zone" xml:space="preserve">
-    <value>Zone</value>
   </data>
   <data name="ChanCol_value" xml:space="preserve">
     <value>Signal level</value>
@@ -690,9 +684,6 @@ Version {0}
   <data name="Field_Site" xml:space="preserve">
     <value>Site</value>
   </data>
-  <data name="Field_Area" xml:space="preserve">
-    <value>Area</value>
-  </data>
   <data name="Field_Enabled" xml:space="preserve">
     <value>Usage</value>
   </data>
@@ -713,9 +704,6 @@ Version {0}
   </data>
   <data name="Field_Contact" xml:space="preserve">
     <value>NO / NC</value>
-  </data>
-  <data name="Field_Zone" xml:space="preserve">
-    <value>Zone</value>
   </data>
   <data name="DevIssue_NameRequired" xml:space="preserve">
     <value>is required</value>
@@ -900,8 +888,8 @@ Version {0}
   <data name="Xlsx_Site" xml:space="preserve">
     <value>Site</value>
   </data>
-  <data name="Xlsx_Area" xml:space="preserve">
-    <value>Area</value>
+  <data name="Xlsx_SiteOld" xml:space="preserve">
+    <value>Location</value>
   </data>
   <data name="Xlsx_Enabled" xml:space="preserve">
     <value>Enabled</value>
@@ -923,9 +911,6 @@ Version {0}
   </data>
   <data name="Xlsx_Contact" xml:space="preserve">
     <value>NO / NC</value>
-  </data>
-  <data name="Xlsx_Zone" xml:space="preserve">
-    <value>Zone</value>
   </data>
   <data name="Xlsx_Yes" xml:space="preserve">
     <value>Yes</value>
@@ -985,7 +970,7 @@ Version {0}
     <value>Search name, IP…</value>
   </data>
   <data name="Dev_ChannelSearchPlaceholder" xml:space="preserve">
-    <value>Search device, channel, zone…</value>
+    <value>Search device, channel…</value>
   </data>
   <data name="Dev_ChipAll" xml:space="preserve">
     <value>All</value>
@@ -1038,9 +1023,6 @@ Version {0}
   <data name="Delete_ImpactCaption" xml:space="preserve">
     <value>This affects:</value>
   </data>
-  <data name="Delete_ImpactZones" xml:space="preserve">
-    <value>{0} channels assigned to zones</value>
-  </data>
   <data name="Delete_ImpactRules" xml:space="preserve">
     <value>{0} alarm rules</value>
   </data>
@@ -1079,6 +1061,78 @@ Version {0}
   </data>
   <data name="DevIssue_ChannelNotFound" xml:space="preserve">
     <value>channel no longer exists (it may have been deleted)</value>
+  </data>
+  <data name="DevIssue_SiteNameRequired" xml:space="preserve">
+    <value>site name is required</value>
+  </data>
+  <data name="DevIssue_SiteTextTooLong" xml:space="preserve">
+    <value>site name is limited to 100 characters and description to 500</value>
+  </data>
+  <data name="DevIssue_SiteNameDuplicate" xml:space="preserve">
+    <value>a site with this name already exists</value>
+  </data>
+  <data name="DevIssue_SiteNotEmpty" xml:space="preserve">
+    <value>site still has devices (including deleted ones) — move them to another site first</value>
+  </data>
+  <data name="DevIssue_SiteNotFound" xml:space="preserve">
+    <value>site no longer exists (it may have been deleted)</value>
+  </data>
+  <data name="DevIssue_PermissionDenied" xml:space="preserve">
+    <value>this account is not allowed to manage devices</value>
+  </data>
+  <data name="DevIssue_SourceUnavailable" xml:space="preserve">
+    <value>the device list could not be read from the database yet (check the connection / update the schema) — nothing was saved</value>
+  </data>
+  <data name="Header_DemoWithDatabaseDevices" xml:space="preserve">
+    <value>Sample data · Devices: database {0}</value>
+  </data>
+  <data name="Site_None" xml:space="preserve">
+    <value>(No site)</value>
+  </data>
+  <data name="Site_Missing" xml:space="preserve">
+    <value>(site removed)</value>
+  </data>
+  <data name="Site_Title" xml:space="preserve">
+    <value>Manage sites</value>
+  </data>
+  <data name="Site_Add" xml:space="preserve">
+    <value>Add site</value>
+  </data>
+  <data name="Site_EditTitle" xml:space="preserve">
+    <value>Edit site {0}</value>
+  </data>
+  <data name="Site_SecInfo" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Site_ColName" xml:space="preserve">
+    <value>Site name</value>
+  </data>
+  <data name="Site_ColDescription" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Site_ColDevices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="Site_Count" xml:space="preserve">
+    <value>{0} site(s)</value>
+  </data>
+  <data name="Site_DeleteConfirm" xml:space="preserve">
+    <value>Delete site "{0}"?</value>
+  </data>
+  <data name="Site_DeleteBlocked" xml:space="preserve">
+    <value>Cannot delete site "{0}": it still has {1} device(s). Move them to another site (Bulk edit) and try again.</value>
+  </data>
+  <data name="Dev_ManageSites" xml:space="preserve">
+    <value>Manage sites…</value>
+  </data>
+  <data name="Op_SiteManage" xml:space="preserve">
+    <value>Manage sites</value>
+  </data>
+  <data name="Import_NewSites" xml:space="preserve">
+    <value>{0} new site(s) will be created: {1}</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
   </data>
   <data name="Op_ChannelAdd" xml:space="preserve">
     <value>Add channels</value>

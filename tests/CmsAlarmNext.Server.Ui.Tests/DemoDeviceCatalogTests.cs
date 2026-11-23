@@ -106,14 +106,14 @@ public sealed class DemoDeviceCatalogTests : IDisposable
     }
 
     [Fact]
-    public void Delete_impact_counts_zoned_channels()
+    public void Delete_impact_counts_devices_and_map_items_without_zones()
     {
-        var device = Active()[0];
+        // GD-02g: kênh không còn vùng ⇒ hộp xoá không còn dòng "kênh gắn vùng"; chưa có luật (GD-04) ⇒ 0
+        var device = Active().First(d => d.Settings.SiteId is not null);
 
         var impact = _catalog.PreviewDelete([device.Id]);
 
-        Assert.Equal(1, impact.Devices);
-        Assert.Equal(4, impact.ChannelsWithZone);   // dữ liệu mẫu: DI1–DI4 gắn vùng
+        Assert.Equal(new DeleteImpact(1, 0, 1), impact);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class DemoDeviceCatalogTests : IDisposable
                 Row(3, second.Host) with { Note = "đổi ghi chú" },   // không ghi cổng / unit, một thiết bị có IP này ⇒ khớp
                 Row(4, "10.7.0.1") with { Name = "Mới", ProfileId = "adam-6060" },   // địa chỉ chưa có ⇒ thêm
             ],
-            [new ChannelImportRow(5, "10.7.0.1", null, null, ChannelKind.DigitalInput, 1, "Cửa A", ContactType.NormallyClosed, "Vùng A", [])]);
+            [new ChannelImportRow(5, "10.7.0.1", null, null, ChannelKind.DigitalInput, 1, "Cửa A", ContactType.NormallyClosed, [])]);
 
         var preview = _catalog.PreviewImport(set);
 
@@ -140,7 +140,7 @@ public sealed class DemoDeviceCatalogTests : IDisposable
         var created = _catalog.GetDevices().Single(d => d.Settings.Host == "10.7.0.1");
         Assert.Equal(("ADAM-6060", 502, 1), (created.Settings.ProfileId, created.Settings.Port, created.Settings.UnitId));
         var channel = _catalog.GetChannels().Single(c => c.DeviceId == created.Id && c.Kind == ChannelKind.DigitalInput && c.Index == 1);
-        Assert.Equal(("Cửa A", ContactType.NormallyClosed, "Vùng A"), (channel.Name, channel.Contact, channel.Zone));
+        Assert.Equal(("Cửa A", ContactType.NormallyClosed), (channel.Name, channel.Contact));
         Assert.Equal("đổi ghi chú", Active()[1].Settings.Note);
     }
 
@@ -155,7 +155,7 @@ public sealed class DemoDeviceCatalogTests : IDisposable
                 Row(2, "10.4.0.1") with { Note = "khớp cổng 503" },
                 Row(3, "10.4.0.1") with { Port = 502, Name = "Cổng 502", ProfileId = "ADAM-6060" },   // ghi rõ cổng khác ⇒ thiết bị khác
             ],
-            [new ChannelImportRow(4, "10.4.0.1", 503, null, ChannelKind.DigitalInput, 0, "Cửa", null, null, [])]);
+            [new ChannelImportRow(4, "10.4.0.1", 503, null, ChannelKind.DigitalInput, 0, "Cửa", null, [])]);
 
         var preview = _catalog.PreviewImport(set);
 
@@ -204,10 +204,10 @@ public sealed class DemoDeviceCatalogTests : IDisposable
                 Row(6, deletedHost) with { Name = "D", ProfileId = "ADAM-6060" },   // địa chỉ của thiết bị đã xoá ⇒ thiết bị mới
             ],
             [
-                new ChannelImportRow(7, "10.99.0.1", null, null, ChannelKind.DigitalInput, 1, "x", null, null, []),
-                new ChannelImportRow(8, host, null, null, ChannelKind.DigitalOutput, 7, "x", null, null, []),
-                new ChannelImportRow(9, host, null, null, ChannelKind.DigitalInput, 2, "y", null, null, []),
-                new ChannelImportRow(10, host, null, null, ChannelKind.DigitalInput, 2, "z", null, null, []),
+                new ChannelImportRow(7, "10.99.0.1", null, null, ChannelKind.DigitalInput, 1, "x", null, []),
+                new ChannelImportRow(8, host, null, null, ChannelKind.DigitalOutput, 7, "x", null, []),
+                new ChannelImportRow(9, host, null, null, ChannelKind.DigitalInput, 2, "y", null, []),
+                new ChannelImportRow(10, host, null, null, ChannelKind.DigitalInput, 2, "z", null, []),
             ]);
 
         var rows = _catalog.PreviewImport(set).Rows;
@@ -252,9 +252,9 @@ public sealed class DemoDeviceCatalogTests : IDisposable
     private Task<DeviceWriteResult> Save(DeviceDraft draft) => _catalog.SaveAsync(null, 0, draft, Admin, default);
 
     private static DeviceDraft Draft(string label, string host) =>
-        new("Thiết bị " + label, "ADAM-6060", host, 502, 1, "Kho Hà Nội", "Kho chính", true, 500, string.Empty);
+        new("Thiết bị " + label, "ADAM-6060", host, 502, 1, null, true, 500, string.Empty);
 
     /// <summary>Dòng nhập chỉ có IP (cột khác không có trong tệp ⇒ null).</summary>
     private static DeviceImportRow Row(int row, string host) =>
-        new(row, null, null, host, null, null, null, null, null, null, null, []);
+        new(row, null, null, host, null, null, null, null, null, null, []);
 }

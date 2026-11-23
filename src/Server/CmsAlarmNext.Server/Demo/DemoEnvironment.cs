@@ -30,6 +30,7 @@ internal sealed class DemoEnvironment : IDisposable
     /// <param name="deviceCount">Số thiết bị mẫu (thử lưới lớn: tham số dòng lệnh <c>--demo-devices=5000</c>).</param>
     /// <param name="startBackgroundLog">false = không chạy bộ hẹn giờ nền (log mẫu, giả lập thiết bị) — dùng cho test.</param>
     /// <param name="legacyDevices">Có ⇒ trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc) thay danh mục mẫu; các trang khác vẫn dữ liệu mẫu.</param>
+    /// <param name="deviceStore">Có ⇒ trang Thiết bị đọc / ghi CSDL CMS Alarm Next (DB-02) thay dữ liệu mẫu; nạp ở nền (<see cref="DemoDeviceCatalog.StartLoading"/>).</param>
     /// <param name="databaseSetup">Có ⇒ bấm thẻ CSDL ở Tổng quan mở hộp Cấu hình CSDL (DB-01).</param>
     /// <param name="authFactory">
     /// Có ⇒ đăng nhập thật thay tài khoản mẫu (DN-01, chạy với <c>--db</c>); nhận feed nhật ký thao tác + log để hiện lên giao diện.
@@ -42,12 +43,15 @@ internal sealed class DemoEnvironment : IDisposable
         Legacy.LegacyDeviceCatalog? legacyDevices = null,
         Func<DatabaseStatus>? databaseStatus = null,
         Func<DemoAuditFeed, DemoLogFeed, IAdminAuthService>? authFactory = null,
-        IDatabaseSetup? databaseSetup = null)
+        IDatabaseSetup? databaseSetup = null,
+        Devices.IDeviceStore? deviceStore = null)
     {
         time ??= TimeProvider.System;
         var logs = new DemoLogFeed(time, startBackgroundLog);
         var audit = new DemoAuditFeed(time);
-        var devices = new DemoDeviceCatalog(time, audit, deviceCount, simulate: startBackgroundLog && legacyDevices is null);
+        var devices = deviceStore is not null
+            ? new DemoDeviceCatalog(time, audit, deviceStore, logs)
+            : new DemoDeviceCatalog(time, audit, deviceCount, simulate: startBackgroundLog && legacyDevices is null);
         var services = new UiServices(
             Status: new DemoServerStatusSource(time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus),
             Logs: logs,
@@ -58,8 +62,9 @@ internal sealed class DemoEnvironment : IDisposable
             Errors: logs,
             IsDemo: true,
             Version: ProductVersion(),
-            DeviceSourceName: legacyDevices?.DatabaseName,
-            DatabaseSetup: databaseSetup);
+            DeviceSourceName: legacyDevices?.DatabaseName ?? devices.StoreName,
+            DatabaseSetup: databaseSetup,
+            DeviceSourceWritable: legacyDevices is null && devices.StoreName is not null);
         return new DemoEnvironment(logs, devices, services);
     }
 

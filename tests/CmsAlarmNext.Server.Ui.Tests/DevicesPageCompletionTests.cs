@@ -63,7 +63,7 @@ public sealed class DevicesPageCompletionTests
     public void Channel_chip_does_not_repeat_the_channel_code(string name, string expected)
     {
         UiText.SetCulture(UiText.Vietnamese);
-        var channel = new ChannelRecord(Guid.NewGuid(), ChannelKind.DigitalOutput, 4, name, ContactType.NormallyOpen, string.Empty, false, null);
+        var channel = new ChannelRecord(Guid.NewGuid(), ChannelKind.DigitalOutput, 4, name, ContactType.NormallyOpen, false, null);
 
         Assert.Equal(expected, DevicesPage.ChannelChipText(channel));
     }
@@ -137,7 +137,7 @@ public sealed class DevicesPageCompletionTests
         Sta.Run(() =>
         {
             using var catalog = new DemoDeviceCatalog(TimeProvider.System, new DemoAuditFeed(TimeProvider.System), deviceCount: 20, simulate: false);
-            using var dialog = new BulkCreateDialog(catalog.Profiles, [], [], catalog.ValidateCreate, _ => null, new RecordingErrorReporter());
+            using var dialog = new BulkCreateDialog(catalog.Profiles, [], null, catalog.ValidateCreate, _ => null, new RecordingErrorReporter());
 
             // Thiết bị mẫu 0, 1, 2 dùng 192.168.10.10 – .12
             dialog.SetRange("192.168.10.9", "192.168.10.12", "NEW-{n:00}");
@@ -159,7 +159,7 @@ public sealed class DevicesPageCompletionTests
         {
             var errors = new RecordingErrorReporter();
             var profiles = new[] { new DeviceProfile("ADAM-6060", "ADAM-6060", "ADAM60XX", 502, 6, 6) };
-            using var dialog = new BulkCreateDialog(profiles, [], [], _ => throw new TimeoutException("CSDL không trả lời"), _ => null, errors);
+            using var dialog = new BulkCreateDialog(profiles, [], null, _ => throw new TimeoutException("CSDL không trả lời"), _ => null, errors);
 
             dialog.RefreshPreview();
 
@@ -300,9 +300,9 @@ public sealed class DevicesPageCompletionTests
             var device = new DeviceRecord(id, 1, Draft("OLD-1", "10.40.0.1"), false, DeviceConnectionState.Unknown, null);
             ChannelRecord[] channels =
             [
-                new(id, ChannelKind.DigitalInput, 0, "Cửa", ContactType.NormallyOpen, string.Empty, null, null),
-                new(id, ChannelKind.DigitalInput, 1, "Hồng ngoại", ContactType.NormallyOpen, string.Empty, null, null),
-                new(id, ChannelKind.DigitalOutput, 0, "Còi", ContactType.NormallyOpen, string.Empty, null, null),
+                new(id, ChannelKind.DigitalInput, 0, "Cửa", ContactType.NormallyOpen, null, null),
+                new(id, ChannelKind.DigitalInput, 1, "Hồng ngoại", ContactType.NormallyOpen, null, null),
+                new(id, ChannelKind.DigitalOutput, 0, "Còi", ContactType.NormallyOpen, null, null),
             ];
             using var temp = new TempDirectory();
             using var demo = DemoEnvironment.Create(preferencesPath: temp.File("prefs.json"), startBackgroundLog: false,
@@ -345,8 +345,8 @@ public sealed class DevicesPageCompletionTests
     }
 
     private static ChannelDraft Channel(Guid device, ChannelKind kind, int index) =>
-        new(device, kind, index, string.Empty, ContactType.NormallyOpen, string.Empty);
+        new(device, kind, index, string.Empty, ContactType.NormallyOpen);
 
     private static DeviceDraft Draft(string label, string host) =>
-        new("Thiết bị " + label, "ADAM-6060", host, 502, 1, "Kho Hà Nội", "Kho chính", true, 500, string.Empty);
+        new("Thiết bị " + label, "ADAM-6060", host, 502, 1, null, true, 500, string.Empty);
 }

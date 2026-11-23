@@ -37,10 +37,15 @@ public static class DeviceWorkbook
         (DeviceField.Port, "Xlsx_Port"),
         (DeviceField.UnitId, "Xlsx_Unit"),
         (DeviceField.Site, "Xlsx_Site"),
-        (DeviceField.Area, "Xlsx_Area"),
         (DeviceField.Enabled, "Xlsx_Enabled"),
         (DeviceField.PollInterval, "Xlsx_PollInterval"),
         (DeviceField.Note, "Xlsx_Note"),
+    ];
+
+    // Tiêu đề cũ chỉ để ĐỌC (tệp xuất trước GD-02f): cột "Địa điểm" đọc như Site; cột "Khu vực" không còn — bỏ qua
+    private static readonly (DeviceField Field, string Key)[] DeviceColumnAliases =
+    [
+        (DeviceField.Site, "Xlsx_SiteOld"),
     ];
 
     // Thiết bị của kênh: IP (+ cổng, unit tuỳ chọn) — cùng tiêu đề cột với sheet Thiết bị
@@ -53,16 +58,18 @@ public static class DeviceWorkbook
         (DeviceField.ChannelIndex, "Xlsx_Index"),
         (DeviceField.Name, "Xlsx_ChannelName"),
         (DeviceField.Contact, "Xlsx_Contact"),
-        (DeviceField.Zone, "Xlsx_Zone"),
     ];
 
     private static readonly CultureInfo[] Languages = [UiText.Vietnamese, UiText.English];
 
-    public static void Write(Stream output, IEnumerable<DeviceRecord> devices, IEnumerable<ChannelRecord> channels, CultureInfo language)
+    /// <param name="sites">Danh mục site — cột Site ghi tên site (GD-02f).</param>
+    public static void Write(Stream output, IEnumerable<DeviceRecord> devices, IEnumerable<ChannelRecord> channels, IEnumerable<DeviceSite> sites,
+        CultureInfo language)
     {
         ArgumentNullException.ThrowIfNull(output);
         var list = devices.Where(d => !d.Deleted).ToList();
         var settings = list.ToDictionary(d => d.Id, d => d.Settings);
+        var siteNames = sites.ToDictionary(s => s.Id, s => s.Name);
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(UiText.GetFor("Xlsx_SheetDevices", language));
@@ -76,11 +83,10 @@ public static class DeviceWorkbook
             sheet.Cell(row, 3).Value = s.Host;
             sheet.Cell(row, 4).Value = s.Port;
             sheet.Cell(row, 5).Value = s.UnitId;
-            sheet.Cell(row, 6).Value = s.Site;
-            sheet.Cell(row, 7).Value = s.Area;
-            sheet.Cell(row, 8).Value = UiText.GetFor(s.Enabled ? "Xlsx_Yes" : "Xlsx_No", language);
-            sheet.Cell(row, 9).Value = s.PollIntervalMs;
-            sheet.Cell(row, 10).Value = s.Note;
+            sheet.Cell(row, 6).Value = s.SiteId is { } siteId && siteNames.TryGetValue(siteId, out var siteName) ? siteName : string.Empty;
+            sheet.Cell(row, 7).Value = UiText.GetFor(s.Enabled ? "Xlsx_Yes" : "Xlsx_No", language);
+            sheet.Cell(row, 8).Value = s.PollIntervalMs;
+            sheet.Cell(row, 9).Value = s.Note;
             row++;
         }
 
@@ -101,7 +107,6 @@ public static class DeviceWorkbook
             channelSheet.Cell(row, 5).Value = channel.Index;
             channelSheet.Cell(row, 6).Value = channel.Name;
             channelSheet.Cell(row, 7).Value = ContactText(channel.Contact);
-            channelSheet.Cell(row, 8).Value = channel.Zone;
             row++;
         }
 
@@ -122,7 +127,7 @@ public static class DeviceWorkbook
         }
 
         var channelSheet = FindSheet(workbook, "Xlsx_SheetChannels");
-        var deviceMap = MapHeader(deviceSheet, DeviceColumns);
+        var deviceMap = MapHeader(deviceSheet, [.. DeviceColumns, .. DeviceColumnAliases]);
         RequireColumn(deviceMap, DeviceField.Host, DeviceColumns, deviceSheet, problems);
         Dictionary<DeviceField, int>? channelMap = null;
         if (channelSheet is not null)
@@ -241,8 +246,7 @@ public static class DeviceWorkbook
             Host: Text(cells, DeviceField.Host),
             Port: Number(cells, DeviceField.Port, problems),
             UnitId: Number(cells, DeviceField.UnitId, problems),
-            Site: Text(cells, DeviceField.Site),
-            Area: Text(cells, DeviceField.Area),
+            SiteName: Text(cells, DeviceField.Site),
             Enabled: YesNo(cells, DeviceField.Enabled, problems),
             PollIntervalMs: Number(cells, DeviceField.PollInterval, problems),
             Note: Text(cells, DeviceField.Note),
@@ -296,7 +300,6 @@ public static class DeviceWorkbook
             Index: index ?? 0,
             Name: Text(cells, DeviceField.Name),
             Contact: contact,
-            Zone: Text(cells, DeviceField.Zone),
             Problems: problems);
     }
 
