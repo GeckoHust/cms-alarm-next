@@ -18,7 +18,8 @@
 [3] Event & Alarm                sự kiện → báo động, ARM/DISARM, leo thang
 [4] Notification & Integration   SMS/Zalo/push, MQTT ngoài, BDTT, REST cũ, bảng LED
 [5] Media                        VMS Pro / VMS Core
-[6] Client Gateway               REST + SignalR cho WPF, web, app
+[6] Client Gateway               REST + SignalR cho WPF, web, app; /federation/v1 cho server khác
+[7] Federation (tuỳ chọn)        thêm server khác làm site từ xa, kéo dữ liệu, gửi thao tác — mặc định tắt (ADR 0008, chưa triển khai)
 ```
 
 ## 2. Nguyên tắc để dễ triển khai và chạy trên máy nhỏ
@@ -76,6 +77,7 @@ của vai trò khác. Device Gateway không tham chiếu `Core`/`Infrastructure`
 | [4] Notification & Integration | `Notification/` | outbox, SMS/Email/Zalo/FCM, MQTT ngoài, BDTT, REST cũ (cổng 6001 tương thích) | `OutboxDispatcherWorker`, `LegacyRestEndpoints` | Từng kênh bật/tắt riêng |
 | [5] Media | `Media/` | `VmsProClient`, `VmsCoreClient` | `VmsCoreProcessManager` (tiến trình con + Job Object, như bản cũ) | Có — không có camera thì tắt |
 | [6] Client Gateway | quyền fail-closed | token, `SignalRPublisher` | `Endpoints/`, `Hubs/MonitorHub`, OpenAPI | Không |
+| [7] Federation | quyền, trạng thái site từ xa | bảng `fed_*`, client `/federation/v1` | worker cho từng site từ xa | Có — mặc định tắt |
 
 Việc chung (không thuộc vai trò): `PartitionMaintenanceWorker`, `BackupWorker`, `RetentionWorker`, `SelfMonitorWorker` (mục 6).
 
@@ -90,7 +92,8 @@ ADAM ◄─Modbus TCP─ [2] Driver → ChangeDetector ──hàng đợi trong 
 ```
 
 Nguyên tắc luồng: tuần tự theo site, outbox có retry, lệnh "không rõ" đối soát lại trạng thái thật. Mỗi kết nối gắn số thứ tự tăng dần cho
-tín hiệu để sắp xếp và truy vết trong log (không cần bảng chống trùng vì không có gửi lại qua mạng).
+tín hiệu để sắp xếp và truy vết trong log (tín hiệu thiết bị không cần bảng chống trùng vì không gửi lại qua mạng; liên kết server chống trùng riêng
+theo version và `commandId` — ADR 0008).
 
 ### 4.1 Lưu ý khi Server đọc trực tiếp ADAM
 
@@ -111,7 +114,8 @@ tín hiệu để sắp xếp và truy vết trong log (không cần bảng ch�
 | **Mini (máy nhỏ, độc lập)** | 1 máy: Server + CSDL + WPF cùng máy | Cả 6 | Server, PostgreSQL, WPF; VMS Core nếu có camera |
 | **Chuẩn** | 1 máy chủ + N máy trực | Cả 6 trên máy chủ | + web Node.js nếu cần xem từ xa |
 
-Cả hai: Server kết nối thẳng tới các bộ ADAM trong mạng. Không có cấu hình máy gom thiết bị / máy chi nhánh.
+Cả hai: Server kết nối thẳng tới các bộ ADAM trong mạng. Không có máy gom thiết bị trung gian.
+Một server có thể thêm server khác làm **site từ xa** (vai trò [7], `Ke-hoach-lien-ket-server.md`); mỗi server vẫn chỉ nối thiết bị của chính nó.
 
 ### 5.2 Bộ cài Server (Inno Setup, một tệp)
 

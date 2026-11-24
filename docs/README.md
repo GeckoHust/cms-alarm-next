@@ -10,6 +10,7 @@ Tài khoản Claude mới / người mới: đọc theo thứ tự **1 → 2 →
 | 2 | `Lo-trinh-trien-khai.md` | **Nguồn duy nhất** về giai đoạn, hai luồng, phiếu việc, quyết định còn mở |
 | 3 | `Cau-truc-du-an-cms-alarm-next.md` | Cấu trúc repo, project, quy tắc phụ thuộc, quy ước |
 | — | `Cau-truc-Server-chi-tiet.md` | 6 vai trò, luồng xử lý, cài đặt, bảo trì, chạy máy nhỏ |
+| — | `Ke-hoach-lien-ket-server.md` | Liên kết server: thêm site từ xa, đồng bộ kéo, thao tác từ trung tâm (duyệt 2026-11-24, chưa code) |
 | — | `adr/` | Quyết định kiến trúc đã chốt |
 | — | `tasks/` | Phiếu việc (mẫu: `tasks/README.md`) |
 | — | `reviews/` | Review Claude ↔ Codex (quy trình: `reviews/README.md`) |

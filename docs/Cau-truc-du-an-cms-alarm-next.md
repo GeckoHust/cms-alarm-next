@@ -13,7 +13,8 @@
 2. **Server kết nối trực tiếp thiết bị** (đã chốt): vai trò Device Gateway mở kết nối Modbus TCP tới từng bộ ADAM, **không có thiết bị
    hay máy trung gian**. "Device Gateway" là phần code trong Server, không phải phần cứng.
 3. **Logic báo động thuần**: không phụ thuộc CSDL, ASP.NET → test được bằng unit test.
-4. **Một repo, một version** cho Server, Desktop, Web, App (phát hành cùng nhau).
+4. **Một repo, một version** cho Server, Desktop, Web, App (phát hành cùng nhau). Riêng giữa các server liên kết có thể
+   lệch bản: hợp đồng `/federation` có version riêng, hỗ trợ N / N−1 (ADR 0008).
 5. **Không client nào chạm CSDL**: Desktop WPF, web Node.js, app Flutter chỉ đi qua REST + SignalR của Server
    (bản cũ: Client đọc thẳng CSDL — không lặp lại).
 6. Quyết định kiến trúc ghi thành **ADR** (`docs/adr/`), mỗi quyết định một tệp ngắn.
@@ -139,6 +140,7 @@ App Flutter: báo động tới qua **push (FCM/APNs)**, SignalR chỉ dùng khi
 | [4] Notification & Integration | Notifications (outbox, SMS/Email/Zalo/push), Credentials (thẻ, đầu đọc), Integrations (MQTT ngoài, BDTT, REST tương thích bản cũ, bảng LED, điều khiển đèn) |
 | [5] Media | Video (camera, VMS Pro / VMS Core, clip báo động), Maps (sơ đồ ảnh, bản đồ địa lý, hàng rào) |
 | [6] Client Gateway | Endpoints, Hubs, xác thực, phân quyền |
+| [7] Federation (tuỳ chọn, chưa triển khai) | Site từ xa: đồng bộ kéo, thao tác qua server onsite (ADR 0008) |
 
 Thao tác có luật (sự kiện, ARM/DISARM, nhận/đóng báo động, walk test): `Model/` + `UseCases/` đầy đủ, có test kịch bản.
 CRUD cấu hình đơn giản (camera, người dùng, sơ đồ): endpoint gọi thẳng service đọc/ghi, chỉ giữ kiểm quyền chung.

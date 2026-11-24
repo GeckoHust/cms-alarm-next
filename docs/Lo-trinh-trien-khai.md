@@ -85,14 +85,14 @@ Mã giữ như cũ để không gãy tham chiếu: **A** = phía Server, **B** =
 
 | Mã | Loại | Việc | Phụ thuộc | Tiêu chí chính |
 |---|---|---|---|---|
-| **G1-00** | Hợp đồng | Hợp đồng Device Gateway ↔ Event & Alarm: trong `DeviceGateway.Abstractions` thêm `PointChange` (kết nối, node, DI/DO, chỉ số, giá trị cũ→mới, số thứ tự, thời điểm, cờ lần đọc nền), `ConnectionStatusChange`, `IDeviceSignalSink`, `DeviceGatewayConfiguration` (danh sách kết nối do Directory cấp); bật OpenAPI (`/openapi/v1.json`) | G0-B | Build + ArchitectureTests xanh; ADR ghi hợp đồng |
+| **G1-00** | Hợp đồng | Hợp đồng Device Gateway ↔ Event & Alarm: trong `DeviceGateway.Abstractions` thêm `PointChange` (kết nối, node, DI/DO, chỉ số, giá trị cũ→mới, số thứ tự, thời điểm, cờ lần đọc nền), `ConnectionStatusChange`, `IDeviceSignalSink`, `DeviceGatewayConfiguration` (danh sách kết nối do Directory cấp); bật OpenAPI (`/openapi/v1.json`) | G0-B | Build + ArchitectureTests xanh; ADR ghi hợp đồng. **LK:** `commandId` trong lệnh, báo `appliedRevision`; chốt `ConnectionId` long / Guid |
 | G1-D | Phân tích | Kịch bản nghiệp vụ bản cũ (đọc `cms_alarm_x64`, chỉ đọc): lần đọc nền, ARM/DISARM, bypass, ưu tiên, rearm, giữ báo động hàng rào… dạng Cho trước / Khi / Thì, chỗ không rõ đánh dấu [Cần hỏi] | — | Tài liệu `docs/Kich-ban-nghiep-vu-ban-cu.md` |
 | G1-A1 | Nền | CSDL nền — **phần rút gọn ✅ 2026-11-21** (`Ke-hoach-csdl-nen.md`). Còn: `/health/ready` kiểm CSDL, log tệp UTF-8 (Serilog), làm cùng host hai chế độ | Host hai chế độ | Ready = lỗi khi CSDL không kết nối được |
-| G1-A2 | Tính năng | Directory: Customer/Site/Area/Device/Point/Zone (bỏ Line — kế hoạch giao diện mục 5) + hồ sơ ADAM-6060 (6 DI/6 DO) + API CRUD tối thiểu + sinh `Client.Sdk` từ OpenAPI + cấu hình cho Device Gateway; cài `IDeviceCatalog` của giao diện Server bằng UseCase; luật "vai trò không đọc bảng của nhau" | G1-00, G1-A1 | API + test; `Client.Sdk` sinh lại bằng một lệnh; trang Thiết bị ghi thật vào `cmsnext` |
+| G1-A2 | Tính năng | Directory: Customer/Site/Area/Device/Point/Zone (bỏ Line — kế hoạch giao diện mục 5) + hồ sơ ADAM-6060 (6 DI/6 DO) + API CRUD tối thiểu + sinh `Client.Sdk` từ OpenAPI + cấu hình cho Device Gateway; cài `IDeviceCatalog` của giao diện Server bằng UseCase; luật "vai trò không đọc bảng của nhau" | G1-00, G1-A1 | API + test; `Client.Sdk` sinh lại bằng một lệnh; trang Thiết bị ghi thật vào `cmsnext`. **LK:** UseCase ở Core, revision mọi thực thể, nhật ký thay đổi + tombstone cùng giao dịch |
 | G1-A3 | Tính năng | Rule engine thuần: mã sự kiện (Contact ID), loại vùng, trạng thái khu vực, quyết định báo động; test bảng kịch bản từ G1-D | G1-00, G1-D | Test kịch bản đạt; `Model/` không phụ thuộc hạ tầng |
-| G1-A4 | Tính năng | Pipeline: Ingest (điểm → vùng, mã chuẩn, lưu sự kiện, partition tháng), SiteProcessor tuần tự theo site, vòng đời vụ báo động, bảng outbox | G1-A2, G1-A3 | Test: 2 sự kiện đồng thời cùng site không tạo 2 vụ; không mất sự kiện khi ghi đồng thời |
-| G1-A5 | Tính năng | ARM/DISARM khu vực, lệnh bật output qua `IDeviceCommandSender`, đối soát kết quả "Không rõ", giám sát kết nối (mất kết nối → sự kiện) | G1-A4, G1-I1 | Test với Device Gateway giả |
-| G1-A6 | Tính năng | Client Gateway: đăng nhập (JWT + refresh), vai trò/phạm vi fail-closed, SignalR `MonitorHub`, API hàng đợi báo động (nhận / trả / đóng, `409` khi trùng) | G1-A4 | Test quyền; hai người nhận cùng vụ → người sau `409` |
+| G1-A4 | Tính năng | Pipeline: Ingest (điểm → vùng, mã chuẩn, lưu sự kiện, partition tháng), SiteProcessor tuần tự theo site, vòng đời vụ báo động, bảng outbox | G1-A2, G1-A3 | Test: 2 sự kiện đồng thời cùng site không tạo 2 vụ; không mất sự kiện khi ghi đồng thời. **LK:** version vụ báo động, nhật ký thay đổi cùng giao dịch |
+| G1-A5 | Tính năng | ARM/DISARM khu vực, lệnh bật output qua `IDeviceCommandSender`, đối soát kết quả "Không rõ", giám sát kết nối (mất kết nối → sự kiện) | G1-A4, G1-I1 | Test với Device Gateway giả. **LK:** ghi bền `commandId` trước khi gửi; lệnh xung Unknown không chạy lại; ARM có `expectedVersion` |
+| G1-A6 | Tính năng | Client Gateway: đăng nhập (JWT + refresh), vai trò/phạm vi fail-closed, SignalR `MonitorHub`, API hàng đợi báo động (nhận / trả / đóng, `409` khi trùng) | G1-A4 | Test quyền; hai người nhận cùng vụ → người sau `409`. **LK:** quyền xem / nhận / đóng / tiếp quản / output, phạm vi, `security_version` |
 | G1-B1 | Tính năng | Driver ADAM-6060 Modbus TCP + `DeviceProbe` chế độ kết nối (`probe.local.json`, `--allow-output`, đo độ trễ DO1→DI1); **đối chiếu bảng địa chỉ với driver cũ trên thiết bị thật**; kiểm chế độ chốt (latch) đầu vào | G1-00, D6 | Đọc/ghi khớp driver cũ; số liệu độ trễ |
 | G1-B2 | Tính năng | `DeviceGateway.Core`: `ConnectionWorker` (backoff 1→30 s + jitter), `ChangeDetector` (lần đọc nền, debounce), thực thi lệnh (hết giờ → Không rõ, đọc lại trạng thái), áp cấu hình theo kết nối | G1-00 | Test bằng driver giả (rút kết nối, xung ngắn, lệnh treo) |
 | G1-B3 | Kiểm thử (+ chủ dự án) | Chạy liên tục 72 giờ ADAM-6060 bằng `DeviceProbe` (B1 + B2); Claude đọc số liệu | G1-B1, G1-B2 | Không lỗi, kết nối lại ≤ 30 s, bộ nhớ không tăng dần |
@@ -127,6 +127,19 @@ Giao diện Server (đợt GD-03…GD-05, `Ke-hoach-giao-dien-server.md`) xen v�
 - **GĐ3:** mỗi driver một phiếu (adapter driver cũ hoặc viết mới); mỗi driver cần thiết bị thật + 72 giờ.
 - **GĐ4:** web (Node.js) và app (Flutter); hợp đồng chung là OpenAPI + mã lỗi.
 - **GĐ5:** thiết kế riêng khi có quyết định mô hình ARC.
+
+## 8b. Liên kết server (LK) — `Ke-hoach-lien-ket-server.md`, ADR 0008
+
+Khác GĐ5 (ARC). Phiếu viết khi được giao, sau Codex review kế hoạch.
+
+| Mã | Việc | Phụ thuộc |
+|---|---|---|
+| LK-01 | Nền: revision kênh, ServerId / epoch, `security_version`, nhật ký thêm trường actor | — |
+| LK-02 | `/federation/v1`, thêm site từ xa, chỉ xem | LK-01, G1-A6, D4 |
+| LK-03 | Nhận / đóng / tiếp quản báo động | LK-02 |
+| LK-04 | ARM / DISARM, điều khiển | LK-03, G1-A5 |
+| LK-05 | Sửa cấu hình từ xa | LK-04 |
+| LK-06 | Thông báo từ trung tâm | LK-03, kênh thông báo GĐ2 |
 
 ## 9. Quyết định cần chủ dự án chốt
 
