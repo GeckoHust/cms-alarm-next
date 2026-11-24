@@ -2,9 +2,8 @@
 
 ## Vòng 1
 
-- **Mốc code:** `main`. CAM-01…CAM-06: commit `27d0b5c` (so với `7bbfba7`: `git diff 7bbfba7 27d0b5c`). CAM-07: **chưa commit** lúc lập tệp này — xem
-  `git diff 3c97ec6 -- src tests` cùng các tệp mới ở mục CAM-07 bên dưới (nếu đã commit thì mã nằm trong phiếu CAM-07). Commit `b8cd327` xen giữa chỉ sửa tài liệu
-  liên kết server, không thuộc phạm vi.
+- **Mốc code:** `main`. CAM-01…CAM-06: commit `27d0b5c` (so với `7bbfba7`: `git diff 7bbfba7 27d0b5c`). CAM-07: commit `90d84ba`
+  (`git diff 3c97ec6 90d84ba`). Cả đợt: `git diff 7bbfba7 90d84ba -- src tests`. Commit `b8cd327` xen giữa chỉ sửa tài liệu liên kết server, không thuộc phạm vi.
 - **Kế hoạch / phiếu:** `docs/Ke-hoach-camera.md` (chủ dự án duyệt 2026-11-24), `docs/tasks/CAM-01…07`. Tham chiếu: VMSPro HEAD `31a6634d` (`CameraController`, `MediaServer`),
   CMS cũ `cms_alarm_x64` (`CMS/Video/CoreMediaServer.cs`, `VideoRelay.cs`). Số đo Core thật: phiếu CAM-04 mục Kết quả.
 - **Phạm vi và tệp chính:**

@@ -1,6 +1,6 @@
 # CAM-07 — Excel, vai trò Media ở Tổng quan, hồ sơ review — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (2026-11-24: xong mã + test + hồ sơ review, chưa commit)
+Trạng thái: Chờ kiểm tra (2026-11-24: xong mã + test + hồ sơ review, commit `90d84ba`)
 Loại: Giao diện + tài liệu
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -34,6 +34,7 @@ Kết thúc đợt.
 - Excel VI / EN: xuất → nhập lại = không đổi.
 
 ## Kết quả — người triển khai ghi
+- Commit: `90d84ba` trên `main`.
 - Tệp đã sửa:
   - Ui: `Cameras/CameraWorkbook.cs`, `Pages/CameraImportDialog.cs` (mới); `Pages/CamerasPage.cs` (menu Khác: Nhập Excel, Xuất Excel), `Data/Cameras.cs`, `Security/UiOperation.cs`, resx (28 khoá).
   - Server: `Demo/DemoServerStatusSource.cs` (vai trò Media), `Media/CameraCatalog.cs` (`GetHealth`, nhập), `Demo/DemoEnvironment.cs` (nối).
