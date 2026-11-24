@@ -1,6 +1,6 @@
 # CAM-05 — Trang Camera — 2026-11-24
 
-Trạng thái: Chờ chủ dự án F5 (2026-11-24: xong mã + test, chưa commit)
+Trạng thái: Chờ chủ dự án F5 (2026-11-24: xong mã + test, commit `27d0b5c`)
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -37,6 +37,7 @@ Thay trang khung GD-04. Trạng thái tạm hiện Chưa rõ tới CAM-06.
 - Ảnh harness VI và EN các tab và hộp thoại.
 
 ## Kết quả — người triển khai ghi
+- Commit: `27d0b5c` trên `main` (CAM-01…CAM-06 chung một commit).
 - Tệp đã sửa:
   - Ui (mới): `Data/Cameras.cs`, `Localization/CameraFormat.cs`, `Pages/{CamerasPage, CameraEditorDialog, CameraDialogs, VmsChannelControls, CameraPanels}.cs`.
   - Ui (sửa): `Data/UiServices.cs`, `Pages/{DeviceDialogs, SiteManagerDialog, DevicesPage}.cs`, `Preferences/UiPreferences.cs`, `Security/UiOperation.cs`, `Shell/{PageCatalog, MainForm}.cs`,

@@ -1,6 +1,6 @@
 # CAM-03 — Client VMS Pro và danh sách kênh — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch 2026-11-24; Claude làm xong cùng ngày, chưa commit — chờ chủ dự án yêu cầu)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch 2026-11-24; Claude làm xong cùng ngày, commit `27d0b5c`)
 Loại: Tích hợp
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -36,6 +36,7 @@ Lấy danh sách kênh cho ô Kênh và hộp Thêm nhiều kênh; trạng thái
 - HTTP giả: 403, 503, 401 một lần, 401 hai lần, JSON hỏng, phản hồi quá lớn, hết giờ.
 
 ## Kết quả — người triển khai ghi
+- Commit: `27d0b5c` trên `main` (CAM-01…CAM-06 chung một commit).
 - Tệp đã sửa:
   - Core: `Media/Model/{VmsProChannel, VmsChannelPlanner}.cs`, `Media/Ports/IVmsProApi.cs` (mới); `Media/UseCases/CameraCatalogService.cs` (`GetVmsCredential`,
     `ResolveVmsCredential` — mật khẩu đã lưu không bao giờ gửi tới địa chỉ khác).

@@ -1,6 +1,6 @@
 # CAM-01 — Lõi camera: model, luật, danh mục, mã hoá mật khẩu — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch 2026-11-24; Claude làm xong cùng ngày, chưa commit — chờ chủ dự án yêu cầu)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch 2026-11-24; Claude làm xong cùng ngày, commit `27d0b5c`)
 Loại: Lõi (Core) + mã hoá
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -39,6 +39,7 @@ Phiếu nền: luật camera nằm ở `Core/Media`, dùng chung cho CSDL và `-
 - Test: luật từng loại, khoá luồng, escape / tách / che link, quyền, nguyên khối, revision, giữ mật khẩu, khôi phục, máy chủ VMS, mã hoá.
 
 ## Kết quả — người triển khai ghi
+- Commit: `27d0b5c` trên `main` (CAM-01…CAM-06 chung một commit).
 - Tệp đã sửa (đều mới, không đụng tệp có sẵn):
   - Core: `Media/Model/{Camera, CameraProblems, RtspUrls, CameraRules, CameraCatalogState}.cs`, `Media/Ports/CameraPorts.cs`,
     `Media/UseCases/CameraCatalogService.cs`.

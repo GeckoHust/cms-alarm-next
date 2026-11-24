@@ -1,6 +1,6 @@
 # CAM-04 — VMS Core: tiến trình, API, hook, đăng ký luồng — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (2026-11-24: xong mã + test, đã thử Core thật; chưa commit)
+Trạng thái: Chờ kiểm tra (2026-11-24: xong mã + test, đã thử Core thật; commit `27d0b5c`)
 Loại: Tích hợp tiến trình
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -39,6 +39,7 @@ Camera trực tiếp đi qua VMSCoreServer như CMS cũ. Chủ dự án cho phé
 - Core thật: chạy xong dừng đúng tiến trình mình khởi động.
 
 ## Kết quả — người triển khai ghi
+- Commit: `27d0b5c` trên `main` (CAM-01…CAM-06 chung một commit).
 - Tệp đã sửa:
   - Core: `Media/Model/{VmsCoreModels, ProxyRules, CoreHookRules, DirectStreams, SecretValue}.cs` (mới; `SecretValue` chuyển từ `CameraCatalogService`),
     `Media/Ports/IVmsCoreApi.cs` (mới).

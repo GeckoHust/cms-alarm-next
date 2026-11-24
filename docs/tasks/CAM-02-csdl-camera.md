@@ -1,6 +1,6 @@
 # CAM-02 — CSDL camera: migration, nơi lưu, xoá site còn camera — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch 2026-11-24; Claude làm xong cùng ngày, chưa commit — còn test tích hợp PostgreSQL chủ dự án tự chạy)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch 2026-11-24; Claude làm xong cùng ngày, commit `27d0b5c` — còn test tích hợp PostgreSQL chủ dự án tự chạy)
 Loại: CSDL
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -37,6 +37,7 @@ Lưu `vms_servers`, `cameras`; nối với danh mục site đã có.
 - Test tích hợp (khi được phép): Up / Down, unique, RESTRICT, nguyên khối, audit, revision.
 
 ## Kết quả — người triển khai ghi
+- Commit: `27d0b5c` trên `main` (CAM-01…CAM-06 chung một commit).
 - Tệp đã sửa:
   - Infrastructure: `Media/{CameraEntities, EfCameraStore}.cs` (mới), `Database/CmsDbContext.cs`, `Migrations/20261123173429_Cameras.cs` (+ `.Designer.cs`, snapshot — sinh bằng
     `dotnet ef migrations add Cameras`; Up: 2 bảng, 2 FK RESTRICT, 4 CHECK, 4 index; Down: xoá 2 bảng).

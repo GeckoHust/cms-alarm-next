@@ -1,6 +1,6 @@
 # CAM-06 — Trạng thái camera — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (2026-11-24: xong mã + test, chưa commit; chưa kiểm với VMS Pro / camera thật)
+Trạng thái: Chờ kiểm tra (2026-11-24: xong mã + test, commit `27d0b5c`; chưa kiểm với VMS Pro / camera thật)
 Loại: Nền
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -33,6 +33,7 @@ Nối VMS Pro và VMS Core vào danh sách camera.
 - Bảng trạng thái từng dòng; VMS tắt ⇒ Chưa rõ; Core khởi động lại không gây báo mất hàng loạt.
 
 ## Kết quả — người triển khai ghi
+- Commit: `27d0b5c` trên `main` (CAM-01…CAM-06 chung một commit).
 - Tệp đã sửa:
   - Core (mới): `Media/Model/CameraStatusTracker.cs` (bảng trạng thái, chống báo mất nhầm), `Media/Model/VmsServerWatch.cs` (một máy chủ VMS Pro: khi nào hỏi danh sách kênh, kết quả mỗi lần hỏi).
   - Server (mới): `Media/CameraStatusMonitor.cs`; sửa `Media/CameraCatalog.cs` (bật / dừng theo dõi), `Program.cs`, `Demo/DemoCameras.cs` — hai tệp sau **ngoài danh sách**, chỉ để nối.
