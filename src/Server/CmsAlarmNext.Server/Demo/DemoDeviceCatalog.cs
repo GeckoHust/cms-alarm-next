@@ -32,9 +32,13 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         ["Sửa kênh"] = "channels_updated",
         ["Thêm kênh"] = "channels_created",
         ["Xoá kênh"] = "channels_deleted",
+        [RuleDeletedText] = "rule_deleted_with_channel",
+        [RuleOutputRemovedText] = "rule_output_removed",
         ["Nhập Excel thiết bị"] = "devices_imported",
     };
 
+    private const string RuleDeletedText = "Xoá luật theo kênh";
+    private const string RuleOutputRemovedText = "Gỡ output khỏi luật";
     internal const int DefaultDeviceCount = 120;
     internal const int MinPollMs = 100;
     internal const int MaxPollMs = 60_000;
@@ -108,6 +112,9 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     /// không lấy khoá / không gọi ngược lại danh mục thiết bị. null = không có.
     /// </summary>
     internal Func<Guid, bool>? SiteInUseElsewhere { get; set; }
+
+    /// <summary>Luật cảnh báo dùng kênh (LCB-03): xoá kênh thì luật của kênh mất theo. null = không có danh mục luật.</summary>
+    internal IDeviceRuleUsage? RuleUsage { get; set; }
 
     /// <summary>Đã nạp danh mục từ CSDL (chế độ mẫu: luôn true).</summary>
     public bool IsLoaded => _store is null || Volatile.Read(ref _loaded) == 1;
@@ -238,10 +245,34 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         }
     }
 
-    private Task<DeviceWriteResult> WriteAsync(AdminUser actor, Func<Task<DeviceWriteResult>> inMemory, CancellationToken cancellationToken)
+    private async Task<DeviceWriteResult> WriteAsync(AdminUser actor, Func<Task<DeviceWriteResult>> inMemory, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        return _store is null ? inMemory() : PersistAsync(actor, inMemory, cancellationToken);
+        var removed = new List<ChannelKey>();
+        var result = _store is null
+            ? ApplyInMemory(inMemory, removed)
+            : await PersistAsync(actor, inMemory, removed, cancellationToken).ConfigureAwait(false);
+        if (removed.Count > 0 && RuleUsage is { } rules)
+        {
+            // Đã lưu xong và đã nhả khoá ghi. Không theo cancellationToken: kênh đã xoá rồi
+            await rules.OnChannelsDeletedAsync(removed).ConfigureAwait(false);
+        }
+
+        return result;
+    }
+
+    /// <summary>Ghi chế độ mẫu: đổi bộ nhớ ngay. <paramref name="removed"/> nhận các kênh vừa mất.</summary>
+    private DeviceWriteResult ApplyInMemory(Func<Task<DeviceWriteResult>> inMemory, List<ChannelKey> removed)
+    {
+        lock (_gate)
+        {
+            var before = RuleUsage is null ? [] : _channels.Values.SelectMany(c => c.Select(ChannelKey.Of)).ToList();
+
+            // Bước trong bộ nhớ chạy đồng bộ (Task đã xong)
+            var result = inMemory().GetAwaiter().GetResult();
+            removed.AddRange(before.Where(k => FindChannel(k.DeviceId, k.Kind, k.Index) < 0));
+            return result;
+        }
     }
 
     /// <summary>
@@ -249,7 +280,9 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     /// (người đọc không thấy thay đổi chưa lưu) → lưu phần khác biệt + nhật ký trong một giao dịch → commit xong mới công bố. CSDL báo xung đột
     /// (nơi khác đã sửa, trùng…) ⇒ đọc lại toàn bộ từ CSDL để bộ nhớ khớp, trả lỗi. Lỗi hạ tầng ⇒ ném ra, bộ nhớ giữ nguyên.
     /// </summary>
-    private async Task<DeviceWriteResult> PersistAsync(AdminUser actor, Func<Task<DeviceWriteResult>> inMemory, CancellationToken cancellationToken)
+    /// <param name="removed">Nhận các kênh đã xoá sau khi commit.</param>
+    private async Task<DeviceWriteResult> PersistAsync(
+        AdminUser actor, Func<Task<DeviceWriteResult>> inMemory, List<ChannelKey> removed, CancellationToken cancellationToken)
     {
         // Fail-closed: kiểm lại quyền ở nơi ghi, không chỉ dựa vào giao diện
         if (!actor.HasPermission(Core.Directory.Model.Permissions.DevicesManage))
@@ -309,6 +342,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 ConfigurationChanged();
             }
 
+            removed.AddRange(changes.ChannelsRemoved);
             foreach (var entry in audit)
             {
                 _audit.Record(actor.Login, AuditSource.ServerConsole, entry.Text, entry.Detail);
@@ -536,16 +570,26 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             else
             {
                 var old = _devices[index];
-                _devices[index] = WithSettings(old, draft);
-                if (old.Settings.ProfileId != draft.ProfileId)
+
+                // Đổi hồ sơ: bỏ kênh nằm ngoài dải của hồ sơ mới, giữ kênh còn hợp lệ (không tự thêm kênh)
+                var profile = Profile(draft.ProfileId);
+                var dropped = old.Settings.ProfileId == draft.ProfileId
+                    ? []
+                    : _channels[old.Id].Where(c => !InRange(profile, c.Kind, c.Index)).Select(ChannelKey.Of).ToList();
+                if (FindRules(dropped) is not { } rules)
                 {
-                    // Đổi hồ sơ: bỏ kênh nằm ngoài dải của hồ sơ mới, giữ kênh còn hợp lệ (không tự thêm kênh)
-                    var profile = Profile(draft.ProfileId);
-                    _channels[old.Id] = [.. _channels[old.Id].Where(c => InRange(profile, c.Kind, c.Index))];
+                    return Fail(0, DeviceIssue.SourceUnavailable);
+                }
+
+                _devices[index] = WithSettings(old, draft);
+                if (dropped.Count > 0)
+                {
+                    _channels[old.Id] = [.. _channels[old.Id].Where(c => !dropped.Contains(ChannelKey.Of(c)))];
                 }
 
                 savedId = old.Id;
                 Audit(actor, "Sửa thiết bị", Describe(draft));
+                AuditLostRules(actor, rules);
             }
 
             ConfigurationChanged();
@@ -645,8 +689,9 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         {
             var set = ids.ToHashSet();
             var targets = _devices.Where(d => set.Contains(d.Id) && !d.Deleted).ToList();
-            // Dữ liệu mẫu: chưa có luật (GD-04) ⇒ 0; mỗi thiết bị có site có một biểu tượng trên bản đồ
-            return new DeleteImpact(targets.Count, 0, targets.Count(d => d.Settings.SiteId is not null));
+            // Thiết bị xoá mềm: luật giữ nguyên, chỉ báo số luật bị ảnh hưởng (chưa biết ⇒ null). Mỗi thiết bị có site có một biểu tượng trên bản đồ
+            var rules = RuleUsage is null ? 0 : RuleUsage.CountRules([.. targets.Select(d => d.Id)]);
+            return new DeleteImpact(targets.Count, rules, targets.Count(d => d.Settings.SiteId is not null));
         }
     }
 
@@ -818,9 +863,9 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             var targets = keys
                 .Select(k => FindChannel(k.DeviceId, k.Kind, k.Index) is var i and >= 0 ? _channels[k.DeviceId][i] : null)
                 .OfType<ChannelRecord>()
+                .Select(ChannelKey.Of)
                 .ToList();
-            // Dữ liệu mẫu: chưa có luật (GD-04) ⇒ 0
-            return new ChannelDeleteImpact(targets.Count, 0);
+            return new ChannelDeleteImpact(targets.Count, FindRules(targets)?.Count);
         }
     }
 
@@ -843,6 +888,11 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 return Task.FromResult(DeviceWriteResult.Failure([]));
             }
 
+            if (FindRules(keys) is not { } rules)
+            {
+                return Fail(0, DeviceIssue.SourceUnavailable);
+            }
+
             var set = keys.Select(k => (k.DeviceId, k.Kind, k.Index)).ToHashSet();
             foreach (var deviceId in keys.Select(k => k.DeviceId).Distinct())
             {
@@ -850,11 +900,37 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             }
 
             Audit(actor, "Xoá kênh",
-                string.Join(", ", keys.Take(20).Select(k => $"{NameOf(k.DeviceId)}/{DeviceWorkbook.KindText(k.Kind)}{k.Index}")));
+                string.Join(", ", keys.Take(20).Select(ChannelText)));
+            AuditLostRules(actor, rules);
             ConfigurationChanged();
             return Task.FromResult(DeviceWriteResult.Success(keys.Select(k => k.DeviceId).Distinct().ToList()));
         }
     }
+
+    /// <summary>
+    /// Luật dùng các kênh sắp xoá (gọi trong khoá). null = danh mục luật chưa nạp: không biết sẽ mất luật nào ⇒ không cho xoá kênh — ở CSDL luật mất theo kênh, mất mà không để lại
+    /// dấu vết.
+    /// </summary>
+    private IReadOnlyList<ChannelRuleUsage>? FindRules(IReadOnlyCollection<ChannelKey> channels) =>
+        RuleUsage is null || channels.Count == 0 ? [] : RuleUsage.FindRules(channels);
+
+    /// <summary>Nhật ký luật mất theo kênh, cùng giao dịch với xoá kênh. Mỗi luật một dòng: gom vào dòng "Xoá kênh" thì bị cắt ở 1000 ký tự.</summary>
+    private void AuditLostRules(AdminUser actor, IReadOnlyList<ChannelRuleUsage> rules)
+    {
+        foreach (var rule in rules)
+        {
+            if (rule.Input is { } input)
+            {
+                Audit(actor, RuleDeletedText, $"{rule.RuleName} ({ChannelText(input)})");
+            }
+            else
+            {
+                Audit(actor, RuleOutputRemovedText, $"{rule.RuleName}: {string.Join(", ", rule.Outputs.Select(ChannelText))}");
+            }
+        }
+    }
+
+    private string ChannelText(ChannelKey key) => $"{NameOf(key.DeviceId)}/{DeviceWorkbook.KindText(key.Kind)}{key.Index}";
 
     public ImportPreview PreviewImport(DeviceImportSet set)
     {

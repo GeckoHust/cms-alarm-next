@@ -191,7 +191,8 @@ public sealed record SiteChange(Guid? SiteId);
 public sealed record DevicePatch(SiteChange? Site = null, int? PollIntervalMs = null, bool? Enabled = null);
 
 /// <summary>Ảnh hưởng khi xoá (kế hoạch mục 5.2) — hiện trong hộp xác nhận. GD-02g bỏ "số kênh gắn vùng" (kênh không còn vùng).</summary>
-public sealed record DeleteImpact(int Devices, int Rules, int MapItems);
+/// <param name="Rules">Số luật có đầu vào hoặc output thuộc thiết bị; null = chưa biết (danh mục luật chưa nạp), không phải 0.</param>
+public sealed record DeleteImpact(int Devices, int? Rules, int MapItems);
 
 /// <summary>Sửa kênh: trường null = giữ nguyên.</summary>
 public sealed record ChannelUpdate(Guid DeviceId, ChannelKind Kind, int Index, string? Name, ContactType? Contact);
@@ -206,7 +207,8 @@ public sealed record ChannelKey(Guid DeviceId, ChannelKind Kind, int Index)
 }
 
 /// <summary>Ảnh hưởng khi xoá kênh — hiện trong hộp xác nhận.</summary>
-public sealed record ChannelDeleteImpact(int Channels, int Rules);
+/// <param name="Rules">Số luật dùng các kênh này: luật của kênh vào bị xoá theo, output bị gỡ khỏi luật. null = chưa biết.</param>
+public sealed record ChannelDeleteImpact(int Channels, int? Rules);
 
 public enum ConnectionTestOutcome
 {

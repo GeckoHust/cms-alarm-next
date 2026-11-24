@@ -375,6 +375,23 @@ public sealed class RuleCatalogServiceTests
     }
 
     [Fact]
+    public async Task Failed_requested_reload_makes_the_next_write_reload_first()
+    {
+        // LCB-03: xoá kênh xong yêu cầu đọc lại mà CSDL lỗi ⇒ bản nhớ có thể còn luật đã mất
+        var service = await LoadedAsync();
+        var input = _refs.AddInput("Kho", "DI0");
+        var id = await AddAsync(service, RuleRulesTests.Rule(input));
+        _store.Current = RuleCatalogState.Empty;
+        _store.LoadFailure = new TimeoutException();
+        await Assert.ThrowsAsync<TimeoutException>(() => service.ReloadAsync(default));
+        Assert.True(service.IsLoaded);
+        _store.LoadFailure = null;
+
+        Assert.Equal(RuleIssue.NotFound, Only(await service.SaveAsync(id, 1, RuleRulesTests.Rule(input, "Mới"), Manager, default)));
+        Assert.Empty(service.State.Rules);
+    }
+
+    [Fact]
     public async Task Cancelled_wait_does_not_release_the_gate_for_others()
     {
         var service = await LoadedAsync();

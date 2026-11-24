@@ -265,6 +265,220 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                     b.ToTable("sites", (string)null);
                 });
 
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleCameraEntity", b =>
+                {
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<Guid>("CameraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("camera_id");
+
+                    b.HasKey("RuleId", "CameraId")
+                        .HasName("pk_alarm_rule_cameras");
+
+                    b.HasIndex("CameraId")
+                        .HasDatabaseName("ix_alarm_rule_cameras_camera_id");
+
+                    b.ToTable("alarm_rule_cameras", (string)null);
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<TimeOnly?>("ActiveFrom")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("active_from");
+
+                    b.Property<TimeOnly?>("ActiveTo")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("active_to");
+
+                    b.Property<string>("ArmCondition")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("arm_condition");
+
+                    b.Property<int>("ChannelIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel_index");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<bool>("FlashMap")
+                        .HasColumnType("boolean")
+                        .HasColumnName("flash_map");
+
+                    b.Property<bool>("KeepOutputUntilNormal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("keep_output_until_normal");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name_normalized");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("OutputMinSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("output_min_seconds");
+
+                    b.Property<bool>("PlaySound")
+                        .HasColumnType("boolean")
+                        .HasColumnName("play_sound");
+
+                    b.Property<int?>("Preset")
+                        .HasColumnType("integer")
+                        .HasColumnName("preset");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.Property<int>("RearmSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("rearm_seconds");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<int?>("Tour")
+                        .HasColumnType("integer")
+                        .HasColumnName("tour");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_alarm_rules");
+
+                    b.HasIndex("NameNormalized")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alarm_rules_name");
+
+                    b.HasIndex("DeviceId", "Kind", "ChannelIndex")
+                        .HasDatabaseName("ix_alarm_rules_input");
+
+                    b.ToTable("alarm_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_alarm_rules_active", "(active_from IS NULL AND active_to IS NULL) OR (active_from IS NOT NULL AND active_to IS NOT NULL AND active_from <> active_to)");
+
+                            t.HasCheckConstraint("ck_alarm_rules_arm_condition", "arm_condition IN ('when_armed', 'always')");
+
+                            t.HasCheckConstraint("ck_alarm_rules_kind", "kind = 'DI'");
+
+                            t.HasCheckConstraint("ck_alarm_rules_output_time", "output_min_seconds BETWEEN 30 AND 86400");
+
+                            t.HasCheckConstraint("ck_alarm_rules_preset", "preset IS NULL OR preset BETWEEN 1 AND 20");
+
+                            t.HasCheckConstraint("ck_alarm_rules_priority", "priority BETWEEN 0 AND 4");
+
+                            t.HasCheckConstraint("ck_alarm_rules_rearm", "rearm_seconds BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_alarm_rules_tour", "tour IS NULL OR tour BETWEEN 1 AND 8");
+                        });
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleOutputEntity", b =>
+                {
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("ChannelIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel_index");
+
+                    b.HasKey("RuleId", "DeviceId", "Kind", "ChannelIndex")
+                        .HasName("pk_alarm_rule_outputs");
+
+                    b.HasIndex("DeviceId", "Kind", "ChannelIndex")
+                        .HasDatabaseName("ix_alarm_rule_outputs_channel");
+
+                    b.ToTable("alarm_rule_outputs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_alarm_rule_outputs_kind", "kind = 'DO'");
+                        });
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleRecipientEntity", b =>
+                {
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<Guid>("ContactId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contact_id");
+
+                    b.Property<bool>("Email")
+                        .HasColumnType("boolean")
+                        .HasColumnName("email");
+
+                    b.Property<bool>("Sms")
+                        .HasColumnType("boolean")
+                        .HasColumnName("sms");
+
+                    b.Property<bool>("Zalo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("zalo");
+
+                    b.HasKey("RuleId", "ContactId")
+                        .HasName("pk_alarm_rule_recipients");
+
+                    b.HasIndex("ContactId")
+                        .HasDatabaseName("ix_alarm_rule_recipients_contact_id");
+
+                    b.ToTable("alarm_rule_recipients", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_alarm_rule_recipients_channel", "email OR sms OR zalo");
+                        });
+                });
+
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Identity.RoleEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -612,6 +826,71 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Notification.ContactEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deleted");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("phone");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("ZaloId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("zalo_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contacts");
+
+                    b.ToTable("contacts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_contacts_address", "phone <> '' OR email <> '' OR zalo_id <> ''");
+                        });
+                });
+
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Devices.DeviceChannelEntity", b =>
                 {
                     b.HasOne("CmsAlarmNext.Infrastructure.Devices.DeviceEntity", null)
@@ -638,6 +917,67 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_sites_parent");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleCameraEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Media.CameraEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CameraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_rule_cameras_cameras");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_rule_cameras_alarm_rules");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.DeviceChannelEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId", "Kind", "ChannelIndex")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_rules_device_channels");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleOutputEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_rule_outputs_alarm_rules");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.DeviceChannelEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId", "Kind", "ChannelIndex")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_rule_outputs_device_channels");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleRecipientEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Notification.ContactEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_rule_recipients_contacts");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.EventAlarm.AlarmRuleEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_alarm_rule_recipients_alarm_rules");
                 });
 
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Identity.RolePermissionEntity", b =>

@@ -46,6 +46,12 @@ trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật 
   `--vmscore=<thư mục hoặc exe>` (mặc định `{app}\vmscore`; profile dev trỏ `<repo>\.run\vmscore`). Cấu hình, log của Core ở `vmscore-data` cạnh thư mục `config`; cổng RTSP lưu ở
   `mediaconfig.json` cạnh `dbconfig.json`. Vai trò Media ở Tổng quan theo danh mục camera thật. Nhập / xuất Excel: không có mật khẩu. Máy đang chạy VMS Pro, hoặc Server khác đang giữ VMS Core ⇒ không chạy Core, báo lý do ở tab VMS Core.
 
+## Luật cảnh báo và danh bạ (LCB-03)
+
+- `AlarmCatalogs` dựng hai danh mục (luật thật của lõi). Có CSDL: bảng `alarm_rules` (và ba bảng con), `contacts` — cần "Cập nhật lược đồ". `--no-db` / `--legacy-db`: trong bộ nhớ, chưa có luật mẫu.
+  Chưa có trang giao diện (LCB-04, 05); không gửi tin, không điều khiển gì.
+- Xoá kênh DI xoá luôn luật của kênh, xoá kênh DO gỡ output khỏi luật (CSDL: khoá ngoại CASCADE); nhật ký ghi từng luật. Danh mục luật chưa nạp được thì **không cho xoá kênh**.
+
 ## Trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc)
 
 1. Tạo bản sao (máy dev, không ghi vào CSDL gốc): `.\scripts\dev\New-CmsAlarmNextDb.ps1` → `monitoringdb` ⇒ `cmsalarm_next`.

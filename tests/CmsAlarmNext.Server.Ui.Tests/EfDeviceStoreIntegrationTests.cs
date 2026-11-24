@@ -1,6 +1,12 @@
+using CmsAlarmNext.Core.Common;
+using CmsAlarmNext.Core.Directory.Model;
+using CmsAlarmNext.Core.EventAlarm.Model;
 using CmsAlarmNext.Infrastructure.Database;
+using CmsAlarmNext.Infrastructure.EventAlarm;
+using CmsAlarmNext.Infrastructure.Notification;
 using CmsAlarmNext.Server.Demo;
 using CmsAlarmNext.Server.Devices;
+using CmsAlarmNext.Server.EventAlarm;
 using CmsAlarmNext.Server.Ui.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -155,6 +161,52 @@ public sealed class EfDeviceStoreIntegrationTests
         Assert.False(catalog.IsLoaded);
         Assert.Empty(catalog.GetDevices());   // không rơi về dữ liệu mẫu
         Assert.Equal(DeviceIssue.SourceUnavailable, Assert.Single(write.Problems).Problem.Issue);
+    }
+
+    [Fact]
+    public async Task Deleting_channels_takes_their_rules_with_audit_and_both_catalogs_agree_with_the_database()
+    {
+        // LCB-03, đủ đường: danh mục thiết bị → EfDeviceStore → khoá ngoại CASCADE → danh mục luật đọc lại
+        if (await ResetAsync() is not { } options)
+        {
+            return;
+        }
+
+        using var devices = await LoadedAsync(options);
+        var device = (await devices.SaveAsync(null, 0, DeviceStoreCatalogTests.Draft("10.5.0.1", null), Manager, default)).Ids[0];
+        Assert.True((await devices.AddChannelsAsync(
+            [.. new[] { 0, 1 }.SelectMany(i => new[] { ChannelKind.DigitalInput, ChannelKind.DigitalOutput }.Select(k => new ChannelDraft(device, k, i, "", ContactType.NormallyOpen)))],
+            Manager, default)).Succeeded);
+        using var demo = new TempDirectory();
+        using var camera = DemoEnvironment.Create(preferencesPath: demo.File("prefs.json"), startBackgroundLog: false);
+        await using var alarms = new AlarmCatalogs(
+            new EfRuleStore(options), new EfContactStore(options), new DevicePointDirectory(devices, () => devices.IsLoaded), new RuleCameraDirectory(camera.CameraCatalog),
+            (_, _) => { }, new RecordingErrorReporter(), TimeProvider.System);
+        devices.RuleUsage = alarms;
+        Assert.Equal(DeviceIssue.SourceUnavailable, Assert.Single((await devices.DeleteChannelsAsync(
+            [new ChannelKey(device, ChannelKind.DigitalInput, 0)], Manager, default)).Problems).Problem.Issue);   // danh mục luật chưa nạp
+        await alarms.Rules.ReloadAsync(default);
+        var actor = new CatalogActor("admin", PermissionSet.FromRoles([new RoleGrant("Kỹ thuật", false, [Permissions.RulesManage])]));
+        async Task<Guid> Add(string name, int input, params int[] outputs)
+        {
+            var result = await alarms.Rules.SaveAsync(null, 0, new AlarmRuleDraft(name, new InputRef(device, input), 2, true, ArmCondition.WhenArmed, 5, ActiveTime.AllDay,
+                RuleActions.None with { Outputs = [.. outputs.Select(o => new OutputRef(device, o))] }, string.Empty), actor, default);
+            Assert.True(result.Succeeded, string.Join(", ", result.Problems));
+            return result.Ids[0];
+        }
+
+        await Add("AL_Mất", 0, 0, 1);
+        var kept = await Add("AL_Còn", 1, 0, 1);
+
+        Assert.True((await devices.DeleteChannelsAsync(
+            [new ChannelKey(device, ChannelKind.DigitalInput, 0), new ChannelKey(device, ChannelKind.DigitalOutput, 1)], Manager, default)).Succeeded);
+
+        Assert.Equal([new OutputRef(device, 0)], Assert.Single(alarms.Rules.State.Rules.Values).Settings.Actions.Outputs);
+        Assert.Equal(alarms.Rules.State.Rules[kept], Assert.Single((await new EfRuleStore(options).LoadAsync(default)).Rules.Values));
+        await using var db = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options));
+        var audit = await db.AuditLog.OrderBy(a => a.Id).Select(a => a.Action).ToListAsync();
+        Assert.Equal(["channels_deleted", "rule_output_removed", "rule_deleted_with_channel"], audit.TakeLast(3));
+        Assert.True((await alarms.Rules.SaveAsync(kept, 1, alarms.Rules.State.Rules[kept].Settings with { Note = "sửa tiếp được" }, actor, default)).Succeeded);
     }
 
     private static async Task<DemoDeviceCatalog> LoadedAsync(DatabaseOptions options)

@@ -1,7 +1,9 @@
 using CmsAlarmNext.Infrastructure.Audit;
 using CmsAlarmNext.Infrastructure.Devices;
+using CmsAlarmNext.Infrastructure.EventAlarm;
 using CmsAlarmNext.Infrastructure.Identity;
 using CmsAlarmNext.Infrastructure.Media;
+using CmsAlarmNext.Infrastructure.Notification;
 using Microsoft.EntityFrameworkCore;
 
 namespace CmsAlarmNext.Infrastructure.Database;
@@ -50,6 +52,17 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
 
     public DbSet<CameraEntity> Cameras => Set<CameraEntity>();
 
+    // [4] Notification — danh bạ; [3] Event & Alarm — luật cảnh báo (LCB-03, kế hoạch luật cảnh báo mục 3.6)
+    public DbSet<ContactEntity> Contacts => Set<ContactEntity>();
+
+    public DbSet<AlarmRuleEntity> AlarmRules => Set<AlarmRuleEntity>();
+
+    public DbSet<AlarmRuleOutputEntity> AlarmRuleOutputs => Set<AlarmRuleOutputEntity>();
+
+    public DbSet<AlarmRuleCameraEntity> AlarmRuleCameras => Set<AlarmRuleCameraEntity>();
+
+    public DbSet<AlarmRuleRecipientEntity> AlarmRuleRecipients => Set<AlarmRuleRecipientEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new SiteEntityConfiguration());
@@ -57,6 +70,11 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
         modelBuilder.ApplyConfiguration(new DeviceChannelEntityConfiguration());
         modelBuilder.ApplyConfiguration(new VmsServerEntityConfiguration());
         modelBuilder.ApplyConfiguration(new CameraEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new ContactEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new AlarmRuleEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new AlarmRuleOutputEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new AlarmRuleCameraEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new AlarmRuleRecipientEntityConfiguration());
         modelBuilder.ApplyConfiguration(new UserEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RoleEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RolePermissionEntityConfiguration());

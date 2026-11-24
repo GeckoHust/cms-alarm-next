@@ -101,8 +101,8 @@ public sealed class DatabaseIntegrationTests
             .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
             .ToListAsync();
         Assert.Equal(
-            ["__ef_migrations_history", "audit_log", "cameras", "device_channels", "devices", "role_permissions", "roles", "sites", "system_info",
-                "user_roles", "users", "vms_servers"],
+            ["__ef_migrations_history", "alarm_rule_cameras", "alarm_rule_outputs", "alarm_rule_recipients", "alarm_rules", "audit_log", "cameras", "contacts",
+                "device_channels", "devices", "role_permissions", "roles", "sites", "system_info", "user_roles", "users", "vms_servers"],
             tables);
     }
 
@@ -161,8 +161,9 @@ public sealed class DatabaseIntegrationTests
     }
 
     [Theory]
-    [InlineData("_Devices", "sites,devices,device_channels", "_Devices,_Cameras")]   // DB-02: xoá 3 bảng thiết bị (camera tham chiếu site nên đi cùng)
-    [InlineData("_Cameras", "cameras,vms_servers", "_Cameras")]                         // CAM-02
+    [InlineData("_Devices", "sites,devices,device_channels", "_Devices,_Cameras,_AlarmRules")]   // DB-02: xoá 3 bảng thiết bị (camera, luật tham chiếu nên đi cùng)
+    [InlineData("_Cameras", "cameras,vms_servers", "_Cameras,_AlarmRules")]                         // CAM-02
+    [InlineData("_AlarmRules", "alarm_rules,alarm_rule_outputs,alarm_rule_cameras,alarm_rule_recipients,contacts", "_AlarmRules")]   // LCB-03
     public async Task Migration_goes_down_and_up_again(string migration, string itsTables, string reappliedMigrations)
     {
         // Down về ngay trước migration này: bảng của nó mất, bảng tài khoản còn; chạy lại được

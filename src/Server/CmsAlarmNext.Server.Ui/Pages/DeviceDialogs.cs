@@ -634,7 +634,8 @@ internal sealed class DeleteDevicesDialog : DeviceDialogBase
             + (_names.Count > MaxNames ? " " + UiText.Format("Delete_AndMore", _names.Count - MaxNames) : string.Empty);
         _impactCaption.Text = UiText.Get("Delete_ImpactCaption");
         _impactLabel.Text = string.Join(Environment.NewLine,
-            "•  " + UiText.Format("Delete_ImpactRules", _impact.Rules),
+            // Chưa biết số luật (danh mục luật chưa nạp) ⇒ "?", không phải 0
+            "•  " + UiText.Format("Delete_ImpactRules", (object?)_impact.Rules ?? "?"),
             "•  " + UiText.Format("Delete_ImpactMap", _impact.MapItems));
         _noteLabel.Text = UiText.Get("Delete_Note");
         OkButton.Text = UiText.Format("Delete_Confirm", _impact.Devices);
@@ -1077,7 +1078,7 @@ internal sealed class DeleteChannelsDialog : DeviceDialogBase
         _namesLabel.Text = string.Join(", ", _names.Take(MaxNames))
             + (_names.Count > MaxNames ? " " + UiText.Format("ChanDel_AndMore", _names.Count - MaxNames) : string.Empty);
         _impactCaption.Text = UiText.Get("Delete_ImpactCaption");
-        _impactLabel.Text = "•  " + UiText.Format("Delete_ImpactRules", _impact.Rules);
+        _impactLabel.Text = "•  " + UiText.Format("Delete_ImpactRules", (object?)_impact.Rules ?? "?");
         _noteLabel.Text = UiText.Get("ChanDel_Note");
         OkButton.Text = UiText.Format("ChanDel_Confirm", _impact.Channels);
         CancelButtonControl.Text = UiText.Get("Common_Cancel");

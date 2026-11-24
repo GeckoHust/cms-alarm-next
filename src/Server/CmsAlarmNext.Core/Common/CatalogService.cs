@@ -184,6 +184,8 @@ public abstract class CatalogService<TState, TChanges, TProblem>
 
     private async Task ReloadUnlockedAsync(CancellationToken cancellationToken)
     {
+        // Đọc lại mà lỗi thì lần ghi sau đọc lại trước: có người báo dữ liệu đã đổi ở nơi khác
+        _needsReload = true;
         var state = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
         _needsReload = false;
         Publish(state);
@@ -192,7 +194,6 @@ public abstract class CatalogService<TState, TChanges, TProblem>
 
     private async Task ReloadAfterConflictAsync(CancellationToken cancellationToken)
     {
-        _needsReload = true;
         try
         {
             await ReloadUnlockedAsync(cancellationToken).ConfigureAwait(false);
