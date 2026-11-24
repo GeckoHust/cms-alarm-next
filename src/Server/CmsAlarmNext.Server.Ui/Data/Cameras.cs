@@ -87,6 +87,12 @@ public interface ICameraCatalog
 
     Task<CameraWriteResult> RestoreCamerasAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken);
 
+    /// <summary>Xem trước nhập tệp (CAM-07) — khớp camera theo luồng, không ghi gì.</summary>
+    CameraImportPlan PreviewImport(IReadOnlyList<CameraImportRow> rows);
+
+    /// <summary>Áp dụng nhập nguyên khối: kiểm lại toàn bộ, một dòng lỗi ⇒ không lưu gì. Không có mật khẩu trong tệp.</summary>
+    Task<CameraWriteResult> ApplyImportAsync(IReadOnlyList<CameraImportRow> rows, AdminUser actor, CancellationToken cancellationToken);
+
     Task<CameraWriteResult> SaveVmsServerAsync(
         Guid? id, long expectedRevision, VmsServerDraft draft, SecretChange password, AdminUser actor, CancellationToken cancellationToken);
 

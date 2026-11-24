@@ -14,7 +14,7 @@ public sealed record CameraActor(string Login, PermissionSet Permissions);
 /// sửa, trùng…) ⇒ đọc lại rồi trả lỗi. Lỗi hạ tầng ⇒ ném ra, bộ nhớ giữ nguyên, lần ghi sau đọc lại trước (không biết lần trước đã lưu hay chưa).
 /// Đọc trả ngay từ bộ nhớ.
 /// </summary>
-public sealed class CameraCatalogService
+public sealed partial class CameraCatalogService
 {
     private readonly ICameraStore _store;
     private readonly ISecretProtector _secrets;
@@ -232,8 +232,7 @@ public sealed class CameraCatalogService
     {
         var problems = new List<(int, CameraProblem)>();
         var active = ActiveIdentities(state);
-        var deletedVms = state.Cameras.Values.Where(c => c.Deleted && c.Settings.Type == CameraType.VmsPro)
-            .GroupBy(c => RtspUrls.StreamIdentity(c.Settings)).ToDictionary(g => g.Key, g => g.First());
+        var deletedVms = DeletedVmsCameras(state);
         var inBatch = new HashSet<string>(StringComparer.Ordinal);
         var cameras = state.Cameras.ToBuilder();
         var ids = new List<Guid>();
@@ -258,9 +257,7 @@ public sealed class CameraCatalogService
             }
             else
             {
-                var row = deletedVms.TryGetValue(identity, out var old)
-                    ? old with { Revision = old.Revision + 1, Settings = draft, Deleted = false }
-                    : new CameraRow(Guid.NewGuid(), 1, draft, Protect(draft, password, null), false);
+                var row = NewOrRevived(deletedVms, draft, Protect(draft, password, null));
                 cameras[row.Id] = row;
                 ids.Add(row.Id);
             }
@@ -271,6 +268,16 @@ public sealed class CameraCatalogService
             : new Applied(state with { Cameras = cameras.ToImmutable() }, ids,
                 [new CameraAuditEntry(code, text, Summary(state, items.Select(x => x.Draft)))], []);
     }
+
+    /// <summary>Kênh VMS Pro đã xoá mềm, theo luồng — thêm lại thì khôi phục camera cũ (giữ id, lịch sử).</summary>
+    private static Dictionary<string, CameraRow> DeletedVmsCameras(CameraCatalogState state) =>
+        state.Cameras.Values.Where(c => c.Deleted && c.Settings.Type == CameraType.VmsPro)
+            .GroupBy(c => RtspUrls.StreamIdentity(c.Settings)).ToDictionary(g => g.Key, g => g.First());
+
+    private static CameraRow NewOrRevived(Dictionary<string, CameraRow> deletedVms, CameraDraft draft, string? protectedPassword) =>
+        deletedVms.TryGetValue(RtspUrls.StreamIdentity(draft), out var old)
+            ? old with { Revision = old.Revision + 1, Settings = draft, Deleted = false }
+            : new CameraRow(Guid.NewGuid(), 1, draft, protectedPassword, false);
 
     private Applied UpdateCamera(CameraCatalogState state, Guid id, long expectedRevision, CameraDraft draft, SecretChange password)
     {

@@ -48,6 +48,9 @@ public enum CameraIssue
     VmsServerNotEmpty,
 
     SiteNotFound,
+
+    /// <summary>Giá trị trong tệp nhập không đọc được (không phải số, loại lạ…).</summary>
+    ValueInvalid,
     NotFound,
     ModifiedElsewhere,
     PermissionDenied,
@@ -71,6 +74,7 @@ public enum CameraField
     Username,
     Password,
     Site,
+    Enabled,
     Note,
 }
 

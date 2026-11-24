@@ -717,6 +717,11 @@ public sealed class CamerasPageTests : IDisposable
         public Task<CameraWriteResult> RestoreCamerasAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken) =>
             inner.RestoreCamerasAsync(ids, actor, cancellationToken);
 
+        public CameraImportPlan PreviewImport(IReadOnlyList<CameraImportRow> rows) => inner.PreviewImport(rows);
+
+        public Task<CameraWriteResult> ApplyImportAsync(IReadOnlyList<CameraImportRow> rows, AdminUser actor, CancellationToken cancellationToken) =>
+            inner.ApplyImportAsync(rows, actor, cancellationToken);
+
         public Task<CameraWriteResult> SaveVmsServerAsync(Guid? id, long expectedRevision, VmsServerDraft draft, SecretChange password, AdminUser actor, CancellationToken cancellationToken) =>
             inner.SaveVmsServerAsync(id, expectedRevision, draft, password, actor, cancellationToken);
 

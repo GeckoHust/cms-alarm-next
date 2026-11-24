@@ -1705,7 +1705,7 @@ Phiên bản {0}
     <value>không phải link rtsp:// hợp lệ</value>
   </data>
   <data name="CamIssue_UrlHasCredentials" xml:space="preserve">
-    <value>link còn tài khoản khác — chuyển tài khoản sang ô riêng</value>
+    <value>link còn kèm tài khoản — chuyển tài khoản sang ô (cột) riêng</value>
   </data>
   <data name="CamIssue_UrlHasPassword" xml:space="preserve">
     <value>link có mật khẩu trong đường dẫn — không nhận vì sẽ lộ ở danh sách và nhật ký</value>
@@ -2006,5 +2006,89 @@ Phiên bản {0}
   </data>
   <data name="Vms_AskAddChannels" xml:space="preserve">
     <value>Đã lưu máy chủ "{0}". Thêm kênh của máy chủ này vào CMS ngay?</value>
+  </data>
+  <data name="Op_CameraImport" xml:space="preserve">
+    <value>Nhập camera từ Excel</value>
+  </data>
+  <data name="Op_CameraExport" xml:space="preserve">
+    <value>Xuất camera ra Excel</value>
+  </data>
+  <data name="CamField_Enabled" xml:space="preserve">
+    <value>Sử dụng</value>
+  </data>
+  <data name="CamIssue_ValueInvalid" xml:space="preserve">
+    <value>giá trị không hợp lệ</value>
+  </data>
+  <data name="Cam_Exported" xml:space="preserve">
+    <value>Đã xuất {0} camera ra {1} (không có mật khẩu)</value>
+  </data>
+  <data name="CamImport_ColKey" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="CamImport_PasswordNote" xml:space="preserve">
+    <value>Tệp không chứa mật khẩu: camera mới phải đặt mật khẩu bằng Sửa hoặc Sửa hàng loạt sau khi nhập.</value>
+  </data>
+  <data name="CamImport_NothingToDo" xml:space="preserve">
+    <value>Không có gì để lưu.</value>
+  </data>
+  <data name="CamImport_Done" xml:space="preserve">
+    <value>Đã nhập camera từ Excel</value>
+  </data>
+  <data name="XlsxCam_Sheet" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="XlsxCam_Name" xml:space="preserve">
+    <value>Tên camera</value>
+  </data>
+  <data name="XlsxCam_Type" xml:space="preserve">
+    <value>Loại camera</value>
+  </data>
+  <data name="XlsxCam_VmsServer" xml:space="preserve">
+    <value>Máy chủ VMS</value>
+  </data>
+  <data name="XlsxCam_VmsChannel" xml:space="preserve">
+    <value>Id kênh VMS</value>
+  </data>
+  <data name="XlsxCam_Host" xml:space="preserve">
+    <value>Địa chỉ</value>
+  </data>
+  <data name="XlsxCam_Port" xml:space="preserve">
+    <value>Cổng RTSP</value>
+  </data>
+  <data name="XlsxCam_Channel" xml:space="preserve">
+    <value>Kênh số</value>
+  </data>
+  <data name="XlsxCam_MainUrl" xml:space="preserve">
+    <value>Link luồng chính</value>
+  </data>
+  <data name="XlsxCam_SubUrl" xml:space="preserve">
+    <value>Link luồng phụ</value>
+  </data>
+  <data name="XlsxCam_Username" xml:space="preserve">
+    <value>Tài khoản</value>
+  </data>
+  <data name="XlsxCam_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="XlsxCam_Enabled" xml:space="preserve">
+    <value>Sử dụng</value>
+  </data>
+  <data name="XlsxCam_Note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="XlsxCam_Password" xml:space="preserve">
+    <value>Mật khẩu</value>
+  </data>
+  <data name="XlsxCam_Issue_Empty" xml:space="preserve">
+    <value>Tệp không có sheet nào.{0}</value>
+  </data>
+  <data name="XlsxCam_Issue_ColumnMissing" xml:space="preserve">
+    <value>Thiếu cột bắt buộc: {0}</value>
+  </data>
+  <data name="XlsxCam_Issue_TooManyRows" xml:space="preserve">
+    <value>Tệp quá {0} dòng — chia nhỏ rồi nhập từng phần.</value>
+  </data>
+  <data name="XlsxCam_Issue_PasswordColumn" xml:space="preserve">
+    <value>Tệp có cột "{0}" — không nhập mật khẩu từ Excel. Xoá cột này rồi nhập lại; đặt mật khẩu bằng Sửa hoặc Sửa hàng loạt.</value>
   </data>
 </root>

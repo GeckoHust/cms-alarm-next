@@ -350,7 +350,8 @@ public static class DeviceWorkbook
     private static bool Matches(string text, string key) =>
         Languages.Any(lang => string.Equals(UiText.GetFor(key, lang), text, StringComparison.OrdinalIgnoreCase));
 
-    private static string CellText(IXLCell cell)
+    /// <summary>Chữ của ô (số nguyên không có phần thập phân, ô trống = rỗng) — dùng chung cho tệp Excel khác (camera, CAM-07).</summary>
+    internal static string CellText(IXLCell cell)
     {
         var value = cell.Value;
         if (value.IsBlank)

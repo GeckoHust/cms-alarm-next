@@ -1,6 +1,7 @@
 # Kế hoạch — Module Camera (cấu hình + trạng thái + VMS Core)
 
 > Ngày: 2026-11-23 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-24**. Phiếu: `tasks/CAM-01…07`.
+> Tiến độ 2026-11-24: CAM-01…CAM-06 commit `27d0b5c`; CAM-07 xong mã + hồ sơ review `reviews/2026-11-23-camera/`. Còn chờ: chủ dự án F5 (VMS Pro / camera thật), test PostgreSQL, Codex review.
 > Bước 0 đã xong: DB-02 + GD-02f/g commit `6cb85c0` trên `main` (gồm bản sửa mã 23001).
 
 ## 1. Bối cảnh

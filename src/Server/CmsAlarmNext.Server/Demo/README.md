@@ -44,7 +44,7 @@ trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật 
   cố định, kiểm tra camera trực tiếp luôn "chưa rõ" — **không mở socket, không chạy VMS Core**.
 - Có CSDL: trang Camera đọc / ghi bảng `vms_servers`, `cameras` (cần "Cập nhật lược đồ"). Có camera trực tiếp đang bật thì Server chạy VMS Core:
   `--vmscore=<thư mục hoặc exe>` (mặc định `{app}\vmscore`; profile dev trỏ `<repo>\.run\vmscore`). Cấu hình, log của Core ở `vmscore-data` cạnh thư mục `config`; cổng RTSP lưu ở
-  `mediaconfig.json` cạnh `dbconfig.json`. Máy đang chạy VMS Pro, hoặc Server khác đang giữ VMS Core ⇒ không chạy Core, báo lý do ở tab VMS Core.
+  `mediaconfig.json` cạnh `dbconfig.json`. Vai trò Media ở Tổng quan theo danh mục camera thật. Nhập / xuất Excel: không có mật khẩu. Máy đang chạy VMS Pro, hoặc Server khác đang giữ VMS Core ⇒ không chạy Core, báo lý do ở tab VMS Core.
 
 ## Trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc)
 

@@ -1,4 +1,5 @@
 using CmsAlarmNext.Core.Media.Model;
+using CmsAlarmNext.Server.Ui.Cameras;
 using CmsAlarmNext.Server.Ui.Controls;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
@@ -50,6 +51,8 @@ internal sealed class CamerasPage : PageForm
     private readonly ContextMenuStrip _moreMenu = new();
     private readonly ToolStripMenuItem _bulkEditItem = new();
     private readonly ToolStripMenuItem _restoreItem = new();
+    private readonly ToolStripMenuItem _importItem = new();
+    private readonly ToolStripMenuItem _exportItem = new();
     private readonly ToolStripMenuItem _columnsItem = new();
     private readonly TextBox _searchBox = UiGrid.Input(240);
 
@@ -234,6 +237,8 @@ internal sealed class CamerasPage : PageForm
         _toolTip.SetToolTip(_addChannelsButton, UiText.Get("Cam_TipAddChannels"));
         _bulkEditItem.Text = UiText.Get("Dev_BulkEdit");
         _restoreItem.Text = UiText.Get("Dev_Restore");
+        _importItem.Text = UiText.Get("Dev_Import");
+        _exportItem.Text = UiText.Get("Dev_Export");
         _columnsItem.Text = UiText.Get("Dev_Columns");
         _rowEdit.Text = UiText.Get("Dev_Edit");
         _rowTest.Text = UiText.Get("Dev_TestConnection");
@@ -324,7 +329,7 @@ internal sealed class CamerasPage : PageForm
         foreach (var (item, icon) in new (ToolStripMenuItem, IconChar)[]
         {
             (_bulkEditItem, IconChar.PenToSquare), (_restoreItem, IconChar.TrashArrowUp),
-            (_columnsItem, IconChar.TableColumns),
+            (_importItem, IconChar.FileImport), (_exportItem, IconChar.FileExport), (_columnsItem, IconChar.TableColumns),
             (_rowEdit, IconChar.PenToSquare), (_rowTest, IconChar.PlugCircleCheck), (_rowCopyUrl, IconChar.Link),
             (_rowDelete, IconChar.TrashCan), (_rowRestore, IconChar.TrashArrowUp),
         })
@@ -362,7 +367,9 @@ internal sealed class CamerasPage : PageForm
         _addChannelsButton.Click += (_, _) => AddVmsChannels(null);
         _bulkEditItem.Click += (_, _) => BulkEdit();
         _restoreItem.Click += async (_, _) => await RestoreSelectedAsync();
-        _moreMenu.Items.AddRange([_bulkEditItem, _restoreItem, new ToolStripSeparator(), _columnsItem]);
+        _importItem.Click += async (_, _) => await ImportAsync();
+        _exportItem.Click += async (_, _) => await ExportAsync();
+        _moreMenu.Items.AddRange([_bulkEditItem, _restoreItem, new ToolStripSeparator(), _importItem, _exportItem, new ToolStripSeparator(), _columnsItem]);
         UiMenus.ApplyDark(_moreMenu);
 
         // Hàng 2: chip trạng thái bên trái, bộ lọc neo bên phải
@@ -1110,6 +1117,112 @@ internal sealed class CamerasPage : PageForm
         if (cameras.Count > 0 && RequireActor(UiOperation.CameraRestore) is { } actor)
         {
             await RunWriteAsync(cameras, () => _catalog.RestoreCamerasAsync([.. cameras.Select(c => c.Id)], actor, CancellationToken.None));
+        }
+    }
+
+    private async Task ImportAsync()
+    {
+        if (RequireActor(UiOperation.CameraImport) is null)
+        {
+            return;
+        }
+
+        if (!_catalog.IsLoaded)
+        {
+            UpdateStatusLabel();   // đang báo "chưa đọc được danh mục": xem trước trên danh mục rỗng sẽ sai
+            return;
+        }
+
+        using var open = new OpenFileDialog { Filter = UiText.Get("Dev_ExcelFilter"), Title = UiText.Get("Dev_Import") };
+        if (open.ShowDialog(FindForm()) != DialogResult.OK)
+        {
+            return;
+        }
+
+        CameraWorkbookResult read;
+        var path = open.FileName;
+        var sites = _context.Services.Devices.GetSites();
+        SetBusy(true);
+        try
+        {
+            // FileShare.ReadWrite: đọc được cả khi tệp đang mở trong Excel
+            read = await Task.Run(() =>
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                return CameraWorkbook.Read(stream, sites);
+            });
+        }
+        catch (Exception ex)
+        {
+            _context.Services.Errors.Report($"Đọc tệp nhập camera {path}", ex);
+            MessageBox.Show(this, UiText.Get("Dev_ImportUnreadable") + Environment.NewLine + ex.Message, UiText.Get("Common_Error"),
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+
+        if (!read.Succeeded)
+        {
+            MessageBox.Show(this, string.Join(Environment.NewLine, read.Problems.Select(p => UiText.Format("XlsxCam_Issue_" + p.Issue, p.Detail))),
+                UiText.Get("Dev_Import"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var dialog = new CameraImportDialog(Path.GetFileName(path), _catalog.PreviewImport(read.Rows),
+            () => RequireActor(UiOperation.CameraImport) is { } actor ? _catalog.ApplyImportAsync(read.Rows, actor, CancellationToken.None) : null,
+            _context.Services.Errors);
+        if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
+        {
+            Poll();
+            ShowMessage(() => (UiText.Get("CamImport_Done"), UiTheme.StatusOk));
+        }
+    }
+
+    /// <summary>Xuất đúng các dòng đang hiện (theo bộ lọc, không gồm camera đã xoá), cùng mẫu với tệp nhập. Không có mật khẩu.</summary>
+    private async Task ExportAsync()
+    {
+        if (RequireActor(UiOperation.CameraExport) is null)
+        {
+            return;
+        }
+
+        using var save = new SaveFileDialog
+        {
+            Filter = UiText.Get("Dev_ExcelFilter"),
+            Title = UiText.Get("Dev_Export"),
+            FileName = $"camera-{DateTime.Now:yyyyMMdd-HHmm}.xlsx",
+        };
+        if (save.ShowDialog(FindForm()) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var cameras = _visible.Where(c => !c.Deleted).ToList();
+        var servers = _serverById;
+        var sites = _sites;
+        var culture = UiText.Culture;
+        var path = save.FileName;
+        SetBusy(true);
+        try
+        {
+            await Task.Run(() =>
+            {
+                using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+                CameraWorkbook.Write(stream, cameras, servers, sites, culture);
+            });
+            ShowMessage(() => (UiText.Format("Cam_Exported", cameras.Count, path), UiTheme.StatusOk));
+        }
+        catch (Exception ex)
+        {
+            _context.Services.Errors.Report($"Xuất tệp camera {path}", ex);
+            MessageBox.Show(this, ex.Message, UiText.Get("Common_Error"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            SetBusy(false);
         }
     }
 

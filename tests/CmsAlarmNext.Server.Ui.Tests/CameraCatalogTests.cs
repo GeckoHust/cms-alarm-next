@@ -255,6 +255,88 @@ public sealed class CameraCatalogTests : IAsyncDisposable
         Assert.Equal(0, _catalog.GetCore().Streams);
     }
 
+    // ───────────── Vai trò Media ở Tổng quan (CAM-07)
+
+    [Fact]
+    public async Task Media_role_is_unknown_before_loading_and_off_without_cameras()
+    {
+        Assert.Equal(HealthState.Unknown, _catalog.GetHealth());
+        await LoadAsync();
+        Assert.Equal(HealthState.Off, _catalog.GetHealth());
+
+        await _catalog.SaveCameraAsync(null, 0, Direct("10.0.0.1") with { Enabled = false }, SecretChange.Keep, Admin, default);
+        Assert.Equal(HealthState.Off, _catalog.GetHealth());
+    }
+
+    [Theory]
+    [InlineData(CameraConnectionState.Connected, CameraStatusReason.None, HealthState.Ok)]
+    [InlineData(CameraConnectionState.Disconnected, CameraStatusReason.StreamLost, HealthState.Warning)]
+    [InlineData(CameraConnectionState.Unknown, CameraStatusReason.VmsUnreachable, HealthState.Warning)]
+    [InlineData(CameraConnectionState.Unknown, CameraStatusReason.PasswordUnreadable, HealthState.Warning)]
+    [InlineData(CameraConnectionState.Unknown, CameraStatusReason.NotChecked, HealthState.Unknown)]
+    [InlineData(CameraConnectionState.Unknown, CameraStatusReason.Registering, HealthState.Unknown)]
+    [InlineData(CameraConnectionState.DisabledOnVms, CameraStatusReason.None, HealthState.Off)]
+    public async Task Media_role_follows_the_worst_camera(CameraConnectionState state, CameraStatusReason reason, HealthState expected)
+    {
+        await LoadAsync();
+        var id = (await _catalog.SaveCameraAsync(null, 0, Direct("10.0.0.1"), SecretChange.Keep, Admin, default)).Ids[0];
+        await using var catalog = NewCatalog(_runtime, new FixedStatuses(new Dictionary<Guid, CameraStatus> { [id] = new(state, reason) }));
+
+        Assert.Equal(expected, catalog.GetHealth());
+    }
+
+    [Fact]
+    public async Task One_lost_camera_among_connected_ones_is_a_warning_and_a_starting_one_is_not()
+    {
+        await LoadAsync();
+        var a = (await _catalog.SaveCameraAsync(null, 0, Direct("10.0.0.1"), SecretChange.Keep, Admin, default)).Ids[0];
+        var b = (await _catalog.SaveCameraAsync(null, 0, Direct("10.0.0.2"), SecretChange.Keep, Admin, default)).Ids[0];
+        HealthState With(CameraStatus second)
+        {
+            var statuses = new FixedStatuses(new Dictionary<Guid, CameraStatus> { [a] = new(CameraConnectionState.Connected), [b] = second });
+            return NewCatalog(_runtime, statuses).GetHealth();
+        }
+
+        Assert.Equal(HealthState.Warning, With(new CameraStatus(CameraConnectionState.Disconnected, CameraStatusReason.VmsOffline)));
+        Assert.Equal(HealthState.Ok, With(new CameraStatus(CameraConnectionState.Unknown, CameraStatusReason.Registering)));
+    }
+
+    [Fact]
+    public async Task Core_failure_is_an_error_only_when_a_direct_camera_needs_it()
+    {
+        await LoadAsync();
+        var server = await AddServerAsync();
+        var vms = (await _catalog.SaveCameraAsync(null, 0, VmsCamera(server, Guid.NewGuid()), SecretChange.Keep, Admin, default)).Ids[0];
+        _runtime.Core = new VmsCoreStatus(VmsCoreState.Failed, VmsCoreFault.AnotherInstance, 0, 0, null);
+        await using var catalog = NewCatalog(_runtime, new FixedStatuses(new Dictionary<Guid, CameraStatus> { [vms] = new(CameraConnectionState.Connected) }));
+        Assert.Equal(HealthState.Ok, catalog.GetHealth());
+
+        await _catalog.SaveCameraAsync(null, 0, Direct("10.0.0.1"), SecretChange.Keep, Admin, default);
+        Assert.Equal(HealthState.Error, catalog.GetHealth());
+    }
+
+    [Fact]
+    public void Overview_shows_the_media_role_of_the_sample_cameras()
+    {
+        using var temp = new TempDirectory();
+        using var demo = DemoEnvironment.Create(preferencesPath: temp.File("prefs.json"), startBackgroundLog: false);
+
+        // Camera mẫu có 2 camera mất kết nối
+        Assert.Equal(HealthState.Warning, demo.Services.Status.GetSnapshot().Roles.Single(r => r.Role == ServerRole.Media).State);
+    }
+
+    [Fact]
+    public async Task Import_needs_the_permission()
+    {
+        await LoadAsync();
+        var row = new CameraImportRow(2, "A", CameraType.Dahua, null, null, "10.0.0.1", null, null, null, null, null, null, null, null, []);
+
+        Assert.Equal(CameraIssue.PermissionDenied, Only(await _catalog.ApplyImportAsync([row], DeviceUser, default)));
+        Assert.True(_catalog.PreviewImport([row]).CanApply);
+        Assert.True((await _catalog.ApplyImportAsync([row], Admin, default)).Succeeded);
+        Assert.Single(_catalog.GetCameras());
+    }
+
     [Fact]
     public async Task Loading_retries_until_the_database_answers()
     {
@@ -388,8 +470,8 @@ public sealed class CameraCatalogTests : IAsyncDisposable
         return Assert.Single(result.Problems).Problem.Issue;
     }
 
-    private CameraCatalog NewCatalog(IDirectCameraRuntime? runtime) => new(
-        _service, _vms, runtime, statuses: null, "cmsnext",
+    private CameraCatalog NewCatalog(IDirectCameraRuntime? runtime, ICameraStatusSource? statuses = null) => new(
+        _service, _vms, runtime, statuses, "cmsnext",
         (login, entry, _) =>
         {
             _audit.Add((login, entry));
@@ -401,6 +483,17 @@ public sealed class CameraCatalogTests : IAsyncDisposable
 
     private async Task<Guid> AddServerAsync() =>
         (await _catalog.SaveVmsServerAsync(null, 0, ServerDraft(), SecretChange.Set("mk-vms"), Admin, default)).Ids[0];
+
+    private sealed class FixedStatuses(IReadOnlyDictionary<Guid, CameraStatus> statuses) : ICameraStatusSource
+    {
+        public long Version => 1;
+
+        public IReadOnlyDictionary<Guid, CameraStatus> Statuses => statuses;
+
+        public void Start()
+        {
+        }
+    }
 
     private sealed class FakeStore : ICameraStore
     {

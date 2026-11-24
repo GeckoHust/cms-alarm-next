@@ -66,7 +66,7 @@ internal sealed class DemoEnvironment : IDisposable
         var cameras = cameraFactory?.Invoke(sites, audit, logs) ?? DemoCameras.Create(sites, audit, logs, time);
         devices.SiteInUseElsewhere = cameras.IsSiteInUse;
         var services = new UiServices(
-            Status: new DemoServerStatusSource(time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus),
+            Status: new DemoServerStatusSource(time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus, cameras.GetHealth),
             Logs: logs,
             Audit: audit,
             Devices: deviceCatalog,

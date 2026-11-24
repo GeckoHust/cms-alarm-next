@@ -60,6 +60,11 @@ public sealed class UiOperation
     /// <summary>Kiểm tra kết nối dùng mật khẩu đã lưu ⇒ cùng quyền quản lý camera.</summary>
     public static UiOperation CameraTest { get; } = new("Op_CameraTest", Permissions.CamerasManage);
 
+    public static UiOperation CameraImport { get; } = new("Op_CameraImport", Permissions.CamerasManage);
+
+    /// <summary>Tệp xuất có địa chỉ và tài khoản camera (không có mật khẩu) ⇒ cùng quyền quản lý camera.</summary>
+    public static UiOperation CameraExport { get; } = new("Op_CameraExport", Permissions.CamerasManage);
+
     public static UiOperation VmsServerManage { get; } = new("Op_VmsServerManage", Permissions.CamerasManage);
 
     /// <summary>Đổi cổng RTSP, khởi động lại VMS Core (CAM-05).</summary>
@@ -73,7 +78,7 @@ public sealed class UiOperation
         Login, Exit, Arm, Disarm, ExportSupport,
         DeviceAdd, DeviceEdit, DeviceDelete, DeviceRestore, DeviceImport, DeviceExport,
         ChannelAdd, ChannelEdit, ChannelDelete, SiteManage,
-        CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, VmsServerManage, VmsCoreManage,
+        CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, CameraImport, CameraExport, VmsServerManage, VmsCoreManage,
         DatabaseConfig,
     ];
 

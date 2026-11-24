@@ -148,6 +148,43 @@ internal sealed class CameraCatalog : ICameraCatalog, IAsyncDisposable
             status.State == VmsCoreState.Running ? streams.Streams.Values.Count(s => s.HasVideo) : 0);
     }
 
+    /// <summary>
+    /// Vai trò Media ở Tổng quan (CAM-07). Chưa có camera đang bật ⇒ Tắt; chưa đọc được danh mục ⇒ Chưa rõ; VMS Core cần mà không chạy được ⇒ Lỗi; có camera mất kết nối hoặc chưa rõ
+    /// vì sự cố ⇒ Cảnh báo. Chưa rõ tạm thời (vừa khởi động, đang đăng ký) không tính là sự cố.
+    /// </summary>
+    internal HealthState GetHealth()
+    {
+        if (!_service.IsLoaded)
+        {
+            return HealthState.Unknown;
+        }
+
+        var enabled = _service.State.Cameras.Values.Where(c => !c.Deleted && c.Settings.Enabled).ToList();
+        if (enabled.Count == 0)
+        {
+            return HealthState.Off;
+        }
+
+        if (_runtime?.Core.State == VmsCoreState.Failed && enabled.Any(c => CameraRules.IsDirect(c.Settings.Type)))
+        {
+            return HealthState.Error;
+        }
+
+        var statuses = GetStatuses();
+        var current = enabled.Select(c => statuses.TryGetValue(c.Id, out var status) ? status : CameraStatus.NotChecked).ToList();
+        if (current.Any(s => s.State == CameraConnectionState.Disconnected || (s.State == CameraConnectionState.Unknown && !IsTransient(s.Reason))))
+        {
+            return HealthState.Warning;
+        }
+
+        return current.Any(s => s.State == CameraConnectionState.Connected) ? HealthState.Ok
+            : current.Any(s => s.State == CameraConnectionState.Unknown) ? HealthState.Unknown
+            : HealthState.Off;   // mọi camera đều bị tắt bên VMS
+    }
+
+    private static bool IsTransient(CameraStatusReason reason) => reason is CameraStatusReason.NotChecked or CameraStatusReason.SampleData
+        or CameraStatusReason.Registering or CameraStatusReason.VmsStarting;
+
     public string? GetViewUrl(Guid cameraId)
     {
         if (_runtime?.Core is not { State: VmsCoreState.Running } core
@@ -178,6 +215,11 @@ internal sealed class CameraCatalog : ICameraCatalog, IAsyncDisposable
 
     public Task<CameraWriteResult> RestoreCamerasAsync(IReadOnlyList<Guid> ids, AdminUser actor, CancellationToken cancellationToken) =>
         _service.RestoreCamerasAsync(ids, ToActor(actor), cancellationToken);
+
+    public CameraImportPlan PreviewImport(IReadOnlyList<CameraImportRow> rows) => _service.PlanImport(rows);
+
+    public Task<CameraWriteResult> ApplyImportAsync(IReadOnlyList<CameraImportRow> rows, AdminUser actor, CancellationToken cancellationToken) =>
+        _service.ImportCamerasAsync(rows, ToActor(actor), cancellationToken);
 
     public Task<CameraWriteResult> SaveVmsServerAsync(
         Guid? id, long expectedRevision, VmsServerDraft draft, SecretChange password, AdminUser actor, CancellationToken cancellationToken) =>
