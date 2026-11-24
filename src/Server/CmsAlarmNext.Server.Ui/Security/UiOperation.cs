@@ -49,6 +49,22 @@ public sealed class UiOperation
     /// <summary>Thêm / sửa / xoá site (GD-02f) — cùng quyền quản lý thiết bị.</summary>
     public static UiOperation SiteManage { get; } = new("Op_SiteManage", Permissions.DevicesManage);
 
+    public static UiOperation CameraAdd { get; } = new("Op_CameraAdd", Permissions.CamerasManage);
+
+    public static UiOperation CameraEdit { get; } = new("Op_CameraEdit", Permissions.CamerasManage);
+
+    public static UiOperation CameraDelete { get; } = new("Op_CameraDelete", Permissions.CamerasManage);
+
+    public static UiOperation CameraRestore { get; } = new("Op_CameraRestore", Permissions.CamerasManage);
+
+    /// <summary>Kiểm tra kết nối dùng mật khẩu đã lưu ⇒ cùng quyền quản lý camera.</summary>
+    public static UiOperation CameraTest { get; } = new("Op_CameraTest", Permissions.CamerasManage);
+
+    public static UiOperation VmsServerManage { get; } = new("Op_VmsServerManage", Permissions.CamerasManage);
+
+    /// <summary>Đổi cổng RTSP, khởi động lại VMS Core (CAM-05).</summary>
+    public static UiOperation VmsCoreManage { get; } = new("Op_VmsCoreManage", Permissions.CamerasManage);
+
     /// <summary>Sửa cấu hình kết nối CSDL khi CSDL đang Tốt (DB-01). CSDL chưa dùng được thì hộp mở không cần đăng nhập, như VMS.Server.</summary>
     public static UiOperation DatabaseConfig { get; } = new("Op_DatabaseConfig", Permissions.SystemManage);
 
@@ -57,6 +73,7 @@ public sealed class UiOperation
         Login, Exit, Arm, Disarm, ExportSupport,
         DeviceAdd, DeviceEdit, DeviceDelete, DeviceRestore, DeviceImport, DeviceExport,
         ChannelAdd, ChannelEdit, ChannelDelete, SiteManage,
+        CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, VmsServerManage, VmsCoreManage,
         DatabaseConfig,
     ];
 

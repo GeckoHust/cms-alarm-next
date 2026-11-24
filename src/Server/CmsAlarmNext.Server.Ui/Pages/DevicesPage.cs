@@ -1697,6 +1697,8 @@ internal sealed class DevicesPage : PageForm
             _catalog.GetSites,
             () => _catalog.GetDevices().Where(d => d.Settings.SiteId is not null).GroupBy(d => d.Settings.SiteId!.Value)
                 .ToDictionary(g => g.Key, g => g.Count()),
+            () => _context.Services.Cameras.GetCameras().Where(c => c.Settings.SiteId is not null).GroupBy(c => c.Settings.SiteId!.Value)
+                .ToDictionary(g => g.Key, g => g.Count()),
             (name, description) => RequireActor(UiOperation.SiteManage) is { } actor
                 ? _catalog.CreateSiteAsync(name, description, actor, CancellationToken.None)
                 : null,

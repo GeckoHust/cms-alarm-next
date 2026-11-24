@@ -234,9 +234,6 @@ Phiên bản {0}
   <data name="Planned_Rules" xml:space="preserve">
     <value>Luật theo đầu vào (ưu tiên, thời gian tác động, khung giờ, hành động: âm thanh, SMS / Email / Zalo, bật output, PTZ, chụp ảnh) · Lịch ARM / DISARM và lịch hoạt động theo khu vực · Còi, đèn.</value>
   </data>
-  <data name="Planned_Cameras" xml:space="preserve">
-    <value>Danh sách camera · Nhập từ VMS Pro · Chuyển tiếp luồng qua VMS Core.</value>
-  </data>
   <data name="Planned_Notifications" xml:space="preserve">
     <value>Email (SMTP / Office 365) · SMS (modem GSM, khung giờ, ARM / DISARM bằng tin nhắn) · Zalo OA · Danh bạ người nhận.</value>
   </data>
@@ -1072,7 +1069,7 @@ Phiên bản {0}
     <value>đã có site cùng tên</value>
   </data>
   <data name="DevIssue_SiteNotEmpty" xml:space="preserve">
-    <value>site còn thiết bị (kể cả thiết bị đã xoá) — chuyển thiết bị sang site khác trước</value>
+    <value>site còn thiết bị hoặc camera (kể cả đã xoá) — chuyển sang site khác trước</value>
   </data>
   <data name="DevIssue_SiteNotFound" xml:space="preserve">
     <value>site không còn (có thể đã bị xoá)</value>
@@ -1084,7 +1081,7 @@ Phiên bản {0}
     <value>chưa đọc được danh mục thiết bị từ CSDL (kiểm tra kết nối / cập nhật lược đồ) — chưa lưu gì</value>
   </data>
   <data name="Header_DemoWithDatabaseDevices" xml:space="preserve">
-    <value>Dữ liệu mẫu · Thiết bị: CSDL {0}</value>
+    <value>Dữ liệu mẫu · Thiết bị, camera: CSDL {0}</value>
   </data>
   <data name="Site_None" xml:space="preserve">
     <value>(Chưa có site)</value>
@@ -1120,7 +1117,7 @@ Phiên bản {0}
     <value>Xoá site "{0}"?</value>
   </data>
   <data name="Site_DeleteBlocked" xml:space="preserve">
-    <value>Không xoá được site "{0}": còn {1} thiết bị. Chuyển các thiết bị sang site khác (Sửa hàng loạt) rồi xoá lại.</value>
+    <value>Không xoá được site "{0}": còn {1} thiết bị, {2} camera. Chuyển sang site khác (Sửa hàng loạt) rồi xoá lại.</value>
   </data>
   <data name="Dev_ManageSites" xml:space="preserve">
     <value>Quản lý site…</value>
@@ -1382,5 +1379,632 @@ Phiên bản {0}
   </data>
   <data name="DbConfig_ForeignDatabase" xml:space="preserve">
     <value>CSDL "{0}" đã có bảng của ứng dụng khác (vd VMS) — không dùng làm CSDL của CMS Alarm Next. Chọn hoặc tạo CSDL riêng.</value>
+  </data>
+  <data name="Op_CameraAdd" xml:space="preserve">
+    <value>Thêm camera</value>
+  </data>
+  <data name="Op_CameraEdit" xml:space="preserve">
+    <value>Sửa camera</value>
+  </data>
+  <data name="Op_CameraDelete" xml:space="preserve">
+    <value>Xoá camera</value>
+  </data>
+  <data name="Op_CameraRestore" xml:space="preserve">
+    <value>Khôi phục camera</value>
+  </data>
+  <data name="Op_CameraTest" xml:space="preserve">
+    <value>Kiểm tra kết nối camera</value>
+  </data>
+  <data name="Op_VmsServerManage" xml:space="preserve">
+    <value>Quản lý máy chủ VMS Pro</value>
+  </data>
+  <data name="Op_VmsCoreManage" xml:space="preserve">
+    <value>Cấu hình VMS Core</value>
+  </data>
+  <data name="Site_ColCameras" xml:space="preserve">
+    <value>Số camera</value>
+  </data>
+  <data name="Cam_TabCameras" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="Cam_TabServers" xml:space="preserve">
+    <value>Máy chủ VMS Pro</value>
+  </data>
+  <data name="Cam_TabCore" xml:space="preserve">
+    <value>VMS Core</value>
+  </data>
+  <data name="Cam_Add" xml:space="preserve">
+    <value>Thêm camera</value>
+  </data>
+  <data name="Cam_EditTitle" xml:space="preserve">
+    <value>Sửa camera {0}</value>
+  </data>
+  <data name="Cam_AddVmsChannels" xml:space="preserve">
+    <value>Thêm nhiều kênh từ VMS Pro</value>
+  </data>
+  <data name="Cam_TipAdd" xml:space="preserve">
+    <value>Thêm camera (Ctrl+N)</value>
+  </data>
+  <data name="Cam_TipEdit" xml:space="preserve">
+    <value>Sửa camera đang chọn (F2, bấm đúp)</value>
+  </data>
+  <data name="Cam_TipTest" xml:space="preserve">
+    <value>Kiểm tra kết nối camera đang chọn bằng cấu hình đã lưu</value>
+  </data>
+  <data name="Cam_TipDelete" xml:space="preserve">
+    <value>Xoá camera đang chọn (Del)</value>
+  </data>
+  <data name="Cam_SearchPlaceholder" xml:space="preserve">
+    <value>Tìm tên, địa chỉ…</value>
+  </data>
+  <data name="Cam_AllTypes" xml:space="preserve">
+    <value>Mọi loại</value>
+  </data>
+  <data name="Cam_Status" xml:space="preserve">
+    <value>Đang hiện {0} / {1} camera · Đã chọn {2}</value>
+  </data>
+  <data name="Cam_NotLoaded" xml:space="preserve">
+    <value>Chưa đọc được danh mục camera từ CSDL (kiểm tra kết nối / cập nhật lược đồ) — chưa cho ghi</value>
+  </data>
+  <data name="Cam_ServerMissing" xml:space="preserve">
+    <value>(máy chủ VMS không còn)</value>
+  </data>
+  <data name="Cam_CopyUrl" xml:space="preserve">
+    <value>Sao chép link xem (RTSP)</value>
+  </data>
+  <data name="Cam_UrlCopied" xml:space="preserve">
+    <value>Đã sao chép {0} — người xem từ máy khác nhập tài khoản của camera</value>
+  </data>
+  <data name="Cam_EnabledHint" xml:space="preserve">
+    <value>Đang dùng</value>
+  </data>
+  <data name="Cam_ClearPassword" xml:space="preserve">
+    <value>Xoá mật khẩu đã lưu (camera không cần đăng nhập)</value>
+  </data>
+  <data name="Cam_PasswordKeepHint" xml:space="preserve">
+    <value>Để trống mật khẩu = giữ mật khẩu đã lưu. Đổi địa chỉ, cổng hoặc tài khoản thì phải nhập lại mật khẩu.</value>
+  </data>
+  <data name="Cam_DirectHint" xml:space="preserve">
+    <value>Camera đi qua VMS Core của CMS. Camera không cần đăng nhập thì để trống tài khoản và mật khẩu.</value>
+  </data>
+  <data name="Cam_VmsHint" xml:space="preserve">
+    <value>Hình đi qua VMS Pro, dùng tài khoản của máy chủ VMS.</value>
+  </data>
+  <data name="Cam_Testing" xml:space="preserve">
+    <value>Đang kiểm tra kết nối…</value>
+  </data>
+  <data name="Cam_DiscardChanges" xml:space="preserve">
+    <value>Bỏ các thay đổi chưa lưu của camera?</value>
+  </data>
+  <data name="Cam_ChangeType" xml:space="preserve">
+    <value>Đổi loại camera từ {0} sang {1}? Kết nối đang lưu sẽ được thay bằng kết nối theo loại mới khi bấm Lưu.</value>
+  </data>
+  <data name="Cam_SecAccount" xml:space="preserve">
+    <value>Tài khoản camera trực tiếp</value>
+  </data>
+  <data name="Cam_BulkHeader" xml:space="preserve">
+    <value>Đổi các trường đã chọn cho {0} camera:</value>
+  </data>
+  <data name="Cam_BulkAccountHint" xml:space="preserve">
+    <value>Áp một tài khoản cho mọi camera đã chọn. Để trống cả hai = bỏ tài khoản.</value>
+  </data>
+  <data name="Cam_BulkAccountVms" xml:space="preserve">
+    <value>Vùng chọn có {0} camera VMS Pro — loại này không dùng tài khoản riêng, đổi tài khoản sẽ bị từ chối.</value>
+  </data>
+  <data name="Cam_DeleteQuestion" xml:space="preserve">
+    <value>Xoá {0} camera?</value>
+  </data>
+  <data name="Cam_DeleteNote" xml:space="preserve">
+    <value>Camera được ẩn khỏi danh sách, giữ lịch sử và khôi phục được. VMS Core ngừng kéo luồng camera trực tiếp.</value>
+  </data>
+  <data name="Cam_DeleteConfirm" xml:space="preserve">
+    <value>Xoá {0} camera</value>
+  </data>
+  <data name="CamCol_index" xml:space="preserve">
+    <value>STT</value>
+  </data>
+  <data name="CamCol_name" xml:space="preserve">
+    <value>Tên camera</value>
+  </data>
+  <data name="CamCol_type" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="CamCol_address" xml:space="preserve">
+    <value>Máy chủ / địa chỉ</value>
+  </data>
+  <data name="CamCol_channel" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="CamCol_site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="CamCol_codec" xml:space="preserve">
+    <value>Hình</value>
+  </data>
+  <data name="CamCol_state" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="CamCol_note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="CamType_VmsPro" xml:space="preserve">
+    <value>VMS Pro</value>
+  </data>
+  <data name="CamType_Hikvision" xml:space="preserve">
+    <value>Hikvision</value>
+  </data>
+  <data name="CamType_Dahua" xml:space="preserve">
+    <value>Dahua / KBVISION</value>
+  </data>
+  <data name="CamType_Uniview" xml:space="preserve">
+    <value>Uniview</value>
+  </data>
+  <data name="CamType_UniviewNvr" xml:space="preserve">
+    <value>Uniview NVR</value>
+  </data>
+  <data name="CamType_CustomRtsp" xml:space="preserve">
+    <value>RTSP tự nhập</value>
+  </data>
+  <data name="CamState_Unknown" xml:space="preserve">
+    <value>Chưa rõ</value>
+  </data>
+  <data name="CamState_Connected" xml:space="preserve">
+    <value>Có kết nối</value>
+  </data>
+  <data name="CamState_Disconnected" xml:space="preserve">
+    <value>Mất kết nối</value>
+  </data>
+  <data name="CamState_Disabled" xml:space="preserve">
+    <value>Đã tắt</value>
+  </data>
+  <data name="CamState_DisabledOnVms" xml:space="preserve">
+    <value>Đã tắt trên VMS</value>
+  </data>
+  <data name="CamReason_None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="CamReason_NotChecked" xml:space="preserve">
+    <value>chưa kiểm</value>
+  </data>
+  <data name="CamReason_SampleData" xml:space="preserve">
+    <value>dữ liệu mẫu, không mở kết nối</value>
+  </data>
+  <data name="CamReason_VmsPasswordMissing" xml:space="preserve">
+    <value>máy chủ VMS chưa có mật khẩu dùng được</value>
+  </data>
+  <data name="CamReason_VmsUnreachable" xml:space="preserve">
+    <value>không kết nối được máy chủ VMS</value>
+  </data>
+  <data name="CamReason_VmsTimeout" xml:space="preserve">
+    <value>máy chủ VMS không trả lời kịp</value>
+  </data>
+  <data name="CamReason_VmsLoginRefused" xml:space="preserve">
+    <value>VMS từ chối đăng nhập (sai tài khoản, mật khẩu, hoặc IP bị chặn)</value>
+  </data>
+  <data name="CamReason_VmsBusy" xml:space="preserve">
+    <value>VMS bận, đang khởi động lại hoặc hết phiên đăng nhập</value>
+  </data>
+  <data name="CamReason_VmsSessionRejected" xml:space="preserve">
+    <value>VMS không nhận phiên đăng nhập</value>
+  </data>
+  <data name="CamReason_VmsRejected" xml:space="preserve">
+    <value>VMS từ chối thao tác (thiếu quyền)</value>
+  </data>
+  <data name="CamReason_VmsNotSupported" xml:space="preserve">
+    <value>bản VMS Pro này chưa có lệnh cần dùng</value>
+  </data>
+  <data name="CamReason_VmsInvalidResponse" xml:space="preserve">
+    <value>trả lời không phải của VMS Pro</value>
+  </data>
+  <data name="CamReason_NotListedOnVms" xml:space="preserve">
+    <value>VMS không liệt kê camera này</value>
+  </data>
+  <data name="CamReason_VmsDisabled" xml:space="preserve">
+    <value>camera bị tắt bên VMS</value>
+  </data>
+  <data name="CamReason_VmsStarting" xml:space="preserve">
+    <value>VMS chưa quan sát được camera (đang khởi động)</value>
+  </data>
+  <data name="CamReason_VmsLicenseLimited" xml:space="preserve">
+    <value>VMS tạm dừng camera do vượt license</value>
+  </data>
+  <data name="CamReason_VmsOffline" xml:space="preserve">
+    <value>VMS báo mất kết nối</value>
+  </data>
+  <data name="CamReason_CoreNotRunning" xml:space="preserve">
+    <value>VMS Core không chạy</value>
+  </data>
+  <data name="CamReason_CoreDataStale" xml:space="preserve">
+    <value>lâu không có số liệu từ VMS Core</value>
+  </data>
+  <data name="CamReason_Registering" xml:space="preserve">
+    <value>đang đăng ký luồng</value>
+  </data>
+  <data name="CamReason_PasswordUnreadable" xml:space="preserve">
+    <value>không đọc được mật khẩu đã lưu, cần nhập lại</value>
+  </data>
+  <data name="CamReason_StreamUnauthorized" xml:space="preserve">
+    <value>camera từ chối tài khoản / mật khẩu</value>
+  </data>
+  <data name="CamReason_StreamNotFound" xml:space="preserve">
+    <value>camera không có luồng này (sai kênh hoặc link)</value>
+  </data>
+  <data name="CamReason_StreamRefused" xml:space="preserve">
+    <value>không có dịch vụ RTSP ở địa chỉ / cổng này</value>
+  </data>
+  <data name="CamReason_StreamTimeout" xml:space="preserve">
+    <value>camera không trả lời kịp</value>
+  </data>
+  <data name="CamReason_StreamFailed" xml:space="preserve">
+    <value>VMS Core không kéo được luồng</value>
+  </data>
+  <data name="CamReason_StreamLost" xml:space="preserve">
+    <value>mất hình, VMS Core đang kéo lại</value>
+  </data>
+  <data name="CamField_Name" xml:space="preserve">
+    <value>Tên camera</value>
+  </data>
+  <data name="CamField_Type" xml:space="preserve">
+    <value>Loại camera</value>
+  </data>
+  <data name="CamField_VmsServer" xml:space="preserve">
+    <value>Máy chủ VMS</value>
+  </data>
+  <data name="CamField_VmsChannel" xml:space="preserve">
+    <value>Kênh VMS</value>
+  </data>
+  <data name="CamField_Host" xml:space="preserve">
+    <value>Địa chỉ</value>
+  </data>
+  <data name="CamField_Port" xml:space="preserve">
+    <value>Cổng</value>
+  </data>
+  <data name="CamField_Channel" xml:space="preserve">
+    <value>Kênh số</value>
+  </data>
+  <data name="CamField_MainUrl" xml:space="preserve">
+    <value>Link luồng chính</value>
+  </data>
+  <data name="CamField_SubUrl" xml:space="preserve">
+    <value>Link luồng phụ</value>
+  </data>
+  <data name="CamField_Username" xml:space="preserve">
+    <value>Tài khoản</value>
+  </data>
+  <data name="CamField_Password" xml:space="preserve">
+    <value>Mật khẩu</value>
+  </data>
+  <data name="CamField_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="CamField_Note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="CamIssue_NameRequired" xml:space="preserve">
+    <value>chưa nhập</value>
+  </data>
+  <data name="CamIssue_TextTooLong" xml:space="preserve">
+    <value>quá dài</value>
+  </data>
+  <data name="CamIssue_TypeMismatch" xml:space="preserve">
+    <value>kết nối không khớp loại camera</value>
+  </data>
+  <data name="CamIssue_HostInvalid" xml:space="preserve">
+    <value>không phải địa chỉ hợp lệ</value>
+  </data>
+  <data name="CamIssue_HostLoopback" xml:space="preserve">
+    <value>không dùng localhost / 127.0.0.1 — máy khác không xem được</value>
+  </data>
+  <data name="CamIssue_PortInvalid" xml:space="preserve">
+    <value>phải từ 1 đến 65535</value>
+  </data>
+  <data name="CamIssue_ChannelInvalid" xml:space="preserve">
+    <value>phải từ 1 đến 1024</value>
+  </data>
+  <data name="CamIssue_UrlInvalid" xml:space="preserve">
+    <value>không phải link rtsp:// hợp lệ</value>
+  </data>
+  <data name="CamIssue_UrlHasCredentials" xml:space="preserve">
+    <value>link còn tài khoản khác — chuyển tài khoản sang ô riêng</value>
+  </data>
+  <data name="CamIssue_UrlHasPassword" xml:space="preserve">
+    <value>link có mật khẩu trong đường dẫn — không nhận vì sẽ lộ ở danh sách và nhật ký</value>
+  </data>
+  <data name="CamIssue_UsernameRequired" xml:space="preserve">
+    <value>chưa nhập tài khoản</value>
+  </data>
+  <data name="CamIssue_PasswordRequired" xml:space="preserve">
+    <value>chưa nhập mật khẩu</value>
+  </data>
+  <data name="CamIssue_PasswordReenterRequired" xml:space="preserve">
+    <value>phải nhập lại mật khẩu (địa chỉ, cổng hoặc tài khoản đã đổi, hoặc không đọc được mật khẩu đã lưu)</value>
+  </data>
+  <data name="CamIssue_AccountNotApplicable" xml:space="preserve">
+    <value>camera VMS Pro không dùng tài khoản riêng</value>
+  </data>
+  <data name="CamIssue_DuplicateStream" xml:space="preserve">
+    <value>đã có camera khác cùng luồng</value>
+  </data>
+  <data name="CamIssue_DuplicateInBatch" xml:space="preserve">
+    <value>trùng trong danh sách đang thêm</value>
+  </data>
+  <data name="CamIssue_VmsServerRequired" xml:space="preserve">
+    <value>chưa chọn máy chủ VMS</value>
+  </data>
+  <data name="CamIssue_VmsChannelRequired" xml:space="preserve">
+    <value>chưa chọn kênh</value>
+  </data>
+  <data name="CamIssue_VmsServerNotFound" xml:space="preserve">
+    <value>máy chủ VMS không còn (có thể đã bị xoá)</value>
+  </data>
+  <data name="CamIssue_VmsServerDuplicate" xml:space="preserve">
+    <value>đã có máy chủ VMS cùng địa chỉ và cổng</value>
+  </data>
+  <data name="CamIssue_VmsServerNotEmpty" xml:space="preserve">
+    <value>máy chủ VMS còn camera — xoá hoặc chuyển các camera trước</value>
+  </data>
+  <data name="CamIssue_SiteNotFound" xml:space="preserve">
+    <value>site không còn (có thể đã bị xoá)</value>
+  </data>
+  <data name="CamIssue_NotFound" xml:space="preserve">
+    <value>không tìm thấy camera (có thể đã bị xoá)</value>
+  </data>
+  <data name="CamIssue_ModifiedElsewhere" xml:space="preserve">
+    <value>vừa được sửa ở nơi khác — mở lại để xem bản mới</value>
+  </data>
+  <data name="CamIssue_PermissionDenied" xml:space="preserve">
+    <value>tài khoản không có quyền quản lý camera</value>
+  </data>
+  <data name="CamIssue_SourceUnavailable" xml:space="preserve">
+    <value>chưa đọc được danh mục camera (kiểm tra kết nối CSDL / cập nhật lược đồ) — chưa lưu gì</value>
+  </data>
+  <data name="VmsState_Unknown" xml:space="preserve">
+    <value>Chưa rõ</value>
+  </data>
+  <data name="VmsState_Starting" xml:space="preserve">
+    <value>Đang khởi động</value>
+  </data>
+  <data name="VmsState_Offline" xml:space="preserve">
+    <value>Mất kết nối</value>
+  </data>
+  <data name="VmsState_Connected" xml:space="preserve">
+    <value>Có kết nối</value>
+  </data>
+  <data name="VmsState_Recording" xml:space="preserve">
+    <value>Đang ghi hình</value>
+  </data>
+  <data name="VmsChannel_New" xml:space="preserve">
+    <value>Mới</value>
+  </data>
+  <data name="VmsChannel_Added" xml:space="preserve">
+    <value>Đã thêm</value>
+  </data>
+  <data name="VmsChannel_SameIpAsDirect" xml:space="preserve">
+    <value>Trùng IP với {0} (hai kết nối)</value>
+  </data>
+  <data name="VmsChannel_MissingOnVms" xml:space="preserve">
+    <value>Không còn trên VMS</value>
+  </data>
+  <data name="VmsChannel_ThisCamera" xml:space="preserve">
+    <value>Camera này</value>
+  </data>
+  <data name="VmsCol_name" xml:space="preserve">
+    <value>Tên kênh</value>
+  </data>
+  <data name="VmsCol_ip" xml:space="preserve">
+    <value>Địa chỉ IP</value>
+  </data>
+  <data name="VmsCol_codec" xml:space="preserve">
+    <value>Hình</value>
+  </data>
+  <data name="VmsCol_state" xml:space="preserve">
+    <value>Trên VMS</value>
+  </data>
+  <data name="VmsCol_availability" xml:space="preserve">
+    <value>Trong CMS</value>
+  </data>
+  <data name="Vms_Add" xml:space="preserve">
+    <value>Thêm máy chủ VMS Pro</value>
+  </data>
+  <data name="Vms_EditTitle" xml:space="preserve">
+    <value>Sửa máy chủ {0}</value>
+  </data>
+  <data name="Vms_SecInfo" xml:space="preserve">
+    <value>Máy chủ VMS Pro</value>
+  </data>
+  <data name="Vms_SecServer" xml:space="preserve">
+    <value>Máy chủ</value>
+  </data>
+  <data name="Vms_SecChannels" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="Vms_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="Vms_ApiPort" xml:space="preserve">
+    <value>Cổng API</value>
+  </data>
+  <data name="Vms_AccountHint" xml:space="preserve">
+    <value>Dùng tài khoản VMS riêng cho CMS, chỉ quyền xem (VMS Pro dùng HTTP, không mã hoá).</value>
+  </data>
+  <data name="Vms_PasswordKeepHint" xml:space="preserve">
+    <value>Để trống mật khẩu = giữ mật khẩu đã lưu. Đổi địa chỉ, cổng hoặc tài khoản thì phải nhập lại.</value>
+  </data>
+  <data name="Vms_PasswordSaved" xml:space="preserve">
+    <value>Đã lưu</value>
+  </data>
+  <data name="Vms_PasswordMissing" xml:space="preserve">
+    <value>Chưa có</value>
+  </data>
+  <data name="Vms_Testing" xml:space="preserve">
+    <value>Đang đăng nhập thử VMS Pro…</value>
+  </data>
+  <data name="Vms_TestOk" xml:space="preserve">
+    <value>Đăng nhập được, thấy {0} camera</value>
+  </data>
+  <data name="Vms_TestFailed" xml:space="preserve">
+    <value>Chưa kiểm được: {0}</value>
+  </data>
+  <data name="Vms_ListFailed" xml:space="preserve">
+    <value>Chưa lấy được danh sách kênh: {0}</value>
+  </data>
+  <data name="Vms_KeepsChannel" xml:space="preserve">
+    <value>Kênh đang lưu được giữ nguyên.</value>
+  </data>
+  <data name="Vms_PickServer" xml:space="preserve">
+    <value>Chọn máy chủ VMS (hoặc bấm + để thêm).</value>
+  </data>
+  <data name="Vms_Loading" xml:space="preserve">
+    <value>Đang lấy danh sách kênh…</value>
+  </data>
+  <data name="Vms_SearchChannel" xml:space="preserve">
+    <value>Tìm tên kênh, IP…</value>
+  </data>
+  <data name="Vms_Refresh" xml:space="preserve">
+    <value>Làm mới</value>
+  </data>
+  <data name="Vms_ChannelCount" xml:space="preserve">
+    <value>{0} kênh · {1} kênh chưa thêm — bấm dòng để chọn</value>
+  </data>
+  <data name="Vms_AddSummary" xml:space="preserve">
+    <value>{0} kênh · {1} mới · {2} đã thêm · {3} trùng IP camera trực tiếp · {4} không còn trên VMS</value>
+  </data>
+  <data name="Vms_AddCount" xml:space="preserve">
+    <value>Thêm {0} camera</value>
+  </data>
+  <data name="Vms_SelectAllNew" xml:space="preserve">
+    <value>Chọn mọi kênh mới</value>
+  </data>
+  <data name="Vms_ClearSelection" xml:space="preserve">
+    <value>Bỏ chọn</value>
+  </data>
+  <data name="Vms_DeleteConfirm" xml:space="preserve">
+    <value>Xoá máy chủ VMS "{0}"? Mật khẩu đã lưu sẽ bị xoá.</value>
+  </data>
+  <data name="Vms_DeleteBlocked" xml:space="preserve">
+    <value>Không xoá được máy chủ "{0}": còn {1} camera đang dùng.</value>
+  </data>
+  <data name="VmsSrvCol_name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="VmsSrvCol_address" xml:space="preserve">
+    <value>Địa chỉ</value>
+  </data>
+  <data name="VmsSrvCol_username" xml:space="preserve">
+    <value>Tài khoản</value>
+  </data>
+  <data name="VmsSrvCol_password" xml:space="preserve">
+    <value>Mật khẩu</value>
+  </data>
+  <data name="VmsSrvCol_cameras" xml:space="preserve">
+    <value>Số camera</value>
+  </data>
+  <data name="VmsCoreState_Stopped" xml:space="preserve">
+    <value>Không chạy (chưa có camera trực tiếp nào đang bật)</value>
+  </data>
+  <data name="VmsCoreState_Starting" xml:space="preserve">
+    <value>Đang khởi động</value>
+  </data>
+  <data name="VmsCoreState_Running" xml:space="preserve">
+    <value>Đang chạy</value>
+  </data>
+  <data name="VmsCoreState_Failed" xml:space="preserve">
+    <value>Không chạy được (đang tự thử lại)</value>
+  </data>
+  <data name="VmsCoreFault_NotInstalled" xml:space="preserve">
+    <value>không có VMSCoreServer.exe</value>
+  </data>
+  <data name="VmsCoreFault_AnotherInstance" xml:space="preserve">
+    <value>máy đang chạy VMS Pro hoặc VMS Core khác — hãy thêm camera vào VMS Pro rồi chọn loại VMS Pro</value>
+  </data>
+  <data name="VmsCoreFault_OtherServer" xml:space="preserve">
+    <value>một CMS Alarm Next Server khác trên máy này đang giữ VMS Core</value>
+  </data>
+  <data name="VmsCoreFault_PortBusy" xml:space="preserve">
+    <value>cổng RTSP đang bị chương trình khác dùng</value>
+  </data>
+  <data name="VmsCoreFault_ConfigInvalid" xml:space="preserve">
+    <value>tệp cấu hình cổng không đọc được</value>
+  </data>
+  <data name="VmsCoreFault_StartFailed" xml:space="preserve">
+    <value>không khởi động được tiến trình</value>
+  </data>
+  <data name="VmsCoreFault_ExitedEarly" xml:space="preserve">
+    <value>tiến trình thoát ngay sau khi chạy</value>
+  </data>
+  <data name="VmsCoreFault_NoAnswer" xml:space="preserve">
+    <value>tiến trình chạy nhưng không trả lời</value>
+  </data>
+  <data name="VmsCore_Sample" xml:space="preserve">
+    <value>Dữ liệu mẫu — không chạy VMS Core</value>
+  </data>
+  <data name="VmsCore_State" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="VmsCore_Port" xml:space="preserve">
+    <value>Cổng RTSP đang dùng</value>
+  </data>
+  <data name="VmsCore_Cameras" xml:space="preserve">
+    <value>Camera trực tiếp</value>
+  </data>
+  <data name="VmsCore_CameraCount" xml:space="preserve">
+    <value>{0} đang bật · {1} không kéo được</value>
+  </data>
+  <data name="VmsCore_Streams" xml:space="preserve">
+    <value>Luồng đang có hình</value>
+  </data>
+  <data name="VmsCore_Detail" xml:space="preserve">
+    <value>Lỗi gần nhất</value>
+  </data>
+  <data name="VmsCore_ConfiguredPort" xml:space="preserve">
+    <value>Cổng RTSP cấu hình</value>
+  </data>
+  <data name="VmsCore_PortHint" xml:space="preserve">
+    <value>0 = tự chọn cổng trống (từ 8554)</value>
+  </data>
+  <data name="VmsCore_SavePort" xml:space="preserve">
+    <value>Lưu cổng</value>
+  </data>
+  <data name="VmsCore_Restart" xml:space="preserve">
+    <value>Khởi động lại</value>
+  </data>
+  <data name="VmsCore_PortSaved" xml:space="preserve">
+    <value>Đã lưu cổng — VMS Core khởi động lại</value>
+  </data>
+  <data name="VmsCore_Restarting" xml:space="preserve">
+    <value>Đang khởi động lại VMS Core</value>
+  </data>
+  <data name="VmsCore_Help" xml:space="preserve">
+    <value>VMS Core kéo camera trực tiếp và phát lại qua RTSP cho máy khác xem; người xem đăng nhập bằng tài khoản của camera. Máy khác muốn xem thì mở cổng RTSP này trên tường lửa của máy Server.</value>
+  </data>
+  <data name="Cam_AndMore" xml:space="preserve">
+    <value>và {0} camera khác</value>
+  </data>
+  <data name="Cam_SelectOne" xml:space="preserve">
+    <value>Chọn đúng một camera chưa xoá trước.</value>
+  </data>
+  <data name="Cam_SelectAny" xml:space="preserve">
+    <value>Chọn ít nhất một camera chưa xoá trước.</value>
+  </data>
+  <data name="Vms_SelectOne" xml:space="preserve">
+    <value>Chọn một máy chủ trước.</value>
+  </data>
+  <data name="VmsCore_PortUnchanged" xml:space="preserve">
+    <value>Cổng chưa đổi.</value>
+  </data>
+  <data name="Cam_AddChannelsButton" xml:space="preserve">
+    <value>Thêm kênh VMS Pro…</value>
+  </data>
+  <data name="Cam_TipAddChannels" xml:space="preserve">
+    <value>Chọn nhiều kênh trong danh sách camera của VMS Pro để thêm vào CMS</value>
+  </data>
+  <data name="Cam_ChannelsAdded" xml:space="preserve">
+    <value>Đã thêm {0} camera từ VMS Pro</value>
+  </data>
+  <data name="Vms_AddChannels" xml:space="preserve">
+    <value>Thêm kênh…</value>
+  </data>
+  <data name="Vms_AskAddChannels" xml:space="preserve">
+    <value>Đã lưu máy chủ "{0}". Thêm kênh của máy chủ này vào CMS ngay?</value>
   </data>
 </root>

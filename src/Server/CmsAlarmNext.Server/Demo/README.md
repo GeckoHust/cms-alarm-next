@@ -27,7 +27,7 @@ trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật 
 - Tệp cấu hình có nhưng hỏng / chép từ máy khác ⇒ không đăng nhập được (không rơi về tài khoản mẫu) cho tới khi sửa trong hộp Cấu hình CSDL.
 - Bảng `users` trống ⇒ Server tự tạo `admin` / `Admin@12345`, **buộc đặt mật khẩu mới** ở lần đăng nhập đầu. Chỉ tạo một lần (khoá `default_admin_created_at`
   trong `system_info`).
-- Các trang khác vẫn là dữ liệu mẫu (nhãn "Dữ liệu mẫu" vẫn hiện).
+- Trang Thiết bị và Camera đọc / ghi CSDL; các trang khác vẫn là dữ liệu mẫu (nhãn "Dữ liệu mẫu" vẫn hiện).
 
 ## Thiết bị mẫu (GD-02)
 
@@ -37,6 +37,14 @@ trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật 
 - GD-02c: thiết bị mẫu có sẵn đủ 6 DI + 6 DO (số kênh **đếm từ 0**: DI0–DI5, DO0–DO5); thiết bị thêm mới **chưa có kênh** — thêm / xoá ở tab Kênh,
   số kênh giới hạn theo hồ sơ (ADAM-6060: 0–5).
 - Luật trong `DemoDeviceCatalog` (mã trùng, địa chỉ trùng, nhập nguyên khối…) chỉ để xem giao diện — **không phải đặc tả**, không chép sang Core.
+
+## Camera (CAM-05)
+
+- `--no-db` / `--legacy-db`: `DemoCameras` — 2 máy chủ VMS Pro giả, camera mẫu không gắn site. Luật là luật thật của lõi (`CameraCatalogService`), nơi lưu trong bộ nhớ; VMS Pro trả danh sách
+  cố định, kiểm tra camera trực tiếp luôn "chưa rõ" — **không mở socket, không chạy VMS Core**.
+- Có CSDL: trang Camera đọc / ghi bảng `vms_servers`, `cameras` (cần "Cập nhật lược đồ"). Có camera trực tiếp đang bật thì Server chạy VMS Core:
+  `--vmscore=<thư mục hoặc exe>` (mặc định `{app}\vmscore`; profile dev trỏ `<repo>\.run\vmscore`). Cấu hình, log của Core ở `vmscore-data` cạnh thư mục `config`; cổng RTSP lưu ở
+  `mediaconfig.json` cạnh `dbconfig.json`. Máy đang chạy VMS Pro, hoặc Server khác đang giữ VMS Core ⇒ không chạy Core, báo lý do ở tab VMS Core.
 
 ## Trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc)
 

@@ -4,7 +4,6 @@ using CmsAlarmNext.Infrastructure.Database;
 using CmsAlarmNext.Infrastructure.Devices;
 using CmsAlarmNext.Server.Ui.Data;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace CmsAlarmNext.Server.Devices;
 
@@ -164,45 +163,28 @@ internal sealed class EfDeviceStore : IDeviceStore
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return null;
         }
-        catch (Exception ex) when (Constraint(ex) is { } violation)
+        catch (Exception ex) when (PostgresViolation.Find(ex) is { } violation)
         {
-            return violation switch
-            {
-                (PostgresErrorCodes.UniqueViolation, DeviceEntity.AddressUniqueIndex) => new DeviceProblem(DeviceIssue.AddressDuplicate, DeviceField.Host),
-                (PostgresErrorCodes.UniqueViolation, SiteEntity.NameUniqueIndex) => new DeviceProblem(DeviceIssue.SiteNameDuplicate),
-                (PostgresErrorCodes.UniqueViolation, "pk_device_channels") => new DeviceProblem(DeviceIssue.ChannelDuplicate, DeviceField.ChannelIndex),
-                (PostgresErrorCodes.ForeignKeyViolation, DeviceEntity.SiteForeignKey) when changes.SitesRemoved.Count > 0 =>
-                    new DeviceProblem(DeviceIssue.SiteNotEmpty),
-                (PostgresErrorCodes.ForeignKeyViolation, DeviceEntity.SiteForeignKey) => new DeviceProblem(DeviceIssue.SiteNotFound, DeviceField.Site),
-                (PostgresErrorCodes.ForeignKeyViolation, "fk_device_channels_devices") => new DeviceProblem(DeviceIssue.NotFound, DeviceField.Device),
-                // Khoá chính trùng (id đã có — nơi khác vừa thêm) hoặc ràng buộc khác: coi là dữ liệu đã đổi ở nơi khác
-                _ => new DeviceProblem(DeviceIssue.ModifiedElsewhere),
-            };
+            return ToProblem(violation, changes.SitesRemoved.Count > 0);
         }
 
         // Thoát sớm bằng return (lỗi nghiệp vụ) ⇒ giao dịch chưa commit bị huỷ khi dispose
     }
 
-    /// <summary>
-    /// Vi phạm unique / khoá ngoại trong chuỗi ngoại lệ. PostgreSQL 18 báo xoá dòng đang được tham chiếu qua khoá ngoại <c>ON DELETE RESTRICT</c>
-    /// bằng mã riêng 23001 (<c>restrict_violation</c>), bản trước 18 báo 23503 — quy về 23503 để xử lý như nhau (xoá site còn thiết bị).
-    /// </summary>
-    internal static (string SqlState, string? ConstraintName)? Constraint(Exception ex)
+    /// <param name="removingSites">
+    /// Đang xoá site: mọi vi phạm khoá ngoại = còn thứ tham chiếu site (thiết bị, camera, và bảng thêm sau này) ⇒ "site chưa trống".
+    /// </param>
+    internal static DeviceProblem ToProblem(PostgresViolation violation, bool removingSites) => violation switch
     {
-        for (var current = ex; current is not null; current = current.InnerException)
-        {
-            if (current is PostgresException
-                {
-                    SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation,
-                } pg)
-            {
-                var state = pg.SqlState == PostgresErrorCodes.RestrictViolation ? PostgresErrorCodes.ForeignKeyViolation : pg.SqlState;
-                return (state, pg.ConstraintName);
-            }
-        }
-
-        return null;
-    }
+        { IsForeignKey: false, Constraint: DeviceEntity.AddressUniqueIndex } => new DeviceProblem(DeviceIssue.AddressDuplicate, DeviceField.Host),
+        { IsForeignKey: false, Constraint: SiteEntity.NameUniqueIndex } => new DeviceProblem(DeviceIssue.SiteNameDuplicate),
+        { IsForeignKey: false, Constraint: "pk_device_channels" } => new DeviceProblem(DeviceIssue.ChannelDuplicate, DeviceField.ChannelIndex),
+        { IsForeignKey: true } when removingSites => new DeviceProblem(DeviceIssue.SiteNotEmpty),
+        { IsForeignKey: true, Constraint: DeviceEntity.SiteForeignKey } => new DeviceProblem(DeviceIssue.SiteNotFound, DeviceField.Site),
+        { IsForeignKey: true, Constraint: "fk_device_channels_devices" } => new DeviceProblem(DeviceIssue.NotFound, DeviceField.Device),
+        // Khoá chính trùng (id đã có — nơi khác vừa thêm) hoặc ràng buộc khác: coi là dữ liệu đã đổi ở nơi khác
+        _ => new DeviceProblem(DeviceIssue.ModifiedElsewhere),
+    };
 
     private static DeviceSite ToSite(SiteEntity s) => new(s.Id, s.Name, s.Description ?? string.Empty, s.Revision);
 

@@ -241,7 +241,7 @@ public partial class MainForm : MaterialForm
     {
         Text = UiText.Format("App_TitleWithVersion", _services.Version);
         notifyIcon.Text = UiText.Get("App_Title");
-        // Trang Thiết bị đọc CSDL (bản sao CMS cũ chỉ đọc, hoặc CSDL CMS Alarm Next — DB-02): ghi rõ nguồn để không nhầm với dữ liệu mẫu
+        // Trang Thiết bị / Camera đọc CSDL (bản sao CMS cũ chỉ đọc, hoặc CSDL CMS Alarm Next — DB-02, CAM-05): ghi rõ nguồn để không nhầm với dữ liệu mẫu
         demoBadgeLabel.Text = _services.DeviceSourceName is { } source
             ? UiText.Format(_services.DeviceSourceWritable ? "Header_DemoWithDatabaseDevices" : "Header_DemoWithDevices", source)
             : UiText.Get("Header_Demo");

@@ -15,7 +15,25 @@ public sealed class SiteCatalogTests : IDisposable
     private static readonly AdminUser Admin = new("admin", "admin");
     private readonly DemoDeviceCatalog _catalog = new(TimeProvider.System, new DemoAuditFeed(TimeProvider.System), deviceCount: 40, simulate: false);
 
+    private readonly Dictionary<Guid, int> _cameraCounts = [];
+
     public void Dispose() => _catalog.Dispose();
+
+    [Fact]
+    public async Task Site_used_by_a_camera_cannot_be_deleted()
+    {
+        // CAM-02: camera (kể cả đã xoá mềm) giữ site như thiết bị — hàm do danh mục camera cung cấp
+        var site = (await _catalog.CreateSiteAsync("Chỉ có camera", string.Empty, Admin, default)).Ids[0];
+        var used = true;
+        _catalog.SiteInUseElsewhere = id => used && id == site;
+
+        var blocked = await _catalog.DeleteSiteAsync(site, Admin, default);
+        used = false;
+        var allowed = await _catalog.DeleteSiteAsync(site, Admin, default);
+
+        Assert.Equal(DeviceIssue.SiteNotEmpty, Assert.Single(blocked.Problems).Problem.Issue);
+        Assert.True(allowed.Succeeded);
+    }
 
     [Fact]
     public void Demo_has_sites_sorted_by_name_and_some_devices_without_site()
@@ -280,9 +298,25 @@ public sealed class SiteCatalogTests : IDisposable
         });
     }
 
+    [Fact]
+    public void Site_manager_shows_the_number_of_cameras()
+    {
+        Sta.Run(() =>
+        {
+            var site = _catalog.GetSites()[0];
+            _cameraCounts[site.Id] = 4;
+            using var dialog = NewManager();
+            var grid = Assert.Single(dialog.Controls.Cast<Control>().SelectMany(c => c.Controls.Cast<Control>()).OfType<DataGridView>());
+
+            Assert.Equal("4", grid.Rows[0].Cells["cameras"].Value);
+            Assert.Equal("0", grid.Rows[1].Cells["cameras"].Value);
+        });
+    }
+
     private SiteManagerDialog NewManager() => new(
         _catalog.GetSites,
         () => _catalog.GetDevices().Where(d => d.Settings.SiteId is not null).GroupBy(d => d.Settings.SiteId!.Value).ToDictionary(g => g.Key, g => g.Count()),
+        () => _cameraCounts,
         (name, description) => _catalog.CreateSiteAsync(name, description, Admin, default),
         (site, name, description) => _catalog.UpdateSiteAsync(site.Id, site.Revision, name, description, Admin, default),
         site => _catalog.DeleteSiteAsync(site.Id, Admin, default),

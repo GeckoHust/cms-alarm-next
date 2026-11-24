@@ -234,9 +234,6 @@ Version {0}
   <data name="Planned_Rules" xml:space="preserve">
     <value>Rules per input (priority, minimum activation time, time window, actions: sound, SMS / Email / Zalo, outputs, PTZ, snapshots) · Arm / disarm schedules and opening hours per area · Sirens, lights.</value>
   </data>
-  <data name="Planned_Cameras" xml:space="preserve">
-    <value>Camera list · Import from VMS Pro · Stream relay through VMS Core.</value>
-  </data>
   <data name="Planned_Notifications" xml:space="preserve">
     <value>Email (SMTP / Office 365) · SMS (GSM modem, time windows, arm / disarm by text) · Zalo OA · Recipient directory.</value>
   </data>
@@ -1072,7 +1069,7 @@ Version {0}
     <value>a site with this name already exists</value>
   </data>
   <data name="DevIssue_SiteNotEmpty" xml:space="preserve">
-    <value>site still has devices (including deleted ones) — move them to another site first</value>
+    <value>site still has devices or cameras (including deleted ones) — move them to another site first</value>
   </data>
   <data name="DevIssue_SiteNotFound" xml:space="preserve">
     <value>site no longer exists (it may have been deleted)</value>
@@ -1084,7 +1081,7 @@ Version {0}
     <value>the device list could not be read from the database yet (check the connection / update the schema) — nothing was saved</value>
   </data>
   <data name="Header_DemoWithDatabaseDevices" xml:space="preserve">
-    <value>Sample data · Devices: database {0}</value>
+    <value>Sample data · Devices, cameras: database {0}</value>
   </data>
   <data name="Site_None" xml:space="preserve">
     <value>(No site)</value>
@@ -1120,7 +1117,7 @@ Version {0}
     <value>Delete site "{0}"?</value>
   </data>
   <data name="Site_DeleteBlocked" xml:space="preserve">
-    <value>Cannot delete site "{0}": it still has {1} device(s). Move them to another site (Bulk edit) and try again.</value>
+    <value>Cannot delete site "{0}": it still has {1} device(s) and {2} camera(s). Move them to another site (Bulk edit) and try again.</value>
   </data>
   <data name="Dev_ManageSites" xml:space="preserve">
     <value>Manage sites…</value>
@@ -1382,5 +1379,632 @@ Version {0}
   </data>
   <data name="DbConfig_ForeignDatabase" xml:space="preserve">
     <value>Database "{0}" already holds tables of another application (e.g. VMS) — it cannot be used for CMS Alarm Next. Choose or create a separate database.</value>
+  </data>
+  <data name="Op_CameraAdd" xml:space="preserve">
+    <value>Add camera</value>
+  </data>
+  <data name="Op_CameraEdit" xml:space="preserve">
+    <value>Edit camera</value>
+  </data>
+  <data name="Op_CameraDelete" xml:space="preserve">
+    <value>Delete cameras</value>
+  </data>
+  <data name="Op_CameraRestore" xml:space="preserve">
+    <value>Restore cameras</value>
+  </data>
+  <data name="Op_CameraTest" xml:space="preserve">
+    <value>Test camera connection</value>
+  </data>
+  <data name="Op_VmsServerManage" xml:space="preserve">
+    <value>Manage VMS Pro servers</value>
+  </data>
+  <data name="Op_VmsCoreManage" xml:space="preserve">
+    <value>Configure VMS Core</value>
+  </data>
+  <data name="Site_ColCameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="Cam_TabCameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="Cam_TabServers" xml:space="preserve">
+    <value>VMS Pro servers</value>
+  </data>
+  <data name="Cam_TabCore" xml:space="preserve">
+    <value>VMS Core</value>
+  </data>
+  <data name="Cam_Add" xml:space="preserve">
+    <value>Add camera</value>
+  </data>
+  <data name="Cam_EditTitle" xml:space="preserve">
+    <value>Edit camera {0}</value>
+  </data>
+  <data name="Cam_AddVmsChannels" xml:space="preserve">
+    <value>Add channels from VMS Pro</value>
+  </data>
+  <data name="Cam_TipAdd" xml:space="preserve">
+    <value>Add a camera (Ctrl+N)</value>
+  </data>
+  <data name="Cam_TipEdit" xml:space="preserve">
+    <value>Edit the selected camera (F2, double-click)</value>
+  </data>
+  <data name="Cam_TipTest" xml:space="preserve">
+    <value>Test the selected camera with its saved settings</value>
+  </data>
+  <data name="Cam_TipDelete" xml:space="preserve">
+    <value>Delete the selected cameras (Del)</value>
+  </data>
+  <data name="Cam_SearchPlaceholder" xml:space="preserve">
+    <value>Search name, address…</value>
+  </data>
+  <data name="Cam_AllTypes" xml:space="preserve">
+    <value>All types</value>
+  </data>
+  <data name="Cam_Status" xml:space="preserve">
+    <value>Showing {0} / {1} cameras · {2} selected</value>
+  </data>
+  <data name="Cam_NotLoaded" xml:space="preserve">
+    <value>The camera list could not be read from the database (check the connection / update the schema) — changes are blocked</value>
+  </data>
+  <data name="Cam_ServerMissing" xml:space="preserve">
+    <value>(VMS server missing)</value>
+  </data>
+  <data name="Cam_CopyUrl" xml:space="preserve">
+    <value>Copy view link (RTSP)</value>
+  </data>
+  <data name="Cam_UrlCopied" xml:space="preserve">
+    <value>Copied {0} — viewers on other machines sign in with the camera account</value>
+  </data>
+  <data name="Cam_EnabledHint" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="Cam_ClearPassword" xml:space="preserve">
+    <value>Remove the saved password (camera needs no sign-in)</value>
+  </data>
+  <data name="Cam_PasswordKeepHint" xml:space="preserve">
+    <value>Leave the password empty to keep the saved one. If the address, port or account changes, the password must be entered again.</value>
+  </data>
+  <data name="Cam_DirectHint" xml:space="preserve">
+    <value>The camera goes through the CMS VMS Core. Leave the account and password empty if the camera needs no sign-in.</value>
+  </data>
+  <data name="Cam_VmsHint" xml:space="preserve">
+    <value>Video goes through VMS Pro using the VMS server account.</value>
+  </data>
+  <data name="Cam_Testing" xml:space="preserve">
+    <value>Testing connection…</value>
+  </data>
+  <data name="Cam_DiscardChanges" xml:space="preserve">
+    <value>Discard unsaved camera changes?</value>
+  </data>
+  <data name="Cam_ChangeType" xml:space="preserve">
+    <value>Change the camera type from {0} to {1}? The saved connection will be replaced when you click Save.</value>
+  </data>
+  <data name="Cam_SecAccount" xml:space="preserve">
+    <value>Direct camera account</value>
+  </data>
+  <data name="Cam_BulkHeader" xml:space="preserve">
+    <value>Change the checked fields for {0} camera(s):</value>
+  </data>
+  <data name="Cam_BulkAccountHint" xml:space="preserve">
+    <value>Applies one account to all selected cameras. Leave both empty to remove the account.</value>
+  </data>
+  <data name="Cam_BulkAccountVms" xml:space="preserve">
+    <value>The selection has {0} VMS Pro camera(s) — they have no account of their own, so changing the account will be rejected.</value>
+  </data>
+  <data name="Cam_DeleteQuestion" xml:space="preserve">
+    <value>Delete {0} camera(s)?</value>
+  </data>
+  <data name="Cam_DeleteNote" xml:space="preserve">
+    <value>Cameras are hidden from the list, keep their history and can be restored. VMS Core stops pulling direct camera streams.</value>
+  </data>
+  <data name="Cam_DeleteConfirm" xml:space="preserve">
+    <value>Delete {0} camera(s)</value>
+  </data>
+  <data name="CamCol_index" xml:space="preserve">
+    <value>No.</value>
+  </data>
+  <data name="CamCol_name" xml:space="preserve">
+    <value>Camera name</value>
+  </data>
+  <data name="CamCol_type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="CamCol_address" xml:space="preserve">
+    <value>Server / address</value>
+  </data>
+  <data name="CamCol_channel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="CamCol_site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="CamCol_codec" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="CamCol_state" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="CamCol_note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="CamType_VmsPro" xml:space="preserve">
+    <value>VMS Pro</value>
+  </data>
+  <data name="CamType_Hikvision" xml:space="preserve">
+    <value>Hikvision</value>
+  </data>
+  <data name="CamType_Dahua" xml:space="preserve">
+    <value>Dahua / KBVISION</value>
+  </data>
+  <data name="CamType_Uniview" xml:space="preserve">
+    <value>Uniview</value>
+  </data>
+  <data name="CamType_UniviewNvr" xml:space="preserve">
+    <value>Uniview NVR</value>
+  </data>
+  <data name="CamType_CustomRtsp" xml:space="preserve">
+    <value>Custom RTSP</value>
+  </data>
+  <data name="CamState_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="CamState_Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="CamState_Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="CamState_Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="CamState_DisabledOnVms" xml:space="preserve">
+    <value>Disabled on VMS</value>
+  </data>
+  <data name="CamReason_None" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="CamReason_NotChecked" xml:space="preserve">
+    <value>not checked yet</value>
+  </data>
+  <data name="CamReason_SampleData" xml:space="preserve">
+    <value>sample data, no connection is opened</value>
+  </data>
+  <data name="CamReason_VmsPasswordMissing" xml:space="preserve">
+    <value>the VMS server has no usable password</value>
+  </data>
+  <data name="CamReason_VmsUnreachable" xml:space="preserve">
+    <value>cannot reach the VMS server</value>
+  </data>
+  <data name="CamReason_VmsTimeout" xml:space="preserve">
+    <value>the VMS server did not answer in time</value>
+  </data>
+  <data name="CamReason_VmsLoginRefused" xml:space="preserve">
+    <value>VMS refused the sign-in (wrong account, password, or blocked IP)</value>
+  </data>
+  <data name="CamReason_VmsBusy" xml:space="preserve">
+    <value>VMS is busy, restarting or out of sessions</value>
+  </data>
+  <data name="CamReason_VmsSessionRejected" xml:space="preserve">
+    <value>VMS rejected the session</value>
+  </data>
+  <data name="CamReason_VmsRejected" xml:space="preserve">
+    <value>VMS rejected the request (no permission)</value>
+  </data>
+  <data name="CamReason_VmsNotSupported" xml:space="preserve">
+    <value>this VMS Pro version lacks the required command</value>
+  </data>
+  <data name="CamReason_VmsInvalidResponse" xml:space="preserve">
+    <value>the answer is not from VMS Pro</value>
+  </data>
+  <data name="CamReason_NotListedOnVms" xml:space="preserve">
+    <value>VMS does not list this camera</value>
+  </data>
+  <data name="CamReason_VmsDisabled" xml:space="preserve">
+    <value>the camera is disabled on VMS</value>
+  </data>
+  <data name="CamReason_VmsStarting" xml:space="preserve">
+    <value>VMS has not observed the camera yet (starting)</value>
+  </data>
+  <data name="CamReason_VmsLicenseLimited" xml:space="preserve">
+    <value>VMS paused the camera (license limit)</value>
+  </data>
+  <data name="CamReason_VmsOffline" xml:space="preserve">
+    <value>VMS reports no connection</value>
+  </data>
+  <data name="CamReason_CoreNotRunning" xml:space="preserve">
+    <value>VMS Core is not running</value>
+  </data>
+  <data name="CamReason_CoreDataStale" xml:space="preserve">
+    <value>no recent data from VMS Core</value>
+  </data>
+  <data name="CamReason_Registering" xml:space="preserve">
+    <value>registering the stream</value>
+  </data>
+  <data name="CamReason_PasswordUnreadable" xml:space="preserve">
+    <value>the saved password cannot be read, enter it again</value>
+  </data>
+  <data name="CamReason_StreamUnauthorized" xml:space="preserve">
+    <value>the camera refused the account / password</value>
+  </data>
+  <data name="CamReason_StreamNotFound" xml:space="preserve">
+    <value>the camera has no such stream (wrong channel or link)</value>
+  </data>
+  <data name="CamReason_StreamRefused" xml:space="preserve">
+    <value>no RTSP service at this address / port</value>
+  </data>
+  <data name="CamReason_StreamTimeout" xml:space="preserve">
+    <value>the camera did not answer in time</value>
+  </data>
+  <data name="CamReason_StreamFailed" xml:space="preserve">
+    <value>VMS Core could not pull the stream</value>
+  </data>
+  <data name="CamReason_StreamLost" xml:space="preserve">
+    <value>video lost, VMS Core is reconnecting</value>
+  </data>
+  <data name="CamField_Name" xml:space="preserve">
+    <value>Camera name</value>
+  </data>
+  <data name="CamField_Type" xml:space="preserve">
+    <value>Camera type</value>
+  </data>
+  <data name="CamField_VmsServer" xml:space="preserve">
+    <value>VMS server</value>
+  </data>
+  <data name="CamField_VmsChannel" xml:space="preserve">
+    <value>VMS channel</value>
+  </data>
+  <data name="CamField_Host" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="CamField_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="CamField_Channel" xml:space="preserve">
+    <value>Channel no.</value>
+  </data>
+  <data name="CamField_MainUrl" xml:space="preserve">
+    <value>Main stream link</value>
+  </data>
+  <data name="CamField_SubUrl" xml:space="preserve">
+    <value>Sub stream link</value>
+  </data>
+  <data name="CamField_Username" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="CamField_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="CamField_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="CamField_Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="CamIssue_NameRequired" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="CamIssue_TextTooLong" xml:space="preserve">
+    <value>too long</value>
+  </data>
+  <data name="CamIssue_TypeMismatch" xml:space="preserve">
+    <value>the connection does not match the camera type</value>
+  </data>
+  <data name="CamIssue_HostInvalid" xml:space="preserve">
+    <value>not a valid address</value>
+  </data>
+  <data name="CamIssue_HostLoopback" xml:space="preserve">
+    <value>do not use localhost / 127.0.0.1 — other machines cannot view it</value>
+  </data>
+  <data name="CamIssue_PortInvalid" xml:space="preserve">
+    <value>must be 1 to 65535</value>
+  </data>
+  <data name="CamIssue_ChannelInvalid" xml:space="preserve">
+    <value>must be 1 to 1024</value>
+  </data>
+  <data name="CamIssue_UrlInvalid" xml:space="preserve">
+    <value>not a valid rtsp:// link</value>
+  </data>
+  <data name="CamIssue_UrlHasCredentials" xml:space="preserve">
+    <value>the link still carries another account — move it to the account fields</value>
+  </data>
+  <data name="CamIssue_UrlHasPassword" xml:space="preserve">
+    <value>the link carries a password in its path — not accepted because it would show in lists and logs</value>
+  </data>
+  <data name="CamIssue_UsernameRequired" xml:space="preserve">
+    <value>account is required</value>
+  </data>
+  <data name="CamIssue_PasswordRequired" xml:space="preserve">
+    <value>password is required</value>
+  </data>
+  <data name="CamIssue_PasswordReenterRequired" xml:space="preserve">
+    <value>enter the password again (the address, port or account changed, or the saved password cannot be read)</value>
+  </data>
+  <data name="CamIssue_AccountNotApplicable" xml:space="preserve">
+    <value>VMS Pro cameras have no account of their own</value>
+  </data>
+  <data name="CamIssue_DuplicateStream" xml:space="preserve">
+    <value>another camera already uses this stream</value>
+  </data>
+  <data name="CamIssue_DuplicateInBatch" xml:space="preserve">
+    <value>duplicated in the list being added</value>
+  </data>
+  <data name="CamIssue_VmsServerRequired" xml:space="preserve">
+    <value>select a VMS server</value>
+  </data>
+  <data name="CamIssue_VmsChannelRequired" xml:space="preserve">
+    <value>select a channel</value>
+  </data>
+  <data name="CamIssue_VmsServerNotFound" xml:space="preserve">
+    <value>the VMS server no longer exists (it may have been deleted)</value>
+  </data>
+  <data name="CamIssue_VmsServerDuplicate" xml:space="preserve">
+    <value>a VMS server with the same address and port already exists</value>
+  </data>
+  <data name="CamIssue_VmsServerNotEmpty" xml:space="preserve">
+    <value>the VMS server still has cameras — delete or move them first</value>
+  </data>
+  <data name="CamIssue_SiteNotFound" xml:space="preserve">
+    <value>the site no longer exists (it may have been deleted)</value>
+  </data>
+  <data name="CamIssue_NotFound" xml:space="preserve">
+    <value>camera not found (it may have been deleted)</value>
+  </data>
+  <data name="CamIssue_ModifiedElsewhere" xml:space="preserve">
+    <value>just changed elsewhere — reopen to see the new version</value>
+  </data>
+  <data name="CamIssue_PermissionDenied" xml:space="preserve">
+    <value>the account may not manage cameras</value>
+  </data>
+  <data name="CamIssue_SourceUnavailable" xml:space="preserve">
+    <value>the camera list is not available (check the database / update the schema) — nothing was saved</value>
+  </data>
+  <data name="VmsState_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="VmsState_Starting" xml:space="preserve">
+    <value>Starting</value>
+  </data>
+  <data name="VmsState_Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="VmsState_Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="VmsState_Recording" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="VmsChannel_New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="VmsChannel_Added" xml:space="preserve">
+    <value>Already added</value>
+  </data>
+  <data name="VmsChannel_SameIpAsDirect" xml:space="preserve">
+    <value>Same IP as {0} (two connections)</value>
+  </data>
+  <data name="VmsChannel_MissingOnVms" xml:space="preserve">
+    <value>No longer on VMS</value>
+  </data>
+  <data name="VmsChannel_ThisCamera" xml:space="preserve">
+    <value>This camera</value>
+  </data>
+  <data name="VmsCol_name" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="VmsCol_ip" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="VmsCol_codec" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="VmsCol_state" xml:space="preserve">
+    <value>On VMS</value>
+  </data>
+  <data name="VmsCol_availability" xml:space="preserve">
+    <value>In CMS</value>
+  </data>
+  <data name="Vms_Add" xml:space="preserve">
+    <value>Add VMS Pro server</value>
+  </data>
+  <data name="Vms_EditTitle" xml:space="preserve">
+    <value>Edit server {0}</value>
+  </data>
+  <data name="Vms_SecInfo" xml:space="preserve">
+    <value>VMS Pro server</value>
+  </data>
+  <data name="Vms_SecServer" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Vms_SecChannels" xml:space="preserve">
+    <value>Channels</value>
+  </data>
+  <data name="Vms_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Vms_ApiPort" xml:space="preserve">
+    <value>API port</value>
+  </data>
+  <data name="Vms_AccountHint" xml:space="preserve">
+    <value>Use a dedicated view-only VMS account for CMS (VMS Pro uses plain HTTP).</value>
+  </data>
+  <data name="Vms_PasswordKeepHint" xml:space="preserve">
+    <value>Leave the password empty to keep the saved one. If the address, port or account changes, enter it again.</value>
+  </data>
+  <data name="Vms_PasswordSaved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="Vms_PasswordMissing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+  <data name="Vms_Testing" xml:space="preserve">
+    <value>Signing in to VMS Pro…</value>
+  </data>
+  <data name="Vms_TestOk" xml:space="preserve">
+    <value>Signed in, {0} camera(s) visible</value>
+  </data>
+  <data name="Vms_TestFailed" xml:space="preserve">
+    <value>Could not check: {0}</value>
+  </data>
+  <data name="Vms_ListFailed" xml:space="preserve">
+    <value>Could not get the channel list: {0}</value>
+  </data>
+  <data name="Vms_KeepsChannel" xml:space="preserve">
+    <value>The saved channel is kept.</value>
+  </data>
+  <data name="Vms_PickServer" xml:space="preserve">
+    <value>Select a VMS server (or click + to add one).</value>
+  </data>
+  <data name="Vms_Loading" xml:space="preserve">
+    <value>Getting the channel list…</value>
+  </data>
+  <data name="Vms_SearchChannel" xml:space="preserve">
+    <value>Search channel name, IP…</value>
+  </data>
+  <data name="Vms_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Vms_ChannelCount" xml:space="preserve">
+    <value>{0} channel(s) · {1} not added yet — click a row to select</value>
+  </data>
+  <data name="Vms_AddSummary" xml:space="preserve">
+    <value>{0} channel(s) · {1} new · {2} already added · {3} sharing a direct camera IP · {4} no longer on VMS</value>
+  </data>
+  <data name="Vms_AddCount" xml:space="preserve">
+    <value>Add {0} camera(s)</value>
+  </data>
+  <data name="Vms_SelectAllNew" xml:space="preserve">
+    <value>Select all new</value>
+  </data>
+  <data name="Vms_ClearSelection" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Vms_DeleteConfirm" xml:space="preserve">
+    <value>Delete VMS server "{0}"? Its saved password will be removed.</value>
+  </data>
+  <data name="Vms_DeleteBlocked" xml:space="preserve">
+    <value>Cannot delete server "{0}": {1} camera(s) still use it.</value>
+  </data>
+  <data name="VmsSrvCol_name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="VmsSrvCol_address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="VmsSrvCol_username" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="VmsSrvCol_password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="VmsSrvCol_cameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="VmsCoreState_Stopped" xml:space="preserve">
+    <value>Not running (no direct camera is enabled)</value>
+  </data>
+  <data name="VmsCoreState_Starting" xml:space="preserve">
+    <value>Starting</value>
+  </data>
+  <data name="VmsCoreState_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="VmsCoreState_Failed" xml:space="preserve">
+    <value>Cannot run (retrying)</value>
+  </data>
+  <data name="VmsCoreFault_NotInstalled" xml:space="preserve">
+    <value>VMSCoreServer.exe is missing</value>
+  </data>
+  <data name="VmsCoreFault_AnotherInstance" xml:space="preserve">
+    <value>VMS Pro or another VMS Core is running on this machine — add the camera to VMS Pro and use the VMS Pro type</value>
+  </data>
+  <data name="VmsCoreFault_OtherServer" xml:space="preserve">
+    <value>another CMS Alarm Next Server on this machine holds VMS Core</value>
+  </data>
+  <data name="VmsCoreFault_PortBusy" xml:space="preserve">
+    <value>the RTSP port is used by another program</value>
+  </data>
+  <data name="VmsCoreFault_ConfigInvalid" xml:space="preserve">
+    <value>the port configuration file cannot be read</value>
+  </data>
+  <data name="VmsCoreFault_StartFailed" xml:space="preserve">
+    <value>the process could not be started</value>
+  </data>
+  <data name="VmsCoreFault_ExitedEarly" xml:space="preserve">
+    <value>the process exited right after starting</value>
+  </data>
+  <data name="VmsCoreFault_NoAnswer" xml:space="preserve">
+    <value>the process runs but does not answer</value>
+  </data>
+  <data name="VmsCore_Sample" xml:space="preserve">
+    <value>Sample data — VMS Core is not run</value>
+  </data>
+  <data name="VmsCore_State" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="VmsCore_Port" xml:space="preserve">
+    <value>RTSP port in use</value>
+  </data>
+  <data name="VmsCore_Cameras" xml:space="preserve">
+    <value>Direct cameras</value>
+  </data>
+  <data name="VmsCore_CameraCount" xml:space="preserve">
+    <value>{0} enabled · {1} failing</value>
+  </data>
+  <data name="VmsCore_Streams" xml:space="preserve">
+    <value>Streams with video</value>
+  </data>
+  <data name="VmsCore_Detail" xml:space="preserve">
+    <value>Last problem</value>
+  </data>
+  <data name="VmsCore_ConfiguredPort" xml:space="preserve">
+    <value>Configured RTSP port</value>
+  </data>
+  <data name="VmsCore_PortHint" xml:space="preserve">
+    <value>0 = pick a free port automatically (from 8554)</value>
+  </data>
+  <data name="VmsCore_SavePort" xml:space="preserve">
+    <value>Save port</value>
+  </data>
+  <data name="VmsCore_Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="VmsCore_PortSaved" xml:space="preserve">
+    <value>Port saved — VMS Core is restarting</value>
+  </data>
+  <data name="VmsCore_Restarting" xml:space="preserve">
+    <value>VMS Core is restarting</value>
+  </data>
+  <data name="VmsCore_Help" xml:space="preserve">
+    <value>VMS Core pulls direct cameras and serves them over RTSP to other machines; viewers sign in with the camera account. Open this RTSP port in the Server firewall for other machines.</value>
+  </data>
+  <data name="Cam_AndMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="Cam_SelectOne" xml:space="preserve">
+    <value>Select exactly one camera that is not deleted.</value>
+  </data>
+  <data name="Cam_SelectAny" xml:space="preserve">
+    <value>Select at least one camera that is not deleted.</value>
+  </data>
+  <data name="Vms_SelectOne" xml:space="preserve">
+    <value>Select a server first.</value>
+  </data>
+  <data name="VmsCore_PortUnchanged" xml:space="preserve">
+    <value>The port has not changed.</value>
+  </data>
+  <data name="Cam_AddChannelsButton" xml:space="preserve">
+    <value>Add VMS Pro channels…</value>
+  </data>
+  <data name="Cam_TipAddChannels" xml:space="preserve">
+    <value>Pick several channels from the VMS Pro camera list and add them to CMS</value>
+  </data>
+  <data name="Cam_ChannelsAdded" xml:space="preserve">
+    <value>Added {0} camera(s) from VMS Pro</value>
+  </data>
+  <data name="Vms_AddChannels" xml:space="preserve">
+    <value>Add channels…</value>
+  </data>
+  <data name="Vms_AskAddChannels" xml:space="preserve">
+    <value>Server "{0}" saved. Add its channels to CMS now?</value>
   </data>
 </root>

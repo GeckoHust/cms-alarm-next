@@ -22,16 +22,29 @@ public sealed class DeviceStoreCatalogTests
     };
 
     [Theory]
-    [InlineData(Npgsql.PostgresErrorCodes.ForeignKeyViolation)]   // PostgreSQL ≤ 17
-    [InlineData(Npgsql.PostgresErrorCodes.RestrictViolation)]     // PostgreSQL 18: xoá dòng đang bị khoá ngoại RESTRICT tham chiếu
-    public void Deleting_a_referenced_site_is_a_foreign_key_violation_on_every_postgres_version(string sqlState)
+    [InlineData(Npgsql.PostgresErrorCodes.ForeignKeyViolation, Infrastructure.Devices.DeviceEntity.SiteForeignKey)]   // PostgreSQL ≤ 17
+    [InlineData(Npgsql.PostgresErrorCodes.RestrictViolation, Infrastructure.Devices.DeviceEntity.SiteForeignKey)]     // PostgreSQL 18
+    [InlineData(Npgsql.PostgresErrorCodes.RestrictViolation, Infrastructure.Media.CameraEntity.SiteForeignKey)]       // site còn camera (CAM-02)
+    public void Deleting_a_referenced_site_is_not_empty_on_every_postgres_version(string sqlState, string constraint)
     {
-        var error = new Npgsql.PostgresException("violates foreign key constraint", "ERROR", "ERROR", sqlState,
-            constraintName: Infrastructure.Devices.DeviceEntity.SiteForeignKey);
+        var error = new Npgsql.PostgresException("violates foreign key constraint", "ERROR", "ERROR", sqlState, constraintName: constraint);
 
-        var violation = EfDeviceStore.Constraint(new InvalidOperationException("lưu thất bại", error));
+        var violation = Infrastructure.Database.PostgresViolation.Find(new InvalidOperationException("lưu thất bại", error));
 
-        Assert.Equal((Npgsql.PostgresErrorCodes.ForeignKeyViolation, Infrastructure.Devices.DeviceEntity.SiteForeignKey), violation);
+        Assert.Equal(new Infrastructure.Database.PostgresViolation(true, constraint), violation);
+        Assert.Equal(DeviceIssue.SiteNotEmpty, EfDeviceStore.ToProblem(violation!, removingSites: true).Issue);
+    }
+
+    [Fact]
+    public void Other_database_errors_are_not_treated_as_business_problems()
+    {
+        var timeout = new Npgsql.PostgresException("canceling statement", "ERROR", "ERROR", Npgsql.PostgresErrorCodes.QueryCanceled);
+
+        Assert.Null(Infrastructure.Database.PostgresViolation.Find(timeout));
+        Assert.Null(Infrastructure.Database.PostgresViolation.Find(new TimeoutException()));
+        Assert.Equal(
+            new DeviceProblem(DeviceIssue.SiteNotFound, DeviceField.Site),
+            EfDeviceStore.ToProblem(new Infrastructure.Database.PostgresViolation(true, Infrastructure.Devices.DeviceEntity.SiteForeignKey), removingSites: false));
     }
 
     [Fact]

@@ -5,6 +5,7 @@ namespace CmsAlarmNext.Server.Ui.Data;
 /// <summary>
 /// Mọi thứ giao diện Server cần từ bên ngoài. Bản mẫu (GD-01): exe cài bằng dữ liệu mẫu trong bộ nhớ (<see cref="IsDemo"/> = true →
 /// hiện nhãn "Dữ liệu mẫu"). Bản thật: cài bằng UseCase trong tiến trình.
+/// Trang Camera đọc CSDL khi <see cref="ICameraCatalog.SourceName"/> khác null (CAM-05).
 /// <paramref name="DeviceSourceName"/>: trang Thiết bị không dùng dữ liệu mẫu mà đọc CSDL tên này; <paramref name="DeviceSourceWritable"/> = true
 /// khi đó là CSDL của CMS Alarm Next (DB-02, ghi được), false khi là bản sao CMS cũ (chỉ đọc).
 /// </summary>
@@ -13,6 +14,7 @@ public sealed record UiServices(
     ILogFeed Logs,
     IAuditFeed Audit,
     IDeviceCatalog Devices,
+    ICameraCatalog Cameras,
     IAdminAuthService Auth,
     IUiPreferencesStore Preferences,
     IUiErrorReporter Errors,

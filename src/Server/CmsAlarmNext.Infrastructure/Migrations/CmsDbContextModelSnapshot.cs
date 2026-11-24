@@ -429,6 +429,189 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                     b.ToTable("user_roles", (string)null);
                 });
 
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Media.CameraEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("Channel")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deleted");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<string>("Host")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("host");
+
+                    b.Property<string>("MainUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("main_url");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("PasswordProtected")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("password_protected");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<int?>("RtspPort")
+                        .HasColumnType("integer")
+                        .HasColumnName("rtsp_port");
+
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_id");
+
+                    b.Property<string>("StreamKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("stream_key");
+
+                    b.Property<string>("SubUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("sub_url");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("username");
+
+                    b.Property<Guid?>("VmsChannelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vms_channel_id");
+
+                    b.Property<Guid?>("VmsServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vms_server_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cameras");
+
+                    b.HasIndex("SiteId")
+                        .HasDatabaseName("ix_cameras_site_id");
+
+                    b.HasIndex("StreamKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cameras_stream_key")
+                        .HasFilter("NOT deleted");
+
+                    b.HasIndex("VmsServerId")
+                        .HasDatabaseName("ix_cameras_vms_server_id");
+
+                    b.ToTable("cameras", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cameras_connection", "CASE type WHEN 'vmspro' THEN vms_server_id IS NOT NULL AND vms_channel_id IS NOT NULL AND host IS NULL AND rtsp_port IS NULL AND channel IS NULL AND main_url IS NULL AND sub_url IS NULL AND password_protected IS NULL WHEN 'custom_rtsp' THEN main_url IS NOT NULL AND vms_server_id IS NULL AND vms_channel_id IS NULL AND host IS NULL AND rtsp_port IS NULL AND channel IS NULL ELSE host IS NOT NULL AND rtsp_port IS NOT NULL AND channel IS NOT NULL AND rtsp_port BETWEEN 1 AND 65535 AND channel >= 1 AND vms_server_id IS NULL AND vms_channel_id IS NULL AND main_url IS NULL AND sub_url IS NULL END");
+
+                            t.HasCheckConstraint("ck_cameras_password", "password_protected IS NULL OR password_protected ~ '^ENC[0-9]+:'");
+                        });
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Media.VmsServerEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("ApiPort")
+                        .HasColumnType("integer")
+                        .HasColumnName("api_port");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deleted");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("host");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("PasswordProtected")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("password_protected");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("username");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vms_servers");
+
+                    b.HasIndex("Host", "ApiPort")
+                        .IsUnique()
+                        .HasDatabaseName("ux_vms_servers_endpoint")
+                        .HasFilter("NOT deleted");
+
+                    b.ToTable("vms_servers", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_vms_servers_api_port", "api_port BETWEEN 1 AND 65535");
+
+                            t.HasCheckConstraint("ck_vms_servers_password", "password_protected IS NULL OR password_protected ~ '^ENC[0-9]+:'");
+                        });
+                });
+
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Devices.DeviceChannelEntity", b =>
                 {
                     b.HasOne("CmsAlarmNext.Infrastructure.Devices.DeviceEntity", null)
@@ -484,6 +667,21 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasConstraintName("fk_user_roles_users");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Media.CameraEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.SiteEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_cameras_sites");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Media.VmsServerEntity", null)
+                        .WithMany()
+                        .HasForeignKey("VmsServerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_cameras_vms_servers");
                 });
 
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Identity.RoleEntity", b =>

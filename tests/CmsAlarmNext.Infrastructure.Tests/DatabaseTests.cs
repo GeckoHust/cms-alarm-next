@@ -100,7 +100,9 @@ public sealed class DatabaseIntegrationTests
         var tables = await context.Database
             .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
             .ToListAsync();
-        Assert.Equal(["__ef_migrations_history", "audit_log", "device_channels", "devices", "role_permissions", "roles", "sites", "system_info", "user_roles", "users"],
+        Assert.Equal(
+            ["__ef_migrations_history", "audit_log", "cameras", "device_channels", "devices", "role_permissions", "roles", "sites", "system_info",
+                "user_roles", "users", "vms_servers"],
             tables);
     }
 
@@ -158,10 +160,12 @@ public sealed class DatabaseIntegrationTests
         Assert.Equal(["tbl_camera"], tables);   // không tạo bảng nào của CMS
     }
 
-    [Fact]
-    public async Task Devices_migration_goes_down_and_up_again()
+    [Theory]
+    [InlineData("_Devices", "sites,devices,device_channels", "_Devices,_Cameras")]   // DB-02: xoá 3 bảng thiết bị (camera tham chiếu site nên đi cùng)
+    [InlineData("_Cameras", "cameras,vms_servers", "_Cameras")]                         // CAM-02
+    public async Task Migration_goes_down_and_up_again(string migration, string itsTables, string reappliedMigrations)
     {
-        // DB-02: migration Devices có Down (xoá 3 bảng thiết bị, giữ bảng tài khoản) và chạy lại được
+        // Down về ngay trước migration này: bảng của nó mất, bảng tài khoản còn; chạy lại được
         if (TestDatabase.TryGetOptions() is not { } options)
         {
             return;
@@ -171,17 +175,16 @@ public sealed class DatabaseIntegrationTests
         await new DatabaseMigrator(options).MigrateAsync();
         await using (var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options)))
         {
-            var previous = context.Database.GetMigrations().Reverse().Skip(1).First();
+            var previous = context.Database.GetMigrations().TakeWhile(m => !m.EndsWith(migration, StringComparison.Ordinal)).Last();
             await context.Database.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync(previous);
-            Assert.Equal(["audit_log", "users"], await TablesAsync(context, ["audit_log", "users", "sites", "devices", "device_channels"]));
+            Assert.Equal(["audit_log", "users"], await TablesAsync(context, ["audit_log", "users", .. itsTables.Split(',')]));
         }
 
         var reapplied = await new DatabaseMigrator(options).MigrateAsync();
 
-        Assert.Single(reapplied);
-        Assert.EndsWith("_Devices", reapplied[0], StringComparison.Ordinal);
+        Assert.Equal(reappliedMigrations.Split(','), reapplied.Select(m => m[m.IndexOf('_', StringComparison.Ordinal)..]));
         await using var after = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options));
-        Assert.Equal(["device_channels", "devices", "sites"], await TablesAsync(after, ["sites", "devices", "device_channels"]));
+        Assert.Equal(itsTables.Split(',').Order(StringComparer.Ordinal), await TablesAsync(after, itsTables.Split(',')));
     }
 
     private static async Task<List<string>> TablesAsync(CmsDbContext context, string[] names) =>

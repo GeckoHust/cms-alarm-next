@@ -1,9 +1,16 @@
+using CmsAlarmNext.Core.Directory.Ports;
+using CmsAlarmNext.Core.Media.Ports;
+using CmsAlarmNext.Core.Media.UseCases;
+using CmsAlarmNext.Infrastructure.Audit;
 using CmsAlarmNext.Infrastructure.Database;
+using CmsAlarmNext.Infrastructure.Media;
+using CmsAlarmNext.Infrastructure.Security;
 using CmsAlarmNext.Server.Database;
 using CmsAlarmNext.Server.Demo;
 using CmsAlarmNext.Server.Devices;
 using CmsAlarmNext.Server.Identity;
 using CmsAlarmNext.Server.Legacy;
+using CmsAlarmNext.Server.Media;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Shell;
 
@@ -69,9 +76,16 @@ internal static class Program
         // DB-02: có CSDL ⇒ trang Thiết bị đọc / ghi CSDL (bảng sites / devices / device_channels), nạp ở nền — CSDL chưa cập nhật lược đồ
         // hay mất kết nối thì báo lỗi, thử lại, chưa cho ghi (không rơi về dữ liệu mẫu). --legacy-db (bản sao CMS cũ, chỉ đọc) được ưu tiên.
         var deviceStore = databaseOptions is not null && legacy is null ? new EfDeviceStore(databaseOptions) : null;
+
+        // CAM-05: cùng điều kiện với thiết bị. Không có CSDL hoặc --legacy-db ⇒ camera mẫu: không mở socket, không chạy VMS Core
+        Func<ISiteDirectory, DemoAuditFeed, DemoLogFeed, CameraCatalog>? cameraFactory = databaseOptions is not null && legacy is null
+            ? (sites, audit, logs) => CreateCameras(databaseOptions, MediaPaths.Resolve(args, AppContext.BaseDirectory, startup.ConfigPath), sites, audit, logs)
+            : null;
         using var demo = DemoEnvironment.Create(deviceCount: DemoDeviceCount(args), legacyDevices: legacy, databaseStatus: databaseStatus,
-            authFactory: authFactory, databaseSetup: new DatabaseSetupService(startup.ConfigPath, startup.Source), deviceStore: deviceStore);
+            authFactory: authFactory, databaseSetup: new DatabaseSetupService(startup.ConfigPath, startup.Source), deviceStore: deviceStore,
+            cameraFactory: cameraFactory);
         demo.DeviceCatalog.StartLoading();
+        demo.CameraCatalog.Start();
         if (startup.Error is not null)
         {
             demo.Errors.Report("Cấu hình CSDL", new InvalidOperationException(startup.Error));
@@ -102,6 +116,31 @@ internal static class Program
         {
             demo.Errors.Report("Thoát giao diện", new TimeoutException("Chưa ghi xong nhật ký đăng xuất sau 3 giây — bỏ qua"));
         }
+    }
+
+    /// <summary>
+    /// Danh mục camera trên CSDL + VMS Pro + VMS Core (CAM-05). <c>--vmscore=</c>: thư mục hoặc exe VMS Core (mặc định <c>{app}\vmscore</c>).
+    /// Chưa mở kết nối nào ở đây — bắt đầu khi gọi <see cref="CameraCatalog.Start"/>.
+    /// </summary>
+    private static CameraCatalog CreateCameras(DatabaseOptions options, MediaPaths paths, ISiteDirectory sites, DemoAuditFeed audit, DemoLogFeed logs)
+    {
+        var service = new CameraCatalogService(
+            new EfCameraStore(options), new DevicePasswordCipher(), sites,
+            (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail),
+            logs.Report);
+        Action<string> log = message => logs.Write(UiLogLevel.Information, "Media", message);
+        var vms = new VmsProApiClient();
+        var runtime = new DirectCameraRuntime(service, paths, log, logs.Report);
+        var auditLog = new EfAuditLog(options);
+        return new CameraCatalog(
+            service, vms, runtime, new CameraStatusMonitor(service, vms, runtime, log, logs.Report), options.Database,
+            async (login, entry, cancellationToken) =>
+            {
+                audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail);
+                await auditLog.WriteAsync(
+                    new AuditRecord(DateTimeOffset.UtcNow, login, AccessChannel.ServerConsole, entry.Code, null, entry.Detail), cancellationToken).ConfigureAwait(false);
+            },
+            logs);
     }
 
     /// <summary>Tham số <c>--demo-devices=N</c> (1…20 000): số thiết bị mẫu, để thử lưới lớn (GD-02).</summary>

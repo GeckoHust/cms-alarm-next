@@ -124,7 +124,11 @@ internal abstract class DeviceDialogBase : Form
     }
 
     /// <summary>Chạy thao tác ghi: thành công ⇒ đóng hộp (OK); lỗi kiểm tra ⇒ hiện lỗi theo dòng, giữ hộp mở.</summary>
-    protected async Task RunAsync(Func<Task<DeviceWriteResult>?> action, Func<int, string> describePosition)
+    protected Task RunAsync(Func<Task<DeviceWriteResult>?> action, Func<int, string> describePosition) =>
+        RunAsync(action, r => r.Succeeded, r => ShowProblems(r, describePosition));
+
+    /// <summary>Như trên, cho kết quả ghi kiểu khác (camera — CAM-05).</summary>
+    protected async Task RunAsync<TResult>(Func<Task<TResult>?> action, Func<TResult, bool> succeeded, Action<TResult> showProblems)
     {
         OkButton.Enabled = false;
         ProblemLabel.Text = string.Empty;
@@ -138,14 +142,14 @@ internal abstract class DeviceDialogBase : Form
             }
 
             var result = await task;
-            if (result.Succeeded)
+            if (succeeded(result))
             {
                 DialogResult = DialogResult.OK;
                 Close();
                 return;
             }
 
-            ShowProblems(result, describePosition);
+            showProblems(result);
         }
         catch (Exception ex)
         {
@@ -161,12 +165,14 @@ internal abstract class DeviceDialogBase : Form
         }
     }
 
-    protected void ShowProblems(DeviceWriteResult result, Func<int, string> describePosition)
-    {
-        var lines = result.Problems
+    protected void ShowProblems(DeviceWriteResult result, Func<int, string> describePosition) =>
+        ShowProblemLines(result.Problems
             .GroupBy(p => p.Position)
-            .Select(g => $"{describePosition(g.Key)}: {DeviceFormat.Problems(g.Select(p => p.Problem))}")
-            .ToList();
+            .Select(g => $"{describePosition(g.Key)}: {DeviceFormat.Problems(g.Select(p => p.Problem))}"));
+
+    protected void ShowProblemLines(IEnumerable<string> problems)
+    {
+        var lines = problems.ToList();
         if (lines.Count > MaxProblemLines)
         {
             lines = [.. lines.Take(MaxProblemLines), UiText.Format("Dev_MoreProblems", lines.Count - MaxProblemLines)];

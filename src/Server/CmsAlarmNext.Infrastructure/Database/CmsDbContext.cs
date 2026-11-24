@@ -1,6 +1,7 @@
 using CmsAlarmNext.Infrastructure.Audit;
 using CmsAlarmNext.Infrastructure.Devices;
 using CmsAlarmNext.Infrastructure.Identity;
+using CmsAlarmNext.Infrastructure.Media;
 using Microsoft.EntityFrameworkCore;
 
 namespace CmsAlarmNext.Infrastructure.Database;
@@ -44,11 +45,18 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
 
     public DbSet<DeviceChannelEntity> DeviceChannels => Set<DeviceChannelEntity>();
 
+    // [5] Media — camera, máy chủ VMS Pro (CAM-02, kế hoạch camera mục 4)
+    public DbSet<VmsServerEntity> VmsServers => Set<VmsServerEntity>();
+
+    public DbSet<CameraEntity> Cameras => Set<CameraEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new SiteEntityConfiguration());
         modelBuilder.ApplyConfiguration(new DeviceEntityConfiguration());
         modelBuilder.ApplyConfiguration(new DeviceChannelEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new VmsServerEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new CameraEntityConfiguration());
         modelBuilder.ApplyConfiguration(new UserEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RoleEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RolePermissionEntityConfiguration());

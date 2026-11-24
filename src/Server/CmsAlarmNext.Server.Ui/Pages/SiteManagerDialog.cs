@@ -7,14 +7,15 @@ using FontAwesome.Sharp;
 namespace CmsAlarmNext.Server.Ui.Pages;
 
 /// <summary>
-/// Quản lý site (GD-02f): danh sách site (tên, mô tả, số thiết bị) với Thêm / Sửa / Xoá. Một cấp — cây nhiều cấp kiểu VMS làm sau.
+/// Quản lý site (GD-02f): danh sách site (tên, mô tả, số thiết bị, số camera) với Thêm / Sửa / Xoá. Một cấp — cây nhiều cấp kiểu VMS làm sau.
 /// Thao tác ghi đi qua hàm trang truyền vào (trang lo đăng nhập + gọi <see cref="IDeviceCatalog"/>); hàm trả null = huỷ đăng nhập.
-/// Xoá site còn thiết bị bị danh mục từ chối (<see cref="DeviceIssue.SiteNotEmpty"/>) — hộp báo lỗi, không tự chuyển thiết bị.
+/// Xoá site còn thiết bị hoặc camera bị danh mục từ chối (<see cref="DeviceIssue.SiteNotEmpty"/>) — hộp báo lỗi, không tự chuyển.
 /// </summary>
 internal sealed class SiteManagerDialog : DeviceDialogBase
 {
     private readonly Func<IReadOnlyList<DeviceSite>> _load;
     private readonly Func<IReadOnlyDictionary<Guid, int>> _deviceCounts;
+    private readonly Func<IReadOnlyDictionary<Guid, int>> _cameraCounts;
     private readonly Func<string, string, Task<DeviceWriteResult>?> _create;
     private readonly Func<DeviceSite, string, string, Task<DeviceWriteResult>?> _update;
     private readonly Func<DeviceSite, Task<DeviceWriteResult>?> _delete;
@@ -25,10 +26,13 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
     private readonly DataGridView _grid = UiGrid.Create(multiSelect: false);
     private IReadOnlyList<DeviceSite> _sites = [];
     private IReadOnlyDictionary<Guid, int> _counts = new Dictionary<Guid, int>();
+    private IReadOnlyDictionary<Guid, int> _cameras = new Dictionary<Guid, int>();
 
+    /// <param name="cameraCounts">Số camera của từng site (CAM-05).</param>
     public SiteManagerDialog(
         Func<IReadOnlyList<DeviceSite>> load,
         Func<IReadOnlyDictionary<Guid, int>> deviceCounts,
+        Func<IReadOnlyDictionary<Guid, int>> cameraCounts,
         Func<string, string, Task<DeviceWriteResult>?> create,
         Func<DeviceSite, string, string, Task<DeviceWriteResult>?> update,
         Func<DeviceSite, Task<DeviceWriteResult>?> delete,
@@ -37,6 +41,7 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
     {
         _load = load;
         _deviceCounts = deviceCounts;
+        _cameraCounts = cameraCounts;
         _create = create;
         _update = update;
         _delete = delete;
@@ -53,8 +58,9 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
         _countLabel.Margin = new Padding(14, 8, 0, 0);
         toolbar.Controls.AddRange([_addButton, _editButton, _deleteButton, _countLabel]);
 
-        _grid.Columns.AddRange(UiGrid.Column("name", 35), UiGrid.Column("description", 50), UiGrid.Column("devices", 15));
+        _grid.Columns.AddRange(UiGrid.Column("name", 33), UiGrid.Column("description", 39), UiGrid.Column("devices", 14), UiGrid.Column("cameras", 14));
         _grid.Columns["devices"]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+        _grid.Columns["cameras"]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
         _grid.CellValueNeeded += Grid_CellValueNeeded;
         _grid.SelectionChanged += (_, _) => UpdateButtons();
         _grid.CellDoubleClick += (_, e) =>
@@ -101,6 +107,7 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
         _grid.Columns["name"]!.HeaderText = UiText.Get("Site_ColName");
         _grid.Columns["description"]!.HeaderText = UiText.Get("Site_ColDescription");
         _grid.Columns["devices"]!.HeaderText = UiText.Get("Site_ColDevices");
+        _grid.Columns["cameras"]!.HeaderText = UiText.Get("Site_ColCameras");
         CancelButtonControl.Text = UiText.Get("Common_Close");
         _countLabel.Text = UiText.Format("Site_Count", _sites.Count);
         _grid.Invalidate();
@@ -134,6 +141,7 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
     {
         _sites = _load();
         _counts = _deviceCounts();
+        _cameras = _cameraCounts();
         _grid.RowCount = _sites.Count;
         _grid.Invalidate();
         if (select is { } id)
@@ -163,9 +171,12 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
         {
             "name" => site.Name,
             "description" => site.Description,
-            _ => (_counts.TryGetValue(site.Id, out var count) ? count : 0).ToString(UiText.Culture),
+            "cameras" => CountOf(_cameras, site).ToString(UiText.Culture),
+            _ => CountOf(_counts, site).ToString(UiText.Culture),
         };
     }
+
+    private static int CountOf(IReadOnlyDictionary<Guid, int> counts, DeviceSite site) => counts.TryGetValue(site.Id, out var count) ? count : 0;
 
     private void AddSite()
     {
@@ -201,11 +212,11 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
             return;
         }
 
-        var count = _counts.TryGetValue(site.Id, out var n) ? n : 0;
-        if (count > 0)
+        var (devices, cameras) = (CountOf(_counts, site), CountOf(_cameras, site));
+        if (devices + cameras > 0)
         {
-            // Báo trước, không gọi xoá: danh mục cũng từ chối (kể cả thiết bị đã xoá mềm — số này chỉ đếm để báo)
-            ProblemLabel.Text = UiText.Format("Site_DeleteBlocked", site.Name, count);
+            // Báo trước, không gọi xoá: danh mục cũng từ chối (kể cả thiết bị / camera đã xoá mềm — số này chỉ đếm để báo)
+            ProblemLabel.Text = UiText.Format("Site_DeleteBlocked", site.Name, devices, cameras);
             return;
         }
 

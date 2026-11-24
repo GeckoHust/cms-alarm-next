@@ -103,6 +103,12 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     /// <summary>Tên nơi lưu (tên CSDL); null = dữ liệu mẫu.</summary>
     public string? StoreName => _store?.Name;
 
+    /// <summary>
+    /// Site còn thứ khác tham chiếu (camera — CAM-02) ⇒ không xoá được. Gọi trong khoá của danh mục này nên nơi cài đặt phải trả ngay từ ảnh chụp,
+    /// không lấy khoá / không gọi ngược lại danh mục thiết bị. null = không có.
+    /// </summary>
+    internal Func<Guid, bool>? SiteInUseElsewhere { get; set; }
+
     /// <summary>Đã nạp danh mục từ CSDL (chế độ mẫu: luôn true).</summary>
     public bool IsLoaded => _store is null || Volatile.Read(ref _loaded) == 1;
 
@@ -450,8 +456,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 return Fail(0, DeviceIssue.SiteNotFound);
             }
 
-            // Như khoá ngoại RESTRICT ở CSDL (DB-02): còn thiết bị — kể cả đã xoá mềm (khôi phục được) — thì không xoá
-            if (_devices.Any(d => d.Settings.SiteId == id))
+            // Như khoá ngoại RESTRICT ở CSDL (DB-02, CAM-02): còn thiết bị / camera — kể cả đã xoá mềm (khôi phục được) — thì không xoá
+            if (_devices.Any(d => d.Settings.SiteId == id) || SiteInUseElsewhere?.Invoke(id) == true)
             {
                 return Fail(0, DeviceIssue.SiteNotEmpty);
             }

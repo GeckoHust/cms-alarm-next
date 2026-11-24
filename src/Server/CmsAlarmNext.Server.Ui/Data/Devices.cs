@@ -143,7 +143,7 @@ public enum DeviceIssue
     /// <summary>Đã có site cùng tên (không phân biệt hoa / thường).</summary>
     SiteNameDuplicate,
 
-    /// <summary>Site còn thiết bị (kể cả thiết bị đã xoá mềm) — không xoá được.</summary>
+    /// <summary>Site còn thiết bị hoặc camera (kể cả đã xoá mềm) — không xoá được.</summary>
     SiteNotEmpty,
 
     /// <summary>Site không còn (có thể đã bị xoá ở nơi khác).</summary>

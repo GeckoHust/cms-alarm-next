@@ -114,7 +114,7 @@ Giao diện Server (đợt GD-03…GD-05, `Ke-hoach-giao-dien-server.md`) xen v�
 ## 7. Giai đoạn 2 — nhóm việc (chia phiếu khi bắt đầu)
 
 - Thông báo qua outbox: SMS (modem GSM), Email, Zalo, có thử lại.
-- Media: VMS Pro / VMS Core, clip báo động, xem video trong WPF (mpv).
+- Media: VMS Pro / VMS Core, clip báo động, xem video trong WPF (mpv). **Cấu hình + trạng thái camera làm trước: CAM-01…07 (`Ke-hoach-camera.md`, duyệt 2026-11-24).**
 - Báo cáo, nhật ký kiểm toán, thống kê báo nhầm.
 - Sơ đồ ảnh, vị trí vùng, hàng rào (giao diện Server và WPF, bộ vẽ dùng chung — kế hoạch giao diện mục 7).
 - Dọn dữ liệu, sao lưu, tự giám sát (sự kiện hệ thống).
