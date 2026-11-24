@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Globalization;
 using CmsAlarmNext.Core.Media.Model;
 using CmsAlarmNext.Server.Ui.Controls;
@@ -37,19 +36,14 @@ internal sealed class VmsServerCommands(PageContext context, Func<UiOperation, A
     }
 }
 
-/// <summary>
-/// Tab Máy chủ VMS Pro: thêm / sửa / xoá / kiểm tra, số camera đang dùng, thêm kênh của máy chủ đang chọn vào CMS. Thêm máy chủ xong thì hỏi thêm kênh ngay — không để
-/// người dùng phải tự tìm bước tiếp theo ở tab khác (chủ dự án phản hồi 2026-11-24).
-/// </summary>
+/// <summary>Tab Máy chủ VMS Pro: thêm / sửa / xoá / kiểm tra, số camera đang dùng. Thêm kênh làm ở tab Camera (chủ dự án chốt 2026-11-24).</summary>
 internal sealed class VmsServersPanel : UserControl
 {
     private readonly PageContext _context;
     private readonly ICameraCatalog _catalog;
     private readonly Func<UiOperation, AdminUser?> _requireActor;
-    private readonly Func<Guid, int> _addChannels;
-    private readonly Func<IWin32Window?, VmsServer?, Guid?> _openServer;
+    private readonly VmsServerCommands _commands;
     private readonly Button _addButton = UiGrid.Primary();
-    private readonly Button _channelsButton = UiGrid.Button();
     private readonly Button _editButton = UiGrid.Button();
     private readonly Button _testButton = UiGrid.Button();
     private readonly Button _deleteButton = UiGrid.Danger();
@@ -59,35 +53,28 @@ internal sealed class VmsServersPanel : UserControl
     private Dictionary<Guid, int> _cameraCounts = [];
     private bool _busy;
 
-    /// <param name="addChannels">Mở hộp thêm kênh với máy chủ chọn sẵn; trả số camera vừa thêm.</param>
-    /// <param name="openServer">Mở hộp thêm / sửa máy chủ (test thay); null = hộp thật.</param>
-    public VmsServersPanel(
-        PageContext context, Func<UiOperation, AdminUser?> requireActor, Func<Guid, int> addChannels, Func<IWin32Window?, VmsServer?, Guid?>? openServer = null)
+    public VmsServersPanel(PageContext context, Func<UiOperation, AdminUser?> requireActor)
     {
         _context = context;
         _catalog = context.Services.Cameras;
         _requireActor = requireActor;
-        _addChannels = addChannels;
-        _openServer = openServer ?? new VmsServerCommands(context, requireActor).Open;
-        AskAddChannels = server => MessageBox.Show(
-            FindForm(), UiText.Format("Vms_AskAddChannels", server.Settings.Name), UiText.Get("Cam_TabServers"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        _commands = new VmsServerCommands(context, requireActor);
         BackColor = UiTheme.PageBackground;
         ForeColor = UiTheme.TextPrimary;
         Font = UiTheme.BodyFont;
 
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 10, 0, 8) };
-        UiTheme.StyleSecondary(_channelsButton);
         UiTheme.StyleSecondary(_editButton);
         UiTheme.StyleSecondary(_testButton);
         foreach (var (button, icon) in new[]
         {
-            (_addButton, IconChar.Plus), (_channelsButton, IconChar.LayerGroup), (_editButton, IconChar.PenToSquare), (_testButton, IconChar.PlugCircleCheck), (_deleteButton, IconChar.TrashCan),
+            (_addButton, IconChar.Plus), (_editButton, IconChar.PenToSquare), (_testButton, IconChar.PlugCircleCheck), (_deleteButton, IconChar.TrashCan),
         })
         {
             UiIcons.Set(button, icon);
         }
 
-        bar.Controls.AddRange([_addButton, _channelsButton, _editButton, _testButton, new Panel { Width = 14, Height = 1, Margin = Padding.Empty }, _deleteButton]);
+        bar.Controls.AddRange([_addButton, _editButton, _testButton, new Panel { Width = 14, Height = 1, Margin = Padding.Empty }, _deleteButton]);
         _grid.Columns.AddRange(
             UiGrid.Column("name", 28), UiGrid.Column("address", 24), UiGrid.Column("username", 18), UiGrid.Column("password", 14), UiGrid.Column("cameras", 10));
         _grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
@@ -111,16 +98,10 @@ internal sealed class VmsServersPanel : UserControl
         Controls.AddRange([_grid, _resultLabel, bar]);
 
         _addButton.Click += (_, _) => Open(null);
-        _channelsButton.Click += (_, _) => AddChannelsToSelected();
         _editButton.Click += (_, _) => EditSelected();
         _testButton.Click += async (_, _) => await TestSelectedAsync();
         _deleteButton.Click += async (_, _) => await DeleteSelectedAsync();
     }
-
-    /// <summary>Hỏi "thêm kênh ngay?" sau khi thêm máy chủ (test thay).</summary>
-    [Browsable(false)]
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal Func<VmsServer, bool> AskAddChannels { get; set; }
 
     internal int ServerCount => _servers.Count;
 
@@ -129,7 +110,6 @@ internal sealed class VmsServersPanel : UserControl
     public void Localize()
     {
         _addButton.Text = UiText.Get("Vms_Add");
-        _channelsButton.Text = UiText.Get("Vms_AddChannels");
         _editButton.Text = UiText.Get("Dev_Edit");
         _testButton.Text = UiText.Get("Dev_TestConnection");
         _deleteButton.Text = UiText.Get("Dev_Delete");
@@ -202,21 +182,6 @@ internal sealed class VmsServersPanel : UserControl
         }
     }
 
-    internal void AddChannelsToSelected()
-    {
-        if (!_busy && RequireSelected() is { } server)
-        {
-            AddChannels(server);
-        }
-    }
-
-    private void AddChannels(VmsServer server)
-    {
-        var added = _addChannels(server.Id);
-        Reload(_catalog.GetCameras());
-        Show(added > 0 ? $"{server.Settings.Name}: {UiText.Format("Cam_ChannelsAdded", added)}" : string.Empty, UiTheme.StatusOk);
-    }
-
     private VmsServer? RequireSelected()
     {
         if (Selected is null)
@@ -227,17 +192,13 @@ internal sealed class VmsServersPanel : UserControl
         return Selected;
     }
 
-    internal void Open(VmsServer? server)
+    private void Open(VmsServer? server)
     {
-        if (_openServer(FindForm(), server) is { } saved)
+        if (_commands.Open(FindForm(), server) is { } saved)
         {
             Show(string.Empty, UiTheme.TextSecondary);
             Reload(_catalog.GetCameras());
             Select(saved);
-            if (server is null && Selected is { } added && added.Id == saved && AskAddChannels(added))
-            {
-                AddChannels(added);
-            }
         }
         else
         {
@@ -308,7 +269,7 @@ internal sealed class VmsServersPanel : UserControl
     private void UpdateButtons()
     {
         // Chỉ tắt khi đang bận (nút tắt trên nền tối gần như mất chữ)
-        foreach (var button in new[] { _addButton, _channelsButton, _editButton, _testButton, _deleteButton })
+        foreach (var button in new[] { _addButton, _editButton, _testButton, _deleteButton })
         {
             button.Enabled = !_busy;
         }

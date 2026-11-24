@@ -161,56 +161,20 @@ public sealed class CamerasPageTests : IDisposable
     }
 
     [Fact]
-    public void Adding_vms_channels_is_a_visible_button_on_both_tabs()
+    public void Adding_vms_channels_is_a_visible_button_on_the_camera_tab_only()
     {
-        // Chủ dự án 2026-11-24: lệnh nằm trong menu Khác thì không thấy
+        // Chủ dự án 2026-11-24: lệnh trong menu Khác thì không thấy; tab Máy chủ VMS Pro không có lệnh này
         WithPage((page, _) =>
         {
             foreach (var culture in new[] { UiText.Vietnamese, UiText.English })
             {
                 UiText.SetCulture(culture);
-                var buttons = Descendants(page).OfType<Button>().ToList();
-                foreach (var key in new[] { "Cam_AddChannelsButton", "Vms_AddChannels" })
-                {
-                    Assert.NotNull(UiIcons.IconOf(Assert.Single(buttons, b => b.Text == UiText.Get(key))));
-                }
+                var text = UiText.Get("Cam_AddChannelsButton");
+                Assert.NotNull(UiIcons.IconOf(Assert.Single(Descendants(page).OfType<Button>(), b => b.Text == text)));
+                var serverButtons = Descendants(page.ServersPanel).OfType<Button>().Select(b => b.Text).ToList();
+                Assert.Equal(
+                    [UiText.Get("Vms_Add"), UiText.Get("Dev_Edit"), UiText.Get("Dev_TestConnection"), UiText.Get("Dev_Delete")], serverButtons);
             }
-        });
-    }
-
-    [Fact]
-    public void Server_tab_adds_channels_of_the_selected_server()
-    {
-        WithServersPanel((panel, opened, _) =>
-        {
-            panel.Select(DemoCameras.WarehouseServer);
-            panel.AddChannelsToSelected();
-
-            Assert.Equal([DemoCameras.WarehouseServer], opened);
-            Assert.Equal("VMS Kho: Đã thêm 3 camera từ VMS Pro", panel.ResultText);
-        });
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void After_adding_a_server_channels_are_offered_once(bool accept)
-    {
-        WithServersPanel((panel, opened, saved) =>
-        {
-            var asked = new List<string>();
-            panel.AskAddChannels = server =>
-            {
-                asked.Add(server.Settings.Name);
-                return accept;
-            };
-            panel.Open(null);
-            Assert.Equal(["VMS mới"], asked);
-            Assert.Equal(accept ? [saved()] : [], opened);
-
-            // Sửa máy chủ có sẵn thì không hỏi
-            panel.Open(new VmsServer(DemoCameras.OfficeServer, 1, Server.Settings, true, false));
-            Assert.Single(asked);
         });
     }
 
@@ -632,40 +596,6 @@ public sealed class CamerasPageTests : IDisposable
         page.Localize();
         return page;
     }
-
-    /// <summary>Tab Máy chủ VMS Pro với hộp thoại thay: thêm máy chủ ⇒ lưu "VMS mới"; sửa ⇒ trả lại id; thêm kênh ⇒ ghi lại máy chủ, coi như thêm 3 camera.</summary>
-    private void WithServersPanel(Action<VmsServersPanel, List<Guid>, Func<Guid>> action) => Sta.Run(() =>
-    {
-        using var temp = new TempDirectory();
-        using var demo = DemoEnvironment.Create(preferencesPath: temp.File("prefs.json"), startBackgroundLog: false);
-        var session = new AdminSession(demo.Services.Auth, _errors);
-        Pump(session.LoginAsync(DemoAdminAuthService.DemoLogin, DemoAdminAuthService.DemoPassword, CancellationToken.None));
-        var opened = new List<Guid>();
-        var saved = Guid.Empty;
-        using var panel = new VmsServersPanel(
-            new PageContext(demo.Services, session, new AdminGate(session), _ => { }),
-            _ => session.CurrentUser,
-            id =>
-            {
-                opened.Add(id);
-                return 3;
-            },
-            (_, server) =>
-            {
-                if (server is not null)
-                {
-                    return server.Id;
-                }
-
-                var save = demo.Services.Cameras.SaveVmsServerAsync(
-                    null, 0, new VmsServerDraft("VMS mới", "192.168.0.30", 10243, "cms"), SecretChange.Set("x"), session.CurrentUser!, CancellationToken.None);
-                Pump(save);
-                return saved = save.Result.Ids[0];
-            });
-        panel.Localize();
-        panel.Reload(demo.Services.Cameras.GetCameras());
-        action(panel, opened, () => saved);
-    });
 
     private void WithPage(Action<CamerasPage, DemoEnvironment> action) => Sta.Run(() =>
     {

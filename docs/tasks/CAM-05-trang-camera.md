@@ -62,6 +62,8 @@ Thay trang khung GD-04. Trạng thái tạm hiện Chưa rõ tới CAM-06.
 - **Sửa sau F5 (2026-11-24, chủ dự án: "chưa thấy chức năng thêm kênh trong vms", duyệt "Sửa luôn"):** lệnh thêm nhiều kênh nằm trong menu Khác nên khó thấy, tab Máy chủ VMS Pro không có nút.
   Nay: tab Camera có nút **Thêm kênh VMS Pro…** trên thanh lệnh (bỏ khỏi menu Khác); tab Máy chủ VMS Pro có nút **Thêm kênh…** cho máy chủ đang chọn; thêm máy chủ mới xong thì hỏi thêm kênh
   ngay; thêm xong báo số camera và chọn sẵn các dòng vừa thêm. Không đổi luật. Test: `CamerasPageTests` (+4 ca); ảnh harness VI và EN. Toàn bộ 747/747 (Core 223, Infrastructure 160, Server.Ui 364).
+- **Bỏ sau F5 (2026-11-24, chủ dự án: "bỏ thêm kênh trong giao diện này đi" — ảnh tab Máy chủ VMS Pro):** bỏ nút Thêm kênh… và câu hỏi "thêm kênh ngay?" sau khi thêm máy chủ ở tab này; thêm kênh chỉ còn ở
+  tab Camera (nút **Thêm kênh VMS Pro…**, hoặc Thêm camera loại VMS Pro). Bỏ khoá chữ `Vms_AddChannels`, `Vms_AskAddChannels`. Toàn bộ 786/786 (Core 237, Infrastructure 160, Server.Ui 389).
 - Ghi nhận: chạy harness 5 lần thì 1 lần một số icon Font Awesome kiểu Regular hiện ô vuông (menu trái, Sửa, Xoá); 4 lần còn lại đúng. Cơ chế icon có từ GD-02d, chưa rõ nguyên nhân, chưa sửa.
 
 ## Kiểm tra — người kiểm tra ghi

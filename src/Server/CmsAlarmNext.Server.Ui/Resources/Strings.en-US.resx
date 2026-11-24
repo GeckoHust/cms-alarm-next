@@ -2001,12 +2001,6 @@ Version {0}
   <data name="Cam_ChannelsAdded" xml:space="preserve">
     <value>Added {0} camera(s) from VMS Pro</value>
   </data>
-  <data name="Vms_AddChannels" xml:space="preserve">
-    <value>Add channels…</value>
-  </data>
-  <data name="Vms_AskAddChannels" xml:space="preserve">
-    <value>Server "{0}" saved. Add its channels to CMS now?</value>
-  </data>
   <data name="Op_CameraImport" xml:space="preserve">
     <value>Import cameras from Excel</value>
   </data>

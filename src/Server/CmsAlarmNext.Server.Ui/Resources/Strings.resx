@@ -2001,12 +2001,6 @@ Phiên bản {0}
   <data name="Cam_ChannelsAdded" xml:space="preserve">
     <value>Đã thêm {0} camera từ VMS Pro</value>
   </data>
-  <data name="Vms_AddChannels" xml:space="preserve">
-    <value>Thêm kênh…</value>
-  </data>
-  <data name="Vms_AskAddChannels" xml:space="preserve">
-    <value>Đã lưu máy chủ "{0}". Thêm kênh của máy chủ này vào CMS ngay?</value>
-  </data>
   <data name="Op_CameraImport" xml:space="preserve">
     <value>Nhập camera từ Excel</value>
   </data>

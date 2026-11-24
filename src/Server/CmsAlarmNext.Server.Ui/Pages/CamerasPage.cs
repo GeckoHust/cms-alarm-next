@@ -106,7 +106,7 @@ internal sealed class CamerasPage : PageForm
         _context = context;
         _catalog = context.Services.Cameras;
         _serverCommands = new VmsServerCommands(context, RequireActor);
-        _serversPanel = new VmsServersPanel(context, RequireActor, id => AddVmsChannels(id)) { Dock = DockStyle.Fill };
+        _serversPanel = new VmsServersPanel(context, RequireActor) { Dock = DockStyle.Fill };
         _corePanel = new VmsCorePanel(context, RequireActor) { Dock = DockStyle.Fill };
 
         SuspendLayout();
@@ -364,7 +364,7 @@ internal sealed class CamerasPage : PageForm
         _testButton.Click += async (_, _) => await TestSelectedAsync();
         _deleteButton.Click += async (_, _) => await DeleteSelectedAsync();
         _moreButton.Click += (_, _) => _moreMenu.Show(_moreButton, new Point(0, _moreButton.Height));
-        _addChannelsButton.Click += (_, _) => AddVmsChannels(null);
+        _addChannelsButton.Click += (_, _) => AddVmsChannels();
         _bulkEditItem.Click += (_, _) => BulkEdit();
         _restoreItem.Click += async (_, _) => await RestoreSelectedAsync();
         _importItem.Click += async (_, _) => await ImportAsync();
@@ -1017,12 +1017,11 @@ internal sealed class CamerasPage : PageForm
         return null;
     }
 
-    /// <summary>Thêm nhiều kênh VMS Pro. <paramref name="serverId"/>: máy chủ chọn sẵn (tab Máy chủ VMS Pro). Trả số camera vừa thêm.</summary>
-    private int AddVmsChannels(Guid? serverId)
+    private void AddVmsChannels()
     {
         if (RequireActor(UiOperation.CameraAdd) is null)
         {
-            return 0;
+            return;
         }
 
         var servers = _catalog.GetVmsServers();
@@ -1031,13 +1030,13 @@ internal sealed class CamerasPage : PageForm
             // Chưa có máy chủ nào: mở luôn hộp thêm máy chủ
             if (_serverCommands.Open(FindForm(), null) is null)
             {
-                return 0;
+                return;
             }
 
             servers = _catalog.GetVmsServers();
         }
 
-        using var dialog = new AddVmsChannelsDialog(servers, serverId ?? (servers.Count == 1 ? servers[0].Id : null), _context.Services.Devices.GetSites(), DefaultSiteId,
+        using var dialog = new AddVmsChannelsDialog(servers, servers.Count == 1 ? servers[0].Id : null, _context.Services.Devices.GetSites(), DefaultSiteId,
             (server, refresh, token) => RequireActor(UiOperation.CameraAdd) is { } actor ? _catalog.GetVmsChannelsAsync(server, refresh, actor, token) : null,
             drafts => RequireActor(UiOperation.CameraAdd) is { } actor ? _catalog.AddCamerasAsync(drafts, actor, CancellationToken.None) : null,
             _context.Services.Errors);
@@ -1045,13 +1044,12 @@ internal sealed class CamerasPage : PageForm
         Poll();
         if (!succeeded)
         {
-            return 0;
+            return;
         }
 
         var added = dialog.SavedIds;
         SelectCameras(added);
         ShowMessage(() => (UiText.Format("Cam_ChannelsAdded", added.Count), UiTheme.StatusOk));
-        return added.Count;
     }
 
     private void BulkEdit()
