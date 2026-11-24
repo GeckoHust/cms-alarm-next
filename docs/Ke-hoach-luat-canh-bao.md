@@ -1,6 +1,6 @@
 # Kế hoạch — Module Luật cảnh báo (cấu hình + bộ luật + Thử luật + Danh bạ)
 
-> Ngày: 2026-11-24 · Người lập: Claude · Trạng thái: **chủ dự án duyệt bản 2 ngày 2026-11-24** (mục 6 theo đề xuất). LCB-01, LCB-02 xong, chờ kiểm tra. Chưa có Codex review.
+> Ngày: 2026-11-24 · Người lập: Claude · Trạng thái: **chủ dự án duyệt bản 2 ngày 2026-11-24** (mục 6 theo đề xuất). LCB-01…LCB-04 xong, chờ kiểm tra (mã commit ở từng phiếu). Chưa có Codex review.
 > Bản 2: chủ dự án đổi sang **giữ logic phần mềm cũ, mỗi đầu vào lập luật riêng**; đã xử lý tự review S1.1–S1.11 (mục 8).
 > Phiếu dự kiến: `tasks/LCB-01…06` (viết sau khi duyệt). Căn cứ: `Kich-ban-nghiep-vu-ban-cu.md` (KB-…, L-…), `Ke-hoach-giao-dien-server.md` mục 4.2, CMS cũ `cms_alarm_x64`.
 

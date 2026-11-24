@@ -1,6 +1,6 @@
 # LCB-01 — Lõi luật cảnh báo và danh bạ: model, luật, danh mục, "Cần xem lại" — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch bản 2 và giao 2026-11-24; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch bản 2 và giao 2026-11-24; Claude làm xong cùng ngày)
 Loại: Lõi (Core)
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -41,7 +41,7 @@ Phiếu nền của module Luật cảnh báo: luật nằm ở Core, dùng chun
 - Phá thử các điều kiện chính, test phải đỏ.
 
 ## Kết quả — người triển khai ghi
-- Commit: chưa (chủ dự án chưa yêu cầu), nhánh `main`.
+- Commit: `7faf3ec` (chung với LCB-02), nhánh `main`.
 - Tệp đã sửa (đều mới, không đụng tệp có sẵn; 14 tệp lõi 1 579 dòng, 5 tệp test 1 056 dòng):
   - `Core/Common`: `ValueList` (danh sách so theo nội dung), `Lookup` (chưa rõ / không có / có, mặc định chưa rõ), `CatalogService` (khung ghi danh mục).
   - `Core/EventAlarm`: `Model/{AlarmRule, RuleProblems, RuleRules, RuleCatalogState, RuleWarnings}`, `Ports/RulePorts`, `UseCases/RuleCatalogService`.

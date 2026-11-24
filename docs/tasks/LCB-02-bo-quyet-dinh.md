@@ -1,6 +1,6 @@
 # LCB-02 — Bộ quyết định luật cảnh báo (`RuleEngine`), khung giờ, nhóm ARM — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-24; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-24; Claude làm xong cùng ngày)
 Loại: Lõi (Core)
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -42,7 +42,7 @@ Không đọc thiết bị, không ghi sự kiện, không gửi, không điều
 - Test ghi mã KB ở tên. Phá thử từng quy tắc và từng biên, test phải đỏ.
 
 ## Kết quả — người triển khai ghi
-- Commit: chưa (chủ dự án chưa yêu cầu), nhánh `main`.
+- Commit: `7faf3ec` (chung với LCB-01), nhánh `main`.
 - Tệp đã sửa:
   - Mới: `EventAlarm/Model/RuleEngine.cs` (96 dòng), `RuleDecision.cs` (63), `ArmStates.cs` (29); test `RuleEngineTests.cs` (356).
   - Sửa: `EventAlarm/Model/AlarmRule.cs` — thêm `ActiveTime.Contains`, tách `ToSecond`. Không đụng tệp nào khác ngoài dòng trạng thái kế hoạch.

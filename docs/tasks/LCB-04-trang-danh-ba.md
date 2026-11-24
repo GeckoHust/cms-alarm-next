@@ -45,7 +45,7 @@ Người nhận là nguồn cho tab Người nhận của hộp luật (LCB-05).
 - Ảnh trang và hộp thoại ở VI và EN.
 
 ## Kết quả — người triển khai ghi
-- Commit: xem dòng cuối mục này, nhánh `main`.
+- Commit: `4f89d5c`, nhánh `main`.
 - Tệp đã sửa: đúng danh sách trên. `Strings*.resx` chỉ thêm 60 khoá ở cuối tệp, không đụng dòng CAM-05.
 - Quyết định nhỏ khi làm:
   - Che số / email / Zalo ID với **cả người đã đăng nhập mà không có `notifications.manage`** (L7 chỉ nói lúc chưa đăng nhập) — không rõ quyền thì che.

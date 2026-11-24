@@ -1,6 +1,6 @@
 # LCB-03 — Lưu luật cảnh báo và danh bạ vào CSDL; xoá kênh xoá luật của kênh — 2026-11-24
 
-Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-24; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-24; Claude làm xong cùng ngày)
 Loại: CSDL + nối dịch vụ
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -47,7 +47,7 @@ LCB-01 / 02 chỉ có lõi. Phiếu này thêm bảng, nơi lưu, adapter sang t
 - PostgreSQL (`cmsnext_test_a` bị xoá sạch): **hỏi trước khi chạy** — CASCADE khi xoá kênh, Down / Up, hai nơi sửa cùng luật, CHECK.
 
 ## Kết quả — người triển khai ghi
-- Commit: chưa (chủ dự án chưa yêu cầu), nhánh `main`.
+- Commit: `e3664fb`, nhánh `main`.
 - Tệp đã sửa: đúng danh sách trên, không đụng 6 tệp CAM-05. Migration `20261124144731_AlarmRules` sinh bằng `dotnet ef` trên bản chép; snapshot chỉ thêm dòng.
 - Quyết định nhỏ khi làm:
   - Danh mục luật **chưa nạp** ⇒ không cho xoá kênh. Hệ quả: CSDL chưa "Cập nhật lược đồ" thì trang Thiết bị không xoá được kênh cho tới khi cập nhật (thêm / sửa / xoá thiết bị vẫn chạy). Chữ báo dùng lại
