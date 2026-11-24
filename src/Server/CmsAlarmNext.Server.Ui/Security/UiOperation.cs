@@ -70,6 +70,15 @@ public sealed class UiOperation
     /// <summary>Đổi cổng RTSP, khởi động lại VMS Core (CAM-05).</summary>
     public static UiOperation VmsCoreManage { get; } = new("Op_VmsCoreManage", Permissions.CamerasManage);
 
+    public static UiOperation ContactAdd { get; } = new("Op_ContactAdd", Permissions.NotificationsManage);
+
+    /// <summary>Sửa, bật / tắt người nhận; cũng là quyền xem số điện thoại, email, Zalo ID không bị che (L7).</summary>
+    public static UiOperation ContactEdit { get; } = new("Op_ContactEdit", Permissions.NotificationsManage);
+
+    public static UiOperation ContactDelete { get; } = new("Op_ContactDelete", Permissions.NotificationsManage);
+
+    public static UiOperation ContactRestore { get; } = new("Op_ContactRestore", Permissions.NotificationsManage);
+
     /// <summary>Sửa cấu hình kết nối CSDL khi CSDL đang Tốt (DB-01). CSDL chưa dùng được thì hộp mở không cần đăng nhập, như VMS.Server.</summary>
     public static UiOperation DatabaseConfig { get; } = new("Op_DatabaseConfig", Permissions.SystemManage);
 
@@ -79,6 +88,7 @@ public sealed class UiOperation
         DeviceAdd, DeviceEdit, DeviceDelete, DeviceRestore, DeviceImport, DeviceExport,
         ChannelAdd, ChannelEdit, ChannelDelete, SiteManage,
         CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, CameraImport, CameraExport, VmsServerManage, VmsCoreManage,
+        ContactAdd, ContactEdit, ContactDelete, ContactRestore,
         DatabaseConfig,
     ];
 

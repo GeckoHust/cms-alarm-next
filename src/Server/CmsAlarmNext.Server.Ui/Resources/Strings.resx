@@ -2085,4 +2085,184 @@ Phiên bản {0}
   <data name="XlsxCam_Issue_PasswordColumn" xml:space="preserve">
     <value>Tệp có cột "{0}" — không nhập mật khẩu từ Excel. Xoá cột này rồi nhập lại; đặt mật khẩu bằng Sửa hoặc Sửa hàng loạt.</value>
   </data>
+  <data name="Notify_TabContacts" xml:space="preserve">
+    <value>Danh bạ</value>
+  </data>
+  <data name="Notify_TabEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Notify_TabSms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="Notify_TabZalo" xml:space="preserve">
+    <value>Zalo</value>
+  </data>
+  <data name="Notify_EmailPlanned" xml:space="preserve">
+    <value>Cấu hình gửi Email (SMTP / Office 365) sẽ làm ở đợt sau. Luật đã lưu được người nhận qua Email, nhưng chưa gửi gì.</value>
+  </data>
+  <data name="Notify_SmsPlanned" xml:space="preserve">
+    <value>Cấu hình gửi SMS (modem GSM, khung giờ, ARM / DISARM bằng tin nhắn) sẽ làm ở đợt sau. Luật đã lưu được người nhận qua SMS, nhưng chưa gửi gì.</value>
+  </data>
+  <data name="Notify_ZaloPlanned" xml:space="preserve">
+    <value>Cấu hình gửi Zalo OA sẽ làm ở đợt sau. Luật đã lưu được người nhận qua Zalo, nhưng chưa gửi gì.</value>
+  </data>
+  <data name="Contact_Add" xml:space="preserve">
+    <value>Thêm người nhận</value>
+  </data>
+  <data name="Contact_EditTitle" xml:space="preserve">
+    <value>Sửa người nhận — {0}</value>
+  </data>
+  <data name="Contact_TipAdd" xml:space="preserve">
+    <value>Thêm người nhận thông báo (Ctrl+N)</value>
+  </data>
+  <data name="Contact_TipEdit" xml:space="preserve">
+    <value>Sửa người đang chọn (F2)</value>
+  </data>
+  <data name="Contact_TipDelete" xml:space="preserve">
+    <value>Xoá người đang chọn, khôi phục được (Delete)</value>
+  </data>
+  <data name="Contact_SearchPlaceholder" xml:space="preserve">
+    <value>Tìm tên, số, email, Zalo, ghi chú…</value>
+  </data>
+  <data name="Contact_SearchPlaceholderMasked" xml:space="preserve">
+    <value>Tìm tên, ghi chú…</value>
+  </data>
+  <data name="Contact_NotLoaded" xml:space="preserve">
+    <value>Chưa đọc được danh bạ từ CSDL (kiểm tra kết nối / cập nhật lược đồ) — chưa cho ghi</value>
+  </data>
+  <data name="Contact_Status" xml:space="preserve">
+    <value>Đang hiện {0} / {1} người · Đã chọn {2}</value>
+  </data>
+  <data name="Contact_Masked" xml:space="preserve">
+    <value>Số điện thoại, email, Zalo ID đang che — đăng nhập bằng tài khoản có quyền quản lý thông báo để xem</value>
+  </data>
+  <data name="Contact_SelectOne" xml:space="preserve">
+    <value>Chọn đúng một người chưa xoá trước.</value>
+  </data>
+  <data name="Contact_SelectAny" xml:space="preserve">
+    <value>Chọn ít nhất một người chưa xoá trước.</value>
+  </data>
+  <data name="Contact_InUse" xml:space="preserve">
+    <value>Đang dùng trong luật (số luật): {0} — gỡ khỏi luật, hoặc tắt thay vì xoá</value>
+  </data>
+  <data name="Contact_DeleteQuestion" xml:space="preserve">
+    <value>Xoá {0} người nhận?</value>
+  </data>
+  <data name="Contact_AndMore" xml:space="preserve">
+    <value>và {0} người khác</value>
+  </data>
+  <data name="Contact_DeleteNote" xml:space="preserve">
+    <value>Người đã xoá khôi phục được. Muốn tạm ngừng gửi thì tắt thay vì xoá.</value>
+  </data>
+  <data name="Contact_DeleteConfirm" xml:space="preserve">
+    <value>Xoá {0} người</value>
+  </data>
+  <data name="Contact_SecAddresses" xml:space="preserve">
+    <value>Nơi nhận</value>
+  </data>
+  <data name="Contact_AddressHint" xml:space="preserve">
+    <value>Cần ít nhất một: số điện thoại (SMS), email hoặc Zalo ID. Mỗi ô một giá trị.</value>
+  </data>
+  <data name="Contact_EnabledCheck" xml:space="preserve">
+    <value>Nhận thông báo (bỏ tích = tạm ngừng gửi cho người này)</value>
+  </data>
+  <data name="ContactCol_index" xml:space="preserve">
+    <value>STT</value>
+  </data>
+  <data name="ContactCol_name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="ContactCol_phone" xml:space="preserve">
+    <value>Điện thoại</value>
+  </data>
+  <data name="ContactCol_email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ContactCol_zalo" xml:space="preserve">
+    <value>Zalo ID</value>
+  </data>
+  <data name="ContactCol_rules" xml:space="preserve">
+    <value>Số luật</value>
+  </data>
+  <data name="ContactCol_state" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="ContactCol_note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="ContactState_On" xml:space="preserve">
+    <value>Đang bật</value>
+  </data>
+  <data name="ContactState_Off" xml:space="preserve">
+    <value>Đã tắt</value>
+  </data>
+  <data name="ContactState_Deleted" xml:space="preserve">
+    <value>Đã xoá</value>
+  </data>
+  <data name="ContactField_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="ContactField_Phone" xml:space="preserve">
+    <value>Điện thoại</value>
+  </data>
+  <data name="ContactField_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ContactField_ZaloId" xml:space="preserve">
+    <value>Zalo ID</value>
+  </data>
+  <data name="ContactField_Enabled" xml:space="preserve">
+    <value>Nhận thông báo</value>
+  </data>
+  <data name="ContactField_Note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="ContactIssue_NameRequired" xml:space="preserve">
+    <value>chưa nhập</value>
+  </data>
+  <data name="ContactIssue_TextTooLong" xml:space="preserve">
+    <value>quá dài</value>
+  </data>
+  <data name="ContactIssue_PhoneInvalid" xml:space="preserve">
+    <value>không hợp lệ (8–15 chữ số, có thể có + ở đầu; mỗi người một số)</value>
+  </data>
+  <data name="ContactIssue_EmailInvalid" xml:space="preserve">
+    <value>không hợp lệ (mỗi người một địa chỉ, vd ten@congty.vn)</value>
+  </data>
+  <data name="ContactIssue_ZaloIdInvalid" xml:space="preserve">
+    <value>không hợp lệ (chữ, số, dấu - và _; mỗi người một ID)</value>
+  </data>
+  <data name="ContactIssue_AddressRequired" xml:space="preserve">
+    <value>cần ít nhất một: số điện thoại, email hoặc Zalo ID</value>
+  </data>
+  <data name="ContactIssue_InUse" xml:space="preserve">
+    <value>đang dùng trong luật — gỡ khỏi luật, hoặc tắt thay vì xoá</value>
+  </data>
+  <data name="ContactIssue_UsageUnknown" xml:space="preserve">
+    <value>Chưa biết có luật nào đang dùng (chưa đọc được danh mục luật) — chưa cho xoá</value>
+  </data>
+  <data name="ContactIssue_NotFound" xml:space="preserve">
+    <value>không còn trong danh bạ</value>
+  </data>
+  <data name="ContactIssue_ModifiedElsewhere" xml:space="preserve">
+    <value>vừa được sửa ở nơi khác — mở lại để xem bản mới</value>
+  </data>
+  <data name="ContactIssue_PermissionDenied" xml:space="preserve">
+    <value>tài khoản không có quyền quản lý thông báo</value>
+  </data>
+  <data name="ContactIssue_SourceUnavailable" xml:space="preserve">
+    <value>chưa đọc được danh bạ (kiểm tra kết nối CSDL / cập nhật lược đồ) — chưa lưu gì</value>
+  </data>
+  <data name="Op_ContactAdd" xml:space="preserve">
+    <value>Thêm người nhận</value>
+  </data>
+  <data name="Op_ContactEdit" xml:space="preserve">
+    <value>Sửa người nhận</value>
+  </data>
+  <data name="Op_ContactDelete" xml:space="preserve">
+    <value>Xoá người nhận</value>
+  </data>
+  <data name="Op_ContactRestore" xml:space="preserve">
+    <value>Khôi phục người nhận</value>
+  </data>
 </root>

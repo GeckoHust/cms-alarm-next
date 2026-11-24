@@ -4,6 +4,7 @@ using CmsAlarmNext.Core.Media.Ports;
 using CmsAlarmNext.Core.Notification.Ports;
 using CmsAlarmNext.Server.EventAlarm;
 using CmsAlarmNext.Server.Media;
+using CmsAlarmNext.Server.Notification;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Preferences;
 
@@ -52,7 +53,7 @@ internal sealed class DemoEnvironment : IDisposable
     /// </param>
     /// <param name="cameraFactory">Có ⇒ trang Camera đọc / ghi CSDL và chạy VMS Core (CAM-05) thay camera mẫu.</param>
     /// <param name="ruleStore">Có ⇒ luật cảnh báo lưu CSDL (LCB-03); null ⇒ bộ nhớ, chưa có luật nào.</param>
-    /// <param name="contactStore">Có ⇒ danh bạ lưu CSDL (LCB-03); null ⇒ bộ nhớ.</param>
+    /// <param name="contactStore">Có ⇒ danh bạ lưu CSDL (LCB-03); null ⇒ bộ nhớ, có người nhận mẫu (trừ <paramref name="legacyDevices"/>).</param>
     public static DemoEnvironment Create(
         TimeProvider? time = null,
         string? preferencesPath = null,
@@ -79,7 +80,7 @@ internal sealed class DemoEnvironment : IDisposable
         var cameras = cameraFactory?.Invoke(sites, audit, logs) ?? DemoCameras.Create(sites, audit, logs, time);
         devices.SiteInUseElsewhere = cameras.IsSiteInUse;
         var alarms = new AlarmCatalogs(
-            ruleStore, contactStore, new DevicePointDirectory(deviceCatalog, DevicesLoaded), new RuleCameraDirectory(cameras),
+            ruleStore, contactStore ?? (legacyDevices is null ? DemoContacts.CreateStore() : null), new DevicePointDirectory(deviceCatalog, DevicesLoaded), new RuleCameraDirectory(cameras),
             (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
         devices.RuleUsage = alarms;
         var services = new UiServices(
@@ -88,6 +89,7 @@ internal sealed class DemoEnvironment : IDisposable
             Audit: audit,
             Devices: deviceCatalog,
             Cameras: cameras,
+            Contacts: new ContactCatalog(alarms),
             Auth: authFactory?.Invoke(audit, logs) ?? new DemoAdminAuthService(audit),
             Preferences: new JsonUiPreferencesStore(preferencesPath ?? JsonUiPreferencesStore.DefaultFilePath),
             Errors: logs,

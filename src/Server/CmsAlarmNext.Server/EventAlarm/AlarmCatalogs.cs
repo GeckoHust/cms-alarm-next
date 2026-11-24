@@ -22,8 +22,8 @@ internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
     private readonly CatalogLoader _ruleLoader;
     private readonly CatalogLoader _contactLoader;
 
-    /// <param name="ruleStore">null = bộ nhớ (chế độ mẫu), nạp xong ngay.</param>
-    /// <param name="contactStore">null = bộ nhớ (chế độ mẫu), nạp xong ngay.</param>
+    /// <param name="ruleStore">null = bộ nhớ, trống. Nơi lưu trong bộ nhớ (chế độ mẫu) nạp xong ngay.</param>
+    /// <param name="contactStore">null = bộ nhớ, trống. Nơi lưu trong bộ nhớ nạp xong ngay.</param>
     /// <param name="audited">Gọi sau khi đã lưu — để hiện lên trang Nhật ký thao tác.</param>
     public AlarmCatalogs(
         IRuleStore? ruleStore,
@@ -35,13 +35,9 @@ internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
         TimeProvider time)
     {
         _errors = errors ?? throw new ArgumentNullException(nameof(errors));
-        if (ruleStore is null)
-        {
-            ruleStore = _memoryRules = new MemoryRuleStore(RuleCatalogState.Empty);
-        }
-
-        var memoryContacts = contactStore is null;
+        ruleStore ??= new MemoryRuleStore(RuleCatalogState.Empty);
         contactStore ??= new MemoryContactStore(ContactCatalogState.Empty);
+        _memoryRules = ruleStore as MemoryRuleStore;
         Contacts = new ContactCatalogService(contactStore, new RuleContactUsage(() => Rules), audited, errors.Report);
         Rules = new RuleCatalogService(ruleStore, points, cameras, new RuleContactDirectory(Contacts), audited, errors.Report);
         _ruleLoader = new CatalogLoader($"Đọc danh mục luật cảnh báo từ {ruleStore.Name}", Rules.ReloadAsync, errors, time);
@@ -53,7 +49,7 @@ internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
             Rules.ReloadAsync(CancellationToken.None).GetAwaiter().GetResult();
         }
 
-        if (memoryContacts)
+        if (contactStore is MemoryContactStore)
         {
             Contacts.ReloadAsync(CancellationToken.None).GetAwaiter().GetResult();
         }
