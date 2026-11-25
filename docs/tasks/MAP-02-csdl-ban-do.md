@@ -1,6 +1,6 @@
 # MAP-02 — Lưu bản đồ vào CSDL: migration `Maps`, nơi lưu bản đồ và ảnh nền — 2026-11-25
 
-Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-25; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-25; Claude làm xong cùng ngày)
 Loại: CSDL
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -44,6 +44,7 @@ MAP-01 chỉ có lõi. Phiếu này thêm bảng và nơi lưu PostgreSQL. Chưa
 - Phá thử điều kiện chính, test phải đỏ.
 
 ## Kết quả — người triển khai ghi
+- Commit: `a9354af`, nhánh `main`. Kiểm riêng bản commit (không có thay đổi giao diện của Codex): build 0 cảnh báo, test 1 284/1 284.
 - Tệp đã sửa: đúng danh sách trên. `Infrastructure/Maps`: `MapEntities`, `EfMapStore`, `EfMapImageStore`. Migration `20261125093841_Maps` sinh bằng `dotnet ef` trên bản chép; snapshot chỉ thêm 347 dòng.
   `CameraStoreTests.cs` sửa một dòng (test so tên migration cuối viết cứng `_AlarmRules` → `_Maps`) — không có trong danh sách của kế hoạch, bổ sung vào phiếu khi làm.
 - Quyết định nhỏ khi làm:
