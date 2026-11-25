@@ -643,6 +643,298 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                     b.ToTable("user_roles", (string)null);
                 });
 
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Maps.MapEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("ImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("image_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_normalized");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_maps");
+
+                    b.HasIndex("ImageId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_maps_image_id");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_maps_parent_id");
+
+                    b.HasIndex("SiteId", "ParentId", "NameNormalized")
+                        .IsUnique()
+                        .HasDatabaseName("ux_maps_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("SiteId", "ParentId", "NameNormalized"), false);
+
+                    b.ToTable("maps", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_maps_kind", "kind = 'floor'");
+
+                            t.HasCheckConstraint("ck_maps_parent", "parent_id IS NULL OR parent_id <> id");
+
+                            t.HasCheckConstraint("ck_maps_sort_order", "sort_order >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Maps.MapIconEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_map_icons");
+
+                    b.ToTable("map_icons", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_map_icons_length", "octet_length(data) BETWEEN 1 AND 131072");
+                        });
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Maps.MapImageEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("ByteLength")
+                        .HasColumnType("bigint")
+                        .HasColumnName("byte_length");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("format");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.HasKey("Id")
+                        .HasName("pk_map_images");
+
+                    b.ToTable("map_images", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_map_images_format", "format IN ('png', 'jpeg', 'bmp')");
+
+                            t.HasCheckConstraint("ck_map_images_length", "byte_length BETWEEN 1 AND 20971520 AND byte_length = octet_length(data)");
+
+                            t.HasCheckConstraint("ck_map_images_size", "width > 0 AND height > 0 AND width::bigint * height <= 40000000");
+                        });
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Maps.MapItemEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BuiltinIcon")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("builtin_icon");
+
+                    b.Property<Guid?>("CameraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("camera_id");
+
+                    b.Property<int?>("ChannelIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel_index");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<double?>("FenceLabelDx")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fence_label_dx");
+
+                    b.Property<double?>("FenceLabelDy")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fence_label_dy");
+
+                    b.PrimitiveCollection<double[]>("FencePoints")
+                        .HasColumnType("double precision[]")
+                        .HasColumnName("fence_points");
+
+                    b.Property<int?>("FenceWidth")
+                        .HasColumnType("integer")
+                        .HasColumnName("fence_width");
+
+                    b.Property<Guid?>("IconId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("icon_id");
+
+                    b.Property<int>("IconSize")
+                        .HasColumnType("integer")
+                        .HasColumnName("icon_size");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("kind");
+
+                    b.Property<double?>("LabelDx")
+                        .HasColumnType("double precision")
+                        .HasColumnName("label_dx");
+
+                    b.Property<double?>("LabelDy")
+                        .HasColumnType("double precision")
+                        .HasColumnName("label_dy");
+
+                    b.Property<double>("LabelFontSize")
+                        .HasColumnType("double precision")
+                        .HasColumnName("label_font_size");
+
+                    b.Property<bool>("LabelHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("label_hidden");
+
+                    b.Property<Guid>("MapId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("map_id");
+
+                    b.Property<Guid?>("TargetMapId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_map_id");
+
+                    b.Property<double>("X")
+                        .HasColumnType("double precision")
+                        .HasColumnName("x");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("double precision")
+                        .HasColumnName("y");
+
+                    b.HasKey("Id")
+                        .HasName("pk_map_items");
+
+                    b.HasIndex("CameraId")
+                        .HasDatabaseName("ix_map_items_camera_id");
+
+                    b.HasIndex("IconId")
+                        .HasDatabaseName("ix_map_items_icon_id");
+
+                    b.HasIndex("TargetMapId")
+                        .HasDatabaseName("ix_map_items_target_map_id");
+
+                    b.HasIndex("DeviceId", "Kind", "ChannelIndex")
+                        .HasDatabaseName("ix_map_items_channel");
+
+                    b.HasIndex("MapId", "Kind", "DeviceId", "ChannelIndex", "CameraId", "TargetMapId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_map_items_object");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("MapId", "Kind", "DeviceId", "ChannelIndex", "CameraId", "TargetMapId"), false);
+
+                    b.ToTable("map_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_map_items_fence", "(fence_points IS NULL AND fence_width IS NULL AND fence_label_dx IS NULL AND fence_label_dy IS NULL) OR (kind = 'DI' AND fence_points IS NOT NULL AND fence_width IS NOT NULL AND fence_width BETWEEN 2 AND 12 AND cardinality(fence_points) BETWEEN 4 AND 400 AND cardinality(fence_points) % 2 = 0 AND array_position(fence_points, NULL) IS NULL AND 0 <= ALL (fence_points) AND 1 >= ALL (fence_points))");
+
+                            t.HasCheckConstraint("ck_map_items_fence_label", "(fence_label_dx IS NULL AND fence_label_dy IS NULL) OR (fence_label_dx IS NOT NULL AND fence_label_dy IS NOT NULL AND fence_label_dx BETWEEN -1 AND 1 AND fence_label_dy BETWEEN -1 AND 1)");
+
+                            t.HasCheckConstraint("ck_map_items_icon", "builtin_icon IS NULL OR icon_id IS NULL");
+
+                            t.HasCheckConstraint("ck_map_items_icon_size", "icon_size BETWEEN 12 AND 96");
+
+                            t.HasCheckConstraint("ck_map_items_label_font", "label_font_size BETWEEN 5 AND 24");
+
+                            t.HasCheckConstraint("ck_map_items_label_offset", "(label_dx IS NULL AND label_dy IS NULL) OR (label_dx IS NOT NULL AND label_dy IS NOT NULL AND label_dx BETWEEN -1 AND 1 AND label_dy BETWEEN -1 AND 1)");
+
+                            t.HasCheckConstraint("ck_map_items_object", "(kind IN ('DI', 'DO') AND device_id IS NOT NULL AND channel_index IS NOT NULL AND camera_id IS NULL AND target_map_id IS NULL) OR (kind = 'CAM' AND camera_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND target_map_id IS NULL) OR (kind = 'MAP' AND target_map_id IS NOT NULL AND target_map_id <> map_id AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_map_items_position", "x BETWEEN 0 AND 1 AND y BETWEEN 0 AND 1");
+                        });
+                });
+
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Media.CameraEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1007,6 +1299,61 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasConstraintName("fk_user_roles_users");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Maps.MapEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Maps.MapImageEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ImageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_maps_map_images");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Maps.MapEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_maps_parent");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.SiteEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_maps_sites");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Maps.MapItemEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Media.CameraEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CameraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_map_items_cameras");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Maps.MapIconEntity", null)
+                        .WithMany()
+                        .HasForeignKey("IconId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_map_items_map_icons");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Maps.MapEntity", null)
+                        .WithMany()
+                        .HasForeignKey("MapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_map_items_maps");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Maps.MapEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TargetMapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_map_items_target_maps");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.DeviceChannelEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId", "Kind", "ChannelIndex")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_map_items_device_channels");
                 });
 
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Media.CameraEntity", b =>

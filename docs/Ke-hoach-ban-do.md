@@ -1,6 +1,6 @@
 # Kế hoạch — Module Bản đồ (sơ đồ mặt bằng: xem, sửa, trạng thái, báo động)
 
-> Ngày: 2026-11-25 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-25** (mục 6: B1–B5 theo đề xuất). MAP-01 commit `01ea9b6`, chờ kiểm tra. Chưa có Codex review.
+> Ngày: 2026-11-25 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-25** (mục 6: B1–B5 theo đề xuất). MAP-01 commit `01ea9b6`, chờ kiểm tra; MAP-02 làm xong, chờ kiểm tra (chưa commit). Chưa có Codex review.
 > Phiếu: `tasks/MAP-01…06` (viết khi bắt đầu từng phiếu). Thay mục 7 của `Ke-hoach-giao-dien-server.md` (đợt GD-05) ở chỗ khác nhau.
 > Căn cứ: CMS cũ `cms_alarm_x64` (commit `523de98`), VMSPro (`Ke-hoach-IO-tren-ban-do.md`), `Kich-ban-nghiep-vu-ban-cu.md` KB-31, 50, 51, 52, `Ke-hoach-luat-canh-bao.md`.
 
@@ -83,10 +83,10 @@ Ghi như Luật / Camera: trạng thái bất biến → áp luật → khác bi
 | `map_items` | Bản đồ, loại (`DI` / `DO` / `CAM` / `MAP`), tham chiếu, tâm x / y 0..1, icon, cỡ icon, lệch nhãn, cỡ nhãn, ẩn nhãn; riêng `DI`: mảng điểm hàng rào + độ dày + lệch nhãn hàng rào |
 | `map_icons` | Icon PNG tự thêm (≤ 128 px), dùng chung mọi bản đồ |
 
-- Mỗi đối tượng **tối đa một mục trên một bản đồ** (unique partial theo loại); được đặt trên nhiều bản đồ. Hàng rào nằm trong mục DI nên "ẩn biểu tượng khi có hàng rào" đúng sẵn.
-- Khoá ngoại: kênh **CASCADE** (xoá kênh ⇒ mất mục), camera **RESTRICT** (chỉ xoá mềm), site **RESTRICT**, bản đồ đích của liên kết **CASCADE**, bản đồ cha **RESTRICT**.
+- Mỗi đối tượng **tối đa một mục trên một bản đồ** (một unique NULLS NOT DISTINCT cho mọi loại — MAP-02); được đặt trên nhiều bản đồ. Hàng rào nằm trong mục DI nên "ẩn biểu tượng khi có hàng rào" đúng sẵn.
+- Khoá ngoại: kênh **CASCADE** (xoá kênh ⇒ mất mục), camera **RESTRICT** (chỉ xoá mềm), site **RESTRICT**, bản đồ đích của liên kết **CASCADE**, bản đồ cha **RESTRICT**, icon tự thêm **RESTRICT**.
 - Thiết bị / camera xoá mềm ⇒ mục còn, ẩn khi xem, khi sửa hiện "đã xoá"; khôi phục thì hiện lại.
-- Một lần lưu = **cả bản đồ** (thuộc tính + mọi mục) theo `revision` của bản đồ. Vòng cha / con chặn ở `MapTree`, mọi đường đổi cha đi qua một hàm.
+- Một lần lưu = **cả bản đồ** (thuộc tính + mọi mục) theo `revision` của bản đồ; CSDL chỉ ghi lại mục khi có đổi mục (MAP-02). Vòng cha / con chặn ở `MapTree`, mọi đường đổi cha đi qua một hàm.
 - Nạp danh mục **không** đọc cột dữ liệu ảnh (test kiểm câu SQL). Ảnh tải riêng khi mở bản đồ, chạy nền, huỷ khi chuyển bản đồ.
 - Giới hạn ảnh: PNG / JPG / BMP, ≤ 20 MB, ≤ 40 megapixel. `ImageHeader` kiểm trước khi lưu; giao diện giải mã thử trước khi gửi. Thay ảnh khác tỉ lệ ⇒ cảnh báo biểu tượng có thể lệch.
 - Xoá bản đồ là xoá hẳn như CMS cũ (hỏi trước, nêu số mục và số liên kết trỏ tới, ghi nhật ký); còn bản đồ con thì chặn. Liên kết server (ADR 0008): cần tombstone khi làm LK.

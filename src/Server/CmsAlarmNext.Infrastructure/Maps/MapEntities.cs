@@ -1,0 +1,338 @@
+using CmsAlarmNext.Core.Maps.Model;
+using CmsAlarmNext.Infrastructure.Devices;
+using CmsAlarmNext.Infrastructure.Media;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CmsAlarmNext.Infrastructure.Maps;
+
+/// <summary>
+/// Bảng <c>maps</c> (MAP-02): bản đồ mặt bằng. Tên duy nhất trong cùng site + cha theo <see cref="NameNormalized"/>. Xoá hẳn, không có xoá mềm. <see cref="Kind"/> chừa chỗ cho
+/// bản đồ ngoài trời.
+/// </summary>
+public sealed class MapEntity
+{
+    public const string Floor = "floor";
+
+    public const string NameUniqueIndex = "ux_maps_name";
+
+    public const string ImageUniqueIndex = "ux_maps_image_id";
+
+    public const string SiteForeignKey = "fk_maps_sites";
+
+    public const string ParentForeignKey = "fk_maps_parent";
+
+    public Guid Id { get; set; }
+
+    public string Kind { get; set; } = Floor;
+
+    /// <summary>null = chung toàn hệ thống.</summary>
+    public Guid? SiteId { get; set; }
+
+    public Guid? ParentId { get; set; }
+
+    public required string Name { get; set; }
+
+    /// <summary><see cref="MapRules.NameKey"/> của tên.</summary>
+    public required string NameNormalized { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public required string Note { get; set; }
+
+    public Guid? ImageId { get; set; }
+
+    public long Revision { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// Bảng <c>map_images</c>: ảnh nền, bất biến, mỗi ảnh đúng một bản đồ. <see cref="Data"/> có thể tới 20 MB ⇒ <b>không</b> truy vấn cả entity khi nạp danh mục, luôn chọn cột.
+/// </summary>
+public sealed class MapImageEntity
+{
+    public Guid Id { get; set; }
+
+    /// <summary>Mã ổn định (<see cref="MapCodes"/>).</summary>
+    public required string Format { get; set; }
+
+    public int Width { get; set; }
+
+    public int Height { get; set; }
+
+    public long ByteLength { get; set; }
+
+    public required string Sha256 { get; set; }
+
+    public required byte[] Data { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>
+/// Bảng <c>map_items</c>: mục trên bản đồ. Cột nào có giá trị do <see cref="Kind"/> quyết định (CHECK): "DI" / "DO" ⇒ thiết bị + số kênh, "CAM" ⇒ camera, "MAP" ⇒ bản đồ đích.
+/// Mỗi đối tượng một mục trên một bản đồ. Xoá kênh ⇒ mục mất theo (không tăng phiên bản của bản đồ).
+/// </summary>
+public sealed class MapItemEntity
+{
+    public const string ObjectUniqueIndex = "ux_map_items_object";
+
+    public const string MapForeignKey = "fk_map_items_maps";
+
+    public const string ChannelForeignKey = "fk_map_items_device_channels";
+
+    public const string CameraForeignKey = "fk_map_items_cameras";
+
+    public const string TargetForeignKey = "fk_map_items_target_maps";
+
+    public const string IconForeignKey = "fk_map_items_map_icons";
+
+    /// <summary>Khoá nội bộ của nơi lưu — lõi nhận diện mục bằng đối tượng.</summary>
+    public Guid Id { get; set; }
+
+    public Guid MapId { get; set; }
+
+    public required string Kind { get; set; }
+
+    public Guid? DeviceId { get; set; }
+
+    public int? ChannelIndex { get; set; }
+
+    public Guid? CameraId { get; set; }
+
+    public Guid? TargetMapId { get; set; }
+
+    /// <summary>Tâm, 0..1 theo ảnh nền.</summary>
+    public double X { get; set; }
+
+    public double Y { get; set; }
+
+    /// <summary>Tên icon có sẵn; null = mặc định theo loại, hoặc dùng <see cref="IconId"/>.</summary>
+    public string? BuiltinIcon { get; set; }
+
+    public Guid? IconId { get; set; }
+
+    public int IconSize { get; set; }
+
+    public bool LabelHidden { get; set; }
+
+    public double LabelFontSize { get; set; }
+
+    public double? LabelDx { get; set; }
+
+    public double? LabelDy { get; set; }
+
+    /// <summary>Điểm hàng rào x1, y1, x2, y2…; null = không có hàng rào.</summary>
+    public double[]? FencePoints { get; set; }
+
+    public int? FenceWidth { get; set; }
+
+    public double? FenceLabelDx { get; set; }
+
+    public double? FenceLabelDy { get; set; }
+}
+
+/// <summary>Bảng <c>map_icons</c>: icon PNG tự thêm, dùng chung mọi bản đồ. Không sửa, chỉ thêm và xoá.</summary>
+public sealed class MapIconEntity
+{
+    public Guid Id { get; set; }
+
+    public required string Name { get; set; }
+
+    public required byte[] Data { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>Mã lưu CSDL — tách khỏi tên enum để đổi tên trong mã không làm hỏng dữ liệu. Mã lạ (bản mới hơn ghi) ⇒ báo lỗi, không đoán: danh mục không nạp được.</summary>
+public static class MapCodes
+{
+    public const string Camera = "CAM";
+    public const string Map = "MAP";
+
+    public static string Code(MapObjectKind kind) => kind switch
+    {
+        MapObjectKind.Input => DeviceChannelEntity.DigitalInput,
+        MapObjectKind.Output => DeviceChannelEntity.DigitalOutput,
+        MapObjectKind.Camera => Camera,
+        MapObjectKind.Map => Map,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Loại mục bản đồ chưa có mã lưu CSDL"),
+    };
+
+    public static string Code(MapImageFormat format) => format switch
+    {
+        MapImageFormat.Png => "png",
+        MapImageFormat.Jpeg => "jpeg",
+        MapImageFormat.Bmp => "bmp",
+        _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Định dạng ảnh chưa có mã lưu CSDL"),
+    };
+
+    /// <exception cref="InvalidOperationException">Mã lạ.</exception>
+    public static MapObjectKind ParseKind(string code) =>
+        Parse<MapObjectKind>(code, Code) ?? throw Unsupported("loại mục bản đồ", code);
+
+    /// <exception cref="InvalidOperationException">Mã lạ.</exception>
+    public static MapImageFormat ParseFormat(string code) =>
+        Parse<MapImageFormat>(code, Code) ?? throw Unsupported("định dạng ảnh nền", code);
+
+    /// <exception cref="InvalidOperationException">Bản đồ không phải mặt bằng.</exception>
+    public static void RequireFloor(string code)
+    {
+        if (code != MapEntity.Floor)
+        {
+            throw Unsupported("loại bản đồ", code);
+        }
+    }
+
+    private static T? Parse<T>(string code, Func<T, string> codeOf)
+        where T : struct, Enum
+    {
+        foreach (var value in Enum.GetValues<T>())
+        {
+            if (codeOf(value) == code)
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
+
+    private static InvalidOperationException Unsupported(string what, string code) =>
+        new($"CSDL có {what} '{code}' mà bản này không hỗ trợ — cần cập nhật chương trình");
+}
+
+internal sealed class MapEntityConfiguration : IEntityTypeConfiguration<MapEntity>
+{
+    public void Configure(EntityTypeBuilder<MapEntity> entity)
+    {
+        entity.ToTable("maps", t =>
+        {
+            t.HasCheckConstraint("ck_maps_kind", "kind = 'floor'");
+            t.HasCheckConstraint("ck_maps_parent", "parent_id IS NULL OR parent_id <> id");
+            t.HasCheckConstraint("ck_maps_sort_order", "sort_order >= 0");
+        });
+        entity.HasKey(e => e.Id).HasName("pk_maps");
+        entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+        entity.Property(e => e.Kind).HasColumnName("kind").HasMaxLength(10);
+        entity.Property(e => e.SiteId).HasColumnName("site_id");
+        entity.HasOne<SiteEntity>().WithMany().HasForeignKey(e => e.SiteId).HasConstraintName(MapEntity.SiteForeignKey).OnDelete(DeleteBehavior.Restrict);
+        entity.Property(e => e.ParentId).HasColumnName("parent_id");
+        entity.HasIndex(e => e.ParentId).HasDatabaseName("ix_maps_parent_id");
+        entity.HasOne<MapEntity>().WithMany().HasForeignKey(e => e.ParentId).HasConstraintName(MapEntity.ParentForeignKey).OnDelete(DeleteBehavior.Restrict);
+        entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(MapDraft.MaxNameLength);
+        entity.Property(e => e.NameNormalized).HasColumnName("name_normalized").HasMaxLength(MapDraft.MaxNameLength);
+        // NULLS NOT DISTINCT: bản đồ chung (site null) và bản đồ gốc (cha null) cũng không được trùng tên (PostgreSQL 15+)
+        entity.HasIndex(e => new { e.SiteId, e.ParentId, e.NameNormalized }).IsUnique().AreNullsDistinct(false).HasDatabaseName(MapEntity.NameUniqueIndex);
+        entity.Property(e => e.SortOrder).HasColumnName("sort_order");
+        entity.Property(e => e.Note).HasColumnName("note").HasMaxLength(MapDraft.MaxNoteLength);
+        entity.Property(e => e.ImageId).HasColumnName("image_id");
+        entity.HasIndex(e => e.ImageId).IsUnique().HasDatabaseName(MapEntity.ImageUniqueIndex);
+        entity.HasOne<MapImageEntity>().WithMany().HasForeignKey(e => e.ImageId).HasConstraintName("fk_maps_map_images").OnDelete(DeleteBehavior.Restrict);
+        entity.Property(e => e.Revision).HasColumnName("revision");
+        entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz");
+        entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamptz");
+    }
+}
+
+internal sealed class MapImageEntityConfiguration : IEntityTypeConfiguration<MapImageEntity>
+{
+    public void Configure(EntityTypeBuilder<MapImageEntity> entity)
+    {
+        entity.ToTable("map_images", t =>
+        {
+            t.HasCheckConstraint("ck_map_images_format", "format IN ('png', 'jpeg', 'bmp')");
+            t.HasCheckConstraint("ck_map_images_size", "width > 0 AND height > 0 AND width::bigint * height <= 40000000");
+            t.HasCheckConstraint("ck_map_images_length", "byte_length BETWEEN 1 AND 20971520 AND byte_length = octet_length(data)");
+        });
+        entity.HasKey(e => e.Id).HasName("pk_map_images");
+        entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+        entity.Property(e => e.Format).HasColumnName("format").HasMaxLength(10);
+        entity.Property(e => e.Width).HasColumnName("width");
+        entity.Property(e => e.Height).HasColumnName("height");
+        entity.Property(e => e.ByteLength).HasColumnName("byte_length");
+        entity.Property(e => e.Sha256).HasColumnName("sha256").HasMaxLength(64);
+        entity.Property(e => e.Data).HasColumnName("data");
+        entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz");
+    }
+}
+
+internal sealed class MapItemEntityConfiguration : IEntityTypeConfiguration<MapItemEntity>
+{
+    public void Configure(EntityTypeBuilder<MapItemEntity> entity)
+    {
+        entity.ToTable("map_items", t =>
+        {
+            t.HasCheckConstraint("ck_map_items_object",
+                "(kind IN ('DI', 'DO') AND device_id IS NOT NULL AND channel_index IS NOT NULL AND camera_id IS NULL AND target_map_id IS NULL)"
+                + " OR (kind = 'CAM' AND camera_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND target_map_id IS NULL)"
+                + " OR (kind = 'MAP' AND target_map_id IS NOT NULL AND target_map_id <> map_id AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL)");
+            t.HasCheckConstraint("ck_map_items_position", "x BETWEEN 0 AND 1 AND y BETWEEN 0 AND 1");
+            t.HasCheckConstraint("ck_map_items_icon", "builtin_icon IS NULL OR icon_id IS NULL");
+            t.HasCheckConstraint("ck_map_items_icon_size", "icon_size BETWEEN 12 AND 96");
+            t.HasCheckConstraint("ck_map_items_label_font", "label_font_size BETWEEN 5 AND 24");
+            t.HasCheckConstraint("ck_map_items_label_offset", OffsetCheck("label_dx", "label_dy"));
+            // Phần tử NULL làm ALL(...) ra NULL và CHECK cho qua ⇒ kiểm riêng bằng array_position
+            t.HasCheckConstraint("ck_map_items_fence",
+                "(fence_points IS NULL AND fence_width IS NULL AND fence_label_dx IS NULL AND fence_label_dy IS NULL)"
+                + " OR (kind = 'DI' AND fence_points IS NOT NULL AND fence_width IS NOT NULL AND fence_width BETWEEN 2 AND 12"
+                + " AND cardinality(fence_points) BETWEEN 4 AND 400 AND cardinality(fence_points) % 2 = 0"
+                + " AND array_position(fence_points, NULL) IS NULL AND 0 <= ALL (fence_points) AND 1 >= ALL (fence_points))");
+            t.HasCheckConstraint("ck_map_items_fence_label", OffsetCheck("fence_label_dx", "fence_label_dy"));
+        });
+        entity.HasKey(e => e.Id).HasName("pk_map_items");
+        entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+        entity.Property(e => e.MapId).HasColumnName("map_id");
+        entity.HasOne<MapEntity>().WithMany().HasForeignKey(e => e.MapId).HasConstraintName(MapItemEntity.MapForeignKey).OnDelete(DeleteBehavior.Cascade);
+        entity.Property(e => e.Kind).HasColumnName("kind").HasMaxLength(3);
+        entity.Property(e => e.DeviceId).HasColumnName("device_id");
+        entity.Property(e => e.ChannelIndex).HasColumnName("channel_index");
+        entity.HasIndex(e => new { e.DeviceId, e.Kind, e.ChannelIndex }).HasDatabaseName("ix_map_items_channel");
+        // Mục không phải kênh: device_id, channel_index NULL ⇒ PostgreSQL không kiểm khoá ngoại này (MATCH SIMPLE)
+        entity.HasOne<DeviceChannelEntity>().WithMany().HasForeignKey(e => new { e.DeviceId, e.Kind, e.ChannelIndex })
+            .HasConstraintName(MapItemEntity.ChannelForeignKey).OnDelete(DeleteBehavior.Cascade);
+        entity.Property(e => e.CameraId).HasColumnName("camera_id");
+        entity.HasIndex(e => e.CameraId).HasDatabaseName("ix_map_items_camera_id");
+        entity.HasOne<CameraEntity>().WithMany().HasForeignKey(e => e.CameraId).HasConstraintName(MapItemEntity.CameraForeignKey).OnDelete(DeleteBehavior.Restrict);
+        entity.Property(e => e.TargetMapId).HasColumnName("target_map_id");
+        entity.HasIndex(e => e.TargetMapId).HasDatabaseName("ix_map_items_target_map_id");
+        entity.HasOne<MapEntity>().WithMany().HasForeignKey(e => e.TargetMapId).HasConstraintName(MapItemEntity.TargetForeignKey).OnDelete(DeleteBehavior.Cascade);
+        entity.HasIndex(e => new { e.MapId, e.Kind, e.DeviceId, e.ChannelIndex, e.CameraId, e.TargetMapId }).IsUnique().AreNullsDistinct(false)
+            .HasDatabaseName(MapItemEntity.ObjectUniqueIndex);
+        entity.Property(e => e.X).HasColumnName("x");
+        entity.Property(e => e.Y).HasColumnName("y");
+        entity.Property(e => e.BuiltinIcon).HasColumnName("builtin_icon").HasMaxLength(50);
+        entity.Property(e => e.IconId).HasColumnName("icon_id");
+        entity.HasIndex(e => e.IconId).HasDatabaseName("ix_map_items_icon_id");
+        entity.HasOne<MapIconEntity>().WithMany().HasForeignKey(e => e.IconId).HasConstraintName(MapItemEntity.IconForeignKey).OnDelete(DeleteBehavior.Restrict);
+        entity.Property(e => e.IconSize).HasColumnName("icon_size");
+        entity.Property(e => e.LabelHidden).HasColumnName("label_hidden");
+        entity.Property(e => e.LabelFontSize).HasColumnName("label_font_size");
+        entity.Property(e => e.LabelDx).HasColumnName("label_dx");
+        entity.Property(e => e.LabelDy).HasColumnName("label_dy");
+        entity.Property(e => e.FencePoints).HasColumnName("fence_points");
+        entity.Property(e => e.FenceWidth).HasColumnName("fence_width");
+        entity.Property(e => e.FenceLabelDx).HasColumnName("fence_label_dx");
+        entity.Property(e => e.FenceLabelDy).HasColumnName("fence_label_dy");
+    }
+
+    // Hoặc không có cả hai, hoặc có cả hai trong −1…1 (viết rõ IS NOT NULL: một cột NULL làm biểu thức ra NULL và CHECK cho qua)
+    private static string OffsetCheck(string dx, string dy) =>
+        $"({dx} IS NULL AND {dy} IS NULL) OR ({dx} IS NOT NULL AND {dy} IS NOT NULL AND {dx} BETWEEN -1 AND 1 AND {dy} BETWEEN -1 AND 1)";
+}
+
+internal sealed class MapIconEntityConfiguration : IEntityTypeConfiguration<MapIconEntity>
+{
+    public void Configure(EntityTypeBuilder<MapIconEntity> entity)
+    {
+        entity.ToTable("map_icons", t => t.HasCheckConstraint("ck_map_icons_length", "octet_length(data) BETWEEN 1 AND 131072"));
+        entity.HasKey(e => e.Id).HasName("pk_map_icons");
+        entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+        entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(MapIconRow.MaxNameLength);
+        entity.Property(e => e.Data).HasColumnName("data");
+        entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz");
+    }
+}

@@ -2,6 +2,7 @@ using CmsAlarmNext.Infrastructure.Audit;
 using CmsAlarmNext.Infrastructure.Devices;
 using CmsAlarmNext.Infrastructure.EventAlarm;
 using CmsAlarmNext.Infrastructure.Identity;
+using CmsAlarmNext.Infrastructure.Maps;
 using CmsAlarmNext.Infrastructure.Media;
 using CmsAlarmNext.Infrastructure.Notification;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +64,15 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
 
     public DbSet<AlarmRuleRecipientEntity> AlarmRuleRecipients => Set<AlarmRuleRecipientEntity>();
 
+    // [1] Directory — bản đồ (MAP-02, kế hoạch bản đồ mục 3.3). MapImages có cột dữ liệu lớn: chỉ truy vấn cột cần
+    public DbSet<MapEntity> Maps => Set<MapEntity>();
+
+    public DbSet<MapItemEntity> MapItems => Set<MapItemEntity>();
+
+    public DbSet<MapImageEntity> MapImages => Set<MapImageEntity>();
+
+    public DbSet<MapIconEntity> MapIcons => Set<MapIconEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new SiteEntityConfiguration());
@@ -75,6 +85,10 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
         modelBuilder.ApplyConfiguration(new AlarmRuleOutputEntityConfiguration());
         modelBuilder.ApplyConfiguration(new AlarmRuleCameraEntityConfiguration());
         modelBuilder.ApplyConfiguration(new AlarmRuleRecipientEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new MapEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new MapImageEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new MapItemEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new MapIconEntityConfiguration());
         modelBuilder.ApplyConfiguration(new UserEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RoleEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RolePermissionEntityConfiguration());
