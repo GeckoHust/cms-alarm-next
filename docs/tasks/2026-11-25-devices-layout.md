@@ -55,3 +55,7 @@ Chủ dự án duyệt đề xuất giao diện trong chat, yêu cầu giữ ngu
 
 - Ghi nhận, không phải lỗi: lưới thiết bị thấp đi (1280×800: 355 → 234 px; 1024×680: 203 → 154 px) vì thêm hàng nhãn lọc, hàng chip và hai nhóm kênh.
 - **Kết luận: Cần sửa** D1 (bắt buộc), D2 (nên sửa). Chờ chủ dự án duyệt.
+
+## Mốc commit — Codex
+- Commit giao diện: 3485ada trên nhánh main, theo yêu cầu chủ dự án.
+- Tự kiểm ngay trước commit: build thành công (0 warning / 0 error), 74/74 test liên quan đạt.

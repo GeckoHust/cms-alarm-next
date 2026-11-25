@@ -67,3 +67,7 @@ Chủ dự án duyệt hướng phác thảo trong chat và giao Codex chỉnh g
 
 - Không kiểm được: DPI 125–200 %, đa màn hình.
 - **Kết luận: Cần sửa** M1; M2 chờ chủ dự án quyết.
+
+## Mốc commit — Codex
+- Commit giao diện: 3485ada trên nhánh main, theo yêu cầu chủ dự án.
+- Tự kiểm ngay trước commit: build thành công (0 warning / 0 error), 74/74 test liên quan đạt.

@@ -41,3 +41,7 @@ Chủ dự án yêu cầu thực hiện đề xuất review giao diện Camera t
 - C1 (P3 · thường): ở 1280 px cột Kênh hiện "Không áp dụ…" (cột giữ độ rộng cũ theo yêu cầu). Có thể thay bằng "—" kèm tooltip; không bắt buộc.
 - Không kiểm được: DPI cao, camera / VMS thật.
 - **Kết luận: Đạt.**
+
+## Mốc commit — Codex
+- Commit giao diện: 3485ada trên nhánh main, theo yêu cầu chủ dự án.
+- Tự kiểm ngay trước commit: build thành công (0 warning / 0 error), 74/74 test liên quan đạt.
