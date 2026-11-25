@@ -1,6 +1,6 @@
 # LCB-05 — Trang Luật cảnh báo (thiết kế giao diện, kèm hộp Thử luật của LCB-06) — 2026-11-24
 
-Trạng thái: **Chờ chủ dự án F5** (chủ dự án giao "Claude viết" 2026-11-24, theo thiết kế Codex đã sửa K1–K10; Claude làm xong 2026-11-25). Chưa commit, Codex chưa review mã.
+Trạng thái: **Chờ chủ dự án F5** (chủ dự án giao "Claude viết" 2026-11-24, theo thiết kế Codex đã sửa K1–K10; Claude làm xong 2026-11-25). Codex chưa review mã.
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -188,7 +188,7 @@ Thêm gói NuGet; đổi lược đồ CSDL; đụng `MainForm`; gửi tin / đi
 `dotnet build CmsAlarmNext.sln` 0 cảnh báo; `dotnet test CmsAlarmNext.sln`; phá thử trên bản chép; ảnh VI và EN; đo 2 000 luật / 20 000 DI.
 
 ## Kết quả — người triển khai ghi
-- Commit: chưa (chờ chủ dự án F5 và yêu cầu).
+- Commit: `72f3799`, nhánh `main` (chủ dự án yêu cầu 2026-11-25, trước khi F5). Kiểm riêng bản commit: build 0 cảnh báo, test 1 217/1 217 (gồm MAP-01).
 - Tệp đã sửa: đúng danh sách trên. `Strings*.resx`: thêm 235 khoá ở cuối tệp; đổi "Luật báo động" → "Luật cảnh báo" (2 chỗ, L2); bỏ khoá `Planned_Rules` không còn dùng.
 - Quyết định nhỏ khi làm:
   - Ô nhập sai (giờ trống / sai / bằng nhau, số ngoài dải) được chuyển nguyên thành giá trị sai để **lõi từ chối**, không bao giờ thành "cả ngày" hay số cũ.
