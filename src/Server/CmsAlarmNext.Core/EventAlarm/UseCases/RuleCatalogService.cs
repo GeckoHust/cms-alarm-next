@@ -34,12 +34,42 @@ public sealed class RuleCatalogService : CatalogService<RuleCatalogState, RuleCh
 
     protected override RuleProblem SourceUnavailable { get; } = new(RuleIssue.SourceUnavailable);
 
+    /// <summary>Tra kênh, camera, người nhận (trả ngay từ bộ nhớ).</summary>
+    public RuleReferences References => _references;
+
     /// <summary>"Cần xem lại" của một luật, theo danh mục thiết bị / camera / danh bạ hiện tại.</summary>
     public RuleReview Review(AlarmRuleDraft rule) => RuleWarnings.Review(rule, _references);
 
     /// <summary>Tên gợi ý cho luật mới của một đầu vào; null = chưa biết tên kênh.</summary>
     public string? SuggestName(InputRef input) =>
         _points.FindInput(input).Value is { } point ? RuleRules.SuggestName(point.DeviceName, point.ChannelName, NameKeys(State).ContainsName) : null;
+
+    /// <summary>
+    /// Tên sẽ đặt nếu tạo / sao chép cho các đầu vào này ngay lúc này (cùng cách với <see cref="CreateForInputsAsync"/>); null = chưa biết tên kênh, đầu vào không còn, hoặc đã có
+    /// luật.
+    /// </summary>
+    public IReadOnlyList<string?> PreviewNames(IReadOnlyList<InputRef> inputs)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        var state = State;
+        var names = NameKeys(state);
+        var covered = state.Rules.Values.Select(r => r.Settings.Input).ToHashSet();
+        var result = new List<string?>(inputs.Count);
+        foreach (var input in inputs)
+        {
+            if (_points.FindInput(input).Value is not { DeviceDeleted: false } point || !covered.Add(input))
+            {
+                result.Add(null);
+                continue;
+            }
+
+            var name = RuleRules.SuggestName(point.DeviceName, point.ChannelName, names.ContainsName);
+            names.Add(RuleRules.NameKey(name));
+            result.Add(name);
+        }
+
+        return result;
+    }
 
     /// <summary>Thêm (<paramref name="id"/> null) hoặc sửa, kèm <paramref name="expectedRevision"/>.</summary>
     public Task<CatalogWriteResult<RuleProblem>> SaveAsync(

@@ -208,7 +208,7 @@ Phiên bản {0}
     <value>Thiết bị</value>
   </data>
   <data name="Page_Rules" xml:space="preserve">
-    <value>Luật báo động</value>
+    <value>Luật cảnh báo</value>
   </data>
   <data name="Page_Cameras" xml:space="preserve">
     <value>Camera</value>
@@ -230,9 +230,6 @@ Phiên bản {0}
   </data>
   <data name="Planned_Map" xml:space="preserve">
     <value>Bản đồ mặt bằng nhiều tầng và bản đồ ngoài trời (OpenStreetMap / offline): biểu tượng vùng, thiết bị, camera; hàng rào; đa giác khu vực tô màu theo trạng thái. Chế độ Xem (trạng thái trực tiếp, tự chuyển tới bản đồ có báo động) và Sửa (kéo thả hàng loạt, vẽ hàng rào / khu vực). Danh sách khu vực với ARM / DISARM: toàn phần / chu vi, thường / cưỡng bức.</value>
-  </data>
-  <data name="Planned_Rules" xml:space="preserve">
-    <value>Luật theo đầu vào (ưu tiên, thời gian tác động, khung giờ, hành động: âm thanh, SMS / Email / Zalo, bật output, PTZ, chụp ảnh) · Lịch ARM / DISARM và lịch hoạt động theo khu vực · Còi, đèn.</value>
   </data>
   <data name="Planned_Notifications" xml:space="preserve">
     <value>Email (SMTP / Office 365) · SMS (modem GSM, khung giờ, ARM / DISARM bằng tin nhắn) · Zalo OA · Danh bạ người nhận.</value>
@@ -1021,7 +1018,7 @@ Phiên bản {0}
     <value>Sẽ ảnh hưởng:</value>
   </data>
   <data name="Delete_ImpactRules" xml:space="preserve">
-    <value>{0} luật báo động</value>
+    <value>{0} luật cảnh báo</value>
   </data>
   <data name="Delete_ImpactMap" xml:space="preserve">
     <value>{0} biểu tượng trên bản đồ</value>
@@ -2264,5 +2261,710 @@ Phiên bản {0}
   </data>
   <data name="Op_ContactRestore" xml:space="preserve">
     <value>Khôi phục người nhận</value>
+  </data>
+  <data name="Op_RuleAdd" xml:space="preserve">
+    <value>Thêm luật cảnh báo</value>
+  </data>
+  <data name="Op_RuleEdit" xml:space="preserve">
+    <value>Sửa luật cảnh báo</value>
+  </data>
+  <data name="Op_RuleDelete" xml:space="preserve">
+    <value>Xoá luật cảnh báo</value>
+  </data>
+  <data name="DevIssue_RulesUnavailable" xml:space="preserve">
+    <value>chưa đọc được danh mục luật cảnh báo — chưa cho xoá kênh, chưa xoá gì</value>
+  </data>
+  <data name="ChanDel_RulesDeleted" xml:space="preserve">
+    <value>{0} luật cảnh báo của các kênh này bị xoá hẳn</value>
+  </data>
+  <data name="ChanDel_RulesLosingOutputs" xml:space="preserve">
+    <value>{0} luật cảnh báo khác mất output</value>
+  </data>
+  <data name="ChanDel_RulesUnknown" xml:space="preserve">
+    <value>Chưa đọc được danh mục luật cảnh báo — chưa cho xoá kênh</value>
+  </data>
+  <data name="Cam_DeleteRules" xml:space="preserve">
+    <value>{0} luật cảnh báo đang dùng sẽ cần xem lại; luật được giữ nguyên.</value>
+  </data>
+  <data name="Cam_DeleteRulesUnknown" xml:space="preserve">
+    <value>? luật cảnh báo đang dùng (chưa đọc được danh mục luật).</value>
+  </data>
+  <data name="RuleField_Name" xml:space="preserve">
+    <value>Tên luật</value>
+  </data>
+  <data name="RuleField_Input" xml:space="preserve">
+    <value>Đầu vào</value>
+  </data>
+  <data name="RuleField_Priority" xml:space="preserve">
+    <value>Ưu tiên</value>
+  </data>
+  <data name="RuleField_Enabled" xml:space="preserve">
+    <value>Đang bật</value>
+  </data>
+  <data name="RuleField_Condition" xml:space="preserve">
+    <value>Điều kiện ARM</value>
+  </data>
+  <data name="RuleField_Rearm" xml:space="preserve">
+    <value>Nghỉ tối thiểu</value>
+  </data>
+  <data name="RuleField_ActiveTime" xml:space="preserve">
+    <value>Có hiệu lực</value>
+  </data>
+  <data name="RuleField_Map" xml:space="preserve">
+    <value>Nhấp nháy và nhảy tới bản đồ</value>
+  </data>
+  <data name="RuleField_Sound" xml:space="preserve">
+    <value>Phát âm thanh</value>
+  </data>
+  <data name="RuleField_Cameras" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="RuleField_Preset" xml:space="preserve">
+    <value>Gọi preset</value>
+  </data>
+  <data name="RuleField_Tour" xml:space="preserve">
+    <value>Chạy tour</value>
+  </data>
+  <data name="RuleField_Outputs" xml:space="preserve">
+    <value>Output</value>
+  </data>
+  <data name="RuleField_OutputTime" xml:space="preserve">
+    <value>Thời gian tác động output</value>
+  </data>
+  <data name="RuleField_Recipients" xml:space="preserve">
+    <value>Người nhận</value>
+  </data>
+  <data name="RuleField_Note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="RuleIssue_NameRequired" xml:space="preserve">
+    <value>chưa nhập tên luật</value>
+  </data>
+  <data name="RuleIssue_TextTooLong" xml:space="preserve">
+    <value>dài quá giới hạn</value>
+  </data>
+  <data name="RuleIssue_NameDuplicate" xml:space="preserve">
+    <value>đã có luật cùng tên</value>
+  </data>
+  <data name="RuleIssue_InputRequired" xml:space="preserve">
+    <value>chưa chọn đầu vào DI</value>
+  </data>
+  <data name="RuleIssue_InputNotFound" xml:space="preserve">
+    <value>đầu vào không còn, hoặc thiết bị đã xoá</value>
+  </data>
+  <data name="RuleIssue_InputHasRule" xml:space="preserve">
+    <value>đầu vào đã có luật, hoặc được chọn hai lần</value>
+  </data>
+  <data name="RuleIssue_PriorityInvalid" xml:space="preserve">
+    <value>phải từ 0 đến 4</value>
+  </data>
+  <data name="RuleIssue_RearmInvalid" xml:space="preserve">
+    <value>phải từ 1 đến 100 giây</value>
+  </data>
+  <data name="RuleIssue_ActiveTimeInvalid" xml:space="preserve">
+    <value>nhập đủ Từ và Đến, hai giờ phải khác nhau</value>
+  </data>
+  <data name="RuleIssue_ConditionInvalid" xml:space="preserve">
+    <value>chọn Khi ARM hoặc Luôn báo</value>
+  </data>
+  <data name="RuleIssue_TooManyCameras" xml:space="preserve">
+    <value>mỗi luật tối đa 4 camera</value>
+  </data>
+  <data name="RuleIssue_CameraNotFound" xml:space="preserve">
+    <value>có camera không còn hoặc đã xoá</value>
+  </data>
+  <data name="RuleIssue_PresetInvalid" xml:space="preserve">
+    <value>phải từ 1 đến 20</value>
+  </data>
+  <data name="RuleIssue_TourInvalid" xml:space="preserve">
+    <value>phải từ 1 đến 8</value>
+  </data>
+  <data name="RuleIssue_CameraRequired" xml:space="preserve">
+    <value>chọn camera để gọi preset hoặc tour</value>
+  </data>
+  <data name="RuleIssue_OutputNotFound" xml:space="preserve">
+    <value>có output không còn, hoặc thiết bị đã xoá</value>
+  </data>
+  <data name="RuleIssue_OutputTimeInvalid" xml:space="preserve">
+    <value>phải từ 30 đến 86400 giây</value>
+  </data>
+  <data name="RuleIssue_RecipientNotFound" xml:space="preserve">
+    <value>có người nhận không còn hoặc đã xoá</value>
+  </data>
+  <data name="RuleIssue_RecipientNoChannel" xml:space="preserve">
+    <value>có người chưa tích Email, SMS hay Zalo</value>
+  </data>
+  <data name="RuleIssue_NotFound" xml:space="preserve">
+    <value>luật không còn (đã bị xoá)</value>
+  </data>
+  <data name="RuleIssue_ModifiedElsewhere" xml:space="preserve">
+    <value>vừa được sửa ở nơi khác — tải bản mới để xem</value>
+  </data>
+  <data name="RuleIssue_PermissionDenied" xml:space="preserve">
+    <value>tài khoản không có quyền quản lý luật cảnh báo</value>
+  </data>
+  <data name="RuleIssue_SourceUnavailable" xml:space="preserve">
+    <value>chưa đọc được danh mục luật hoặc thiết bị — chưa lưu gì</value>
+  </data>
+  <data name="RuleWarning_InputMissing" xml:space="preserve">
+    <value>Không còn đầu vào</value>
+  </data>
+  <data name="RuleWarning_InputDeviceDeleted" xml:space="preserve">
+    <value>Thiết bị đầu vào đã xoá</value>
+  </data>
+  <data name="RuleWarning_InputDeviceDisabled" xml:space="preserve">
+    <value>Thiết bị đầu vào đã tắt</value>
+  </data>
+  <data name="RuleWarning_OutputMissing" xml:space="preserve">
+    <value>Không còn output</value>
+  </data>
+  <data name="RuleWarning_OutputDeviceDeleted" xml:space="preserve">
+    <value>Thiết bị output đã xoá</value>
+  </data>
+  <data name="RuleWarning_OutputDeviceDisabled" xml:space="preserve">
+    <value>Thiết bị output đã tắt</value>
+  </data>
+  <data name="RuleWarning_CameraMissing" xml:space="preserve">
+    <value>Không còn camera</value>
+  </data>
+  <data name="RuleWarning_CameraDeleted" xml:space="preserve">
+    <value>Camera đã xoá</value>
+  </data>
+  <data name="RuleWarning_CameraDisabled" xml:space="preserve">
+    <value>Camera đã tắt</value>
+  </data>
+  <data name="RuleWarning_ContactMissing" xml:space="preserve">
+    <value>Không còn người nhận</value>
+  </data>
+  <data name="RuleWarning_ContactDeleted" xml:space="preserve">
+    <value>Người nhận đã xoá</value>
+  </data>
+  <data name="RuleWarning_ContactDisabled" xml:space="preserve">
+    <value>Người nhận đã tắt</value>
+  </data>
+  <data name="RuleWarning_ContactNoPhone" xml:space="preserve">
+    <value>Gửi SMS nhưng chưa có số điện thoại</value>
+  </data>
+  <data name="RuleWarning_ContactNoEmail" xml:space="preserve">
+    <value>Gửi Email nhưng chưa có địa chỉ</value>
+  </data>
+  <data name="RuleWarning_ContactNoZalo" xml:space="preserve">
+    <value>Gửi Zalo nhưng chưa có Zalo ID</value>
+  </data>
+  <data name="RuleCondition_WhenArmed" xml:space="preserve">
+    <value>Khi ARM</value>
+  </data>
+  <data name="RuleCondition_Always" xml:space="preserve">
+    <value>Luôn báo</value>
+  </data>
+  <data name="RuleState_On" xml:space="preserve">
+    <value>Đang bật</value>
+  </data>
+  <data name="RuleState_Off" xml:space="preserve">
+    <value>Đã tắt</value>
+  </data>
+  <data name="RuleCol_index" xml:space="preserve">
+    <value>STT</value>
+  </data>
+  <data name="RuleCol_input" xml:space="preserve">
+    <value>Đầu vào</value>
+  </data>
+  <data name="RuleCol_name" xml:space="preserve">
+    <value>Tên luật</value>
+  </data>
+  <data name="RuleCol_priority" xml:space="preserve">
+    <value>Ưu tiên</value>
+  </data>
+  <data name="RuleCol_condition" xml:space="preserve">
+    <value>Điều kiện</value>
+  </data>
+  <data name="RuleCol_active" xml:space="preserve">
+    <value>Có hiệu lực</value>
+  </data>
+  <data name="RuleCol_actions" xml:space="preserve">
+    <value>Hành động</value>
+  </data>
+  <data name="RuleCol_state" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="RuleCol_site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="RuleCol_rearm" xml:space="preserve">
+    <value>Nghỉ tối thiểu</value>
+  </data>
+  <data name="RuleCol_note" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="RuleInputCol_index" xml:space="preserve">
+    <value>STT</value>
+  </data>
+  <data name="RuleInputCol_device" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="RuleInputCol_channel" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="RuleInputCol_name" xml:space="preserve">
+    <value>Tên kênh</value>
+  </data>
+  <data name="RuleInputCol_site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="RuleInputCol_contact" xml:space="preserve">
+    <value>NO / NC</value>
+  </data>
+  <data name="RuleInputCol_state" xml:space="preserve">
+    <value>Thiết bị bật / tắt</value>
+  </data>
+  <data name="RuleRecipientCol_name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="RuleRecipientCol_email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="RuleRecipientCol_sms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="RuleRecipientCol_zalo" xml:space="preserve">
+    <value>Zalo</value>
+  </data>
+  <data name="RuleRecipientCol_review" xml:space="preserve">
+    <value>Cần xem lại</value>
+  </data>
+  <data name="RulePick_Device" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="RulePick_Channel" xml:space="preserve">
+    <value>Kênh</value>
+  </data>
+  <data name="RulePick_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="RulePick_Address" xml:space="preserve">
+    <value>Địa chỉ</value>
+  </data>
+  <data name="RulePick_State" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="RulePick_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="RulePick_Type" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="RulePick_NewName" xml:space="preserve">
+    <value>Tên luật sẽ đặt</value>
+  </data>
+  <data name="RulePick_Problem" xml:space="preserve">
+    <value>Lỗi</value>
+  </data>
+  <data name="RulePick_Used" xml:space="preserve">
+    <value>Đang dùng</value>
+  </data>
+  <data name="Rule_TabRules" xml:space="preserve">
+    <value>Luật</value>
+  </data>
+  <data name="Rule_TabInputs" xml:space="preserve">
+    <value>Đầu vào chưa có luật ({0})</value>
+  </data>
+  <data name="Rule_Notice" xml:space="preserve">
+    <value>Đợt này chỉ lưu cấu hình luật: Server chưa xử lý tín hiệu, chưa gửi tin, chưa điều khiển camera và output.</value>
+  </data>
+  <data name="Rule_Add" xml:space="preserve">
+    <value>Thêm luật</value>
+  </data>
+  <data name="Rule_Copy" xml:space="preserve">
+    <value>Sao chép sang đầu vào khác…</value>
+  </data>
+  <data name="Rule_TipAdd" xml:space="preserve">
+    <value>Thêm luật cảnh báo (Ctrl+N)</value>
+  </data>
+  <data name="Rule_TipEdit" xml:space="preserve">
+    <value>Sửa luật đang chọn (F2, bấm đúp)</value>
+  </data>
+  <data name="Rule_TipCopy" xml:space="preserve">
+    <value>Sao chép luật đang chọn sang các đầu vào chưa có luật (Ctrl+Shift+C)</value>
+  </data>
+  <data name="Rule_TipDelete" xml:space="preserve">
+    <value>Xoá hẳn các luật đang chọn (Delete)</value>
+  </data>
+  <data name="Rule_SearchPlaceholder" xml:space="preserve">
+    <value>Tìm luật, thiết bị, kênh, camera, người nhận…</value>
+  </data>
+  <data name="Rule_SearchInputs" xml:space="preserve">
+    <value>Tìm thiết bị, kênh…</value>
+  </data>
+  <data name="Rule_Search" xml:space="preserve">
+    <value>Tìm…</value>
+  </data>
+  <data name="Rule_AllSites" xml:space="preserve">
+    <value>Mọi site</value>
+  </data>
+  <data name="Rule_AllDevices" xml:space="preserve">
+    <value>Mọi thiết bị</value>
+  </data>
+  <data name="Rule_AllPriorities" xml:space="preserve">
+    <value>Mọi ưu tiên</value>
+  </data>
+  <data name="Rule_NeedsReview" xml:space="preserve">
+    <value>Cần xem lại</value>
+  </data>
+  <data name="Rule_NotFullyChecked" xml:space="preserve">
+    <value>Chưa kiểm hết</value>
+  </data>
+  <data name="Rule_NotFullyCheckedHint" xml:space="preserve">
+    <value>Chưa đọc được một danh mục (thiết bị, camera hoặc danh bạ) nên chưa kiểm hết tham chiếu của luật.</value>
+  </data>
+  <data name="Rule_NotLoaded" xml:space="preserve">
+    <value>Chưa đọc được danh mục luật từ CSDL (kiểm tra kết nối / cập nhật lược đồ) — chưa cho ghi</value>
+  </data>
+  <data name="Rule_DevicesNotLoaded" xml:space="preserve">
+    <value>Chưa đọc được danh mục thiết bị</value>
+  </data>
+  <data name="Rule_CamerasNotLoaded" xml:space="preserve">
+    <value>Chưa đọc được danh mục camera</value>
+  </data>
+  <data name="Rule_ContactsNotLoaded" xml:space="preserve">
+    <value>Chưa đọc được danh bạ</value>
+  </data>
+  <data name="Rule_Status" xml:space="preserve">
+    <value>Đang hiện {0} / {1} luật · Đã chọn {2}</value>
+  </data>
+  <data name="Rule_SelectOne" xml:space="preserve">
+    <value>Chọn đúng một luật trước.</value>
+  </data>
+  <data name="Rule_SelectAny" xml:space="preserve">
+    <value>Chọn ít nhất một luật trước.</value>
+  </data>
+  <data name="Rule_Copied" xml:space="preserve">
+    <value>Đã sao chép sang {0} đầu vào</value>
+  </data>
+  <data name="Rule_SaveUnknown" xml:space="preserve">
+    <value>Lỗi khi lưu, chưa xác định đã lưu hay chưa — xem lại danh sách trước khi thử lại: {0}</value>
+  </data>
+  <data name="Rule_ShowDetails" xml:space="preserve">
+    <value>Chi tiết ▴</value>
+  </data>
+  <data name="Rule_HideDetails" xml:space="preserve">
+    <value>Ẩn chi tiết ▾</value>
+  </data>
+  <data name="Rule_DetailPriority" xml:space="preserve">
+    <value>Ưu tiên {0}</value>
+  </data>
+  <data name="Rule_DetailRearm" xml:space="preserve">
+    <value>Nghỉ tối thiểu {0} giây</value>
+  </data>
+  <data name="Rule_DetailOrder" xml:space="preserve">
+    <value>Thứ tự chạy cùng đầu vào: {0}</value>
+  </data>
+  <data name="Rule_Seconds" xml:space="preserve">
+    <value>{0} giây</value>
+  </data>
+  <data name="Rule_BulkRearm" xml:space="preserve">
+    <value>Nghỉ tối thiểu (giây)</value>
+  </data>
+  <data name="Rule_Gone" xml:space="preserve">
+    <value>không còn</value>
+  </data>
+  <data name="Rule_Deleted" xml:space="preserve">
+    <value>đã xoá</value>
+  </data>
+  <data name="Rule_NotRead" xml:space="preserve">
+    <value>chưa đọc được</value>
+  </data>
+  <data name="Rule_DeviceNotRead" xml:space="preserve">
+    <value>chưa đọc được thiết bị</value>
+  </data>
+  <data name="Rule_PriorityLowest" xml:space="preserve">
+    <value>0 — thấp nhất</value>
+  </data>
+  <data name="Rule_PriorityHighest" xml:space="preserve">
+    <value>4 — cao nhất</value>
+  </data>
+  <data name="Rule_AllDay" xml:space="preserve">
+    <value>Cả ngày</value>
+  </data>
+  <data name="Rule_ActMap" xml:space="preserve">
+    <value>Bản đồ</value>
+  </data>
+  <data name="Rule_ActSound" xml:space="preserve">
+    <value>Âm thanh</value>
+  </data>
+  <data name="Rule_ActCameras" xml:space="preserve">
+    <value>{0} camera</value>
+  </data>
+  <data name="Rule_ActPreset" xml:space="preserve">
+    <value>Preset {0}</value>
+  </data>
+  <data name="Rule_ActTour" xml:space="preserve">
+    <value>Tour {0}</value>
+  </data>
+  <data name="Rule_ActOutputs" xml:space="preserve">
+    <value>{0} output</value>
+  </data>
+  <data name="Rule_ActRecipients" xml:space="preserve">
+    <value>{0} người</value>
+  </data>
+  <data name="Rule_ActNone" xml:space="preserve">
+    <value>Chỉ ghi báo động</value>
+  </data>
+  <data name="Rule_CreateForInputs" xml:space="preserve">
+    <value>Tạo luật…</value>
+  </data>
+  <data name="Rule_AllInputsHaveRules" xml:space="preserve">
+    <value>Mọi đầu vào đều đã có luật (kể cả luật đang tắt).</value>
+  </data>
+  <data name="Rule_InputsStatus" xml:space="preserve">
+    <value>Đang hiện {0} / {1} đầu vào · Đã chọn {2}</value>
+  </data>
+  <data name="Rule_SelectInput" xml:space="preserve">
+    <value>Chọn ít nhất một đầu vào trước (Ctrl / Shift để chọn nhiều).</value>
+  </data>
+  <data name="Rule_DeviceOn" xml:space="preserve">
+    <value>Đang bật</value>
+  </data>
+  <data name="Rule_EditTitle" xml:space="preserve">
+    <value>Sửa luật: {0}</value>
+  </data>
+  <data name="Rule_CreateTitle" xml:space="preserve">
+    <value>Tạo luật cho {0} đầu vào</value>
+  </data>
+  <data name="Rule_CreateConfirm" xml:space="preserve">
+    <value>Tạo {0} luật</value>
+  </data>
+  <data name="Rule_TabGeneral" xml:space="preserve">
+    <value>Chung</value>
+  </data>
+  <data name="Rule_TabActions" xml:space="preserve">
+    <value>Hành động ({0})</value>
+  </data>
+  <data name="Rule_TabRecipients" xml:space="preserve">
+    <value>Người nhận ({0})</value>
+  </data>
+  <data name="Rule_SecInputs" xml:space="preserve">
+    <value>Đầu vào</value>
+  </data>
+  <data name="Rule_SecWhen" xml:space="preserve">
+    <value>Khi nào báo</value>
+  </data>
+  <data name="Rule_SecScreen" xml:space="preserve">
+    <value>Trên màn hình trực ban</value>
+  </data>
+  <data name="Rule_SecCameras" xml:space="preserve">
+    <value>Camera: hiện hình, chụp ảnh, ghi clip (tối đa 4)</value>
+  </data>
+  <data name="Rule_SecOutputs" xml:space="preserve">
+    <value>Bật output</value>
+  </data>
+  <data name="Rule_SecChange" xml:space="preserve">
+    <value>Tích trường cần đổi</value>
+  </data>
+  <data name="Rule_WillCreate" xml:space="preserve">
+    <value>Sẽ tạo</value>
+  </data>
+  <data name="Rule_NameUnknown" xml:space="preserve">
+    <value>(chưa đặt được tên)</value>
+  </data>
+  <data name="Rule_Device" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="Rule_Channel" xml:space="preserve">
+    <value>Kênh DI</value>
+  </data>
+  <data name="Rule_FindInput" xml:space="preserve">
+    <value>Tìm…</value>
+  </data>
+  <data name="Rule_SelectInputHint" xml:space="preserve">
+    <value>Chọn thiết bị rồi chọn kênh DI. Một đầu vào có thể có nhiều luật.</value>
+  </data>
+  <data name="Rule_SiteGroup" xml:space="preserve">
+    <value>ARM theo Site “{0}”</value>
+  </data>
+  <data name="Rule_NoSiteGroup" xml:space="preserve">
+    <value>ARM theo nhóm (Chưa có site)</value>
+  </data>
+  <data name="Rule_SiteUnknown" xml:space="preserve">
+    <value>Chưa rõ Site của đầu vào</value>
+  </data>
+  <data name="Rule_OtherRules" xml:space="preserve">
+    <value>Đầu vào đã có {0} luật khác: {1}</value>
+  </data>
+  <data name="Rule_AlwaysChoice" xml:space="preserve">
+    <value>Luôn báo (kể cả khi DISARM)</value>
+  </data>
+  <data name="Rule_ConditionHint" xml:space="preserve">
+    <value>Luôn báo chỉ bỏ qua DISARM; vẫn xét bật / tắt, khung giờ, bỏ qua đầu vào, lần đọc nền và nghỉ tối thiểu. Luật chỉ xét lúc tín hiệu chuyển bất thường: bật luật, ARM hay đến giờ không tự báo cho tín hiệu đã bất thường.</value>
+  </data>
+  <data name="Rule_TimeFrom" xml:space="preserve">
+    <value>Từ</value>
+  </data>
+  <data name="Rule_TimeTo" xml:space="preserve">
+    <value>đến</value>
+  </data>
+  <data name="Rule_OverMidnight" xml:space="preserve">
+    <value>qua nửa đêm, tới hết {0} hôm sau</value>
+  </data>
+  <data name="Rule_RearmUnit" xml:space="preserve">
+    <value>giây giữa hai lần cảnh báo (1–100)</value>
+  </data>
+  <data name="Rule_AddCamera" xml:space="preserve">
+    <value>Thêm camera…</value>
+  </data>
+  <data name="Rule_AddOutput" xml:space="preserve">
+    <value>Thêm output…</value>
+  </data>
+  <data name="Rule_RemoveItem" xml:space="preserve">
+    <value>Bỏ</value>
+  </data>
+  <data name="Rule_PtzHint" xml:space="preserve">
+    <value>Preset / tour áp cho mọi camera đã chọn.</value>
+  </data>
+  <data name="Rule_OutputTime" xml:space="preserve">
+    <value>Tối thiểu</value>
+  </data>
+  <data name="Rule_OutputTimeUnit" xml:space="preserve">
+    <value>giây (30–86400)</value>
+  </data>
+  <data name="Rule_KeepOutput" xml:space="preserve">
+    <value>Giữ đến khi hết tín hiệu</value>
+  </data>
+  <data name="Rule_ActionsNote" xml:space="preserve">
+    <value>Chưa chạy thật: đợt này chỉ lưu cấu hình. Hiện hình, chụp ảnh, âm thanh, PTZ và bật output làm ở đợt sau.</value>
+  </data>
+  <data name="Rule_RecipientsNote" xml:space="preserve">
+    <value>Chưa gửi tin: kênh gửi Email, SMS, Zalo làm ở đợt sau. Ở đây chỉ hiện có / chưa có địa chỉ; số và email xem ở trang Thông báo.</value>
+  </data>
+  <data name="Rule_AddRecipients" xml:space="preserve">
+    <value>Thêm từ danh bạ…</value>
+  </data>
+  <data name="Rule_NewContact" xml:space="preserve">
+    <value>Người mới…</value>
+  </data>
+  <data name="Rule_NoRecipients" xml:space="preserve">
+    <value>Chưa có người nhận.</value>
+  </data>
+  <data name="Rule_RecipientCount" xml:space="preserve">
+    <value>{0} người nhận</value>
+  </data>
+  <data name="Rule_SelectToRemove" xml:space="preserve">
+    <value>Chọn dòng cần bỏ trước.</value>
+  </data>
+  <data name="Rule_HasAddress" xml:space="preserve">
+    <value>Có</value>
+  </data>
+  <data name="Rule_NoAddress" xml:space="preserve">
+    <value>Chưa có</value>
+  </data>
+  <data name="Rule_DiscardChanges" xml:space="preserve">
+    <value>Bỏ các thay đổi chưa lưu của luật?</value>
+  </data>
+  <data name="Rule_Reload" xml:space="preserve">
+    <value>Tải bản mới</value>
+  </data>
+  <data name="Rule_ReloadQuestion" xml:space="preserve">
+    <value>Tải bản mới sẽ mất phần đang nhập. Tiếp tục?</value>
+  </data>
+  <data name="Rule_ValueAdjusted" xml:space="preserve">
+    <value>{0}: chỉ nhận từ {1} đến {2}, đã đổi thành {3}.</value>
+  </data>
+  <data name="Rule_PickInput" xml:space="preserve">
+    <value>Chọn đầu vào</value>
+  </data>
+  <data name="Rule_PickCameras" xml:space="preserve">
+    <value>Chọn camera</value>
+  </data>
+  <data name="Rule_PickOutputs" xml:space="preserve">
+    <value>Chọn output</value>
+  </data>
+  <data name="Rule_PickContacts" xml:space="preserve">
+    <value>Chọn người nhận</value>
+  </data>
+  <data name="Rule_PickRemoved" xml:space="preserve">
+    <value>Chọn người nhận cần bớt</value>
+  </data>
+  <data name="Rule_PickShort" xml:space="preserve">
+    <value>Chọn…</value>
+  </data>
+  <data name="Rule_PickOk" xml:space="preserve">
+    <value>Chọn</value>
+  </data>
+  <data name="Rule_PickAtLeastOne" xml:space="preserve">
+    <value>Tích ít nhất một dòng.</value>
+  </data>
+  <data name="Rule_PickMax" xml:space="preserve">
+    <value>Chỉ chọn thêm được tối đa {0}.</value>
+  </data>
+  <data name="Rule_CheckAll" xml:space="preserve">
+    <value>Chọn tất cả đang hiện</value>
+  </data>
+  <data name="Rule_CheckNone" xml:space="preserve">
+    <value>Bỏ chọn</value>
+  </data>
+  <data name="Rule_OnlyChecked" xml:space="preserve">
+    <value>Chỉ hiện đã chọn</value>
+  </data>
+  <data name="Rule_CheckedCount" xml:space="preserve">
+    <value>Đã chọn {0}</value>
+  </data>
+  <data name="Rule_CheckedOutside" xml:space="preserve">
+    <value>({0} ngoài bộ lọc)</value>
+  </data>
+  <data name="Rule_NothingToPick" xml:space="preserve">
+    <value>Không có mục nào để chọn</value>
+  </data>
+  <data name="Rule_NoMatch" xml:space="preserve">
+    <value>Không có mục nào khớp</value>
+  </data>
+  <data name="Rule_NoFreeInputs" xml:space="preserve">
+    <value>Không còn đầu vào nào chưa có luật</value>
+  </data>
+  <data name="Rule_CopyHeader" xml:space="preserve">
+    <value>Sao chép “{0}” ({1}). Điều kiện, khung giờ, hành động và người nhận giữ nguyên; camera và output vẫn là của luật nguồn.</value>
+  </data>
+  <data name="Rule_CopyDisabled" xml:space="preserve">
+    <value>Luật nguồn đang tắt: luật mới cũng tắt.</value>
+  </data>
+  <data name="Rule_CopyNone" xml:space="preserve">
+    <value>Sao chép</value>
+  </data>
+  <data name="Rule_CopyConfirm" xml:space="preserve">
+    <value>Sao chép {0} luật</value>
+  </data>
+  <data name="Rule_NothingCreated" xml:space="preserve">
+    <value>Chưa tạo luật nào:</value>
+  </data>
+  <data name="Rule_BulkTitle" xml:space="preserve">
+    <value>Sửa hàng loạt luật</value>
+  </data>
+  <data name="Rule_BulkHeader" xml:space="preserve">
+    <value>Đổi các trường đã tích cho {0} luật (trường không tích giữ nguyên):</value>
+  </data>
+  <data name="Rule_BulkRemove" xml:space="preserve">
+    <value>Bớt người nhận</value>
+  </data>
+  <data name="Rule_BulkAdd" xml:space="preserve">
+    <value>Thêm người nhận</value>
+  </data>
+  <data name="Rule_BulkNoRecipients" xml:space="preserve">
+    <value>Đã tích thêm / bớt người nhận nhưng chưa chọn ai.</value>
+  </data>
+  <data name="Rule_UsedByRules" xml:space="preserve">
+    <value>{0} luật</value>
+  </data>
+  <data name="Rule_DeleteQuestion" xml:space="preserve">
+    <value>Xoá hẳn {0} luật?</value>
+  </data>
+  <data name="Rule_AndMore" xml:space="preserve">
+    <value>và {0} luật khác</value>
+  </data>
+  <data name="Rule_DeleteNote" xml:space="preserve">
+    <value>Không khôi phục được. Muốn tạm ngừng thì tắt thay vì xoá.</value>
+  </data>
+  <data name="Rule_DeleteInputsLeft" xml:space="preserve">
+    <value>{0} đầu vào sẽ không còn luật nào.</value>
+  </data>
+  <data name="Rule_DeleteConfirm" xml:space="preserve">
+    <value>Xoá {0} luật</value>
   </data>
 </root>

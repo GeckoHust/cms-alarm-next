@@ -578,7 +578,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                     : _channels[old.Id].Where(c => !InRange(profile, c.Kind, c.Index)).Select(ChannelKey.Of).ToList();
                 if (FindRules(dropped) is not { } rules)
                 {
-                    return Fail(0, DeviceIssue.SourceUnavailable);
+                    return Fail(0, DeviceIssue.RulesUnavailable);
                 }
 
                 _devices[index] = WithSettings(old, draft);
@@ -865,7 +865,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 .OfType<ChannelRecord>()
                 .Select(ChannelKey.Of)
                 .ToList();
-            return new ChannelDeleteImpact(targets.Count, FindRules(targets)?.Count);
+            var rules = FindRules(targets);
+            return new ChannelDeleteImpact(targets.Count, rules?.Count(r => r.Input is not null), rules?.Count(r => r.Input is null));
         }
     }
 
@@ -890,7 +891,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
 
             if (FindRules(keys) is not { } rules)
             {
-                return Fail(0, DeviceIssue.SourceUnavailable);
+                return Fail(0, DeviceIssue.RulesUnavailable);
             }
 
             var set = keys.Select(k => (k.DeviceId, k.Kind, k.Index)).ToHashSet();

@@ -136,7 +136,7 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
     public Task<DeviceWriteResult> AddChannelsAsync(IReadOnlyList<ChannelDraft> channels, AdminUser actor, CancellationToken cancellationToken) =>
         ReadOnly();
 
-    public ChannelDeleteImpact PreviewDeleteChannels(IReadOnlyList<ChannelKey> keys) => new(0, 0);
+    public ChannelDeleteImpact PreviewDeleteChannels(IReadOnlyList<ChannelKey> keys) => new(0, 0, 0);
 
     public Task<DeviceWriteResult> DeleteChannelsAsync(IReadOnlyList<ChannelKey> keys, AdminUser actor, CancellationToken cancellationToken) =>
         ReadOnly();

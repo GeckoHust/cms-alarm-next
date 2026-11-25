@@ -154,7 +154,7 @@ internal abstract class DeviceDialogBase : Form
         catch (Exception ex)
         {
             _errors.Report(Text, ex);
-            ProblemLabel.Text = ex.Message;
+            ProblemLabel.Text = DescribeFailure(ex);
         }
         finally
         {
@@ -164,6 +164,9 @@ internal abstract class DeviceDialogBase : Form
             }
         }
     }
+
+    /// <summary>Chữ cho lỗi ném ra lúc ghi.</summary>
+    protected virtual string DescribeFailure(Exception ex) => ex.Message;
 
     protected void ShowProblems(DeviceWriteResult result, Func<int, string> describePosition) =>
         ShowProblemLines(result.Problems
@@ -1025,6 +1028,7 @@ internal sealed class DeleteChannelsDialog : DeviceDialogBase
     private const int MaxNames = 5;
     private readonly ChannelDeleteImpact _impact;
     private readonly IReadOnlyList<string> _names;
+    private readonly IReadOnlyList<string> _rules;
     private readonly Label _questionLabel = new();
     private readonly Label _namesLabel = new();
     private readonly Label _impactCaption = UiGrid.Label();
@@ -1032,12 +1036,14 @@ internal sealed class DeleteChannelsDialog : DeviceDialogBase
     private readonly Label _noteLabel = UiGrid.Label();
     private readonly FlowLayoutPanel _content = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
 
-    public DeleteChannelsDialog(ChannelDeleteImpact impact, IReadOnlyList<string> names, IUiErrorReporter errors)
+    /// <param name="rules">Tên các luật bị xoá theo.</param>
+    public DeleteChannelsDialog(ChannelDeleteImpact impact, IReadOnlyList<string> names, IReadOnlyList<string> rules, IUiErrorReporter errors)
         : base(errors, new Size(540, 280))
     {
         UiIcons.Set(OkButton, IconChar.TrashCan);
         _impact = impact;
         _names = names;
+        _rules = rules;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         _questionLabel.Font = UiTheme.TitleFont;
         foreach (var label in new[] { _questionLabel, _namesLabel, _impactCaption, _impactLabel, _noteLabel })
@@ -1061,8 +1067,16 @@ internal sealed class DeleteChannelsDialog : DeviceDialogBase
         ApplyOkStyle();
         OkButton.DialogResult = DialogResult.OK;
         AcceptButton = null;
+
+        // Chưa biết luật nào mất theo thì chưa cho xoá (LCB-03); lõi cũng từ chối
+        OkButton.Enabled = !impact.IsUnknown;
+        _impactLabel.ForeColor = impact.IsUnknown ? UiTheme.StatusTrouble : UiTheme.TextPrimary;
         Localize();
     }
+
+    internal string ImpactText => _impactLabel.Text;
+
+    internal bool CanDelete => OkButton.Enabled;
 
     protected override void OnLoad(EventArgs e)
     {
@@ -1078,7 +1092,10 @@ internal sealed class DeleteChannelsDialog : DeviceDialogBase
         _namesLabel.Text = string.Join(", ", _names.Take(MaxNames))
             + (_names.Count > MaxNames ? " " + UiText.Format("ChanDel_AndMore", _names.Count - MaxNames) : string.Empty);
         _impactCaption.Text = UiText.Get("Delete_ImpactCaption");
-        _impactLabel.Text = "•  " + UiText.Format("Delete_ImpactRules", (object?)_impact.Rules ?? "?");
+        var rules = string.Join(", ", _rules.Take(MaxNames)) + (_rules.Count > MaxNames ? " " + UiText.Format("Rule_AndMore", _rules.Count - MaxNames) : string.Empty);
+        _impactLabel.Text = _impact is { RulesDeleted: { } deleted, RulesLosingOutputs: { } losing }
+            ? $"•  {UiText.Format("ChanDel_RulesDeleted", deleted)}{(rules.Length > 0 ? ": " + rules : string.Empty)}{Environment.NewLine}•  {UiText.Format("ChanDel_RulesLosingOutputs", losing)}"
+            : "•  " + UiText.Get("ChanDel_RulesUnknown");
         _noteLabel.Text = UiText.Get("ChanDel_Note");
         OkButton.Text = UiText.Format("ChanDel_Confirm", _impact.Channels);
         CancelButtonControl.Text = UiText.Get("Common_Cancel");

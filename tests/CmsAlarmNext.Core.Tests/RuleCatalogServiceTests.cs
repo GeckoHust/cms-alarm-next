@@ -250,6 +250,42 @@ public sealed class RuleCatalogServiceTests
     }
 
     [Fact]
+    public async Task Previewed_names_are_the_names_that_will_be_given()
+    {
+        var service = await LoadedAsync();
+        var first = _refs.AddInput("Kho 1", "Cửa");
+        var second = _refs.AddInput("Kho 2", "Cửa");
+        var third = _refs.AddInput("Kho 3", "cửa");
+        var deleted = _refs.AddInput("Kho 4", "Cửa");
+        _refs.Inputs[deleted] = _refs.Inputs[deleted] with { DeviceDeleted = true };
+        var covered = _refs.AddInput("Kho 5", "Cửa");
+        var id = await AddAsync(service, RuleRulesTests.Rule(covered, "AL_Cửa"));
+
+        // Trùng với luật đang có và trùng nhau trong cùng lô; chọn hai lần, đã có luật, đã xoá, không còn ⇒ chưa có tên
+        var names = service.PreviewNames([first, second, third, first, covered, deleted, new InputRef(Guid.NewGuid(), 0)]);
+        Assert.Equal(["AL_Kho 1_Cửa", "AL_Kho 2_Cửa", "AL_Kho 3_cửa", null, null, null, null], names);
+
+        var created = await service.CopyAsync(id, [first, second, third], Manager, default);
+        Assert.Equal(names.Take(3), created.Ids.Select(i => service.State.Rules[i].Settings.Name));
+        _refs.Loaded = false;
+        Assert.Equal([null], service.PreviewNames([_refs.AddInput("Kho 6", "Cửa")]));
+    }
+
+    [Fact]
+    public async Task References_are_the_ones_used_to_check_rules()
+    {
+        var service = await LoadedAsync();
+        var input = _refs.AddInput("Kho 1", "Cửa");
+        var contact = _refs.AddContact("An");
+
+        Assert.Equal("Cửa", service.References.Input(input).Value!.ChannelName);
+        Assert.Equal("An", service.References.Contact(contact).Value!.Name);
+        Assert.Equal(LookupState.Missing, service.References.Camera(Guid.NewGuid()).State);
+        _refs.Loaded = false;
+        Assert.Equal(LookupState.Unknown, service.References.Input(input).State);
+    }
+
+    [Fact]
     public async Task Bulk_edit_is_all_or_nothing_and_checks_new_recipients()
     {
         var service = await LoadedAsync();

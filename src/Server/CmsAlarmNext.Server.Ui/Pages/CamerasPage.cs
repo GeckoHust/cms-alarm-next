@@ -1087,7 +1087,7 @@ internal sealed class CamerasPage : PageForm
         }
 
         bool disableInstead;
-        using (var dialog = new DeleteCamerasDialog([.. cameras.Select(c => c.Settings.Name)], _context.Services.Errors))
+        using (var dialog = new DeleteCamerasDialog([.. cameras.Select(c => c.Settings.Name)], CountRulesUsing(cameras), _context.Services.Errors))
         {
             if (dialog.ShowDialog(FindForm()) != DialogResult.OK)
             {
@@ -1107,6 +1107,19 @@ internal sealed class CamerasPage : PageForm
         await RunWriteAsync(cameras, () => disableInstead
             ? _catalog.UpdateCamerasAsync(ids, new CameraPatch(Enabled: false), actor, CancellationToken.None)
             : _catalog.DeleteCamerasAsync(ids, actor, CancellationToken.None));
+    }
+
+    /// <summary>Số luật cảnh báo dùng ít nhất một camera trong danh sách; null = chưa đọc được danh mục luật.</summary>
+    internal int? CountRulesUsing(IReadOnlyList<Camera> cameras)
+    {
+        var rules = _context.Services.Rules;
+        if (!rules.Versions.RulesLoaded)
+        {
+            return null;
+        }
+
+        var ids = cameras.Select(c => c.Id).ToHashSet();
+        return rules.State.Rules.Values.Count(r => r.Settings.Actions.Cameras.Any(ids.Contains));
     }
 
     private async Task RestoreSelectedAsync()

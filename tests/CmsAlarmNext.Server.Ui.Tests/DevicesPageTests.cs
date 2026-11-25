@@ -120,7 +120,7 @@ public sealed class DevicesPageTests
                         new ImportPreviewDialog("a.xlsx", preview, () => null, errors),
                         new ChannelEditDialog(2, null, _ => null, errors),
                         new ChannelAddDialog([new ChannelDeviceChoice(Guid.NewGuid(), "Thiết bị A", "Thiết bị A", profiles[0], [])], null, _ => null, errors),
-                        new DeleteChannelsDialog(new ChannelDeleteImpact(7, 1), ["A DI0", "A DI1"], errors),
+                        new DeleteChannelsDialog(new ChannelDeleteImpact(7, 1, 2), ["A DI0", "A DI1"], ["AL"], errors),
                     };
                     foreach (var dialog in dialogs)
                     {

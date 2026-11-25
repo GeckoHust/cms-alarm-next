@@ -1,3 +1,4 @@
+using CmsAlarmNext.Core.EventAlarm.Model;
 using CmsAlarmNext.Server.Ui.Controls;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Devices;
@@ -1997,6 +1998,13 @@ internal sealed class DevicesPage : PageForm
         }
     }
 
+    /// <summary>Tên các luật cảnh báo của những kênh vào này — bị xoá theo kênh.</summary>
+    internal IReadOnlyList<string> RulesDeletedWith(IReadOnlyList<ChannelKey> keys)
+    {
+        var inputs = keys.Where(k => k.Kind == ChannelKind.DigitalInput).Select(k => new InputRef(k.DeviceId, k.Index)).ToHashSet();
+        return [.. _context.Services.Rules.State.Rules.Values.Where(r => inputs.Contains(r.Settings.Input)).Select(r => r.Settings.Name).Order(StringComparer.CurrentCultureIgnoreCase)];
+    }
+
     /// <summary>Xoá HẲN kênh đang chọn (GD-02c) — hộp xác nhận nêu ảnh hưởng; phiên có thể hết khi hộp mở ⇒ kiểm lại trước khi xoá.</summary>
     private async Task DeleteChannelsAsync()
     {
@@ -2008,7 +2016,7 @@ internal sealed class DevicesPage : PageForm
 
         var keys = selected.Select(ChannelKey.Of).ToList();
         var names = selected.Select(c => (_byId.TryGetValue(c.DeviceId, out var d) ? d.Settings.Name + " " : string.Empty) + DeviceFormat.Channel(c)).ToList();
-        using (var dialog = new DeleteChannelsDialog(_catalog.PreviewDeleteChannels(keys), names, _context.Services.Errors))
+        using (var dialog = new DeleteChannelsDialog(_catalog.PreviewDeleteChannels(keys), names, RulesDeletedWith(keys), _context.Services.Errors))
         {
             if (dialog.ShowDialog(FindForm()) != DialogResult.OK)
             {

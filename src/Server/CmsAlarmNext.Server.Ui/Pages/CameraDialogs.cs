@@ -336,15 +336,18 @@ internal sealed class DeleteCamerasDialog : CameraDialogBase
 {
     private const int MaxNames = 5;
     private readonly IReadOnlyList<string> _names;
+    private readonly int? _rules;
     private readonly Label _questionLabel = HeaderLabel();
     private readonly Label _namesLabel = HeaderLabel();
     private readonly Label _noteLabel = HeaderLabel();
     private readonly Button _disableButton = UiGrid.Button();
 
-    public DeleteCamerasDialog(IReadOnlyList<string> names, IUiErrorReporter errors)
+    /// <param name="rules">Số luật cảnh báo đang dùng các camera này; null = chưa biết (danh mục luật chưa nạp), không phải 0. Luật giữ nguyên nên không chặn xoá.</param>
+    public DeleteCamerasDialog(IReadOnlyList<string> names, int? rules, IUiErrorReporter errors)
         : base(errors, new Size(520, 240))
     {
         _names = names;
+        _rules = rules;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         UiIcons.Set(OkButton, IconChar.TrashCan);
         _questionLabel.Font = UiTheme.TitleFont;
@@ -375,13 +378,17 @@ internal sealed class DeleteCamerasDialog : CameraDialogBase
 
     public bool DisableInstead { get; private set; }
 
+    internal string NoteText => _noteLabel.Text;
+
     public override void Localize()
     {
         Text = UiText.Get("Op_CameraDelete");
         _questionLabel.Text = UiText.Format("Cam_DeleteQuestion", _names.Count);
         _namesLabel.Text = string.Join(", ", _names.Take(MaxNames))
             + (_names.Count > MaxNames ? " " + UiText.Format("Cam_AndMore", _names.Count - MaxNames) : string.Empty);
-        _noteLabel.Text = UiText.Get("Cam_DeleteNote");
+        _noteLabel.Text = UiText.Get("Cam_DeleteNote") + (_rules == 0
+            ? string.Empty
+            : Environment.NewLine + (_rules is { } rules ? UiText.Format("Cam_DeleteRules", rules) : UiText.Get("Cam_DeleteRulesUnknown")));
         OkButton.Text = UiText.Format("Cam_DeleteConfirm", _names.Count);
         _disableButton.Text = UiText.Get("Delete_DisableInstead");
         CancelButtonControl.Text = UiText.Get("Common_Cancel");

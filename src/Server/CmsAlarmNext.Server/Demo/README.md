@@ -48,8 +48,9 @@ trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật 
 
 ## Luật cảnh báo và danh bạ (LCB-03)
 
-- `AlarmCatalogs` dựng hai danh mục (luật thật của lõi). Có CSDL: bảng `alarm_rules` (và ba bảng con), `contacts` — cần "Cập nhật lược đồ". `--no-db` / `--legacy-db`: trong bộ nhớ, chưa có luật mẫu.
-  Trang luật chưa làm (LCB-05); không gửi tin, không điều khiển gì.
+- `AlarmCatalogs` dựng hai danh mục (luật thật của lõi). Có CSDL: bảng `alarm_rules` (và ba bảng con), `contacts` — cần "Cập nhật lược đồ". `--no-db` / `--legacy-db`: trong bộ nhớ.
+- Trang Luật cảnh báo (LCB-05): `--no-db` có luật mẫu (`DemoRules`, có vài luật "Cần xem lại" và nhiều đầu vào chưa có luật); `--legacy-db` và có CSDL thì không trộn luật mẫu. Chỉ lưu cấu hình: không xử lý tín hiệu,
+  không gửi tin, không điều khiển gì.
 - Trang Thông báo, tab Danh bạ (LCB-04): `--no-db` có vài người nhận mẫu (`DemoContacts`, số / email giả), `--legacy-db` trống. Chưa đăng nhập hoặc không có quyền `notifications.manage` thì số điện thoại,
   email, Zalo ID bị che và không tìm được.
 - Xoá kênh DI xoá luôn luật của kênh, xoá kênh DO gỡ output khỏi luật (CSDL: khoá ngoại CASCADE); nhật ký ghi từng luật. Danh mục luật chưa nạp được thì **không cho xoá kênh**.

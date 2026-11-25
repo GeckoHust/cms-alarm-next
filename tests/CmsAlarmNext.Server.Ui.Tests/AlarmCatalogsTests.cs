@@ -141,7 +141,7 @@ public sealed class AlarmCatalogsTests : IDisposable
         var kept = await AddRuleAsync(alarms, "AL_Khác", new InputRef(device, 2), outputs: [new OutputRef(device, 1)]);
         ChannelKey[] keys = [Di(device, 0), Do(device, 0), Di(device, 5)];
 
-        Assert.Equal(new ChannelDeleteImpact(3, 2), devices.PreviewDeleteChannels(keys));
+        Assert.Equal(new ChannelDeleteImpact(3, 1, 1), devices.PreviewDeleteChannels(keys));   // luật mất theo kênh không tính lại ở "mất output"
         Assert.Equal(3, devices.PreviewDelete([device]).Rules);
         var mark = LastAudit();
         Assert.True((await devices.DeleteChannelsAsync(keys, Admin, default)).Succeeded);
@@ -203,7 +203,7 @@ public sealed class AlarmCatalogsTests : IDisposable
 
         Assert.Equal(version, alarms.Rules.Version);
         Assert.Single(alarms.Rules.State.Rules);
-        Assert.Equal((0, 0), (devices.PreviewDeleteChannels([Di(device, 1)]).Rules, devices.PreviewDelete([]).Rules));
+        Assert.Equal((new ChannelDeleteImpact(1, 0, 0), 0), (devices.PreviewDeleteChannels([Di(device, 1)]), devices.PreviewDelete([]).Rules));
     }
 
     // ───────────── Xoá kênh — chế độ CSDL (nơi lưu giả)
@@ -214,15 +214,35 @@ public sealed class AlarmCatalogsTests : IDisposable
         var (devices, store, device) = await DatabaseAsync();
         await using var alarms = Create(devices, new FakeRules());   // chưa nạp
 
-        Assert.Equal(new ChannelDeleteImpact(1, null), devices.PreviewDeleteChannels([Di(device, 0)]));
+        Assert.Equal(new ChannelDeleteImpact(1, null, null), devices.PreviewDeleteChannels([Di(device, 0)]));
         Assert.Null(devices.PreviewDelete([device]).Rules);
         var saves = store.Saved.Count;
-        Assert.Equal(DeviceIssue.SourceUnavailable, Assert.Single((await devices.DeleteChannelsAsync([Di(device, 0)], Admin, default)).Problems).Problem.Issue);
+        Assert.Equal(DeviceIssue.RulesUnavailable, Assert.Single((await devices.DeleteChannelsAsync([Di(device, 0)], Admin, default)).Problems).Problem.Issue);
         Assert.Equal(saves, store.Saved.Count);
         Assert.Equal(2, devices.GetChannels().Count);
 
         Assert.True((await devices.UpdateChannelsAsync([new ChannelUpdate(device, ChannelKind.DigitalInput, 0, "X", null)], Admin, default)).Succeeded);
         Assert.True((await devices.DeleteAsync([device], Admin, default)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Unknown_rules_also_block_a_profile_change_that_drops_channels()
+    {
+        var old = new DeviceRecord(Guid.NewGuid(), 1, DeviceStoreCatalogTests.Draft("10.8.0.1", null) with { ProfileId = "Hồ sơ cũ" }, false, DeviceConnectionState.Unknown, null);
+        ChannelRecord[] channels = [.. new[] { 0, 9 }.Select(i => new ChannelRecord(old.Id, ChannelKind.DigitalInput, i, "Cửa", ContactType.NormallyOpen, null, null))];
+        var store = new FakeDevices { State = new DeviceCatalogState([], [old], channels) };
+        var devices = new DemoDeviceCatalog(TimeProvider.System, _audit, store, _errors);
+        _devices.Add(devices);
+        await devices.ReloadAsync(default);
+        await using var alarms = Create(devices, new FakeRules());   // chưa nạp
+        var draft = old.Settings with { ProfileId = "ADAM-6060" };   // dải 0–5: mất DI9
+
+        Assert.Equal(DeviceIssue.RulesUnavailable, Assert.Single((await devices.SaveAsync(old.Id, 1, draft, Admin, default)).Problems).Problem.Issue);
+        Assert.Equal((0, 2), (store.Saved.Count, devices.GetChannels().Count));
+
+        await alarms.Rules.ReloadAsync(default);
+        Assert.True((await devices.SaveAsync(old.Id, 1, draft, Admin, default)).Succeeded);
+        Assert.Equal(0, Assert.Single(devices.GetChannels()).Index);
     }
 
     [Fact]
@@ -335,7 +355,7 @@ public sealed class AlarmCatalogsTests : IDisposable
     public async Task Sample_environment_is_loaded_and_wired_to_the_device_catalog()
     {
         using var temp = new TempDirectory();
-        using var demo = DemoEnvironment.Create(preferencesPath: temp.File("prefs.json"), startBackgroundLog: false);
+        using var demo = DemoEnvironment.Create(preferencesPath: temp.File("prefs.json"), startBackgroundLog: false, ruleStore: new MemoryRuleStore(RuleCatalogState.Empty));
         var device = demo.DeviceCatalog.GetDevices().First(d => !d.Deleted).Id;
         Assert.True(demo.AlarmCatalogs.Rules.IsLoaded && demo.AlarmCatalogs.Contacts.IsLoaded);
         Assert.Empty(demo.AlarmCatalogs.Rules.State.Rules);
@@ -346,7 +366,7 @@ public sealed class AlarmCatalogsTests : IDisposable
         Assert.Equal(RuleIssue.CameraNotFound, Issue(await demo.AlarmCatalogs.Rules.SaveAsync(null, 0,
             Row("AL2", new InputRef(device, 0), cameras: [Guid.NewGuid()]).Settings, Manager, default)));
         Assert.Contains(demo.Services.Audit.GetSince(0), a => a.Action == "Thêm luật");
-        Assert.Equal(1, demo.DeviceCatalog.PreviewDeleteChannels([Di(device, 0)]).Rules);
+        Assert.Equal(new ChannelDeleteImpact(1, 1, 0), demo.DeviceCatalog.PreviewDeleteChannels([Di(device, 0)]));
         Assert.True((await demo.DeviceCatalog.DeleteChannelsAsync([Di(device, 0)], Admin, default)).Succeeded);
         Assert.Empty(demo.AlarmCatalogs.Rules.State.Rules);
     }
@@ -366,19 +386,37 @@ public sealed class AlarmCatalogsTests : IDisposable
     }
 
     [Fact]
-    public void Delete_dialogs_show_the_number_of_rules_and_a_question_mark_when_unknown()
+    public void Delete_dialogs_show_the_number_of_rules_and_block_or_ask_when_unknown()
     {
         Sta.Run(() =>
         {
             UiText.SetCulture(UiText.Vietnamese);
-            using var known = new DeleteChannelsDialog(new ChannelDeleteImpact(2, 3), ["A"], _errors);
-            using var unknown = new DeleteChannelsDialog(new ChannelDeleteImpact(2, null), ["A"], _errors);
+            using var known = new DeleteChannelsDialog(new ChannelDeleteImpact(2, 6, 1), ["A"], ["L1", "L2", "L3", "L4", "L5", "L6"], _errors);
+            using var unknown = new DeleteChannelsDialog(new ChannelDeleteImpact(2, null, null), ["A"], [], _errors);
+            using var half = new DeleteChannelsDialog(new ChannelDeleteImpact(2, 0, null), ["A"], [], _errors);
             using var devices = new DeleteDevicesDialog(new DeleteImpact(1, null, 4), ["A"], _errors);
 
-            Assert.Contains("3 luật", Texts(known), StringComparison.Ordinal);
-            Assert.Contains("? luật", Texts(unknown), StringComparison.Ordinal);
+            Assert.Contains("6 luật cảnh báo của các kênh này bị xoá hẳn: L1, L2, L3, L4, L5 và 1 luật khác", known.ImpactText, StringComparison.Ordinal);
+            Assert.Contains("1 luật cảnh báo khác mất output", known.ImpactText, StringComparison.Ordinal);
+            Assert.True(known.CanDelete);
+            foreach (var dialog in new[] { unknown, half })   // chưa biết luật nào mất theo: nói rõ và không cho xoá
+            {
+                Assert.Contains("Chưa đọc được danh mục luật", dialog.ImpactText, StringComparison.Ordinal);
+                Assert.False(dialog.CanDelete);
+                dialog.Localize();
+                Assert.False(dialog.CanDelete);
+            }
+
             Assert.Contains("? luật", Texts(devices), StringComparison.Ordinal);
             Assert.Contains("4 biểu tượng", Texts(devices), StringComparison.Ordinal);
+
+            // Xoá camera là xoá mềm, luật giữ nguyên: nêu số luật cần xem lại, không chặn
+            using var cameras = new DeleteCamerasDialog(["A"], 2, _errors);
+            using var unused = new DeleteCamerasDialog(["A"], 0, _errors);
+            using var unknownCameras = new DeleteCamerasDialog(["A"], null, _errors);
+            Assert.Contains("2 luật cảnh báo đang dùng sẽ cần xem lại", cameras.NoteText, StringComparison.Ordinal);
+            Assert.DoesNotContain("luật", unused.NoteText, StringComparison.Ordinal);
+            Assert.Contains("? luật", unknownCameras.NoteText, StringComparison.Ordinal);
         });
 
         static string Texts(Control control) =>

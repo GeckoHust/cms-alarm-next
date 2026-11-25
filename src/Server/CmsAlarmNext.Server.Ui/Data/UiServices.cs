@@ -16,6 +16,7 @@ public sealed record UiServices(
     IDeviceCatalog Devices,
     ICameraCatalog Cameras,
     IContactCatalog Contacts,
+    IRuleCatalog Rules,
     IAdminAuthService Auth,
     IUiPreferencesStore Preferences,
     IUiErrorReporter Errors,

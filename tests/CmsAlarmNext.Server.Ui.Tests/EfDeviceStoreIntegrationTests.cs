@@ -183,7 +183,7 @@ public sealed class EfDeviceStoreIntegrationTests
             new EfRuleStore(options), new EfContactStore(options), new DevicePointDirectory(devices, () => devices.IsLoaded), new RuleCameraDirectory(camera.CameraCatalog),
             (_, _) => { }, new RecordingErrorReporter(), TimeProvider.System);
         devices.RuleUsage = alarms;
-        Assert.Equal(DeviceIssue.SourceUnavailable, Assert.Single((await devices.DeleteChannelsAsync(
+        Assert.Equal(DeviceIssue.RulesUnavailable, Assert.Single((await devices.DeleteChannelsAsync(
             [new ChannelKey(device, ChannelKind.DigitalInput, 0)], Manager, default)).Problems).Problem.Issue);   // danh mục luật chưa nạp
         await alarms.Rules.ReloadAsync(default);
         var actor = new CatalogActor("admin", PermissionSet.FromRoles([new RoleGrant("Kỹ thuật", false, [Permissions.RulesManage])]));

@@ -29,7 +29,8 @@ public sealed class ContactsPageTests : IDisposable
     public ContactsPageTests()
     {
         UiText.SetCulture(UiText.Vietnamese);
-        _demo = DemoEnvironment.Create(preferencesPath: _temp.File("prefs.json"), startBackgroundLog: false);
+        // Không có luật mẫu: số luật của từng người do test tự thêm
+        _demo = DemoEnvironment.Create(preferencesPath: _temp.File("prefs.json"), startBackgroundLog: false, ruleStore: new MemoryRuleStore(RuleCatalogState.Empty));
     }
 
     public void Dispose()

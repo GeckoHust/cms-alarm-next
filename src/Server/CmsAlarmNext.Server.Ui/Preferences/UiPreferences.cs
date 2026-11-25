@@ -4,9 +4,11 @@ namespace CmsAlarmNext.Server.Ui.Preferences;
 
 /// <summary>
 /// Sở thích giao diện theo người dùng Windows (không phải cấu hình máy / nghiệp vụ).
-/// <paramref name="Devices"/>, <paramref name="Cameras"/>: lựa chọn của từng trang; null = chưa có / giữ nguyên khi ghi (xem <see cref="IUiPreferencesStore.Save"/>).
+/// <paramref name="Devices"/>, <paramref name="Cameras"/>, <paramref name="Rules"/>: lựa chọn của từng trang; null = chưa có / giữ nguyên khi ghi (xem
+/// <see cref="IUiPreferencesStore.Save"/>).
 /// </summary>
-public sealed record UiPreferences(string Language, DevicesPagePreferences? Devices = null, CamerasPagePreferences? Cameras = null)
+public sealed record UiPreferences(
+    string Language, DevicesPagePreferences? Devices = null, CamerasPagePreferences? Cameras = null, RulesPagePreferences? Rules = null)
 {
     public static UiPreferences Default { get; } = new("vi");
 }
@@ -24,6 +26,12 @@ public sealed record DevicesPagePreferences(
 
 /// <summary>Lựa chọn của người dùng trên trang Camera (CAM-05): hiện / ẩn từng cột, cột + chiều sắp xếp. Lưu theo từng cột như <see cref="DevicesPagePreferences"/>.</summary>
 public sealed record CamerasPagePreferences(
+    IReadOnlyDictionary<string, bool>? Columns = null,
+    string? SortColumn = null,
+    bool SortAscending = true);
+
+/// <summary>Lựa chọn của người dùng trên trang Luật cảnh báo (LCB-05): hiện / ẩn từng cột, cột + chiều sắp xếp.</summary>
+public sealed record RulesPagePreferences(
     IReadOnlyDictionary<string, bool>? Columns = null,
     string? SortColumn = null,
     bool SortAscending = true);
@@ -80,10 +88,13 @@ public sealed class JsonUiPreferencesStore(string filePath) : IUiPreferencesStor
     public void Save(UiPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
-        if (preferences.Devices is null || preferences.Cameras is null)
+        if (preferences.Devices is null || preferences.Cameras is null || preferences.Rules is null)
         {
             var saved = Load();
-            preferences = preferences with { Devices = preferences.Devices ?? saved.Devices, Cameras = preferences.Cameras ?? saved.Cameras };
+            preferences = preferences with
+            {
+                Devices = preferences.Devices ?? saved.Devices, Cameras = preferences.Cameras ?? saved.Cameras, Rules = preferences.Rules ?? saved.Rules,
+            };
         }
 
         var directory = Path.GetDirectoryName(FilePath);

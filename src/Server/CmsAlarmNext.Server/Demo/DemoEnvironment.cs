@@ -52,7 +52,7 @@ internal sealed class DemoEnvironment : IDisposable
     /// Có ⇒ đăng nhập thật thay tài khoản mẫu (DN-01, chạy với <c>--db</c>); nhận feed nhật ký thao tác + log để hiện lên giao diện.
     /// </param>
     /// <param name="cameraFactory">Có ⇒ trang Camera đọc / ghi CSDL và chạy VMS Core (CAM-05) thay camera mẫu.</param>
-    /// <param name="ruleStore">Có ⇒ luật cảnh báo lưu CSDL (LCB-03); null ⇒ bộ nhớ, chưa có luật nào.</param>
+    /// <param name="ruleStore">Có ⇒ luật cảnh báo lưu CSDL (LCB-03); null ⇒ bộ nhớ, có luật mẫu (trừ <paramref name="legacyDevices"/>).</param>
     /// <param name="contactStore">Có ⇒ danh bạ lưu CSDL (LCB-03); null ⇒ bộ nhớ, có người nhận mẫu (trừ <paramref name="legacyDevices"/>).</param>
     public static DemoEnvironment Create(
         TimeProvider? time = null,
@@ -79,8 +79,19 @@ internal sealed class DemoEnvironment : IDisposable
         var sites = new DeviceSiteDirectory(deviceCatalog, DevicesLoaded);
         var cameras = cameraFactory?.Invoke(sites, audit, logs) ?? DemoCameras.Create(sites, audit, logs, time);
         devices.SiteInUseElsewhere = cameras.IsSiteInUse;
+        if (legacyDevices is null)
+        {
+            contactStore ??= DemoContacts.CreateStore();
+
+            // Luật mẫu chỉ dựng trên thiết bị mẫu: danh mục lấy từ CSDL thì không trộn luật giả vào
+            if (deviceStore is null && contactStore is MemoryContactStore sampleContacts)
+            {
+                ruleStore ??= DemoRules.CreateStore(devices, cameras, sampleContacts);
+            }
+        }
+
         var alarms = new AlarmCatalogs(
-            ruleStore, contactStore ?? (legacyDevices is null ? DemoContacts.CreateStore() : null), new DevicePointDirectory(deviceCatalog, DevicesLoaded), new RuleCameraDirectory(cameras),
+            ruleStore, contactStore, new DevicePointDirectory(deviceCatalog, DevicesLoaded), new RuleCameraDirectory(cameras),
             (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
         devices.RuleUsage = alarms;
         var services = new UiServices(
@@ -90,6 +101,7 @@ internal sealed class DemoEnvironment : IDisposable
             Devices: deviceCatalog,
             Cameras: cameras,
             Contacts: new ContactCatalog(alarms),
+            Rules: new RuleCatalog(alarms, deviceCatalog, DevicesLoaded, cameras),
             Auth: authFactory?.Invoke(audit, logs) ?? new DemoAdminAuthService(audit),
             Preferences: new JsonUiPreferencesStore(preferencesPath ?? JsonUiPreferencesStore.DefaultFilePath),
             Errors: logs,

@@ -206,6 +206,15 @@ internal sealed class IntBox : TextBox
 
     public event EventHandler? ValueChanged;
 
+    /// <summary>Rời ô mà chữ đang gõ không dùng được (ngoài dải, để trống) nên bị đổi lại — nơi dùng báo cho người dùng biết, không đổi âm thầm.</summary>
+    public event EventHandler? Adjusted;
+
+    /// <summary>Số đang gõ đúng bằng <see cref="Value"/>. Enter (nút mặc định) không làm rời ô nên chữ ngoài dải chưa bị kẹp — nơi lưu phải kiểm.</summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool IsTextAccepted =>
+        decimal.TryParse(Text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var typed) && typed == _value;
+
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public decimal Minimum { get; set; }
@@ -289,7 +298,13 @@ internal sealed class IntBox : TextBox
 
     protected override void OnLeave(EventArgs e)
     {
+        var accepted = IsTextAccepted;
         Value = Parsed();
+        if (!accepted)
+        {
+            Adjusted?.Invoke(this, EventArgs.Empty);
+        }
+
         base.OnLeave(e);
     }
 

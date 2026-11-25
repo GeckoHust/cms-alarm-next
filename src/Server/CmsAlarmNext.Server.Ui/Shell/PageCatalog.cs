@@ -32,7 +32,7 @@ public static class PageCatalog
         new(Overview, "Page_Overview", IconChar.Gauge, c => new OverviewPage(c)),
         new(Map, "Page_Map", IconChar.Map, _ => new PlannedPage("Page_Map", "Planned_Map", "GD-05", "6, 7")),
         new(Devices, "Page_Devices", IconChar.Microchip, c => new DevicesPage(c)),
-        new(Rules, "Page_Rules", IconChar.Bell, _ => new PlannedPage("Page_Rules", "Planned_Rules", "GD-04", "4.2")),
+        new(Rules, "Page_Rules", IconChar.Bell, c => new RulesPage(c)),
         new(Cameras, "Page_Cameras", IconChar.Video, c => new CamerasPage(c)),
         new(Notifications, "Page_Notifications", IconChar.Envelope, c => new NotificationsPage(c)),
         new(Users, "Page_Users", IconChar.Users, _ => new PlannedPage("Page_Users", "Planned_Users", "GD-03", "4.2")),

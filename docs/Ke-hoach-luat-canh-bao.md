@@ -1,6 +1,6 @@
 # Kế hoạch — Module Luật cảnh báo (cấu hình + bộ luật + Thử luật + Danh bạ)
 
-> Ngày: 2026-11-24 · Người lập: Claude · Trạng thái: **chủ dự án duyệt bản 2 ngày 2026-11-24** (mục 6 theo đề xuất). LCB-01…LCB-04 xong, chờ kiểm tra (mã commit ở từng phiếu). Chưa có Codex review.
+> Ngày: 2026-11-24 · Người lập: Claude · Trạng thái: **chủ dự án duyệt bản 2 ngày 2026-11-24** (mục 6 theo đề xuất). LCB-01…LCB-04 xong, chờ kiểm tra (mã commit ở từng phiếu); LCB-05 làm xong 2026-11-25, chờ chủ dự án F5, chưa commit. Chưa có Codex review.
 > Bản 2: chủ dự án đổi sang **giữ logic phần mềm cũ, mỗi đầu vào lập luật riêng**; đã xử lý tự review S1.1–S1.11 (mục 8).
 > Phiếu dự kiến: `tasks/LCB-01…06` (viết sau khi duyệt). Căn cứ: `Kich-ban-nghiep-vu-ban-cu.md` (KB-…, L-…), `Ke-hoach-giao-dien-server.md` mục 4.2, CMS cũ `cms_alarm_x64`.
 
@@ -23,7 +23,7 @@ Nguyên tắc: chỗ nào không chốt khác thì **làm như CMS cũ**; chỉ 
 
 **Không làm đợt này:** đọc thiết bị, ghi sự kiện, vụ báo động, ARM / DISARM thật, lịch ARM, gửi tin, phát âm thanh, bật output, hình / PTZ, bản đồ — chỉ lưu cấu hình và tính quyết định.
 Tab **Còi, đèn** (tự tắt sau N giây theo khung giờ từng thứ, KB-45) làm cùng G1-A5. Mã Contact ID, loại vùng, trễ vào / ra, nhóm người nhận, Excel luật, Migrator: để sau.
-Bỏ hẳn như đã chốt: thẻ, điều khiển đèn, BDTT, MQTT ngoài.
+Bỏ hẳn như đã chốt: thẻ, điều khiển đèn, BDTT, MQTT ngoài; ô "Chọn thư mục ảnh" của từng luật (chủ dự án chốt 2026-11-25 — nơi lưu ảnh / clip do Server quyết, G1-A5).
 
 ## 2. Điều kiểm được ở CMS cũ
 

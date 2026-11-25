@@ -149,6 +149,9 @@ public enum DeviceIssue
     /// <summary>Site không còn (có thể đã bị xoá ở nơi khác).</summary>
     SiteNotFound,
 
+    /// <summary>Chưa đọc được danh mục luật: không biết xoá kênh sẽ mất luật nào — chưa cho xoá (LCB-03).</summary>
+    RulesUnavailable,
+
     /// <summary>Người thao tác không có quyền quản lý thiết bị (DB-02 — nơi lưu kiểm lại, không chỉ dựa vào giao diện).</summary>
     PermissionDenied,
 
@@ -207,8 +210,13 @@ public sealed record ChannelKey(Guid DeviceId, ChannelKind Kind, int Index)
 }
 
 /// <summary>Ảnh hưởng khi xoá kênh — hiện trong hộp xác nhận.</summary>
-/// <param name="Rules">Số luật dùng các kênh này: luật của kênh vào bị xoá theo, output bị gỡ khỏi luật. null = chưa biết.</param>
-public sealed record ChannelDeleteImpact(int Channels, int? Rules);
+/// <param name="RulesDeleted">Số luật của các kênh vào này — bị xoá theo. null = chưa biết (danh mục luật chưa nạp), không phải 0.</param>
+/// <param name="RulesLosingOutputs">Số luật còn lại nhưng mất output. null = chưa biết.</param>
+public sealed record ChannelDeleteImpact(int Channels, int? RulesDeleted, int? RulesLosingOutputs)
+{
+    /// <summary>Chưa biết luật nào bị ảnh hưởng ⇒ chưa cho xoá.</summary>
+    public bool IsUnknown => RulesDeleted is null || RulesLosingOutputs is null;
+}
 
 public enum ConnectionTestOutcome
 {

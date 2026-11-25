@@ -70,6 +70,14 @@ public sealed class UiOperation
     /// <summary>Đổi cổng RTSP, khởi động lại VMS Core (CAM-05).</summary>
     public static UiOperation VmsCoreManage { get; } = new("Op_VmsCoreManage", Permissions.CamerasManage);
 
+    /// <summary>Thêm, sao chép luật, tạo cho nhiều đầu vào (LCB-05).</summary>
+    public static UiOperation RuleAdd { get; } = new("Op_RuleAdd", Permissions.RulesManage);
+
+    /// <summary>Sửa, bật / tắt, sửa hàng loạt.</summary>
+    public static UiOperation RuleEdit { get; } = new("Op_RuleEdit", Permissions.RulesManage);
+
+    public static UiOperation RuleDelete { get; } = new("Op_RuleDelete", Permissions.RulesManage);
+
     public static UiOperation ContactAdd { get; } = new("Op_ContactAdd", Permissions.NotificationsManage);
 
     /// <summary>Sửa, bật / tắt người nhận; cũng là quyền xem số điện thoại, email, Zalo ID không bị che (L7).</summary>
@@ -88,7 +96,7 @@ public sealed class UiOperation
         DeviceAdd, DeviceEdit, DeviceDelete, DeviceRestore, DeviceImport, DeviceExport,
         ChannelAdd, ChannelEdit, ChannelDelete, SiteManage,
         CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, CameraImport, CameraExport, VmsServerManage, VmsCoreManage,
-        ContactAdd, ContactEdit, ContactDelete, ContactRestore,
+        RuleAdd, RuleEdit, RuleDelete, ContactAdd, ContactEdit, ContactDelete, ContactRestore,
         DatabaseConfig,
     ];
 
