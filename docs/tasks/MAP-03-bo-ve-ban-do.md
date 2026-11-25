@@ -1,6 +1,6 @@
 # MAP-03 — Bộ vẽ bản đồ: project `MapView`, lớp vẽ GDI+, control `MapCanvas` — 2026-11-25
 
-Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-25; chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án giao 2026-11-25; commit `95034ed` trên `main`)
 Loại: Giao diện (bộ vẽ) + lõi sửa bản đồ
 Người triển khai: Claude
 Người kiểm tra: Codex
