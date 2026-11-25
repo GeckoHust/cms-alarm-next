@@ -1,6 +1,6 @@
 # MAP-01 — Lõi bản đồ: model, luật, cây, trạng thái, báo động, danh mục — 2026-11-25
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch và giao 2026-11-25; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt kế hoạch và giao 2026-11-25; Claude làm xong cùng ngày)
 Loại: Lõi (Core)
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -42,6 +42,7 @@ Phiếu nền của module Bản đồ: luật nằm ở Core, dùng chung cho C
 - Phá thử các điều kiện chính, test phải đỏ.
 
 ## Kết quả — người triển khai ghi
+- Commit: `01ea9b6`, nhánh `main`. Kiểm riêng bản commit (không có LCB-05): build 0 cảnh báo, test 1 154/1 154.
 - Tệp đã sửa (đều mới, không đụng tệp có sẵn; 17 tệp lõi 1 811 dòng; 6 tệp test 1 458 dòng):
   - `Core/Common/InputLevel` (quy đổi NO / NC một chỗ).
   - `Core/Maps/Model`: `MapObject`, `MapItem`, `MapDraft`, `MapIcons`, `ImageHeader`, `MapProblems`, `MapRules`, `MapCatalogState`, `MapTree`, `MapStates`, `MapAlarms`, `MapWarnings`.
