@@ -18,6 +18,8 @@
   <ItemGroup>
     <!-- Chỉ dùng danh mục quyền / luật mật khẩu dùng chung (Core thuần, không kéo hạ tầng) -->
     <ProjectReference Include="..\CmsAlarmNext.Core\CmsAlarmNext.Core.csproj" />
+    <!-- Bộ vẽ bản đồ dùng chung với WPF (MAP-03) -->
+    <ProjectReference Include="..\..\Shared\CmsAlarmNext.MapView\CmsAlarmNext.MapView.csproj" />
   </ItemGroup>
 
   <ItemGroup>

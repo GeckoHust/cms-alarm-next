@@ -1,6 +1,6 @@
 # Kế hoạch — Module Bản đồ (sơ đồ mặt bằng: xem, sửa, trạng thái, báo động)
 
-> Ngày: 2026-11-25 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-25** (mục 6: B1–B5 theo đề xuất). MAP-01 commit `01ea9b6`, chờ kiểm tra; MAP-02 commit `a9354af`, chờ kiểm tra. Chưa có Codex review.
+> Ngày: 2026-11-25 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-25** (mục 6: B1–B5 theo đề xuất). MAP-01 commit `01ea9b6`, chờ kiểm tra; MAP-02 commit `a9354af`, chờ kiểm tra; MAP-03 xong, chưa commit, chờ kiểm tra. Chưa có Codex review.
 > Phiếu: `tasks/MAP-01…06` (viết khi bắt đầu từng phiếu). Thay mục 7 của `Ke-hoach-giao-dien-server.md` (đợt GD-05) ở chỗ khác nhau.
 > Căn cứ: CMS cũ `cms_alarm_x64` (commit `523de98`), VMSPro (`Ke-hoach-IO-tren-ban-do.md`), `Kich-ban-nghiep-vu-ban-cu.md` KB-31, 50, 51, 52, `Ke-hoach-luat-canh-bao.md`.
 
@@ -54,7 +54,7 @@ Trường Sa). Đề xuất dùng nó thay OSM / MBTiles của Q-UI11 — không
 | `Core/Maps/Model` | `MapDraft`, `MapItem`, `MapFence`, `MapRules`, `MapTree` (cha / con, chống vòng), `MapStates` (bảng 3.4), `MapAlarmTracker` (3.5), `ImageHeader` (đọc định dạng + kích thước từ đầu tệp, không giải mã) |
 | `Core/Maps/Ports`, `UseCases` | `IMapStore`, `IMapImageStore`, `IMapObjectDirectory` (kênh, camera, site — trả `Lookup`, chưa nạp ⇒ Unknown); `MapCatalogService` kế thừa `CatalogService` (kiểm lại `map.edit`) |
 | `Infrastructure/Maps` | Entity, `EfMapStore`, `EfMapImageStore`, migration `Maps` (Up + Down) |
-| `Shared/CmsAlarmNext.MapView` (**project mới**, `net10.0`, không WinForms / WPF) | `Viewport` (phóng / kéo / vừa khung), `MapScene`, `HitTester`, `FenceGeometry`, `MapEditor` (máy trạng thái sửa + hoàn tác), `MapIconShapes` (14 icon vẽ bằng đường), `MapPainter` vẽ qua `IMapCanvas` |
+| `Shared/CmsAlarmNext.MapView` (**project mới**, `net10.0`, không WinForms / WPF, **không tham chiếu Core** — test chặn) | `Viewport` (phóng / kéo / vừa khung), `MapScene`, `MapLayout` (dùng chung cho vẽ và bấm chọn), `HitTester`, `FenceGeometry`, `MapEditor` (máy trạng thái sửa + hoàn tác), `IconShapes` (14 icon vẽ bằng đường + `map`), `MapPainter` vẽ qua `IMapCanvas` |
 | `Server/Maps` | Cầu nối giao diện, nơi lưu bộ nhớ cho `--no-db` / `--legacy-db` (**cùng luật**), nối danh mục thiết bị / camera |
 | `Server.Ui` | `Data/Maps.cs`, `Maps/MapCanvas.cs` + `GdiMapCanvas.cs`, `Pages/MapPage.cs` + hộp thoại |
 
@@ -72,7 +72,9 @@ Ghi như Luật / Camera: trạng thái bất biến → áp luật → khác bi
 | Cả khung lúc đang kéo (nền vẽ nhanh) | 14,3 / 22,4 ms | 12,8 / 16,0 ms | 6,1 / 8,0 ms |
 
 - Đạt tiêu chí 1 000 biểu tượng của GD-05. Hai điều kiện bắt buộc: nhãn **vẽ sẵn thành ảnh** (14,1 → 5,7 ms) và nền **đệm sẵn** (co ảnh chất lượng cao mất 53 ms, chỉ làm khi dừng tay 150 ms).
-- Nhấp nháy chỉ vẽ lại vùng đang nháy. **Chưa đo:** đẩy ra màn hình thật, 4K, DPI 150 % — đo lại ở MAP-03; không đạt thì mới xét SkiaSharp (chưa có trong bộ đệm NuGet máy dev, chưa đo).
+- Nhấp nháy chỉ vẽ lại vùng đang nháy.
+- **MAP-03 đo lại, đạt:** cửa sổ thật 1080p đứng yên 20–23 ms, đang kéo 23–25 ms, một nhịp nháy 4–14 ms; bộ nhớ 4K / 150 % đứng yên 35–41 ms, đang kéo ≈ 41 ms (bảng ở phiếu) ⇒ giữ GDI+. Nền mịn co Bilinear từ
+  mức 1/2, 1/4 dựng sẵn ở luồng nền, thay co chất lượng cao; nháy theo vùng thật (`GetUpdateRgn`), không theo hình bao. Màn hình 4K và DPI 150 % **thật** chưa có để đo.
 
 ### 3.3 Dữ liệu — migration `Maps`
 
@@ -161,8 +163,9 @@ Ghi như Luật / Camera: trạng thái bất biến → áp luật → khác bi
 | **MAP-05** | Trang sửa: đặt mục, thuộc tính, nhãn, hàng rào, thư viện icon, hoàn tác, lưu. **Dừng cho chủ dự án F5** | resx | 11 tệp, 2 400 dòng |
 | **MAP-06** | Báo động: dải, nhảy, nhấp nháy, lệnh thử; số mục ở hộp xoá; xoá kênh ⇒ đọc lại; hồ sơ review; tài liệu mục 7 | `DemoDeviceCatalog`, `Devices.cs`, `DeviceDialogs`, `CamerasPage` / `CameraDialogs`, resx | 12 tệp, 1 300 dòng |
 
-- **Vướng LCB-05 chưa commit:** 25 tệp đang sửa dở, trùng với MAP-04 và MAP-06 (`UiServices`, `UiOperation`, `PageCatalog`, `UiPreferences`, `DemoEnvironment`, `DemoDeviceCatalog`, resx…).
-  MAP-01…MAP-03 **không chạm** tệp nào của LCB-05, làm được ngay; **MAP-04 chỉ bắt đầu sau khi LCB-05 được commit** (hoặc chủ dự án cho phép làm chồng).
+- LCB-05 đã commit `72f3799` (hết vướng). **Vướng mới (2026-11-25):** ba phiếu bố cục của Codex chưa commit, chờ kiểm tra (`tasks/2026-11-25-{mainform,devices,cameras}-layout.md`) đang sửa `Strings*.resx`, `MainForm*`,
+  `OverviewPage`, `DevicesPage`, `CamerasPage`, `InfoCard` — trùng MAP-04 (resx) và MAP-06 (`CamerasPage`, resx) ⇒ **MAP-04 chỉ bắt đầu sau khi ba phiếu đó được kiểm và commit** (hoặc chủ dự án cho phép làm chồng).
+  MAP-01…MAP-03 không chạm tệp nào của chúng.
 - Mỗi phiếu tự build + test xanh, ghi Kết quả; không commit khi chưa được yêu cầu. Từ MAP-02 CSDL dev phải **Cập nhật lược đồ**.
 
 ## 5. Kiểm chứng
@@ -194,7 +197,7 @@ Ghi như Luật / Camera: trạng thái bất biến → áp luật → khác bi
 
 ## 8. Rủi ro
 
-- Số đo bộ vẽ là trên bitmap bộ nhớ; màn hình 4K có thể chậm hơn 2–3 lần ⇒ MAP-03 đo thật trước khi dựng trang.
+- Số đo bộ vẽ: MAP-03 đã đo cửa sổ thật 1080p; màn hình 4K thật chưa có để đo (bộ nhớ 4K / 150 %: 35–41 ms mỗi khung) ⇒ kiểm ở lần F5 trên máy có màn hình đó.
 - `ReaLTaiizor` tô lại nền control (đã gặp ở GD-01) ⇒ `MapCanvas` tự vẽ toàn bộ, không dựa vào `BackColor`.
 - Ảnh nền lớn: 40 megapixel ≈ 160 MB khi giải mã ⇒ chỉ giữ ảnh của bản đồ đang mở và một ảnh gần nhất.
 - Sao lưu CSDL to thêm theo ảnh; dọn ảnh mồ côi phải cùng giao dịch, không để tiến trình nền đoán.

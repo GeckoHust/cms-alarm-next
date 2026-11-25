@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Bộ vẽ bản đồ dùng chung WinForms + WPF (MAP-03): hình học, bố cục, bấm chọn, vẽ qua IMapCanvas, lõi sửa. Không WinForms / WPF, không gói ngoài,
+       không tham chiếu Core (WPF chỉ đi qua API nên không được kéo Core theo) -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CmsAlarmNext.MapView</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CmsAlarmNext.MapView.Tests" />
+  </ItemGroup>
+
+</Project>
