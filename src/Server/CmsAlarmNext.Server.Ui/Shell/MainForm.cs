@@ -12,7 +12,7 @@ namespace CmsAlarmNext.Server.Ui.Shell;
 
 /// <summary>
 /// Cửa sổ chính của Server (kế hoạch mục 4.1), theo cách VMS.Server: thanh tiêu đề MaterialForm (tên + phiên bản; đăng nhập, ngôn ngữ
-/// sát phải — GD-01b), dải trạng thái (nhãn dữ liệu mẫu, ô ARM, sự cố, đồng hồ), menu trái 10 mục, thanh trạng thái dưới;
+/// sát phải — GD-01b), dải trạng thái (nhãn dữ liệu mẫu, sự cố, đồng hồ), menu trái 10 mục, thanh trạng thái dưới;
 /// X → ẩn xuống khay, thoát cần đăng nhập + xác nhận. Form không chứa luật nghiệp vụ — chỉ hiển thị <see cref="UiServices"/> và gọi qua đó.
 /// </summary>
 public partial class MainForm : MaterialForm
@@ -195,7 +195,6 @@ public partial class MainForm : MaterialForm
             bar.BackColor = UiTheme.HeaderBackground;
         }
 
-        armSummaryLabel.BackColor = UiTheme.ChipBackground;
 
         // Thanh tiêu đề MaterialForm tô màu Primary (BlueGrey800 = ChipBackground): nút đăng nhập / ngôn ngữ dùng cùng nền như VMS
         titleBarPanel.BackColor = UiTheme.ChipBackground;
@@ -208,10 +207,8 @@ public partial class MainForm : MaterialForm
 
         languageButton.ForeColor = UiTheme.TextPrimary;
 
-        demoBadgeLabel.BackColor = UiTheme.DemoBadgeBackground;
-        demoBadgeLabel.ForeColor = UiTheme.DemoBadgeText;
-        UiTheme.StyleButton(armButton);
-        UiTheme.StyleButton(disarmButton);
+        demoBadgeLabel.BackColor = UiTheme.ChipBackground;
+        demoBadgeLabel.ForeColor = UiTheme.Accent;
     }
 
     /// <summary>
@@ -245,14 +242,18 @@ public partial class MainForm : MaterialForm
         demoBadgeLabel.Text = _services.DeviceSourceName is { } source
             ? UiText.Format(_services.DeviceSourceWritable ? "Header_DemoWithDatabaseDevices" : "Header_DemoWithDevices", source)
             : UiText.Get("Header_Demo");
-        armButton.Text = UiText.Get("Header_Arm");
-        disarmButton.Text = UiText.Get("Header_Disarm");
+        demoBadgeLabel.AutoSize = false;
+        demoBadgeLabel.AutoEllipsis = true;
+        demoBadgeLabel.Size = new Size(
+            // Hỏi chính nhãn: tự đo bằng TextRenderer thiếu 1 px, đủ để "Dữ liệu mẫu" bị cắt đuôi
+            Math.Min(LogicalToDeviceUnits(240), demoBadgeLabel.GetPreferredSize(Size.Empty).Width),
+            LogicalToDeviceUnits(28));
+        toolTip.SetToolTip(demoBadgeLabel, demoBadgeLabel.Text);
         languageButton.Text = UiText.Get("Header_Language");
         toolTip.SetToolTip(languageButton, UiText.Get("Header_LanguageTip"));
         toolTip.SetToolTip(loginButton, UiText.Get("Header_LoginTip"));
         _changePasswordItem.Text = UiText.Get("Account_ChangePassword");
         _logoutItem.Text = UiText.Get("Account_Logout");
-        toolTip.SetToolTip(armSummaryLabel, UiText.Get("Header_ArmTip"));
         footerHintLabel.Text = UiText.Get("Footer_HideHint");
         trayShowItem.Text = UiText.Get("Tray_Show");
         trayAboutItem.Text = UiText.Get("Tray_About");
@@ -304,12 +305,6 @@ public partial class MainForm : MaterialForm
     private void ShowStatus(ServerStatusSnapshot snapshot)
     {
         _lastSnapshot = snapshot;
-        var alarms = snapshot.Alarms;
-        armSummaryLabel.Text = "● " + UiText.Format("Header_ArmSummary", alarms.AreasArmed, alarms.AreasTotal);
-        armSummaryLabel.ForeColor = alarms.AreasArmed == 0
-            ? UiTheme.StatusOff
-            : alarms.AreasArmed == alarms.AreasTotal ? UiTheme.Accent : UiTheme.StatusTrouble;
-
         var troubles = snapshot.Troubles.Unacknowledged;
         troubleLabel.Visible = troubles > 0;
         troubleLabel.Text = "▲ " + UiText.Format("Header_Troubles", troubles);
@@ -405,25 +400,8 @@ public partial class MainForm : MaterialForm
             UiText.Format("Login_AutoLoggedOut", (int)_session.IdleTimeout.TotalMinutes), ToolTipIcon.Info);
     }
 
-    private void ArmSummaryLabel_Click(object? sender, EventArgs e) => Navigate(PageCatalog.Map);
 
     private void TroubleLabel_Click(object? sender, EventArgs e) => Navigate(PageCatalog.Map);
-
-    private void ArmButton_Click(object? sender, EventArgs e)
-    {
-        if (_gate.Require(this, UiOperation.Arm))
-        {
-            PlannedPage.ShowNotYet(this, "GD-03", "6.2");
-        }
-    }
-
-    private void DisarmButton_Click(object? sender, EventArgs e)
-    {
-        if (_gate.Require(this, UiOperation.Disarm))
-        {
-            PlannedPage.ShowNotYet(this, "GD-03", "6.2");
-        }
-    }
 
     private void HideToTray()
     {

@@ -18,6 +18,7 @@ internal sealed class InfoCard : Panel
     private readonly List<(Label Label, Func<string> Text)> _rowLabels = [];
     private readonly bool _clickable;
     private readonly int _pairs;
+    private Font? _metricFont;
     private int _rowCount;
     private int _slotInRow;
 
@@ -94,6 +95,49 @@ internal sealed class InfoCard : Panel
     /// <summary>Thêm dòng có nhãn tính lại mỗi lần đổi ngôn ngữ (vd tên vai trò); trả về nhãn giá trị.</summary>
     public Label AddRow(Func<string> labelText) => AddRowCore(labelText);
 
+    /// <summary>Số chính của thẻ cảnh báo: tách khỏi nhãn để đọc nhanh, không ép vào cột giá trị hẹp.</summary>
+    public Label AddMetric(string labelKey)
+    {
+        // Dòng phụ chỉ chứa bộ đếm ngắn; dành phần lớn chiều ngang cho nhãn ở cửa sổ hẹp.
+        if (_pairs == 1)
+        {
+            _rows.ColumnStyles[0].Width = 75F;
+            _rows.ColumnStyles[1].Width = 25F;
+        }
+        _metricFont ??= new Font("Segoe UI Semibold", 28F, FontStyle.Regular, GraphicsUnit.Point);
+        var value = new Label
+        {
+            AutoSize = true,
+            Font = _metricFont,
+            ForeColor = UiTheme.TextPrimary,
+            BackColor = UiTheme.CardBackground,
+            Margin = new Padding(3, 0, 3, 0),
+            Text = "—",
+            UseMnemonic = false,
+        };
+        var label = new Label
+        {
+            AutoSize = true,
+            ForeColor = UiTheme.TextPrimary,
+            BackColor = UiTheme.CardBackground,
+            Margin = new Padding(3, 0, 3, 8),
+            UseMnemonic = false,
+        };
+        foreach (var control in new[] { value, label })
+        {
+            _rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            _rows.Controls.Add(control, 0, _rowCount++);
+            _rows.SetColumnSpan(control, 2 * _pairs);
+            if (_clickable)
+            {
+                WireClick(control);
+            }
+        }
+
+        _rowLabels.Add((label, () => UiText.Get(labelKey)));
+        return value;
+    }
+
     /// <summary>Thêm thanh mức ngay dưới dòng vừa thêm.</summary>
     public MeterBar AddMeter()
     {
@@ -142,6 +186,7 @@ internal sealed class InfoCard : Panel
         if (disposing)
         {
             _iconBox.Image?.Dispose();
+            _metricFont?.Dispose();
         }
 
         base.Dispose(disposing);

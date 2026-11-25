@@ -77,7 +77,7 @@
     <value>DISARM</value>
   </data>
   <data name="Header_Troubles" xml:space="preserve">
-    <value>{0} sự cố</value>
+    <value>{0} sự cố chưa xác nhận</value>
   </data>
   <data name="Header_NotLoggedIn" xml:space="preserve">
     <value>Chưa đăng nhập - Bấm để đăng nhập</value>
@@ -98,7 +98,7 @@
     <value>Số khu vực đang ARM / tổng khu vực — bấm để mở Bản đồ, giám sát</value>
   </data>
   <data name="Footer_Running" xml:space="preserve">
-    <value>Server đang chạy</value>
+    <value>Tiến trình Server đang chạy</value>
   </data>
   <data name="Footer_Stopped" xml:space="preserve">
     <value>Server đã dừng</value>
@@ -250,7 +250,7 @@ Phiên bản {0}
     <value>Tài nguyên</value>
   </data>
   <data name="Card_Roles" xml:space="preserve">
-    <value>Vai trò</value>
+    <value>Dịch vụ Server</value>
   </data>
   <data name="Card_Devices" xml:space="preserve">
     <value>Thiết bị</value>
@@ -292,22 +292,22 @@ Phiên bản {0}
     <value>Thời gian chạy</value>
   </data>
   <data name="Role_Directory" xml:space="preserve">
-    <value>Directory</value>
+    <value>Quản lý danh mục</value>
   </data>
   <data name="Role_DeviceGateway" xml:space="preserve">
-    <value>Device Gateway</value>
+    <value>Kết nối thiết bị</value>
   </data>
   <data name="Role_EventAlarm" xml:space="preserve">
-    <value>Event &amp; Alarm</value>
+    <value>Sự kiện và báo động</value>
   </data>
   <data name="Role_Notification" xml:space="preserve">
-    <value>Notification</value>
+    <value>Thông báo</value>
   </data>
   <data name="Role_Media" xml:space="preserve">
     <value>Media</value>
   </data>
   <data name="Role_ClientGateway" xml:space="preserve">
-    <value>Client Gateway</value>
+    <value>Kết nối máy trạm</value>
   </data>
   <data name="Health_Unknown" xml:space="preserve">
     <value>không rõ</value>
@@ -2967,4 +2967,26 @@ Phiên bản {0}
   <data name="Rule_DeleteConfirm" xml:space="preserve">
     <value>Xoá {0} luật</value>
   </data>
+  <data name="Overview_AreaStatus" xml:space="preserve">
+    <value>Trạng thái khu vực</value>
+  </data>
+  <data name="Overview_AreaSummary" xml:space="preserve">
+    <value>{0} / {1} khu vực đang ARM</value>
+  </data>
+  <data name="Overview_ManageAreas" xml:space="preserve">
+    <value>Quản lý khu vực</value>
+  </data>
+  <data name="Dev_FilterSearch" xml:space="preserve">
+    <value>Tìm kiếm</value>
+  </data>
+  <data name="Dev_DetailInputs" xml:space="preserve">
+    <value>Đầu vào DI</value>
+  </data>
+  <data name="Dev_DetailOutputs" xml:space="preserve">
+    <value>Đầu ra DO</value>
+  </data>
+  <data name="Cam_FilterSearch" xml:space="preserve"><value>Tìm kiếm</value></data>
+  <data name="Cam_FilterType" xml:space="preserve"><value>Loại camera</value></data>
+  <data name="Cam_MetadataUnavailable" xml:space="preserve"><value>Chưa có dữ liệu</value></data>
+  <data name="Cam_NotApplicable" xml:space="preserve"><value>Không áp dụng</value></data>
 </root>

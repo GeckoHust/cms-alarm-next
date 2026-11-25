@@ -13,7 +13,7 @@ namespace CmsAlarmNext.Server.Ui.Pages;
 
 /// <summary>
 /// Trang Thiết bị (kế hoạch mục 5, đợt GD-02; thiết kế lại 2026-11-21): danh sách phẳng, bỏ Line. Tab Thiết bị: thanh lệnh (một nút chính,
-/// Xoá màu đỏ, lệnh ít dùng trong menu Khác), chip trạng thái có số đếm, tìm / lọc / sắp xếp / chọn cột, menu chuột phải, khung kênh của
+/// Xoá là nút phụ, lệnh ít dùng trong menu Khác), chip trạng thái có số đếm, tìm / lọc / sắp xếp / chọn cột, menu chuột phải, khung kênh của
 /// thiết bị đang chọn,
 /// thêm / sửa / nhân bản mở hộp thoại riêng, thêm hàng loạt / sửa hàng loạt, xoá mềm + khôi phục, nhập / xuất Excel có xem trước. Tab Kênh: lưới phẳng mọi kênh,
 /// thêm (theo dải số trong hồ sơ, đếm từ 0) / sửa hàng loạt, đổi tên theo mẫu / xoá hẳn kênh, lọc theo thiết bị, walk test (GD-02c).
@@ -42,7 +42,7 @@ internal sealed class DevicesPage : PageForm
     private readonly Panel _devicePanel = new() { Dock = DockStyle.Fill };
     private readonly Panel _channelPanel = new() { Dock = DockStyle.Fill };
 
-    // Tab Thiết bị — thanh lệnh: một nút chính, Xoá tách màu đỏ, lệnh ít dùng gom vào menu "Khác" (GD-02b Q1: "Thêm ▾" dễ nhầm với "+ Thêm thiết bị")
+    // Tab Thiết bị — một nút chính; Xoá là nút phụ, lệnh ít dùng gom vào menu "Khác".
     private readonly Button _addButton = UiGrid.Primary();
     private readonly Button _editButton = UiGrid.Button();
     private readonly Button _cloneButton = UiGrid.Button();
@@ -57,6 +57,9 @@ internal sealed class DevicesPage : PageForm
     private readonly ToolStripMenuItem _sitesItem = new();
     private readonly ToolStripMenuItem _columnsItem = new();
     private readonly TextBox _searchBox = UiGrid.Input(240);
+    private readonly Label _searchLabel = UiGrid.Label();
+    private readonly Label _siteLabel = UiGrid.Label();
+    private readonly Label _profileLabel = UiGrid.Label();
 
     // Bộ lọc: chip trạng thái có số đếm + địa điểm, loại, hiện đã xoá
     private readonly StatusChip _chipAll = new();
@@ -64,7 +67,7 @@ internal sealed class DevicesPage : PageForm
     private readonly StatusChip _chipDisconnected = new() { DotColor = UiTheme.StatusAlarm, AlertColor = UiTheme.StatusAlarm };
     private readonly StatusChip _chipDisabled = new() { DotColor = UiTheme.StatusOff };
     private readonly StatusChip _chipUnknown = new() { DotColor = UiTheme.StatusTrouble };
-    // Ô lọc gọn: đủ chỗ cho 5 chip (cả "Chưa rõ") trên một hàng ở cửa sổ 1280 px
+    // Ô lọc có nhãn ở hàng riêng, không chia chiều ngang với chip trạng thái.
     private readonly ComboBox _siteFilter = UiGrid.Combo(130);
     private readonly ComboBox _profileFilter = UiGrid.Combo(100);
     private readonly CheckBox _showDeletedBox = UiGrid.Check();
@@ -80,7 +83,10 @@ internal sealed class DevicesPage : PageForm
     private readonly Panel _detailPanel = new() { Dock = DockStyle.Bottom, AutoSize = true, BackColor = UiTheme.PageBackground };
     private readonly Label _detailTitle = UiGrid.Label();
     private readonly Button _detailToggle = UiGrid.Button();
-    private readonly FlowLayoutPanel _detailChips = new() { Dock = DockStyle.Top, AutoSize = false, WrapContents = true, BackColor = UiTheme.PageBackground };
+    private readonly FlowLayoutPanel _detailChips = new() { Dock = DockStyle.Top, AutoSize = false, AutoScroll = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = UiTheme.PageBackground };
+    private readonly List<StatusChip> _detailChannelChips = [];
+    private readonly StatusChip _chipProbe = new() { DotColor = UiTheme.StatusOff };   // chỉ để đo bề rộng chữ, không hiện
+    private IReadOnlyList<ChannelRecord> _detailChannels = [];
     private readonly Label _statusLabel = UiGrid.Label();
     private bool _detailCollapsed;
     private Guid? _detailDeviceId;
@@ -198,6 +204,7 @@ internal sealed class DevicesPage : PageForm
             _rowMenu.Dispose();
             _channelMenu.Dispose();
             _toolTip.Dispose();
+            _chipProbe.Dispose();
         }
 
         base.Dispose(disposing);
@@ -274,6 +281,9 @@ internal sealed class DevicesPage : PageForm
         _rowRestore.Text = UiText.Get("Dev_Restore");
         _rowChannels.Text = UiText.Get("Dev_ViewChannels");
         _searchBox.PlaceholderText = UiText.Get("Dev_SearchPlaceholder");
+        _searchLabel.Text = UiText.Get("Dev_FilterSearch");
+        _siteLabel.Text = UiText.Get("DevCol_site");
+        _profileLabel.Text = UiText.Get("DevCol_profile");
         _channelSearchBox.PlaceholderText = UiText.Get("Dev_ChannelSearchPlaceholder");
         _showDeletedBox.Text = UiText.Get("Dev_ShowDeleted");
         _addChannelButton.Text = UiText.Get("Dev_AddChannel");
@@ -438,7 +448,7 @@ internal sealed class DevicesPage : PageForm
 
     private void BuildDeviceTab()
     {
-        // Hàng 1: lệnh bên trái, ô tìm bên phải
+        // Hàng 1 chỉ chứa thao tác; tìm kiếm được gom cùng bộ lọc ở hàng dưới.
         var commandRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 10, 0, 4) };
         commandRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         commandRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -447,11 +457,9 @@ internal sealed class DevicesPage : PageForm
         UiTheme.StyleSecondary(_editButton);
         UiTheme.StyleSecondary(_cloneButton);
         UiTheme.StyleSecondary(_moreButton);
+        UiTheme.StyleSecondary(_deleteButton);
         commands.Controls.AddRange([_addButton, _editButton, _cloneButton, gap, _deleteButton, _moreButton]);
-        _searchBox.Anchor = AnchorStyles.Right;
-        _searchBox.Margin = new Padding(0, 4, 0, 0);
         commandRow.Controls.Add(commands, 0, 0);
-        commandRow.Controls.Add(_searchBox, 1, 0);
         _searchBox.TextChanged += (_, _) => RestartSearchDelay();
 
         _addButton.Click += (_, _) => BeginAdd(null);
@@ -470,11 +478,9 @@ internal sealed class DevicesPage : PageForm
             new ToolStripSeparator(), _sitesItem, _columnsItem]);
         UiMenus.ApplyDark(_moreMenu);
 
-        // Hàng 2: chip trạng thái bên trái, bộ lọc neo bên phải — số trên chip đổi mỗi giây không làm bộ lọc nhảy ngang (lỗi đã gặp 2026-11-21)
-        var filterRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 2, 0, 6) };
-        filterRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        filterRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var chips = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
+        // Bộ lọc có nhãn, tự xuống hàng khi cửa sổ hẹp; chip ở hàng riêng nên số đếm không đẩy ô lọc.
+        var filterRow = new FlowLayoutPanel { Name = "deviceFilters", Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 2, 0, 6) };
+        var chips = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Margin = Padding.Empty, Padding = new Padding(0, 0, 0, 6) };
         foreach (var (chip, state) in new (StatusChip, DeviceConnectionState?)[]
             { (_chipAll, null), (_chipConnected, DeviceConnectionState.Connected), (_chipDisconnected, DeviceConnectionState.Disconnected),
               (_chipDisabled, DeviceConnectionState.Disabled), (_chipUnknown, DeviceConnectionState.Unknown) })
@@ -487,20 +493,25 @@ internal sealed class DevicesPage : PageForm
         }
 
         _chipAll.Selected = true;
-        var filters = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        _siteFilter.Width = 180;
+        _profileFilter.Width = 180;
+        foreach (var (label, input) in new (Label, Control)[] { (_searchLabel, _searchBox), (_siteLabel, _siteFilter), (_profileLabel, _profileFilter) })
+        {
+            var field = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0, 0, 12, 0) };
+            label.Margin = new Padding(0, 0, 0, 4);
+            input.Margin = Padding.Empty;
+            field.Controls.AddRange([label, input]);
+            filterRow.Controls.Add(field);
+        }
         foreach (var combo in new[] { _siteFilter, _profileFilter })
         {
-            combo.Margin = new Padding(10, 4, 0, 0);
             combo.SelectedIndexChanged += (_, _) => RebuildDevices();
-            filters.Controls.Add(combo);
         }
 
-        _showDeletedBox.Margin = new Padding(14, 7, 0, 0);
+        _showDeletedBox.Margin = new Padding(0, Font.Height + 6, 0, 0);
         _showDeletedBox.ForeColor = UiTheme.TextSecondary;
         _showDeletedBox.CheckedChanged += (_, _) => RebuildDevices();
-        filters.Controls.Add(_showDeletedBox);
-        filterRow.Controls.Add(chips, 0, 0);
-        filterRow.Controls.Add(filters, 1, 0);
+        filterRow.Controls.Add(_showDeletedBox);
 
         // Lưới. GD-02e thêm cột Chủng loại (10): STT 4 → 5, Tên 18 → 17, Số DI / Số DO 7 → 6 — ở 1280 px "STT" và "ADAM60XX" không bị cắt
         _deviceGrid.Columns.AddRange(
@@ -589,6 +600,7 @@ internal sealed class DevicesPage : PageForm
         detailHeader.Controls.Add(_detailToggle, 1, 0);
         _detailChips.Padding = new Padding(0, 2, 0, 4);
         _detailChips.Resize += (_, _) => FitDetailHeight();
+        _devicePanel.SizeChanged += (_, _) => FitDetailHeight();
         _detailPanel.Controls.Add(_detailChips);
         _detailPanel.Controls.Add(detailHeader);
         _detailPanel.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = UiTheme.GridLine });
@@ -601,6 +613,7 @@ internal sealed class DevicesPage : PageForm
         _devicePanel.Controls.Add(_deviceGrid);
         _devicePanel.Controls.Add(_detailPanel);
         _devicePanel.Controls.Add(_statusLabel);
+        _devicePanel.Controls.Add(chips);
         _devicePanel.Controls.Add(filterRow);
         _devicePanel.Controls.Add(commandRow);
     }
@@ -843,20 +856,22 @@ internal sealed class DevicesPage : PageForm
     {
         var selected = SelectedDevices();
         var device = selected.Count == 1 && !selected[0].Deleted ? selected[0] : null;
-        var channels = device is null ? [] : _channels.Where(c => c.DeviceId == device.Id).ToList();
+        var channels = device is null ? [] : _channels.Where(c => c.DeviceId == device.Id).OrderBy(c => c.Kind).ThenBy(c => c.Index).ToList();
         // Thiết bị chưa có kênh (GD-02c): khung hiện dòng nhắc + nút "Thêm kênh" thay cho chip — so riêng để không dựng lại mỗi nhịp
         var empty = device is not null && channels.Count == 0;
         var sameLayout = device?.Id == _detailDeviceId
             && _detailCollapsed == _detailCollapsedShown
             && _detailLanguage == UiText.LanguageCode
-            && (_detailCollapsed || (empty ? _detailEmptyShown : !_detailEmptyShown && _detailChips.Controls.Count == channels.Count));
+            && (_detailCollapsed || (empty ? _detailEmptyShown : !_detailEmptyShown
+                && _detailChannelChips.Select(c => c.Tag).SequenceEqual(channels.Select(c => (object)(Key(c), c.Name)))));
+        _detailChannels = channels;
         if (sameLayout)
         {
             if (!_detailCollapsed && !_detailEmptyShown)
             {
                 for (var i = 0; i < channels.Count; i++)
                 {
-                    ApplyChannelChip((StatusChip)_detailChips.Controls[i], channels[i]);
+                    ApplyChannelChip(_detailChannelChips[i], channels[i]);
                 }
             }
 
@@ -872,12 +887,17 @@ internal sealed class DevicesPage : PageForm
         _detailToggle.Size = _detailToggle.GetPreferredSize(Size.Empty);
         _detailTitle.Text = device is null ? UiText.Get("Dev_DetailNone") : UiText.Format("Dev_ChannelsOf", device.Settings.Name, channels.Count);
         _detailChips.SuspendLayout();
-        foreach (Control old in _detailChips.Controls)
+        foreach (var chip in _detailChannelChips)
         {
-            old.Dispose();
+            _toolTip.SetToolTip(chip, null);   // ToolTip giữ tham chiếu control đã bỏ ⇒ phải gỡ, không thì chip cũ sống mãi
         }
 
-        _detailChips.Controls.Clear();
+        foreach (var old in _detailChips.Controls.Cast<Control>().ToList())
+        {
+            old.Dispose();   // tự gỡ khỏi danh sách con nên phải duyệt bản chép — duyệt thẳng là bỏ sót, rò cửa sổ con
+        }
+
+        _detailChannelChips.Clear();
         _detailEmptyShown = !_detailCollapsed && empty;
         _detailChips.Visible = !_detailCollapsed && (channels.Count > 0 || empty);
         if (_detailEmptyShown)
@@ -894,11 +914,26 @@ internal sealed class DevicesPage : PageForm
         }
         else if (_detailChips.Visible)
         {
-            foreach (var c in channels)
+            foreach (var group in channels.GroupBy(c => c.Kind))
             {
-                var chip = new StatusChip { Font = Font, Cursor = Cursors.Default, TabStop = false };
-                ApplyChannelChip(chip, c);
-                _detailChips.Controls.Add(chip);
+                var panel = new FlowLayoutPanel { Name = "detail" + group.Key, WrapContents = true, Margin = new Padding(0, 0, 0, 4), BackColor = UiTheme.PageBackground };
+                var title = UiGrid.Label();
+                title.Text = UiText.Get(group.Key == ChannelKind.DigitalInput ? "Dev_DetailInputs" : "Dev_DetailOutputs");
+                title.ForeColor = UiTheme.Accent;
+                title.Margin = new Padding(0, 2, 0, 4);
+                panel.Controls.Add(title);
+                panel.SetFlowBreak(title, true);
+                foreach (var c in group)
+                {
+                    var chip = new StatusChip { Font = Font, Cursor = Cursors.Default, TabStop = false, Tag = (Key(c), c.Name) };
+                    ApplyChannelChip(chip, c);
+                    panel.Controls.Add(chip);
+                    _detailChannelChips.Add(chip);
+                }
+
+                // Rộng bằng nhau, đủ cho tên dài nhất với mọi mức tín hiệu: giá trị đổi không làm ô nhảy
+                panel.Tag = group.SelectMany(c => AnyLevel(c)).Max(ChipWidth);
+                _detailChips.Controls.Add(panel);
             }
         }
 
@@ -906,10 +941,47 @@ internal sealed class DevicesPage : PageForm
         FitDetailHeight();
     }
 
-    private static void ApplyChannelChip(StatusChip chip, ChannelRecord c)
+    private void ApplyChannelChip(StatusChip chip, ChannelRecord c)
     {
+        var full = ChannelChipText(c);
         chip.DotColor = c.Value switch { true => UiTheme.Accent, false => UiTheme.TextSecondary, null => UiTheme.StatusOff };
-        chip.SetText(ChannelChipText(c));
+        chip.SetText(FitChannelText(c, full, chip.MaximumSize.Width));
+        if (_toolTip.GetToolTip(chip) != full)
+        {
+            _toolTip.SetToolTip(chip, full);
+        }
+    }
+
+    private static IEnumerable<string> AnyLevel(ChannelRecord c) => new bool?[] { false, true, null }.Select(value => ChannelChipText(c with { Value = value }));
+
+    private int ChipWidth(string text)
+    {
+        _chipProbe.Font = Font;
+        _chipProbe.SetText(string.Empty);   // buộc đo lại: phông có thể vừa đổi
+        _chipProbe.SetText(text);
+        return _chipProbe.Width;
+    }
+
+    /// <summary>Tên dài hơn cả bề ngang nhóm: cắt tên, giữ mức tín hiệu — thứ cần thấy (không chỉ màu chấm). Tên đầy đủ ở tooltip.</summary>
+    /// <param name="width">0 = chưa xếp, chưa giới hạn.</param>
+    private string FitChannelText(ChannelRecord c, string full, int width)
+    {
+        if (width == 0 || ChipWidth(full) <= width)
+        {
+            return full;
+        }
+
+        var name = c.Name.Trim();
+        var (fits, tooLong) = (0, name.Length);
+        while (tooLong - fits > 1)
+        {
+            var length = (fits + tooLong) / 2;
+            (fits, tooLong) = ChipWidth(Shortened(length)) <= width ? (length, tooLong) : (fits, length);
+        }
+
+        return Shortened(fits);
+
+        string Shortened(int length) => ChannelChipText(c with { Name = name[..length].TrimEnd() + "\u2026" });
     }
 
     /// <summary>"DI1 Cửa chính · Mức 0"; tên rỗng hoặc trùng mã kênh (tên mặc định "DO4") ⇒ "DO4 · Mức 0", không lặp "DO4 DO4".</summary>
@@ -929,11 +1001,46 @@ internal sealed class DevicesPage : PageForm
             return;
         }
 
+        foreach (var group in _detailChips.Controls.OfType<FlowLayoutPanel>())
+        {
+            group.Width = Math.Max(1, _detailChips.ClientSize.Width - _detailChips.Padding.Horizontal);
+            FitChips(group);
+            group.Height = group.GetPreferredSize(new Size(group.Width, 0)).Height;
+        }
         var height = _detailChips.GetPreferredSize(new Size(Math.Max(1, _detailChips.ClientSize.Width), 0)).Height;
+        // Nhiều kênh / cửa sổ thấp: cuộn trong phần chi tiết, giữ không gian cho danh sách thiết bị.
+        height = Math.Min(height, Math.Max(LogicalToDeviceUnits(80), _devicePanel.ClientSize.Height / 3 - LogicalToDeviceUnits(40)));
         if (_detailChips.Height != height)
         {
             _detailChips.Height = height;
         }
+    }
+
+    private void FitChips(FlowLayoutPanel group)
+    {
+        var chips = group.Controls.OfType<StatusChip>().ToList();
+        if (chips.Count == 0 || group.Tag is not int wanted)
+        {
+            return;
+        }
+
+        var width = Math.Clamp(wanted, LogicalToDeviceUnits(220), Math.Max(LogicalToDeviceUnits(220), group.ClientSize.Width - chips[0].Margin.Horizontal));
+        if (chips[0].MaximumSize.Width == width)
+        {
+            return;
+        }
+
+        group.SuspendLayout();
+        foreach (var chip in chips)
+        {
+            // Giới hạn cả hai đầu: đổi chữ không làm ô co giãn
+            chip.MinimumSize = Size.Empty;
+            chip.MaximumSize = new Size(width, 0);
+            chip.MinimumSize = new Size(width, 0);
+            ApplyChannelChip(chip, _detailChannels[_detailChannelChips.IndexOf(chip)]);
+        }
+
+        group.ResumeLayout(true);
     }
 
     private void RestartSearchDelay()

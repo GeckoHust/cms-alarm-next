@@ -1,0 +1,102 @@
+<div id="mainform-sketch">
+  <style>
+    #mainform-sketch { color:var(--foreground); }
+    #mainform-sketch .top, #mainform-sketch .foot { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:calc(var(--font-size-base)*.75); }
+    #mainform-sketch .top { padding-right:100px; }
+    #mainform-sketch .shell { display:grid; grid-template-columns:175px minmax(0,1fr); gap:calc(var(--font-size-base)*1.5); }
+    #mainform-sketch .sidebar, #mainform-sketch .main { display:flex; flex-direction:column; gap:calc(var(--font-size-base)*1.2); }
+    #mainform-sketch .navitem { display:flex; align-items:center; gap:calc(var(--font-size-base)*.6); padding-block:calc(var(--font-size-base)*.3); }
+    #mainform-sketch .pair { display:grid; grid-template-columns:1.15fr 1fr; gap:calc(var(--font-size-base)*1.5); }
+    #mainform-sketch .rows { display:grid; gap:calc(var(--font-size-base)*.65); margin-top:calc(var(--font-size-base)*.75); }
+    #mainform-sketch .row { display:flex; justify-content:space-between; gap:calc(var(--font-size-base)*.7); flex-wrap:wrap; }
+    #mainform-sketch .ok { color:var(--green); }
+    #mainform-sketch .warn { color:var(--orange); }
+    #mainform-sketch .danger { color:var(--red); }
+    #mainform-sketch summary { color:var(--foreground); }
+    #mainform-sketch .space { margin-top:calc(var(--font-size-base)*.75); }
+    @media(max-width:760px) { #mainform-sketch .shell { grid-template-columns:1fr; } #mainform-sketch .sidebar { flex-direction:row; flex-wrap:wrap; } #mainform-sketch .pair { grid-template-columns:1fr; } #mainform-sketch .top { padding-right:0; } }
+  </style>
+  <header class="top">
+    <div><h2>CMS Alarm Next Server</h2><span class="text-small text-muted">Phiên bản 0.0.1</span></div>
+    <div class="viz-row"><span><i data-lucide="user-round" aria-hidden="true"></i> Chưa đăng nhập</span><span class="text-small">Tiếng Việt</span></div>
+  </header>
+  <hr>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng minh họa">
+      <div class="navitem"><i data-lucide="layout-dashboard" aria-hidden="true"></i><strong>Tổng quan</strong></div>
+      <div class="navitem"><i data-lucide="map" aria-hidden="true"></i>Bản đồ, giám sát</div>
+      <div class="navitem"><i data-lucide="cpu" aria-hidden="true"></i>Thiết bị</div>
+      <div class="navitem"><i data-lucide="bell" aria-hidden="true"></i>Luật cảnh báo</div>
+      <div class="navitem"><i data-lucide="video" aria-hidden="true"></i>Camera</div>
+      <div class="navitem"><i data-lucide="mail" aria-hidden="true"></i>Thông báo</div>
+      <div class="navitem"><i data-lucide="users" aria-hidden="true"></i>Người dùng</div>
+      <div class="navitem"><i data-lucide="settings" aria-hidden="true"></i>Hệ thống</div>
+      <div class="navitem"><i data-lucide="badge-check" aria-hidden="true"></i>Bản quyền</div>
+      <div class="navitem"><i data-lucide="scroll-text" aria-hidden="true"></i>Nhật ký</div>
+    </aside>
+    <main class="main">
+      <div class="foot"><h2>Tổng quan vận hành</h2><span class="viz-badge">Dữ liệu minh họa</span></div>
+      <div class="viz-grid">
+        <div class="card viz-stat"><div><i data-lucide="bell-ring" aria-hidden="true"></i> Báo động đang mở</div><div class="viz-stat-value tabular-nums">3</div><div class="text-small danger">1 chưa có người nhận</div></div>
+        <div class="card viz-stat"><div><i data-lucide="triangle-alert" aria-hidden="true"></i> Sự cố đang mở</div><div class="viz-stat-value tabular-nums">1</div><div class="text-small warn">Cần kiểm tra dịch vụ Media</div></div>
+        <div class="card viz-stat"><div><i data-lucide="eye-off" aria-hidden="true"></i> Vùng đang bỏ qua</div><div class="viz-stat-value tabular-nums">3</div><div class="text-small warn">1 hết hạn trong 1 giờ</div></div>
+      </div>
+      <div class="foot">
+        <div><i data-lucide="shield-check" aria-hidden="true"></i> <strong>14 / 20 khu vực đang ARM</strong></div>
+        <div class="viz-row"><button type="button" class="btn" disabled>Chọn khu vực…</button><button type="button" class="btn" disabled>ARM</button><button type="button" class="btn" disabled>DISARM</button></div>
+      </div>
+      <div class="text-small text-muted">Đăng nhập để chọn khu vực và điều khiển.</div>
+      <hr>
+      <div class="pair">
+        <section>
+          <h3><i data-lucide="layers" aria-hidden="true"></i> Dịch vụ Server</h3>
+          <div class="rows">
+            <div class="row"><span>Quản lý danh mục</span><span class="ok">● Đang chạy</span></div>
+            <div class="row"><span>Kết nối thiết bị</span><span class="ok">● Đang chạy</span></div>
+            <div class="row"><span>Sự kiện và báo động</span><span class="ok">● Đang chạy</span></div>
+            <div class="row"><span>Thông báo</span><span class="ok">● Đang chạy</span></div>
+            <div class="row"><span>Media</span><span class="warn">▲ Cảnh báo</span></div>
+            <div class="row"><span>Kết nối máy trạm</span><span class="ok">● Đang chạy</span></div>
+          </div>
+        </section>
+        <section>
+          <h3><i data-lucide="cpu" aria-hidden="true"></i> Thiết bị</h3>
+          <div class="rows">
+            <div class="row"><span>Tổng số</span><strong class="tabular-nums">119</strong></div>
+            <div class="row"><span>Đang kết nối</span><span class="tabular-nums">0</span></div>
+            <div class="row"><span>Mất kết nối</span><span class="tabular-nums">0</span></div>
+            <div class="row"><span>Đang tắt</span><span class="tabular-nums">3</span></div>
+            <div class="row"><span>Chưa xác định</span><span class="tabular-nums warn">116</span></div>
+          </div>
+        </section>
+      </div>
+      <hr>
+      <div class="pair">
+        <section>
+          <h3><i data-lucide="activity" aria-hidden="true"></i> Tài nguyên</h3>
+          <div class="rows">
+            <div class="row"><span>CPU</span><span>29%</span></div>
+            <div class="progress" role="progressbar" aria-label="CPU" aria-valuenow="29" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:29%"></div></div>
+            <div class="row"><span>RAM</span><span>41% / 16 GB</span></div>
+            <div class="progress" role="progressbar" aria-label="RAM" aria-valuenow="41" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:41%"></div></div>
+            <div class="row"><span>Thời gian chạy</span><span>0 phút</span></div>
+          </div>
+        </section>
+        <section>
+          <h3><i data-lucide="database" aria-hidden="true"></i> CSDL và máy trạm</h3>
+          <div class="rows">
+            <div class="row"><span>PostgreSQL</span><span class="ok">● Đã kết nối</span></div>
+            <div class="row"><span>Cơ sở dữ liệu</span><span>cmsnext</span></div>
+            <div class="row"><span>Máy trạm WPF / Web</span><span>2 / 1</span></div>
+          </div>
+        </section>
+      </div>
+      <details>
+        <summary class="cursor-interaction">Thông tin máy chủ</summary>
+        <div class="rows"><div class="row"><span>Tên máy</span><span>DESKTOP-06SVGL5</span></div><div class="row"><span>Hệ điều hành</span><span>Windows 10.0.26200</span></div><div class="row"><span>CPU / RAM</span><span>24 CPU / 16 GB</span></div><div class="row"><span>Địa chỉ IP</span><span>192.168.0.10</span></div><div class="row"><span>PostgreSQL</span><span>localhost:5432</span></div></div>
+      </details>
+    </main>
+  </div>
+  <hr>
+  <footer class="foot text-small"><span class="ok">● Tiến trình Server đang chạy</span><span class="warn">▲ Có dịch vụ cảnh báo</span><span>Chế độ giao diện · Đóng cửa sổ → khay hệ thống</span></footer>
+</div>

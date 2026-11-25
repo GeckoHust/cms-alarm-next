@@ -55,6 +55,9 @@ internal sealed class CamerasPage : PageForm
     private readonly ToolStripMenuItem _exportItem = new();
     private readonly ToolStripMenuItem _columnsItem = new();
     private readonly TextBox _searchBox = UiGrid.Input(240);
+    private readonly Label _searchLabel = UiGrid.Label();
+    private readonly Label _siteLabel = UiGrid.Label();
+    private readonly Label _typeLabel = UiGrid.Label();
 
     private readonly StatusChip _chipAll = new();
     private readonly StatusChip _chipConnected = new() { DotColor = UiTheme.StatusOk };
@@ -234,6 +237,8 @@ internal sealed class CamerasPage : PageForm
         _toolTip.SetToolTip(_testButton, UiText.Get("Cam_TipTest"));
         _toolTip.SetToolTip(_deleteButton, UiText.Get("Cam_TipDelete"));
         _addChannelsButton.Text = UiText.Get("Cam_AddChannelsButton");
+        // Đo cả icon và chữ, không để nút trong hàng lệnh bị cắt tên khi đổi VI/EN.
+        _addChannelsButton.Size = _addChannelsButton.GetPreferredSize(Size.Empty);
         _toolTip.SetToolTip(_addChannelsButton, UiText.Get("Cam_TipAddChannels"));
         _bulkEditItem.Text = UiText.Get("Dev_BulkEdit");
         _restoreItem.Text = UiText.Get("Dev_Restore");
@@ -246,6 +251,9 @@ internal sealed class CamerasPage : PageForm
         _rowDelete.Text = UiText.Get("Dev_Delete");
         _rowRestore.Text = UiText.Get("Dev_Restore");
         _searchBox.PlaceholderText = UiText.Get("Cam_SearchPlaceholder");
+        _searchLabel.Text = UiText.Get("Cam_FilterSearch");
+        _siteLabel.Text = UiText.Get("CamCol_site");
+        _typeLabel.Text = UiText.Get("Cam_FilterType");
         _showDeletedBox.Text = UiText.Get("Dev_ShowDeleted");
         RefreshFilterChoices();
 
@@ -340,20 +348,15 @@ internal sealed class CamerasPage : PageForm
 
     private void BuildCameraTab()
     {
-        // Hàng 1: lệnh bên trái, ô tìm bên phải
-        var commandRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 10, 0, 4) };
-        commandRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        commandRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var commands = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
+        // Hàng thao tác tự xuống dòng ở cửa sổ hẹp; tìm kiếm ở cùng hàng bộ lọc phía dưới.
+        var commandRow = new FlowLayoutPanel { Name = "cameraCommands", Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 10, 0, 4) };
+        _addChannelsButton.AutoSize = false;
         UiTheme.StyleSecondary(_addChannelsButton);
         UiTheme.StyleSecondary(_editButton);
         UiTheme.StyleSecondary(_testButton);
         UiTheme.StyleSecondary(_moreButton);
-        commands.Controls.AddRange([_addButton, _addChannelsButton, _editButton, _testButton, new Panel { Width = 14, Height = 1, Margin = Padding.Empty }, _deleteButton, _moreButton]);
-        _searchBox.Anchor = AnchorStyles.Right;
-        _searchBox.Margin = new Padding(0, 4, 0, 0);
-        commandRow.Controls.Add(commands, 0, 0);
-        commandRow.Controls.Add(_searchBox, 1, 0);
+        UiTheme.StyleSecondary(_deleteButton);
+        commandRow.Controls.AddRange([_addButton, _addChannelsButton, _editButton, _testButton, new Panel { Width = 14, Height = 1, Margin = Padding.Empty }, _deleteButton, _moreButton]);
         _searchBox.TextChanged += (_, _) =>
         {
             _searchDelay.Stop();
@@ -372,11 +375,9 @@ internal sealed class CamerasPage : PageForm
         _moreMenu.Items.AddRange([_bulkEditItem, _restoreItem, new ToolStripSeparator(), _importItem, _exportItem, new ToolStripSeparator(), _columnsItem]);
         UiMenus.ApplyDark(_moreMenu);
 
-        // Hàng 2: chip trạng thái bên trái, bộ lọc neo bên phải
-        var filterRow = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 2, 0, 6) };
-        filterRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        filterRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var chips = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
+        // Bộ lọc có nhãn riêng; chip không đẩy ô tìm / lọc khi số đếm đổi.
+        var filterRow = new FlowLayoutPanel { Name = "cameraFilters", Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Padding = new Padding(0, 2, 0, 6) };
+        var chips = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Margin = Padding.Empty, Padding = new Padding(0, 0, 0, 6) };
         foreach (var (chip, filter) in Chips)
         {
             chip.Font = Font;
@@ -386,20 +387,25 @@ internal sealed class CamerasPage : PageForm
         }
 
         _chipAll.Selected = true;
-        var filters = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        _siteFilter.Width = 180;
+        _typeFilter.Width = 180;
+        foreach (var (label, input) in new (Label, Control)[] { (_searchLabel, _searchBox), (_siteLabel, _siteFilter), (_typeLabel, _typeFilter) })
+        {
+            var field = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0, 0, 12, 0) };
+            label.Margin = new Padding(0, 0, 0, 4);
+            input.Margin = Padding.Empty;
+            field.Controls.AddRange([label, input]);
+            filterRow.Controls.Add(field);
+        }
         foreach (var combo in new[] { _siteFilter, _typeFilter })
         {
-            combo.Margin = new Padding(10, 4, 0, 0);
             combo.SelectedIndexChanged += (_, _) => Rebuild();
-            filters.Controls.Add(combo);
         }
 
-        _showDeletedBox.Margin = new Padding(14, 7, 0, 0);
+        _showDeletedBox.Margin = new Padding(0, Font.Height + 6, 0, 0);
         _showDeletedBox.ForeColor = UiTheme.TextSecondary;
         _showDeletedBox.CheckedChanged += (_, _) => Rebuild();
-        filters.Controls.Add(_showDeletedBox);
-        filterRow.Controls.Add(chips, 0, 0);
-        filterRow.Controls.Add(filters, 1, 0);
+        filterRow.Controls.Add(_showDeletedBox);
 
         _grid.Columns.AddRange(
             UiGrid.Column("index", 5),
@@ -473,6 +479,7 @@ internal sealed class CamerasPage : PageForm
         _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
         _cameraPanel.Controls.Add(_grid);
         _cameraPanel.Controls.Add(_statusLabel);
+        _cameraPanel.Controls.Add(chips);
         _cameraPanel.Controls.Add(filterRow);
         _cameraPanel.Controls.Add(commandRow);
         UpdateButtons();
@@ -777,13 +784,24 @@ internal sealed class CamerasPage : PageForm
             "name" => settings.Name,
             "type" => CameraFormat.Type(settings.Type),
             "address" => Address(camera),
-            "channel" => CameraFormat.Channel(settings, StatusOf(camera)),
+            "channel" => ChannelDisplay(camera),
             "site" => SiteName(camera),
-            "codec" => CodecText(camera),
+            "codec" => DisplayMetadata(CodecText(camera)),
             "state" => CameraFormat.Status(camera, StatusOf(camera)),
             _ => settings.Note,
         };
     }
+
+    private string ChannelDisplay(Camera camera)
+    {
+        var channel = CameraFormat.Channel(camera.Settings, StatusOf(camera));
+        // Kênh VMS chưa đọc được khác với loại camera không dùng cột Kênh.
+        return camera.Settings.Connection is VmsProConnection ? DisplayMetadata(channel)
+            : string.IsNullOrWhiteSpace(channel) ? UiText.Get("Cam_NotApplicable") : channel;
+    }
+
+    private static string DisplayMetadata(string value) =>
+        string.IsNullOrWhiteSpace(value) ? UiText.Get("Cam_MetadataUnavailable") : value;
 
     private void Grid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {

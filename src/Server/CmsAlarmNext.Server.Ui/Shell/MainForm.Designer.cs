@@ -40,9 +40,6 @@ namespace CmsAlarmNext.Server.Ui.Shell
             troubleLabel = new Label();
             headerLeft = new FlowLayoutPanel();
             demoBadgeLabel = new Label();
-            armSummaryLabel = new Label();
-            armButton = new Button();
-            disarmButton = new Button();
             footerPanel = new Panel();
             footerHintLabel = new Label();
             hostStatusLabel = new Label();
@@ -202,9 +199,6 @@ namespace CmsAlarmNext.Server.Ui.Shell
             headerLeft.AutoSize = true;
             headerLeft.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             headerLeft.Controls.Add(demoBadgeLabel);
-            headerLeft.Controls.Add(armSummaryLabel);
-            headerLeft.Controls.Add(armButton);
-            headerLeft.Controls.Add(disarmButton);
             headerLeft.Dock = DockStyle.Left;
             headerLeft.Location = new Point(6, 4);
             headerLeft.Name = "headerLeft";
@@ -222,37 +216,6 @@ namespace CmsAlarmNext.Server.Ui.Shell
             demoBadgeLabel.Padding = new Padding(8, 3, 8, 3);
             demoBadgeLabel.TabIndex = 0;
             demoBadgeLabel.Text = "Dữ liệu mẫu";
-            //
-            // armSummaryLabel
-            //
-            armSummaryLabel.AutoSize = true;
-            armSummaryLabel.BackColor = Color.FromArgb(55, 71, 79);
-            armSummaryLabel.Cursor = Cursors.Hand;
-            armSummaryLabel.ForeColor = Color.FromArgb(129, 212, 250);
-            armSummaryLabel.Margin = new Padding(0, 4, 6, 0);
-            armSummaryLabel.Name = "armSummaryLabel";
-            armSummaryLabel.Padding = new Padding(8, 3, 8, 3);
-            armSummaryLabel.TabIndex = 1;
-            armSummaryLabel.Text = "● ARM 0/0";
-            armSummaryLabel.Click += ArmSummaryLabel_Click;
-            //
-            // armButton
-            //
-            armButton.AutoSize = true;
-            armButton.Margin = new Padding(0, 1, 6, 0);
-            armButton.Name = "armButton";
-            armButton.TabIndex = 2;
-            armButton.Text = "ARM";
-            armButton.Click += ArmButton_Click;
-            //
-            // disarmButton
-            //
-            disarmButton.AutoSize = true;
-            disarmButton.Margin = new Padding(0, 1, 6, 0);
-            disarmButton.Name = "disarmButton";
-            disarmButton.TabIndex = 3;
-            disarmButton.Text = "DISARM";
-            disarmButton.Click += DisarmButton_Click;
             //
             // footerPanel
             //
@@ -372,9 +335,6 @@ namespace CmsAlarmNext.Server.Ui.Shell
         private Label troubleLabel;
         private FlowLayoutPanel headerLeft;
         private Label demoBadgeLabel;
-        private Label armSummaryLabel;
-        private Button armButton;
-        private Button disarmButton;
         private Panel footerPanel;
         private Label footerHintLabel;
         private Label hostStatusLabel;
