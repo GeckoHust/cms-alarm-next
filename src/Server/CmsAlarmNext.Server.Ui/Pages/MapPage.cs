@@ -1,0 +1,942 @@
+using CmsAlarmNext.Core.Common;
+using CmsAlarmNext.Core.EventAlarm.Model;
+using CmsAlarmNext.Core.Maps.Model;
+using CmsAlarmNext.Core.Maps.UseCases;
+using CmsAlarmNext.MapView;
+using CmsAlarmNext.Server.Ui.Controls;
+using CmsAlarmNext.Server.Ui.Data;
+using CmsAlarmNext.Server.Ui.Localization;
+using CmsAlarmNext.Server.Ui.Maps;
+using CmsAlarmNext.Server.Ui.Preferences;
+using CmsAlarmNext.Server.Ui.Security;
+using CmsAlarmNext.Server.Ui.Shell;
+using CmsAlarmNext.Server.Ui.Theme;
+using FontAwesome.Sharp;
+
+namespace CmsAlarmNext.Server.Ui.Pages;
+
+/// <summary>
+/// Trang Bản đồ, giám sát (MAP-04, kế hoạch bản đồ mục 3.6 phần Xem và Quản lý bản đồ): cây bản đồ, khung vẽ, đường dẫn, phóng, nhãn, dòng trạng thái, thông tin mục; thêm / sửa / xoá / đổi
+/// thứ tự bản đồ. Xem không cần đăng nhập; ghi cần <c>map.edit</c> và lõi kiểm lại. Trang không chứa luật trạng thái: mọi màu / chữ đến từ <see cref="IMapCatalog.CreateStateView"/>, một lượt
+/// làm mới dùng một ảnh chụp. Sửa mục trên bản đồ (MAP-05), dải báo động và tự chuyển (MAP-06) chưa có.
+/// </summary>
+internal sealed class MapPage : PageForm
+{
+    // Ảnh đang mở và một ảnh gần nhất (quay lại bản đồ vừa xem không phải tải lại)
+    private const int KeptBackgrounds = 2;
+
+    private readonly PageContext _context;
+    private readonly IMapCatalog _catalog;
+    private readonly System.Windows.Forms.Timer _pollTimer = new() { Interval = 1000 };
+    private readonly Label _titleLabel = new();
+    private readonly Button _addButton = UiGrid.Primary();
+    private readonly Button _editButton = UiGrid.Button();
+    private readonly Button _deleteButton = UiGrid.Danger();
+    private readonly Button _upButton = UiGrid.Button();
+    private readonly Button _downButton = UiGrid.Button();
+    private readonly Label _noticeLabel = new();
+    private readonly MapTreePanel _treePanel = new();
+    private readonly FlowLayoutPanel _pathBar = new();
+    private readonly Button _zoomOutButton = UiGrid.Button();
+    private readonly Label _zoomLabel = UiGrid.Label(secondary: false);
+    private readonly Button _zoomInButton = UiGrid.Button();
+    private readonly Button _fitButton = UiGrid.Button();
+    private readonly CheckBox _labelsBox = UiGrid.Check();
+    private readonly MapCanvas _canvas = new();
+    private readonly ToolTip _canvasTip = new();
+    private readonly MapInfoPanel _info;
+    private readonly Label _statusLabel = new();
+    private readonly Dictionary<Guid, MapBackground> _backgrounds = [];
+    private readonly List<Guid> _recentImages = [];
+    private HashSet<Guid> _iconIds = [];
+    private MapVersions? _versions;
+    private MapCatalogState _state = MapCatalogState.Empty;
+    private MapStateView? _view;
+    private Guid? _current;
+    private Guid? _openedMap;
+    private MapBackground? _openedBackground;
+    private Guid? _loadingImage;
+    private Guid? _failedImage;
+    private CancellationTokenSource? _imageLoad;
+    private SceneKey? _selectedItem;
+    private string? _pathKey;
+    private MapPagePreferences _preferences;
+
+    public MapPage(PageContext context)
+    {
+        _context = context;
+        _catalog = context.Services.Maps;
+        _info = new MapInfoPanel(context);
+        _preferences = LoadPreferences();
+        SuspendLayout();
+        AutoScaleDimensions = new SizeF(7F, 17F);
+        AutoScaleMode = AutoScaleMode.Font;
+        Padding = new Padding(16, 10, 16, 8);
+
+        // Đầu trang: tiêu đề + quản lý bản đồ
+        var header = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _titleLabel.AutoSize = true;
+        _titleLabel.Font = UiTheme.PageTitleFont;
+        _titleLabel.ForeColor = UiTheme.Accent;
+        _titleLabel.Margin = new Padding(0, 4, 0, 6);
+        var tools = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
+        UiTheme.StyleSecondary(_editButton);
+        UiTheme.StyleSecondary(_upButton);
+        UiTheme.StyleSecondary(_downButton);
+        UiIcons.Set(_addButton, IconChar.Plus);
+        UiIcons.Set(_editButton, IconChar.PenToSquare);
+        UiIcons.Set(_deleteButton, IconChar.TrashCan);
+        UiIcons.Set(_upButton, IconChar.ArrowUp);
+        UiIcons.Set(_downButton, IconChar.ArrowDown);
+        tools.Controls.AddRange([_addButton, _editButton, _deleteButton, _upButton, _downButton]);
+        header.Controls.Add(_titleLabel, 0, 0);
+        header.Controls.Add(tools, 1, 0);
+
+        _noticeLabel.Dock = DockStyle.Top;
+        _noticeLabel.AutoSize = false;
+        _noticeLabel.AutoEllipsis = true;
+        _noticeLabel.Height = Font.Height + 8;
+        _noticeLabel.TextAlign = ContentAlignment.MiddleLeft;
+        _noticeLabel.ForeColor = UiTheme.StatusTrouble;
+        _noticeLabel.UseMnemonic = false;
+
+        _treePanel.Dock = DockStyle.Left;
+        _treePanel.Width = 260;
+        var splitter = new Splitter { Dock = DockStyle.Left, Width = 6, BackColor = UiTheme.PageBackground, MinSize = 160 };
+
+        // Khung bản đồ: đường dẫn + phóng ở trên, khung vẽ, thông tin mục bên phải
+        var viewBar = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.CardBackground, Padding = new Padding(8, 4, 8, 4) };
+        viewBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        viewBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _pathBar.AutoSize = true;
+        _pathBar.WrapContents = false;
+        _pathBar.Dock = DockStyle.Fill;
+        _pathBar.BackColor = UiTheme.CardBackground;
+        _pathBar.Margin = Padding.Empty;
+        var zoom = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.CardBackground, Margin = Padding.Empty };
+        UiTheme.StyleSecondary(_zoomOutButton);
+        UiTheme.StyleSecondary(_zoomInButton);
+        UiTheme.StyleSecondary(_fitButton);
+        UiIcons.Set(_zoomOutButton, IconChar.Minus);
+        UiIcons.Set(_zoomInButton, IconChar.Plus);
+        UiIcons.Set(_fitButton, IconChar.Expand);
+        foreach (var button in new[] { _zoomOutButton, _zoomInButton })
+        {
+            // Nút chỉ có icon: mặc định giữ rộng 75 px như nút có chữ
+            button.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            button.MinimumSize = new Size(34, 0);
+        }
+
+        _zoomLabel.MinimumSize = new Size(48, 0);
+        _zoomLabel.TextAlign = ContentAlignment.MiddleCenter;
+        _labelsBox.Margin = new Padding(10, 7, 0, 0);
+        _labelsBox.Checked = _preferences.ShowLabels;
+        zoom.Controls.AddRange([_zoomOutButton, _zoomLabel, _zoomInButton, _fitButton, _labelsBox]);
+        viewBar.Controls.Add(_pathBar, 0, 0);
+        viewBar.Controls.Add(zoom, 1, 0);
+
+        _canvas.Dock = DockStyle.Fill;
+        _canvas.ShowLabels = _preferences.ShowLabels;
+        _info.Dock = DockStyle.Right;
+        _info.Visible = false;
+        _statusLabel.Dock = DockStyle.Bottom;
+        _statusLabel.AutoSize = false;
+        _statusLabel.AutoEllipsis = true;
+        _statusLabel.Height = Font.Height + 10;
+        _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+        _statusLabel.ForeColor = UiTheme.TextSecondary;
+        _statusLabel.UseMnemonic = false;
+        var view = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.PageBackground };
+        view.Controls.Add(_canvas);
+        view.Controls.Add(_info);
+        view.Controls.Add(viewBar);
+
+        Controls.Add(view);
+        Controls.Add(splitter);
+        Controls.Add(_treePanel);
+        Controls.Add(_statusLabel);
+        Controls.Add(_noticeLabel);
+        Controls.Add(header);
+
+        _treePanel.MapSelected += (_, id) => OpenMap(id);
+        _addButton.Click += async (_, _) => await AddMapAsync();
+        _editButton.Click += async (_, _) => await EditMapAsync();
+        _deleteButton.Click += async (_, _) => await DeleteMapAsync();
+        _upButton.Click += async (_, _) => await MoveAsync(-1);
+        _downButton.Click += async (_, _) => await MoveAsync(1);
+        _zoomOutButton.Click += (_, _) => _canvas.ZoomOut();
+        _zoomInButton.Click += (_, _) => _canvas.ZoomIn();
+        _fitButton.Click += (_, _) => _canvas.FitToView();
+        _labelsBox.CheckedChanged += (_, _) =>
+        {
+            _canvas.ShowLabels = _labelsBox.Checked;
+            SavePreferences(_preferences with { ShowLabels = _labelsBox.Checked });
+        };
+        _canvas.ViewportChanged += (_, _) => UpdateZoomText();
+        _canvas.HoverChanged += (_, _) => _canvasTip.SetToolTip(_canvas, _canvas.HoveredItem is { } key ? HoverText(key) : null);
+        _canvas.ItemClick += (_, e) => ShowInfo(e.Key);
+        _canvas.ItemDoubleClick += (_, e) =>
+        {
+            if (e.Key.Kind == SceneItemKind.Link && _state.Maps.ContainsKey(e.Key.Id))
+            {
+                OpenMap(e.Key.Id);
+            }
+        };
+        _info.OpenMapRequested += (_, id) => OpenMap(id);
+        _info.Closed += (_, _) => _selectedItem = null;
+        _pollTimer.Tick += (_, _) => Poll();
+        ResumeLayout(false);
+        PerformLayout();
+        Poll();
+    }
+
+    internal Guid? CurrentMap => _current;
+
+    internal MapCanvas Canvas => _canvas;
+
+    internal MapTreePanel TreePanel => _treePanel;
+
+    internal MapInfoPanel Info => _info;
+
+    internal string NoticeText => _noticeLabel.Text;
+
+    internal string StatusText => _statusLabel.Text;
+
+    internal IReadOnlyList<string> PathTexts => [.. _pathBar.Controls.OfType<Control>().Where(c => c is LinkLabel or Label).Select(c => c.Text)];
+
+    /// <summary>Số ảnh nền đang giữ trong bộ nhớ (test: không rò khi chuyển bản đồ nhiều lần).</summary>
+    internal int BackgroundCount => _backgrounds.Count;
+
+    /// <summary>Đang tải ảnh nền (test chờ xong).</summary>
+    internal Task? ImageLoad { get; private set; }
+
+    internal bool CanEdit => _editButton.Enabled;
+
+    /// <summary>Đọc lại khi danh mục đổi (mỗi giây; test gọi trực tiếp). Phiên bản không đổi ⇒ không làm gì.</summary>
+    internal void Poll()
+    {
+        var versions = _catalog.Versions;
+        if (_versions == versions)
+        {
+            return;
+        }
+
+        // Chỉ trạng thái sống / báo động đổi: không dựng lại cây (giữ chỗ cuộn, nút đang mở)
+        var structural = _versions is not { } old || Structure(old) != Structure(versions);
+        _versions = versions;
+        _state = _catalog.State;
+        var view = _catalog.CreateStateView();
+        _view = view;
+        if (structural)
+        {
+            _treePanel.Fill(_state, view.Tree, Sites(), view.Summary);
+            UpdateCustomIcons();
+            if (_current is not { } id || !_state.Maps.ContainsKey(id))
+            {
+                // Mở lần đầu, hoặc bản đồ đang xem vừa bị xoá ở nơi khác
+                OpenMap(FirstMap(view.Tree), remember: false);
+            }
+            else
+            {
+                _treePanel.Select(_current);
+            }
+        }
+        else
+        {
+            _treePanel.UpdateBadges(view.Summary);
+        }
+
+        RefreshMap();
+    }
+
+    /// <summary>Mở một bản đồ (bấm cây, đường dẫn, đúp liên kết). null = không có bản đồ nào.</summary>
+    internal void OpenMap(Guid? id, bool remember = true)
+    {
+        if (id == _current && _openedMap == id)
+        {
+            // Đã mở: chỉ chọn lại trên cây (có thể đang bị ô tìm lọc mất)
+            _treePanel.Select(id);
+            return;
+        }
+
+        _current = id;
+        _failedImage = null;
+        HideInfo();
+        _treePanel.Select(id);
+        if (remember && id is { } mapId && _preferences.LastMap != mapId)
+        {
+            SavePreferences(_preferences with { LastMap = mapId });
+        }
+
+        RefreshMap();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        _pollTimer.Start();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _pollTimer.Dispose();
+            _imageLoad?.Cancel();
+            _imageLoad?.Dispose();
+            _imageLoad = null;
+            _canvasTip.Dispose();
+            _canvas.Open(MapScene.Empty, null);
+            foreach (var background in _backgrounds.Values)
+            {
+                background.Dispose();
+            }
+
+            _backgrounds.Clear();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    protected override void ApplyLocalization()
+    {
+        _titleLabel.Text = UiText.Get("Page_Map");
+        _addButton.Text = UiText.Get("Op_MapAdd");
+        _editButton.Text = UiText.Get("Op_MapEdit");
+        _deleteButton.Text = UiText.Get("Op_MapDelete");
+        _upButton.Text = UiText.Get("Map_MoveUp");
+        _downButton.Text = UiText.Get("Map_MoveDown");
+        _fitButton.Text = UiText.Get("Map_Fit");
+        _labelsBox.Text = UiText.Get("Map_Labels");
+        _treePanel.Localize();
+        _info.Localize();
+        UpdateZoomText();
+        RefreshMap();
+    }
+
+    private static MapVersions Structure(MapVersions v) => v with { DeviceLive = 0, CameraLive = 0, Alarms = 0 };
+
+    private IReadOnlyList<DeviceSite> Sites()
+    {
+        try
+        {
+            return _context.Services.Devices.GetSites();
+        }
+        catch (InvalidOperationException)
+        {
+            // Danh mục thiết bị chưa nạp: cây ghi "site không còn" cho tới lần đọc sau
+            return [];
+        }
+    }
+
+    private Guid? FirstMap(MapTree tree) =>
+        _preferences.LastMap is { } last && _state.Maps.ContainsKey(last) ? last
+        : tree.Roots.OrderBy(r => r.Settings.SiteId is null ? 0 : 1).FirstOrDefault()?.Id;
+
+    // ───────────────────────────── Vẽ
+
+    private void RefreshMap()
+    {
+        var row = _current is { } id ? _state.Maps.GetValueOrDefault(id) : null;
+        var image = row?.Settings.Image;
+        MapBackground? background = null;
+        var loading = false;
+        if (image is not null && image.Id != _failedImage && !_backgrounds.TryGetValue(image.Id, out background))
+        {
+            loading = true;
+            if (_loadingImage != image.Id)
+            {
+                StartImageLoad(image.Id);
+            }
+        }
+
+        // Ảnh chưa tải xong: chưa đặt mục (vị trí tính theo kích thước ảnh đã xoay, chỉ biết khi giải mã xong)
+        var scene = row is null || loading || _view is null
+            ? MapScene.Empty
+            : MapSceneBuilder.Build(row.Settings, background?.Size ?? SizeF.Empty, _state, _view, _catalog.References);
+        if (_openedMap != _current || !ReferenceEquals(_openedBackground, background))
+        {
+            _canvas.Open(scene, background);
+            (_openedMap, _openedBackground) = (_current, background);
+        }
+        else
+        {
+            _canvas.UpdateScene(scene);
+        }
+
+        UpdatePath(row);
+        UpdateStatus(row, loading);
+        UpdateNotice(row);
+        UpdateButtons(row);
+        if (_selectedItem is { } selected)
+        {
+            ShowInfo(selected);
+        }
+    }
+
+    private void StartImageLoad(Guid imageId)
+    {
+        _imageLoad?.Cancel();
+        _imageLoad?.Dispose();
+        var cancellation = new CancellationTokenSource();
+        _imageLoad = cancellation;
+        _loadingImage = imageId;
+        ImageLoad = LoadImageAsync(imageId, cancellation.Token);
+    }
+
+    private async Task LoadImageAsync(Guid imageId, CancellationToken cancellationToken)
+    {
+        MapBackground? background = null;
+        try
+        {
+            var content = await _catalog.LoadImageAsync(imageId, cancellationToken);
+            if (content is not null)
+            {
+                background = await MapBackground.LoadAsync(content.Data, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            if (cancellationToken.IsCancellationRequested || IsDisposed)
+            {
+                return;
+            }
+
+            // Ảnh hỏng hoặc lỗi đọc CSDL: hiện mục trên nền trống + dòng báo; mở lại bản đồ thì thử lại
+            _context.Services.Errors.Report(UiText.Get("Map_ImageLoadFailed"), ex);
+            background = null;
+        }
+
+        if (cancellationToken.IsCancellationRequested || IsDisposed)
+        {
+            background?.Dispose();
+            return;
+        }
+
+        _loadingImage = null;
+        if (background is null)
+        {
+            // Ảnh không còn (bản đồ vừa đổi ảnh ở nơi khác — lần đọc sau có ảnh mới) hoặc không mở được
+            _failedImage = imageId;
+        }
+        else
+        {
+            KeepBackground(imageId, background);
+        }
+
+        RefreshMap();
+    }
+
+    private void KeepBackground(Guid imageId, MapBackground background)
+    {
+        if (_backgrounds.Remove(imageId, out var old) && !ReferenceEquals(old, background))
+        {
+            old.Dispose();
+        }
+
+        _backgrounds[imageId] = background;
+        _recentImages.Remove(imageId);
+        _recentImages.Add(imageId);
+        while (_recentImages.Count > KeptBackgrounds)
+        {
+            var oldest = _recentImages[0];
+            _recentImages.RemoveAt(0);
+            if (_backgrounds.Remove(oldest, out var evicted))
+            {
+                if (ReferenceEquals(evicted, _openedBackground))
+                {
+                    // Khung vẽ còn dùng: thả khỏi khung trước khi giải phóng
+                    _canvas.Open(MapScene.Empty, null);
+                    (_openedMap, _openedBackground) = (null, null);
+                }
+
+                evicted.Dispose();
+            }
+        }
+    }
+
+    private void UpdateCustomIcons()
+    {
+        var ids = _state.Icons.Keys.ToHashSet();
+        if (ids.SetEquals(_iconIds))
+        {
+            return;
+        }
+
+        _iconIds = ids;
+        var icons = new Dictionary<string, Bitmap>();
+        foreach (var icon in _state.Icons.Values)
+        {
+            try
+            {
+                using var stream = new MemoryStream(icon.Image.Data.ToArray(), writable: false);
+                using var decoded = Image.FromStream(stream);
+                icons[MapIconKeys.CustomKey(icon.Id)] = new Bitmap(decoded);
+            }
+            catch (ArgumentException ex)
+            {
+                // Icon hỏng: mục dùng nó vẽ icon mặc định theo loại
+                _context.Services.Errors.Report(UiText.Get("Map_IconLoadFailed"), ex);
+            }
+        }
+
+        _canvas.SetCustomIcons(icons);
+    }
+
+    private void UpdateZoomText() => _zoomLabel.Text = UiFormat.Percent(_canvas.Viewport.Scale * 100);
+
+    private void UpdatePath(MapRow? row)
+    {
+        // Đường dẫn không đổi (chỉ trạng thái đổi) thì giữ nguyên control
+        var path = row is null || _view is null ? [] : _view.Tree.Path(row.Id);
+        var key = string.Join("\n", path.Select(m => $"{m.Id:N} {m.Settings.Name}"));
+        if (key == _pathKey)
+        {
+            return;
+        }
+
+        _pathKey = key;
+        _pathBar.SuspendLayout();
+        try
+        {
+            // Gỡ hết rồi mới huỷ trên bản chép: huỷ từng cái khi khung đang tự co giãn làm FlowLayout tính trên danh sách đã đổi
+            var old = _pathBar.Controls.Cast<Control>().ToList();
+            _pathBar.Controls.Clear();
+            foreach (var control in old)
+            {
+                control.Dispose();
+            }
+
+            AddPath(path);
+        }
+        finally
+        {
+            _pathBar.ResumeLayout(true);
+        }
+    }
+
+    private void AddPath(IReadOnlyList<MapRow> path)
+    {
+        for (var i = 0; i < path.Count; i++)
+        {
+            if (i > 0)
+            {
+                _pathBar.Controls.Add(new Label { AutoSize = true, Text = "›", ForeColor = UiTheme.TextSecondary, Margin = new Padding(2, 4, 2, 0), UseMnemonic = false });
+            }
+
+            var map = path[i];
+            if (i == path.Count - 1)
+            {
+                _pathBar.Controls.Add(new Label
+                {
+                    AutoSize = true, Text = map.Settings.Name, Font = UiTheme.TitleFont, ForeColor = UiTheme.TextPrimary, Margin = new Padding(0, 3, 0, 0), UseMnemonic = false,
+                });
+            }
+            else
+            {
+                var link = new LinkLabel
+                {
+                    AutoSize = true, Text = map.Settings.Name, LinkColor = UiTheme.Accent, ActiveLinkColor = UiTheme.Accent, Margin = new Padding(0, 4, 0, 0), UseMnemonic = false,
+                };
+                var target = map.Id;
+                link.LinkClicked += (_, _) => OpenMap(target);
+                _pathBar.Controls.Add(link);
+            }
+        }
+    }
+
+    private void UpdateStatus(MapRow? row, bool loading)
+    {
+        if (row is null || _view is null)
+        {
+            _statusLabel.Text = string.Empty;
+            return;
+        }
+
+        // Gồm cả bản đồ con (như số trên cây): bản đồ toà nhà chỉ có liên kết vẫn cho biết bên dưới có gì
+        var text = MapFormat.Summary(_view.Summary(row.Id));
+        _statusLabel.Text = loading ? $"{text} · {UiText.Get("Map_ImageLoading")}" : text;
+    }
+
+    private void UpdateNotice(MapRow? row)
+    {
+        var notes = new List<string>();
+        var versions = _versions;
+        if (versions is { MapsLoaded: false })
+        {
+            notes.Add(UiText.Get("Map_NotLoaded"));
+        }
+        else if (_state.Maps.IsEmpty)
+        {
+            notes.Add(UiText.Get("Map_NoMaps"));
+        }
+        else if (row is not null && row.Settings.Image is null)
+        {
+            notes.Add(UiText.Get("Map_NoImage"));
+        }
+        else if (row?.Settings.Image is { } image && image.Id == _failedImage)
+        {
+            notes.Add(UiText.Get("Map_ImageLoadFailed"));
+        }
+
+        if (versions is { DevicesLoaded: false } or { CamerasLoaded: false })
+        {
+            notes.Add(UiText.Get("Map_ObjectsNotLoaded"));
+        }
+
+        // Chạy CSDL chưa có Device Gateway: mọi đầu vào / đầu ra là "Chưa rõ" — đúng thực tế, không phải lỗi
+        if (_catalog.SourceName is { } source)
+        {
+            notes.Add(UiText.Format("Map_NoGateway", source));
+        }
+
+        _noticeLabel.Text = string.Join(" · ", notes);
+        _noticeLabel.Visible = notes.Count > 0;
+    }
+
+    private void UpdateButtons(MapRow? row)
+    {
+        var loaded = _versions is { MapsLoaded: true };
+        _addButton.Enabled = loaded;
+        _editButton.Enabled = loaded && row is not null;
+        _deleteButton.Enabled = loaded && row is not null;
+        var siblings = row is null ? [] : Siblings(row);
+        var index = row is null ? -1 : siblings.FindIndex(s => s.Id == row.Id);
+        _upButton.Enabled = loaded && index > 0;
+        _downButton.Enabled = loaded && index >= 0 && index < siblings.Count - 1;
+    }
+
+    // ───────────────────────────── Rê chuột, thông tin
+
+    private string HoverText(SceneKey key)
+    {
+        var item = MapSceneBuilder.ToObject(key);
+        var name = MapSceneBuilder.NameOf(item, _state, _catalog.References);
+        var visual = _view?.Of(item) ?? MapVisual.NotLoaded;
+        return $"{MapFormat.Kind(item.Kind)}: {name}{Environment.NewLine}{MapFormat.Visual(visual)}";
+    }
+
+    /// <summary>Hiện khung thông tin của mục vừa bấm (test gọi thẳng).</summary>
+    internal void ShowInfo(SceneKey key)
+    {
+        var row = _current is { } id ? _state.Maps.GetValueOrDefault(id) : null;
+        var item = MapSceneBuilder.ToObject(key);
+        if (row is null || _view is null || !row.Settings.Items.Any(i => i.Object == item))
+        {
+            HideInfo();
+            return;
+        }
+
+        _selectedItem = key;
+        _info.ShowItem(item, _state, _view, _catalog.References, _versions is { RulesLoaded: true } ? RuleCount(item) : null);
+        _info.Visible = true;
+    }
+
+    private void HideInfo()
+    {
+        _selectedItem = null;
+        _info.Visible = false;
+    }
+
+    private int? RuleCount(MapObject item) => item.Kind == MapObjectKind.Input
+        ? _context.Services.Rules.State.Rules.Values.Count(r => r.Settings.Input == new InputRef(item.Id, item.Index))
+        : null;
+
+    // ───────────────────────────── Quản lý bản đồ
+
+    private AdminUser? RequireActor(UiOperation operation) => _context.Gate.Require(FindForm(), operation) ? _context.Session.CurrentUser : null;
+
+    private Task AddMapAsync() => OpenEditorAsync(null);
+
+    private Task EditMapAsync() => _current is { } id && _state.Maps.GetValueOrDefault(id) is { } row ? OpenEditorAsync(row) : Task.CompletedTask;
+
+    /// <summary>Thêm (<paramref name="row"/> null) hoặc sửa. Đăng nhập hỏi ngay khi mở; khi lưu kiểm lại (phiên có thể hết lúc hộp đang mở — huỷ đăng nhập thì hộp vẫn mở, không mất gì).</summary>
+    private Task OpenEditorAsync(MapRow? row)
+    {
+        var operation = row is null ? UiOperation.MapAdd : UiOperation.MapEdit;
+        if (RequireActor(operation) is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        // Thêm mới: cùng site, cùng cấp với bản đồ đang xem
+        var current = _current is { } id ? _state.Maps.GetValueOrDefault(id) : null;
+        var defaults = MapDraft.Create(string.Empty, current?.Settings.SiteId, current?.Settings.ParentId);
+        using var dialog = new MapEditDialog(row, defaults, _state, Sites(),
+            (draft, image) => RequireActor(operation) is { } actor ? _catalog.SaveAsync(row?.Id, row?.Revision ?? 0, draft, image, actor, CancellationToken.None) : null,
+            _context.Services.Errors);
+        if (dialog.ShowDialog(FindForm()) == DialogResult.OK && dialog.SavedId is { } saved)
+        {
+            Poll();
+            OpenMap(saved);
+        }
+        else
+        {
+            // Kể cả khi "nơi khác đã sửa": đọc lại để lấy số phiên bản mới
+            Poll();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task DeleteMapAsync()
+    {
+        if (_current is not { } id || _state.Maps.GetValueOrDefault(id) is not { } row || RequireActor(UiOperation.MapDelete) is null)
+        {
+            return;
+        }
+
+        if (_catalog.PreviewDelete(id) is not { } impact)
+        {
+            Poll();
+            return;
+        }
+
+        if (impact.Children > 0)
+        {
+            // Báo trước, không gọi xoá: lõi cũng từ chối
+            MessageBox.Show(FindForm(), UiText.Format("Map_DeleteBlocked", row.Settings.Name, impact.Children), UiText.Get("Op_MapDelete"),
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var confirm = MessageBox.Show(FindForm(), UiText.Format("Map_DeleteConfirm", row.Settings.Name, impact.Items, impact.Links), UiText.Get("Op_MapDelete"),
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+        if (confirm != DialogResult.Yes || RequireActor(UiOperation.MapDelete) is not { } actor)
+        {
+            return;
+        }
+
+        await WriteAsync(UiText.Get("Op_MapDelete"), () => _catalog.DeleteAsync(id, actor, CancellationToken.None));
+    }
+
+    /// <summary>Đổi thứ tự trong các bản đồ cùng site, cùng cha.</summary>
+    private async Task MoveAsync(int step)
+    {
+        if (_current is not { } id || _state.Maps.GetValueOrDefault(id) is not { } row)
+        {
+            return;
+        }
+
+        var siblings = Siblings(row);
+        var index = siblings.FindIndex(s => s.Id == id);
+        var target = index + step;
+        if (index < 0 || target < 0 || target >= siblings.Count || RequireActor(UiOperation.MapEdit) is not { } actor)
+        {
+            return;
+        }
+
+        (siblings[index], siblings[target]) = (siblings[target], siblings[index]);
+        await WriteAsync(UiText.Get("Op_MapEdit"), () => _catalog.ReorderAsync([.. siblings.Select(s => s.Id)], actor, CancellationToken.None));
+    }
+
+    // Anh em = cùng site, cùng cha (luật đổi thứ tự của lõi), theo thứ tự đang hiện trên cây
+    private List<MapRow> Siblings(MapRow row)
+    {
+        var tree = _view?.Tree ?? new MapTree(_state);
+        var candidates = row.Settings.ParentId is { } parent && _state.Maps.ContainsKey(parent) ? tree.Children(parent) : tree.Roots;
+        return [.. candidates.Where(m => m.Settings.SiteId == row.Settings.SiteId && m.Settings.ParentId == row.Settings.ParentId)];
+    }
+
+    private async Task WriteAsync(string title, Func<Task<CatalogWriteResult<MapProblem>>> write)
+    {
+        try
+        {
+            var result = await write();
+            if (!result.Succeeded && !IsDisposed)
+            {
+                MessageBox.Show(FindForm(), string.Join(Environment.NewLine, MapFormat.ProblemLines(result)), title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            _context.Services.Errors.Report(title, ex);
+            if (!IsDisposed)
+            {
+                MessageBox.Show(FindForm(), ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        if (!IsDisposed)
+        {
+            Poll();
+        }
+    }
+
+    // ───────────────────────────── Sở thích
+
+    private MapPagePreferences LoadPreferences()
+    {
+        try
+        {
+            return _context.Services.Preferences.Load().Map ?? new MapPagePreferences();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _context.Services.Errors.Report("Đọc sở thích trang Bản đồ", ex);
+            return new MapPagePreferences();
+        }
+    }
+
+    private void SavePreferences(MapPagePreferences preferences)
+    {
+        _preferences = preferences;
+        try
+        {
+            var store = _context.Services.Preferences;
+            store.Save(store.Load() with { Map = preferences });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _context.Services.Errors.Report("Lưu sở thích trang Bản đồ", ex);
+        }
+    }
+}
+
+/// <summary>Khung thông tin của mục vừa bấm: tên, loại, thiết bị, kênh, site, trạng thái, số luật + nút mở trang liên quan. Control cố định, chỉ đổi chữ (không dựng lại).</summary>
+internal sealed class MapInfoPanel : Panel
+{
+    private readonly PageContext _context;
+    private readonly Label _titleLabel = new();
+    private readonly Label _detailLabel = UiGrid.Label(secondary: false);
+    private readonly Label _stateLabel = UiGrid.Label(secondary: false);
+    private readonly Button _openButton = UiGrid.Button();
+    private readonly Button _rulesButton = UiGrid.Button();
+    private readonly Button _closeButton = UiGrid.Button();
+    private MapObject? _item;
+
+    public MapInfoPanel(PageContext context)
+    {
+        _context = context;
+        Width = 280;
+        BackColor = UiTheme.CardBackground;
+        Padding = new Padding(12, 8, 12, 8);
+        _titleLabel.AutoSize = true;
+        _titleLabel.Font = UiTheme.TitleFont;
+        _titleLabel.ForeColor = UiTheme.TextPrimary;
+        _titleLabel.UseMnemonic = false;
+        _titleLabel.MaximumSize = new Size(250, 0);
+        _detailLabel.MaximumSize = new Size(250, 0);
+        _stateLabel.MaximumSize = new Size(250, 0);
+        UiTheme.StyleSecondary(_openButton);
+        UiTheme.StyleSecondary(_rulesButton);
+        UiTheme.StyleSecondary(_closeButton);
+        UiIcons.Set(_openButton, IconChar.ArrowUpRightFromSquare);
+        UiIcons.Set(_rulesButton, IconChar.Bell);
+        UiIcons.Set(_closeButton, IconChar.Xmark);
+        var layout = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = UiTheme.CardBackground, AutoScroll = true };
+        layout.Controls.AddRange([_titleLabel, _detailLabel, _stateLabel, _openButton, _rulesButton, _closeButton]);
+        Controls.Add(layout);
+        _openButton.Click += (_, _) => OpenRelated();
+        _rulesButton.Click += (_, _) => _context.Navigate(PageCatalog.Rules);
+        _closeButton.Click += (_, _) =>
+        {
+            Visible = false;
+            Closed?.Invoke(this, EventArgs.Empty);
+        };
+    }
+
+    /// <summary>Bấm "Vào bản đồ" trên liên kết.</summary>
+    public event EventHandler<Guid>? OpenMapRequested;
+
+    public event EventHandler? Closed;
+
+    internal string TitleText => _titleLabel.Text;
+
+    internal string DetailText => _detailLabel.Text;
+
+    internal string StateText => _stateLabel.Text;
+
+    internal string OpenText => _openButton.Text;
+
+    public void Localize()
+    {
+        _rulesButton.Text = UiText.Get("Map_OpenRules");
+        _closeButton.Text = UiText.Get("Common_Close");
+    }
+
+    /// <param name="rules">Số luật của đầu vào; null = không áp dụng hoặc danh mục luật chưa nạp ("?").</param>
+    public void ShowItem(MapObject item, MapCatalogState state, MapStateView view, MapReferences references, int? rules)
+    {
+        _item = item;
+        _titleLabel.Text = MapSceneBuilder.NameOf(item, state, references);
+        var lines = new List<string> { $"{UiText.Get("Map_InfoKind")}: {MapFormat.Kind(item.Kind)}" };
+        switch (item.Kind)
+        {
+            case MapObjectKind.Input or MapObjectKind.Output:
+                var channel = references.Channel(item);
+                lines.Add($"{UiText.Get("Map_InfoDevice")}: {channel.Value?.DeviceName ?? "?"}");
+                lines.Add($"{UiText.Get("Map_InfoChannel")}: {(item.Kind == MapObjectKind.Input ? "DI" : "DO")}{item.Index}");
+                lines.Add($"{UiText.Get("Map_InfoSite")}: {SiteName(channel.State == LookupState.Unknown, channel.Value?.SiteId)}");
+                if (item.Kind == MapObjectKind.Input)
+                {
+                    lines.Add($"{UiText.Get("Map_InfoRules")}: {(rules is { } count ? UiFormat.Number(count) : "?")}");
+                }
+
+                break;
+            case MapObjectKind.Camera:
+                var camera = references.Camera(item.Id);
+                lines.Add($"{UiText.Get("Map_InfoSite")}: {SiteName(camera.State == LookupState.Unknown, camera.Value?.SiteId)}");
+                break;
+            default:
+                lines.Add(MapFormat.Summary(view.Summary(item.Id)));
+                break;
+        }
+
+        _detailLabel.Text = string.Join(Environment.NewLine, lines);
+        var visual = view.Of(item);
+        _stateLabel.Text = $"{UiText.Get("Map_InfoState")}: {MapFormat.Visual(visual)}";
+        _stateLabel.ForeColor = MapFormat.TreeColor(visual);
+        _openButton.Text = UiText.Get(item.Kind switch
+        {
+            MapObjectKind.Input or MapObjectKind.Output => "Map_OpenDevices",
+            MapObjectKind.Camera => "Map_OpenCameras",
+            _ => "Map_OpenMap",
+        });
+        _rulesButton.Visible = item.Kind == MapObjectKind.Input;
+    }
+
+    private string SiteName(bool unknown, Guid? siteId)
+    {
+        if (unknown)
+        {
+            return "?";
+        }
+
+        if (siteId is not { } id)
+        {
+            return UiText.Get("Site_None");
+        }
+
+        try
+        {
+            return _context.Services.Devices.GetSites().FirstOrDefault(s => s.Id == id)?.Name ?? UiText.Get("Site_Missing");
+        }
+        catch (InvalidOperationException)
+        {
+            return "?";
+        }
+    }
+
+    private void OpenRelated()
+    {
+        switch (_item)
+        {
+            case { Kind: MapObjectKind.Input or MapObjectKind.Output }:
+                _context.Navigate(PageCatalog.Devices);
+                break;
+            case { Kind: MapObjectKind.Camera }:
+                _context.Navigate(PageCatalog.Cameras);
+                break;
+            case { Kind: MapObjectKind.Map } link:
+                OpenMapRequested?.Invoke(this, link.Id);
+                break;
+        }
+    }
+}

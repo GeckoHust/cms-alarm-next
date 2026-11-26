@@ -2989,4 +2989,101 @@ Version {0}
   <data name="Cam_FilterType" xml:space="preserve"><value>Camera type</value></data>
   <data name="Cam_MetadataUnavailable" xml:space="preserve"><value>No data yet</value></data>
   <data name="Cam_NotApplicable" xml:space="preserve"><value>Not applicable</value></data>
+  <data name="Op_MapAdd" xml:space="preserve"><value>Add map</value></data>
+  <data name="Op_MapEdit" xml:space="preserve"><value>Edit map</value></data>
+  <data name="Op_MapDelete" xml:space="preserve"><value>Delete map</value></data>
+  <data name="Map_Search" xml:space="preserve"><value>Search maps…</value></data>
+  <data name="Map_SiteCommon" xml:space="preserve"><value>(Shared)</value></data>
+  <data name="Map_EditTitle" xml:space="preserve"><value>Edit map — {0}</value></data>
+  <data name="Map_SecImage" xml:space="preserve"><value>Background image</value></data>
+  <data name="Map_ChooseImage" xml:space="preserve"><value>Choose image…</value></data>
+  <data name="Map_RemoveImage" xml:space="preserve"><value>Remove image</value></data>
+  <data name="Map_NoParent" xml:space="preserve"><value>(None — top-level map)</value></data>
+  <data name="Map_ParentMissing" xml:space="preserve"><value>(Parent map no longer exists)</value></data>
+  <data name="Map_ImageFilter" xml:space="preserve"><value>PNG, JPG, BMP images</value></data>
+  <data name="Map_ImageNew" xml:space="preserve"><value>New image: {0} (save to apply)</value></data>
+  <data name="Map_ImageRemoved" xml:space="preserve"><value>The background image will be removed on save</value></data>
+  <data name="Map_ImageNone" xml:space="preserve"><value>No background image</value></data>
+  <data name="Map_ImageAspectWarning" xml:space="preserve"><value>The new image has a different aspect ratio: placed icons may shift, check their positions.</value></data>
+  <data name="Map_MoveUp" xml:space="preserve"><value>Up</value></data>
+  <data name="Map_MoveDown" xml:space="preserve"><value>Down</value></data>
+  <data name="Map_Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="Map_Labels" xml:space="preserve"><value>Labels</value></data>
+  <data name="Map_ImageLoadFailed" xml:space="preserve"><value>Could not open this map's background image</value></data>
+  <data name="Map_IconLoadFailed" xml:space="preserve"><value>Could not open a custom map icon</value></data>
+  <data name="Map_ImageLoading" xml:space="preserve"><value>Loading background image…</value></data>
+  <data name="Map_NotLoaded" xml:space="preserve"><value>Map catalog not read yet (retrying)</value></data>
+  <data name="Map_NoMaps" xml:space="preserve"><value>No maps yet. Click "Add map" (sign-in required) to create one.</value></data>
+  <data name="Map_NoImage" xml:space="preserve"><value>This map has no background image</value></data>
+  <data name="Map_ObjectsNotLoaded" xml:space="preserve"><value>Device / camera catalog not read yet: items show "?"</value></data>
+  <data name="Map_NoGateway" xml:space="preserve"><value>Reading from database {0}. There is no Device Gateway yet, so every input / output shows "Unknown" (?)</value></data>
+  <data name="Map_DeleteBlocked" xml:space="preserve"><value>Map "{0}" still has {1} child map(s). Move or delete them first.</value></data>
+  <data name="Map_DeleteConfirm" xml:space="preserve"><value>Permanently delete map "{0}"? It has {1} item(s); {2} link(s) from other maps will be removed. This cannot be undone.</value></data>
+  <data name="Map_OpenRules" xml:space="preserve"><value>Open Rules page</value></data>
+  <data name="Map_OpenDevices" xml:space="preserve"><value>Open Devices page</value></data>
+  <data name="Map_OpenCameras" xml:space="preserve"><value>Open Cameras page</value></data>
+  <data name="Map_OpenMap" xml:space="preserve"><value>Open map</value></data>
+  <data name="Map_InfoKind" xml:space="preserve"><value>Type</value></data>
+  <data name="Map_InfoDevice" xml:space="preserve"><value>Device</value></data>
+  <data name="Map_InfoChannel" xml:space="preserve"><value>Channel</value></data>
+  <data name="Map_InfoSite" xml:space="preserve"><value>Site</value></data>
+  <data name="Map_InfoRules" xml:space="preserve"><value>Rules</value></data>
+  <data name="Map_InfoState" xml:space="preserve"><value>State</value></data>
+  <data name="Map_SumTotal" xml:space="preserve"><value>{0} items</value></data>
+  <data name="Map_SumAlarm" xml:space="preserve"><value>{0} alarm</value></data>
+  <data name="Map_SumActive" xml:space="preserve"><value>{0} active</value></data>
+  <data name="Map_SumDisconnected" xml:space="preserve"><value>{0} disconnected</value></data>
+  <data name="Map_SumUnknown" xml:space="preserve"><value>{0} unknown</value></data>
+  <data name="Map_SumDisabled" xml:space="preserve"><value>{0} disabled / bypassed</value></data>
+  <data name="MapKind_Input" xml:space="preserve"><value>Input</value></data>
+  <data name="MapKind_Output" xml:space="preserve"><value>Output</value></data>
+  <data name="MapKind_Camera" xml:space="preserve"><value>Camera</value></data>
+  <data name="MapKind_Map" xml:space="preserve"><value>Map link</value></data>
+  <data name="MapVisual_NotLoaded" xml:space="preserve"><value>Not read yet</value></data>
+  <data name="MapVisual_Gone" xml:space="preserve"><value>Deleted</value></data>
+  <data name="MapVisual_Empty" xml:space="preserve"><value>No items</value></data>
+  <data name="MapVisual_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="MapVisual_Bypassed" xml:space="preserve"><value>Bypassed</value></data>
+  <data name="MapVisual_Alarm" xml:space="preserve"><value>Alarm</value></data>
+  <data name="MapVisual_Disconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="MapVisual_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="MapVisual_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="MapVisual_Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="MapVisual_On" xml:space="preserve"><value>On</value></data>
+  <data name="MapVisual_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="MapField_Name" xml:space="preserve"><value>Map name</value></data>
+  <data name="MapField_Site" xml:space="preserve"><value>Site</value></data>
+  <data name="MapField_Parent" xml:space="preserve"><value>Parent map</value></data>
+  <data name="MapField_SortOrder" xml:space="preserve"><value>Order</value></data>
+  <data name="MapField_Note" xml:space="preserve"><value>Note</value></data>
+  <data name="MapField_Image" xml:space="preserve"><value>Background image</value></data>
+  <data name="MapField_Items" xml:space="preserve"><value>Map items</value></data>
+  <data name="MapIssue_NameRequired" xml:space="preserve"><value>Name is required</value></data>
+  <data name="MapIssue_TextTooLong" xml:space="preserve"><value>Too long</value></data>
+  <data name="MapIssue_NameDuplicate" xml:space="preserve"><value>A map with the same name already exists in this site under the same parent</value></data>
+  <data name="MapIssue_SiteNotFound" xml:space="preserve"><value>Site no longer exists</value></data>
+  <data name="MapIssue_ParentNotFound" xml:space="preserve"><value>Parent map no longer exists</value></data>
+  <data name="MapIssue_ParentCycle" xml:space="preserve"><value>A map cannot be its own parent or the parent of one of its ancestors</value></data>
+  <data name="MapIssue_ImageUnsupported" xml:space="preserve"><value>Not a PNG / JPG / BMP image, or the file is damaged</value></data>
+  <data name="MapIssue_ImageTooLarge" xml:space="preserve"><value>Image file is larger than 20 MB</value></data>
+  <data name="MapIssue_ImageTooManyPixels" xml:space="preserve"><value>Image is larger than 40 megapixels</value></data>
+  <data name="MapIssue_TooManyItems" xml:space="preserve"><value>Too many items on one map</value></data>
+  <data name="MapIssue_ObjectInvalid" xml:space="preserve"><value>Invalid item</value></data>
+  <data name="MapIssue_ObjectDuplicate" xml:space="preserve"><value>The object is already on this map</value></data>
+  <data name="MapIssue_ObjectNotFound" xml:space="preserve"><value>Device, camera or target map no longer exists</value></data>
+  <data name="MapIssue_PositionInvalid" xml:space="preserve"><value>Position is outside the background image</value></data>
+  <data name="MapIssue_IconInvalid" xml:space="preserve"><value>Icon is invalid or has been deleted</value></data>
+  <data name="MapIssue_IconSizeInvalid" xml:space="preserve"><value>Invalid icon size</value></data>
+  <data name="MapIssue_LabelInvalid" xml:space="preserve"><value>Invalid label</value></data>
+  <data name="MapIssue_FenceNotAllowed" xml:space="preserve"><value>Only inputs can have a fence</value></data>
+  <data name="MapIssue_FencePointsInvalid" xml:space="preserve"><value>Invalid fence points</value></data>
+  <data name="MapIssue_FenceWidthInvalid" xml:space="preserve"><value>Invalid fence width</value></data>
+  <data name="MapIssue_HasChildren" xml:space="preserve"><value>Child maps remain — move or delete them first</value></data>
+  <data name="MapIssue_OrderInvalid" xml:space="preserve"><value>Invalid reorder list (the catalog just changed, try again)</value></data>
+  <data name="MapIssue_IconImageInvalid" xml:space="preserve"><value>Icon must be a small PNG image</value></data>
+  <data name="MapIssue_TooManyIcons" xml:space="preserve"><value>Too many custom icons</value></data>
+  <data name="MapIssue_NotFound" xml:space="preserve"><value>Map no longer exists</value></data>
+  <data name="MapIssue_ModifiedElsewhere" xml:space="preserve"><value>The map was just changed elsewhere — close and reopen to get the latest version</value></data>
+  <data name="MapIssue_PermissionDenied" xml:space="preserve"><value>No permission to edit maps</value></data>
+  <data name="MapIssue_SourceUnavailable" xml:space="preserve"><value>Map catalog not read yet — cannot save</value></data>
 </root>

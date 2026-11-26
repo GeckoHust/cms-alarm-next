@@ -87,6 +87,14 @@ public sealed class UiOperation
 
     public static UiOperation ContactRestore { get; } = new("Op_ContactRestore", Permissions.NotificationsManage);
 
+    /// <summary>Thêm bản đồ (MAP-04).</summary>
+    public static UiOperation MapAdd { get; } = new("Op_MapAdd", Permissions.MapEdit);
+
+    /// <summary>Sửa tên, site, cha, ảnh nền, ghi chú; đổi thứ tự bản đồ.</summary>
+    public static UiOperation MapEdit { get; } = new("Op_MapEdit", Permissions.MapEdit);
+
+    public static UiOperation MapDelete { get; } = new("Op_MapDelete", Permissions.MapEdit);
+
     /// <summary>Sửa cấu hình kết nối CSDL khi CSDL đang Tốt (DB-01). CSDL chưa dùng được thì hộp mở không cần đăng nhập, như VMS.Server.</summary>
     public static UiOperation DatabaseConfig { get; } = new("Op_DatabaseConfig", Permissions.SystemManage);
 
@@ -97,6 +105,7 @@ public sealed class UiOperation
         ChannelAdd, ChannelEdit, ChannelDelete, SiteManage,
         CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, CameraImport, CameraExport, VmsServerManage, VmsCoreManage,
         RuleAdd, RuleEdit, RuleDelete, ContactAdd, ContactEdit, ContactDelete, ContactRestore,
+        MapAdd, MapEdit, MapDelete,
         DatabaseConfig,
     ];
 

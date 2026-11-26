@@ -1,6 +1,6 @@
 # Kế hoạch — Module Bản đồ (sơ đồ mặt bằng: xem, sửa, trạng thái, báo động)
 
-> Ngày: 2026-11-25 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-25** (mục 6: B1–B5 theo đề xuất). MAP-01 commit `01ea9b6`, chờ kiểm tra; MAP-02 commit `a9354af`, chờ kiểm tra; MAP-03 commit `95034ed`, chờ kiểm tra. Chưa có Codex review.
+> Ngày: 2026-11-25 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-25** (mục 6: B1–B5 theo đề xuất). MAP-01 commit `01ea9b6`, chờ kiểm tra; MAP-02 commit `a9354af`, chờ kiểm tra; MAP-03 commit `95034ed`, chờ kiểm tra; MAP-04 tách hai nửa: 04a (nối dữ liệu) và 04b (trang xem + quản lý bản đồ) xong, chưa commit, chờ chủ dự án F5. Chưa có Codex review.
 > Phiếu: `tasks/MAP-01…06` (viết khi bắt đầu từng phiếu). Thay mục 7 của `Ke-hoach-giao-dien-server.md` (đợt GD-05) ở chỗ khác nhau.
 > Căn cứ: CMS cũ `cms_alarm_x64` (commit `523de98`), VMSPro (`Ke-hoach-IO-tren-ban-do.md`), `Kich-ban-nghiep-vu-ban-cu.md` KB-31, 50, 51, 52, `Ke-hoach-luat-canh-bao.md`.
 
@@ -163,8 +163,8 @@ Ghi như Luật / Camera: trạng thái bất biến → áp luật → khác bi
 | **MAP-05** | Trang sửa: đặt mục, thuộc tính, nhãn, hàng rào, thư viện icon, hoàn tác, lưu. **Dừng cho chủ dự án F5** | resx | 11 tệp, 2 400 dòng |
 | **MAP-06** | Báo động: dải, nhảy, nhấp nháy, lệnh thử; số mục ở hộp xoá; xoá kênh ⇒ đọc lại; hồ sơ review; tài liệu mục 7 | `DemoDeviceCatalog`, `Devices.cs`, `DeviceDialogs`, `CamerasPage` / `CameraDialogs`, resx | 12 tệp, 1 300 dòng |
 
-- LCB-05 đã commit `72f3799` (hết vướng). **Vướng mới (2026-11-25):** ba phiếu bố cục của Codex chưa commit, chờ kiểm tra (`tasks/2026-11-25-{mainform,devices,cameras}-layout.md`) đang sửa `Strings*.resx`, `MainForm*`,
-  `OverviewPage`, `DevicesPage`, `CamerasPage`, `InfoCard` — trùng MAP-04 (resx) và MAP-06 (`CamerasPage`, resx) ⇒ **MAP-04 chỉ bắt đầu sau khi ba phiếu đó được kiểm và commit** (hoặc chủ dự án cho phép làm chồng).
+- LCB-05 đã commit `72f3799` (hết vướng). **Vướng mới (2026-11-25):** ba phiếu bố cục của Codex chưa commit (`tasks/2026-11-25-{mainform,devices,cameras}-layout.md`; Claude kiểm: camera Đạt, hai phiếu kia Cần sửa) đang sửa `Strings*.resx`, `MainForm*`,
+  `OverviewPage`, `DevicesPage`, `CamerasPage`, `InfoCard` — trùng MAP-04 (resx) và MAP-06 (`CamerasPage`, resx) ⇒ 04b bắt đầu sau khi ba phiếu đó commit — **đã commit `3485ada`** (2026-11-25); bản sửa D1 / D2 của Claude ở `DevicesPage` không chạm tệp của 04b.
   MAP-01…MAP-03 không chạm tệp nào của chúng.
 - Mỗi phiếu tự build + test xanh, ghi Kết quả; không commit khi chưa được yêu cầu. Từ MAP-02 CSDL dev phải **Cập nhật lược đồ**.
 

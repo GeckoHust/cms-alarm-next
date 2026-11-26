@@ -2989,4 +2989,101 @@ Phiên bản {0}
   <data name="Cam_FilterType" xml:space="preserve"><value>Loại camera</value></data>
   <data name="Cam_MetadataUnavailable" xml:space="preserve"><value>Chưa có dữ liệu</value></data>
   <data name="Cam_NotApplicable" xml:space="preserve"><value>Không áp dụng</value></data>
+  <data name="Op_MapAdd" xml:space="preserve"><value>Thêm bản đồ</value></data>
+  <data name="Op_MapEdit" xml:space="preserve"><value>Sửa bản đồ</value></data>
+  <data name="Op_MapDelete" xml:space="preserve"><value>Xoá bản đồ</value></data>
+  <data name="Map_Search" xml:space="preserve"><value>Tìm bản đồ…</value></data>
+  <data name="Map_SiteCommon" xml:space="preserve"><value>(Chung)</value></data>
+  <data name="Map_EditTitle" xml:space="preserve"><value>Sửa bản đồ — {0}</value></data>
+  <data name="Map_SecImage" xml:space="preserve"><value>Ảnh nền</value></data>
+  <data name="Map_ChooseImage" xml:space="preserve"><value>Chọn ảnh…</value></data>
+  <data name="Map_RemoveImage" xml:space="preserve"><value>Bỏ ảnh</value></data>
+  <data name="Map_NoParent" xml:space="preserve"><value>(Không có — bản đồ gốc)</value></data>
+  <data name="Map_ParentMissing" xml:space="preserve"><value>(Bản đồ cha không còn)</value></data>
+  <data name="Map_ImageFilter" xml:space="preserve"><value>Ảnh PNG, JPG, BMP</value></data>
+  <data name="Map_ImageNew" xml:space="preserve"><value>Ảnh mới: {0} (lưu để áp dụng)</value></data>
+  <data name="Map_ImageRemoved" xml:space="preserve"><value>Sẽ bỏ ảnh nền khi lưu</value></data>
+  <data name="Map_ImageNone" xml:space="preserve"><value>Chưa có ảnh nền</value></data>
+  <data name="Map_ImageAspectWarning" xml:space="preserve"><value>Ảnh mới khác tỉ lệ ảnh cũ: các biểu tượng đã đặt có thể bị lệch, cần xem lại vị trí.</value></data>
+  <data name="Map_MoveUp" xml:space="preserve"><value>Lên</value></data>
+  <data name="Map_MoveDown" xml:space="preserve"><value>Xuống</value></data>
+  <data name="Map_Fit" xml:space="preserve"><value>Vừa khung</value></data>
+  <data name="Map_Labels" xml:space="preserve"><value>Nhãn</value></data>
+  <data name="Map_ImageLoadFailed" xml:space="preserve"><value>Không mở được ảnh nền của bản đồ này</value></data>
+  <data name="Map_IconLoadFailed" xml:space="preserve"><value>Không mở được icon tự thêm của bản đồ</value></data>
+  <data name="Map_ImageLoading" xml:space="preserve"><value>Đang tải ảnh nền…</value></data>
+  <data name="Map_NotLoaded" xml:space="preserve"><value>Chưa đọc được danh mục bản đồ (đang thử lại)</value></data>
+  <data name="Map_NoMaps" xml:space="preserve"><value>Chưa có bản đồ nào. Bấm "Thêm bản đồ" (cần đăng nhập) để tạo.</value></data>
+  <data name="Map_NoImage" xml:space="preserve"><value>Bản đồ này chưa có ảnh nền</value></data>
+  <data name="Map_ObjectsNotLoaded" xml:space="preserve"><value>Chưa đọc được danh mục thiết bị / camera: các mục hiện "?"</value></data>
+  <data name="Map_NoGateway" xml:space="preserve"><value>Đọc từ CSDL {0}. Chưa có Device Gateway nên mọi đầu vào / đầu ra hiện "Chưa rõ" (?)</value></data>
+  <data name="Map_DeleteBlocked" xml:space="preserve"><value>Bản đồ "{0}" còn {1} bản đồ con. Chuyển hoặc xoá bản đồ con trước.</value></data>
+  <data name="Map_DeleteConfirm" xml:space="preserve"><value>Xoá hẳn bản đồ "{0}"? Bản đồ có {1} mục; {2} liên kết từ bản đồ khác sẽ bị gỡ. Không khôi phục được.</value></data>
+  <data name="Map_OpenRules" xml:space="preserve"><value>Mở trang Luật</value></data>
+  <data name="Map_OpenDevices" xml:space="preserve"><value>Mở trang Thiết bị</value></data>
+  <data name="Map_OpenCameras" xml:space="preserve"><value>Mở trang Camera</value></data>
+  <data name="Map_OpenMap" xml:space="preserve"><value>Vào bản đồ</value></data>
+  <data name="Map_InfoKind" xml:space="preserve"><value>Loại</value></data>
+  <data name="Map_InfoDevice" xml:space="preserve"><value>Thiết bị</value></data>
+  <data name="Map_InfoChannel" xml:space="preserve"><value>Kênh</value></data>
+  <data name="Map_InfoSite" xml:space="preserve"><value>Site</value></data>
+  <data name="Map_InfoRules" xml:space="preserve"><value>Số luật</value></data>
+  <data name="Map_InfoState" xml:space="preserve"><value>Trạng thái</value></data>
+  <data name="Map_SumTotal" xml:space="preserve"><value>{0} mục</value></data>
+  <data name="Map_SumAlarm" xml:space="preserve"><value>{0} báo động</value></data>
+  <data name="Map_SumActive" xml:space="preserve"><value>{0} kích hoạt</value></data>
+  <data name="Map_SumDisconnected" xml:space="preserve"><value>{0} mất kết nối</value></data>
+  <data name="Map_SumUnknown" xml:space="preserve"><value>{0} chưa rõ</value></data>
+  <data name="Map_SumDisabled" xml:space="preserve"><value>{0} tắt / bỏ qua</value></data>
+  <data name="MapKind_Input" xml:space="preserve"><value>Đầu vào</value></data>
+  <data name="MapKind_Output" xml:space="preserve"><value>Đầu ra</value></data>
+  <data name="MapKind_Camera" xml:space="preserve"><value>Camera</value></data>
+  <data name="MapKind_Map" xml:space="preserve"><value>Liên kết bản đồ</value></data>
+  <data name="MapVisual_NotLoaded" xml:space="preserve"><value>Chưa đọc được</value></data>
+  <data name="MapVisual_Gone" xml:space="preserve"><value>Đã xoá</value></data>
+  <data name="MapVisual_Empty" xml:space="preserve"><value>Chưa có mục</value></data>
+  <data name="MapVisual_Disabled" xml:space="preserve"><value>Đã tắt</value></data>
+  <data name="MapVisual_Bypassed" xml:space="preserve"><value>Bỏ qua</value></data>
+  <data name="MapVisual_Alarm" xml:space="preserve"><value>Báo động</value></data>
+  <data name="MapVisual_Disconnected" xml:space="preserve"><value>Mất kết nối</value></data>
+  <data name="MapVisual_Unknown" xml:space="preserve"><value>Chưa rõ</value></data>
+  <data name="MapVisual_Active" xml:space="preserve"><value>Đang kích hoạt</value></data>
+  <data name="MapVisual_Normal" xml:space="preserve"><value>Bình thường</value></data>
+  <data name="MapVisual_On" xml:space="preserve"><value>Đang bật</value></data>
+  <data name="MapVisual_Off" xml:space="preserve"><value>Đang tắt</value></data>
+  <data name="MapField_Name" xml:space="preserve"><value>Tên bản đồ</value></data>
+  <data name="MapField_Site" xml:space="preserve"><value>Site</value></data>
+  <data name="MapField_Parent" xml:space="preserve"><value>Bản đồ cha</value></data>
+  <data name="MapField_SortOrder" xml:space="preserve"><value>Thứ tự</value></data>
+  <data name="MapField_Note" xml:space="preserve"><value>Ghi chú</value></data>
+  <data name="MapField_Image" xml:space="preserve"><value>Ảnh nền</value></data>
+  <data name="MapField_Items" xml:space="preserve"><value>Mục trên bản đồ</value></data>
+  <data name="MapIssue_NameRequired" xml:space="preserve"><value>Chưa nhập tên</value></data>
+  <data name="MapIssue_TextTooLong" xml:space="preserve"><value>Quá dài</value></data>
+  <data name="MapIssue_NameDuplicate" xml:space="preserve"><value>Đã có bản đồ cùng tên trong cùng site và cùng bản đồ cha</value></data>
+  <data name="MapIssue_SiteNotFound" xml:space="preserve"><value>Site không còn</value></data>
+  <data name="MapIssue_ParentNotFound" xml:space="preserve"><value>Bản đồ cha không còn</value></data>
+  <data name="MapIssue_ParentCycle" xml:space="preserve"><value>Không chọn được chính nó hoặc bản đồ con của nó làm bản đồ cha</value></data>
+  <data name="MapIssue_ImageUnsupported" xml:space="preserve"><value>Không phải ảnh PNG / JPG / BMP, hoặc tệp ảnh hỏng</value></data>
+  <data name="MapIssue_ImageTooLarge" xml:space="preserve"><value>Tệp ảnh lớn hơn 20 MB</value></data>
+  <data name="MapIssue_ImageTooManyPixels" xml:space="preserve"><value>Ảnh lớn hơn 40 megapixel</value></data>
+  <data name="MapIssue_TooManyItems" xml:space="preserve"><value>Quá nhiều mục trên một bản đồ</value></data>
+  <data name="MapIssue_ObjectInvalid" xml:space="preserve"><value>Mục không hợp lệ</value></data>
+  <data name="MapIssue_ObjectDuplicate" xml:space="preserve"><value>Đối tượng đã có trên bản đồ này</value></data>
+  <data name="MapIssue_ObjectNotFound" xml:space="preserve"><value>Thiết bị, camera hoặc bản đồ đích không còn</value></data>
+  <data name="MapIssue_PositionInvalid" xml:space="preserve"><value>Vị trí nằm ngoài ảnh nền</value></data>
+  <data name="MapIssue_IconInvalid" xml:space="preserve"><value>Icon không hợp lệ hoặc đã bị xoá</value></data>
+  <data name="MapIssue_IconSizeInvalid" xml:space="preserve"><value>Cỡ icon không hợp lệ</value></data>
+  <data name="MapIssue_LabelInvalid" xml:space="preserve"><value>Nhãn không hợp lệ</value></data>
+  <data name="MapIssue_FenceNotAllowed" xml:space="preserve"><value>Chỉ đầu vào có hàng rào</value></data>
+  <data name="MapIssue_FencePointsInvalid" xml:space="preserve"><value>Điểm hàng rào không hợp lệ</value></data>
+  <data name="MapIssue_FenceWidthInvalid" xml:space="preserve"><value>Độ dày hàng rào không hợp lệ</value></data>
+  <data name="MapIssue_HasChildren" xml:space="preserve"><value>Còn bản đồ con — chuyển hoặc xoá bản đồ con trước</value></data>
+  <data name="MapIssue_OrderInvalid" xml:space="preserve"><value>Danh sách đổi thứ tự không hợp lệ (danh mục vừa đổi, thử lại)</value></data>
+  <data name="MapIssue_IconImageInvalid" xml:space="preserve"><value>Icon phải là ảnh PNG nhỏ</value></data>
+  <data name="MapIssue_TooManyIcons" xml:space="preserve"><value>Quá nhiều icon tự thêm</value></data>
+  <data name="MapIssue_NotFound" xml:space="preserve"><value>Bản đồ không còn</value></data>
+  <data name="MapIssue_ModifiedElsewhere" xml:space="preserve"><value>Bản đồ vừa được sửa ở nơi khác — đóng hộp và mở lại để lấy bản mới</value></data>
+  <data name="MapIssue_PermissionDenied" xml:space="preserve"><value>Không có quyền sửa bản đồ</value></data>
+  <data name="MapIssue_SourceUnavailable" xml:space="preserve"><value>Chưa đọc được danh mục bản đồ — chưa ghi được</value></data>
 </root>

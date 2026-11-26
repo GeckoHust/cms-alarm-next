@@ -30,7 +30,7 @@ public static class PageCatalog
     public static IReadOnlyList<PageDefinition> All { get; } =
     [
         new(Overview, "Page_Overview", IconChar.Gauge, c => new OverviewPage(c)),
-        new(Map, "Page_Map", IconChar.Map, _ => new PlannedPage("Page_Map", "Planned_Map", "GD-05", "6, 7")),
+        new(Map, "Page_Map", IconChar.Map, c => new MapPage(c)),
         new(Devices, "Page_Devices", IconChar.Microchip, c => new DevicesPage(c)),
         new(Rules, "Page_Rules", IconChar.Bell, c => new RulesPage(c)),
         new(Cameras, "Page_Cameras", IconChar.Video, c => new CamerasPage(c)),
