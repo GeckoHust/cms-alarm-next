@@ -55,6 +55,13 @@ trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật 
   email, Zalo ID bị che và không tìm được.
 - Xoá kênh DI xoá luôn luật của kênh, xoá kênh DO gỡ output khỏi luật (CSDL: khoá ngoại CASCADE); nhật ký ghi từng luật. Danh mục luật chưa nạp được thì **không cho xoá kênh**.
 
+## Bản đồ (MAP-04)
+
+- `MapCatalogs` dựng danh mục bản đồ thật của lõi. Có CSDL: bảng `maps`, `map_items`, `map_images`, `map_icons` — cần "Cập nhật lược đồ". `--no-db`: trong bộ nhớ, có bản đồ mẫu (`DemoMaps`: tổng thể, toà nhà hai tầng,
+  kho chưa có ảnh; ảnh nền vẽ bằng mã). `--legacy-db`: trong bộ nhớ, trống — không trộn bản đồ giả với thiết bị thật.
+- Báo động trên bản đồ chưa có nguồn thật (G1-A4): bảng báo động trống, không tự phát báo động giả.
+- Đầu vào mẫu DI0, DI1 là NC mà mức mẫu là 0 nên hiện "Đang kích hoạt" — đúng luật NO / NC.
+
 ## Trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc)
 
 1. Tạo bản sao (máy dev, không ghi vào CSDL gốc): `.\scripts\dev\New-CmsAlarmNextDb.ps1` → `monitoringdb` ⇒ `cmsalarm_next`.

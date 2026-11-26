@@ -3,6 +3,7 @@ using CmsAlarmNext.Core.EventAlarm.Ports;
 using CmsAlarmNext.Core.Media.Ports;
 using CmsAlarmNext.Core.Notification.Ports;
 using CmsAlarmNext.Server.EventAlarm;
+using CmsAlarmNext.Server.Maps;
 using CmsAlarmNext.Server.Media;
 using CmsAlarmNext.Server.Notification;
 using CmsAlarmNext.Server.Ui.Data;
@@ -23,13 +24,15 @@ internal sealed class DemoEnvironment : IDisposable
     private readonly DemoDeviceCatalog _devices;
     private readonly CameraCatalog _cameras;
     private readonly AlarmCatalogs _alarms;
+    private readonly MapCatalogs _maps;
 
-    private DemoEnvironment(DemoLogFeed logs, DemoDeviceCatalog devices, CameraCatalog cameras, AlarmCatalogs alarms, UiServices services)
+    private DemoEnvironment(DemoLogFeed logs, DemoDeviceCatalog devices, CameraCatalog cameras, AlarmCatalogs alarms, MapCatalogs maps, UiServices services)
     {
         _logs = logs;
         _devices = devices;
         _cameras = cameras;
         _alarms = alarms;
+        _maps = maps;
         Services = services;
     }
 
@@ -43,6 +46,8 @@ internal sealed class DemoEnvironment : IDisposable
 
     internal AlarmCatalogs AlarmCatalogs => _alarms;
 
+    internal MapCatalogs MapCatalogs => _maps;
+
     /// <param name="deviceCount">Số thiết bị mẫu (thử lưới lớn: tham số dòng lệnh <c>--demo-devices=5000</c>).</param>
     /// <param name="startBackgroundLog">false = không chạy bộ hẹn giờ nền (log mẫu, giả lập thiết bị) — dùng cho test.</param>
     /// <param name="legacyDevices">Có ⇒ trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc) thay danh mục mẫu; các trang khác vẫn dữ liệu mẫu.</param>
@@ -54,6 +59,7 @@ internal sealed class DemoEnvironment : IDisposable
     /// <param name="cameraFactory">Có ⇒ trang Camera đọc / ghi CSDL và chạy VMS Core (CAM-05) thay camera mẫu.</param>
     /// <param name="ruleStore">Có ⇒ luật cảnh báo lưu CSDL (LCB-03); null ⇒ bộ nhớ, có luật mẫu (trừ <paramref name="legacyDevices"/>).</param>
     /// <param name="contactStore">Có ⇒ danh bạ lưu CSDL (LCB-03); null ⇒ bộ nhớ, có người nhận mẫu (trừ <paramref name="legacyDevices"/>).</param>
+    /// <param name="mapStores">Có ⇒ bản đồ lưu CSDL (MAP-04); null ⇒ bộ nhớ, có bản đồ mẫu khi thiết bị cũng là mẫu.</param>
     public static DemoEnvironment Create(
         TimeProvider? time = null,
         string? preferencesPath = null,
@@ -66,7 +72,8 @@ internal sealed class DemoEnvironment : IDisposable
         Devices.IDeviceStore? deviceStore = null,
         Func<ISiteDirectory, DemoAuditFeed, DemoLogFeed, CameraCatalog>? cameraFactory = null,
         IRuleStore? ruleStore = null,
-        IContactStore? contactStore = null)
+        IContactStore? contactStore = null,
+        MapStores? mapStores = null)
     {
         time ??= TimeProvider.System;
         var logs = new DemoLogFeed(time, startBackgroundLog);
@@ -78,7 +85,6 @@ internal sealed class DemoEnvironment : IDisposable
         bool DevicesLoaded() => legacyDevices is not null || devices.IsLoaded;
         var sites = new DeviceSiteDirectory(deviceCatalog, DevicesLoaded);
         var cameras = cameraFactory?.Invoke(sites, audit, logs) ?? DemoCameras.Create(sites, audit, logs, time);
-        devices.SiteInUseElsewhere = cameras.IsSiteInUse;
         if (legacyDevices is null)
         {
             contactStore ??= DemoContacts.CreateStore();
@@ -88,12 +94,21 @@ internal sealed class DemoEnvironment : IDisposable
             {
                 ruleStore ??= DemoRules.CreateStore(devices, cameras, sampleContacts);
             }
+
+            // Bản đồ mẫu cũng vậy
+            if (deviceStore is null)
+            {
+                mapStores ??= DemoMaps.CreateStores(devices, cameras);
+            }
         }
 
         var alarms = new AlarmCatalogs(
             ruleStore, contactStore, new DevicePointDirectory(deviceCatalog, DevicesLoaded), new RuleCameraDirectory(cameras),
             (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
         devices.RuleUsage = alarms;
+        var maps = new MapCatalogs(mapStores, deviceCatalog, DevicesLoaded, cameras, sites, alarms.Rules,
+            (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
+        devices.SiteInUseElsewhere = site => cameras.IsSiteInUse(site) || maps.IsSiteInUse(site);
         var services = new UiServices(
             Status: new DemoServerStatusSource(time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus, cameras.GetHealth),
             Logs: logs,
@@ -102,6 +117,7 @@ internal sealed class DemoEnvironment : IDisposable
             Cameras: cameras,
             Contacts: new ContactCatalog(alarms),
             Rules: new RuleCatalog(alarms, deviceCatalog, DevicesLoaded, cameras),
+            Maps: new MapCatalog(maps, alarms, deviceCatalog, DevicesLoaded, cameras),
             Auth: authFactory?.Invoke(audit, logs) ?? new DemoAdminAuthService(audit),
             Preferences: new JsonUiPreferencesStore(preferencesPath ?? JsonUiPreferencesStore.DefaultFilePath),
             Errors: logs,
@@ -110,7 +126,7 @@ internal sealed class DemoEnvironment : IDisposable
             DeviceSourceName: legacyDevices?.DatabaseName ?? devices.StoreName,
             DatabaseSetup: databaseSetup,
             DeviceSourceWritable: legacyDevices is null && devices.StoreName is not null);
-        return new DemoEnvironment(logs, devices, cameras, alarms, services);
+        return new DemoEnvironment(logs, devices, cameras, alarms, maps, services);
     }
 
     public void Dispose()
@@ -124,6 +140,11 @@ internal sealed class DemoEnvironment : IDisposable
         if (!Task.Run(async () => await _alarms.DisposeAsync().ConfigureAwait(false)).Wait(AlarmShutdownTimeout))
         {
             _logs.Report("Dừng nạp danh mục luật", new TimeoutException("Chưa dừng xong sau 5 giây — bỏ qua"));
+        }
+
+        if (!Task.Run(async () => await _maps.DisposeAsync().ConfigureAwait(false)).Wait(AlarmShutdownTimeout))
+        {
+            _logs.Report("Dừng nạp danh mục bản đồ", new TimeoutException("Chưa dừng xong sau 5 giây — bỏ qua"));
         }
 
         _devices.Dispose();

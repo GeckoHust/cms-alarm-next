@@ -4,11 +4,11 @@ namespace CmsAlarmNext.Server.Ui.Preferences;
 
 /// <summary>
 /// Sở thích giao diện theo người dùng Windows (không phải cấu hình máy / nghiệp vụ).
-/// <paramref name="Devices"/>, <paramref name="Cameras"/>, <paramref name="Rules"/>: lựa chọn của từng trang; null = chưa có / giữ nguyên khi ghi (xem
+/// <paramref name="Devices"/>, <paramref name="Cameras"/>, <paramref name="Rules"/>, <paramref name="Map"/>: lựa chọn của từng trang; null = chưa có / giữ nguyên khi ghi (xem
 /// <see cref="IUiPreferencesStore.Save"/>).
 /// </summary>
 public sealed record UiPreferences(
-    string Language, DevicesPagePreferences? Devices = null, CamerasPagePreferences? Cameras = null, RulesPagePreferences? Rules = null)
+    string Language, DevicesPagePreferences? Devices = null, CamerasPagePreferences? Cameras = null, RulesPagePreferences? Rules = null, MapPagePreferences? Map = null)
 {
     public static UiPreferences Default { get; } = new("vi");
 }
@@ -35,6 +35,15 @@ public sealed record RulesPagePreferences(
     IReadOnlyDictionary<string, bool>? Columns = null,
     string? SortColumn = null,
     bool SortAscending = true);
+
+/// <summary>Lựa chọn của người dùng trên trang Bản đồ (MAP-04).</summary>
+/// <param name="LastMap">Bản đồ mở gần nhất; null = chưa mở.</param>
+/// <param name="AutoJump">Tự chuyển tới bản đồ có báo động.</param>
+/// <param name="HoldSeconds">Giữ nhấp nháy bao lâu (5–3600; ngoài khoảng thì bộ giữ báo động tự kẹp).</param>
+public sealed record MapPagePreferences(Guid? LastMap = null, bool AutoJump = true, bool ShowLabels = true, int HoldSeconds = MapPagePreferences.DefaultHoldSeconds)
+{
+    public const int DefaultHoldSeconds = 60;
+}
 
 public interface IUiPreferencesStore
 {
@@ -88,12 +97,13 @@ public sealed class JsonUiPreferencesStore(string filePath) : IUiPreferencesStor
     public void Save(UiPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
-        if (preferences.Devices is null || preferences.Cameras is null || preferences.Rules is null)
+        if (preferences.Devices is null || preferences.Cameras is null || preferences.Rules is null || preferences.Map is null)
         {
             var saved = Load();
             preferences = preferences with
             {
                 Devices = preferences.Devices ?? saved.Devices, Cameras = preferences.Cameras ?? saved.Cameras, Rules = preferences.Rules ?? saved.Rules,
+                Map = preferences.Map ?? saved.Map,
             };
         }
 

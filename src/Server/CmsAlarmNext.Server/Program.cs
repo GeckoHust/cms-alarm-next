@@ -4,6 +4,7 @@ using CmsAlarmNext.Core.Media.UseCases;
 using CmsAlarmNext.Infrastructure.Audit;
 using CmsAlarmNext.Infrastructure.Database;
 using CmsAlarmNext.Infrastructure.EventAlarm;
+using CmsAlarmNext.Infrastructure.Maps;
 using CmsAlarmNext.Infrastructure.Media;
 using CmsAlarmNext.Infrastructure.Notification;
 using CmsAlarmNext.Infrastructure.Security;
@@ -12,6 +13,7 @@ using CmsAlarmNext.Server.Demo;
 using CmsAlarmNext.Server.Devices;
 using CmsAlarmNext.Server.Identity;
 using CmsAlarmNext.Server.Legacy;
+using CmsAlarmNext.Server.Maps;
 using CmsAlarmNext.Server.Media;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Shell;
@@ -88,10 +90,13 @@ internal static class Program
             cameraFactory: cameraFactory,
             // LCB-03: cùng điều kiện với thiết bị (khoá ngoại luật → kênh). Không thì luật và danh bạ nằm trong bộ nhớ
             ruleStore: deviceStore is null ? null : new EfRuleStore(databaseOptions!),
-            contactStore: deviceStore is null ? null : new EfContactStore(databaseOptions!));
+            contactStore: deviceStore is null ? null : new EfContactStore(databaseOptions!),
+            // MAP-04: cùng điều kiện (khoá ngoại mục bản đồ → kênh, camera)
+            mapStores: deviceStore is null ? null : new MapStores(new EfMapStore(databaseOptions!), new EfMapImageStore(databaseOptions!)));
         demo.DeviceCatalog.StartLoading();
         demo.CameraCatalog.Start();
         demo.AlarmCatalogs.Start();
+        demo.MapCatalogs.Start();
         if (startup.Error is not null)
         {
             demo.Errors.Report("Cấu hình CSDL", new InvalidOperationException(startup.Error));
