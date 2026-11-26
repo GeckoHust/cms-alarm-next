@@ -3,6 +3,7 @@ using CmsAlarmNext.Core.EventAlarm.Model;
 using CmsAlarmNext.Core.Maps.Model;
 using CmsAlarmNext.Core.Maps.UseCases;
 using CmsAlarmNext.MapView;
+using CmsAlarmNext.MapView.Editing;
 using CmsAlarmNext.Server.Ui.Controls;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
@@ -18,7 +19,7 @@ namespace CmsAlarmNext.Server.Ui.Pages;
 /// <summary>
 /// Trang Bản đồ, giám sát (MAP-04, kế hoạch bản đồ mục 3.6 phần Xem và Quản lý bản đồ): cây bản đồ, khung vẽ, đường dẫn, phóng, nhãn, dòng trạng thái, thông tin mục; thêm / sửa / xoá / đổi
 /// thứ tự bản đồ. Xem không cần đăng nhập; ghi cần <c>map.edit</c> và lõi kiểm lại. Trang không chứa luật trạng thái: mọi màu / chữ đến từ <see cref="IMapCatalog.CreateStateView"/>, một lượt
-/// làm mới dùng một ảnh chụp. Sửa mục trên bản đồ (MAP-05), dải báo động và tự chuyển (MAP-06) chưa có.
+/// làm mới dùng một ảnh chụp. Chế độ Sửa (MAP-05): đặt / dời / gỡ mục, thuộc tính, hàng rào, hoàn tác, lưu cả bản đồ theo <c>revision</c>. Dải báo động và tự chuyển (MAP-06) chưa có.
 /// </summary>
 internal sealed class MapPage : PageForm
 {
@@ -34,6 +35,17 @@ internal sealed class MapPage : PageForm
     private readonly Button _deleteButton = UiGrid.Danger();
     private readonly Button _upButton = UiGrid.Button();
     private readonly Button _downButton = UiGrid.Button();
+    private readonly Button _layoutButton = UiGrid.Primary();
+    private readonly Button _addChildButton = UiGrid.Button();
+    private readonly Button _iconsButton = UiGrid.Button();
+    private readonly Button _saveButton = UiGrid.Primary();
+    private readonly Button _cancelEditButton = UiGrid.Button();
+    private readonly Button _undoButton = UiGrid.Button();
+    private readonly Button _redoButton = UiGrid.Button();
+    private readonly FlowLayoutPanel _viewTools = new() { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
+    private readonly FlowLayoutPanel _editTools = new() { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty, Visible = false };
+    private readonly MapEditPanel _editPanel = new() { Dock = DockStyle.Right, Visible = false };
+    private readonly Func<UiOperation, AdminUser?> _requireActor;
     private readonly Label _noticeLabel = new();
     private readonly MapTreePanel _treePanel = new();
     private readonly FlowLayoutPanel _pathBar = new();
@@ -61,10 +73,17 @@ internal sealed class MapPage : PageForm
     private SceneKey? _selectedItem;
     private string? _pathKey;
     private MapPagePreferences _preferences;
+    private MapEditor? _editor;
+    private MapRow? _editingRow;
+    private HashSet<SceneKey> _placed = [];
+    private bool _saving;
+    private bool? _toolsEditing;
 
-    public MapPage(PageContext context)
+    /// <param name="requireActor">Đăng nhập + quyền cho một thao tác; null = hỏi qua cửa đăng nhập của trang (test thay bằng hàm giả).</param>
+    public MapPage(PageContext context, Func<UiOperation, AdminUser?>? requireActor = null)
     {
         _context = context;
+        _requireActor = requireActor ?? (operation => context.Gate.Require(FindForm(), operation) ? context.Session.CurrentUser : null);
         _catalog = context.Services.Maps;
         _info = new MapInfoPanel(context);
         _preferences = LoadPreferences();
@@ -83,6 +102,32 @@ internal sealed class MapPage : PageForm
         _titleLabel.Margin = new Padding(0, 4, 0, 6);
         var tools = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
         UiTheme.StyleSecondary(_editButton);
+        UiTheme.StyleSecondary(_iconsButton);
+        UiTheme.StyleSecondary(_layoutButton);
+        UiTheme.StyleSecondary(_addChildButton);
+        UiIcons.Set(_addChildButton, IconChar.Sitemap);
+        UiTheme.StyleSecondary(_cancelEditButton);
+        UiTheme.StyleSecondary(_undoButton);
+        UiTheme.StyleSecondary(_redoButton);
+        UiIcons.Set(_layoutButton, IconChar.PenRuler);
+        UiIcons.Set(_iconsButton, IconChar.Icons);
+        UiIcons.Set(_saveButton, IconChar.FloppyDisk);
+        UiIcons.Set(_cancelEditButton, IconChar.Xmark);
+        UiIcons.Set(_undoButton, IconChar.RotateLeft);
+        UiIcons.Set(_redoButton, IconChar.RotateRight);
+        // Nút Lưu bị tắt: WinForms giữ nền màu nhấn nên trông như vẫn bấm được — tắt thì tô kiểu nút phụ (như hộp thiết bị). Không làm vậy với nút bật / tắt theo
+        // ảnh nền đang tải: đổi kiểu dồn dập lúc chuyển bản đồ liên tục làm GDI+ báo "Object is currently in use elsewhere" (thấy ở test 200 lần chuyển, chưa rõ gốc)
+        _saveButton.EnabledChanged += (_, _) =>
+        {
+            if (_saveButton.Enabled)
+            {
+                UiTheme.StylePrimary(_saveButton);
+            }
+            else
+            {
+                UiTheme.StyleSecondary(_saveButton);
+            }
+        };
         UiTheme.StyleSecondary(_upButton);
         UiTheme.StyleSecondary(_downButton);
         UiIcons.Set(_addButton, IconChar.Plus);
@@ -90,7 +135,9 @@ internal sealed class MapPage : PageForm
         UiIcons.Set(_deleteButton, IconChar.TrashCan);
         UiIcons.Set(_upButton, IconChar.ArrowUp);
         UiIcons.Set(_downButton, IconChar.ArrowDown);
-        tools.Controls.AddRange([_addButton, _editButton, _deleteButton, _upButton, _downButton]);
+        _viewTools.Controls.AddRange([_layoutButton, _addButton, _addChildButton, _editButton, _deleteButton, _upButton, _downButton]);
+        _editTools.Controls.AddRange([_undoButton, _redoButton, _cancelEditButton, _saveButton]);
+        tools.Controls.AddRange([_viewTools, _editTools, _iconsButton]);
         header.Controls.Add(_titleLabel, 0, 0);
         header.Controls.Add(tools, 1, 0);
 
@@ -151,6 +198,7 @@ internal sealed class MapPage : PageForm
         var view = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.PageBackground };
         view.Controls.Add(_canvas);
         view.Controls.Add(_info);
+        view.Controls.Add(_editPanel);
         view.Controls.Add(viewBar);
 
         Controls.Add(view);
@@ -162,6 +210,8 @@ internal sealed class MapPage : PageForm
 
         _treePanel.MapSelected += (_, id) => OpenMap(id);
         _addButton.Click += async (_, _) => await AddMapAsync();
+        _addChildButton.Click += async (_, _) => await AddChildAsync(_current);
+        _treePanel.AddChildRequested += async (_, id) => await AddChildAsync(id);
         _editButton.Click += async (_, _) => await EditMapAsync();
         _deleteButton.Click += async (_, _) => await DeleteMapAsync();
         _upButton.Click += async (_, _) => await MoveAsync(-1);
@@ -186,7 +236,18 @@ internal sealed class MapPage : PageForm
         };
         _info.OpenMapRequested += (_, id) => OpenMap(id);
         _info.Closed += (_, _) => _selectedItem = null;
+        _layoutButton.Click += (_, _) => EnterEdit();
+        _iconsButton.Click += (_, _) => OpenIconLibrary();
+        _saveButton.Click += async (_, _) => await SaveEditAsync();
+        _cancelEditButton.Click += (_, _) => CancelEdit();
+        _undoButton.Click += (_, _) => _editor?.Undo();
+        _redoButton.Click += (_, _) => _editor?.Redo();
+        _editPanel.LoadCandidates = LoadCandidates;
+        _editPanel.PlaceRequested += (_, keys) => PlaceAtCenter(keys);
+        _editPanel.DrawFenceRequested += (_, _) => BeginFence();
         _pollTimer.Tick += (_, _) => Poll();
+        Confirm = text => MessageBox.Show(FindForm(), text, UiText.Get("Page_Map"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        Notify = text => MessageBox.Show(FindForm(), text, UiText.Get("Page_Map"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         ResumeLayout(false);
         PerformLayout();
         Poll();
@@ -233,7 +294,14 @@ internal sealed class MapPage : PageForm
         {
             _treePanel.Fill(_state, view.Tree, Sites(), view.Summary);
             UpdateCustomIcons();
-            if (_current is not { } id || !_state.Maps.ContainsKey(id))
+            if (_editor is not null)
+            {
+                // Đang sửa: không tự chuyển bản đồ kể cả khi nó vừa bị xoá ở nơi khác — lưu sẽ báo, người dùng tự quyết
+                _editPanel.FillIcons(_state);
+                _editPanel.RefreshCandidates();
+                _treePanel.Select(_current);
+            }
+            else if (_current is not { } id || !_state.Maps.ContainsKey(id))
             {
                 // Mở lần đầu, hoặc bản đồ đang xem vừa bị xoá ở nơi khác
                 OpenMap(FirstMap(view.Tree), remember: false);
@@ -261,6 +329,17 @@ internal sealed class MapPage : PageForm
             return;
         }
 
+        if (_editor is not null)
+        {
+            if (!ConfirmLeaveEdit())
+            {
+                _treePanel.Select(_current);
+                return;
+            }
+
+            ExitEdit();
+        }
+
         _current = id;
         _failedImage = null;
         HideInfo();
@@ -284,6 +363,11 @@ internal sealed class MapPage : PageForm
         if (disposing)
         {
             _pollTimer.Dispose();
+            if (_editor is not null)
+            {
+                _editor.Changed -= Editor_Changed;
+            }
+
             _imageLoad?.Cancel();
             _imageLoad?.Dispose();
             _imageLoad = null;
@@ -304,12 +388,20 @@ internal sealed class MapPage : PageForm
     {
         _titleLabel.Text = UiText.Get("Page_Map");
         _addButton.Text = UiText.Get("Op_MapAdd");
+        _addChildButton.Text = UiText.Get("Map_AddChild");
         _editButton.Text = UiText.Get("Op_MapEdit");
         _deleteButton.Text = UiText.Get("Op_MapDelete");
         _upButton.Text = UiText.Get("Map_MoveUp");
         _downButton.Text = UiText.Get("Map_MoveDown");
         _fitButton.Text = UiText.Get("Map_Fit");
         _labelsBox.Text = UiText.Get("Map_Labels");
+        _layoutButton.Text = UiText.Get("Op_MapLayout");
+        _iconsButton.Text = UiText.Get("Op_MapIcons");
+        _saveButton.Text = UiText.Get("Common_Save");
+        _cancelEditButton.Text = UiText.Get("Common_Cancel");
+        _undoButton.Text = UiText.Get("Map_Undo");
+        _redoButton.Text = UiText.Get("Map_Redo");
+        _editPanel.Localize();
         _treePanel.Localize();
         _info.Localize();
         UpdateZoomText();
@@ -339,7 +431,8 @@ internal sealed class MapPage : PageForm
 
     private void RefreshMap()
     {
-        var row = _current is { } id ? _state.Maps.GetValueOrDefault(id) : null;
+        // Đang sửa: vẽ bản đang sửa (ảnh nền theo lúc bắt đầu sửa), không phải bản trong danh mục
+        var row = EditingRow ?? (_current is { } id ? _state.Maps.GetValueOrDefault(id) : null);
         var image = row?.Settings.Image;
         MapBackground? background = null;
         var loading = false;
@@ -373,6 +466,11 @@ internal sealed class MapPage : PageForm
         if (_selectedItem is { } selected)
         {
             ShowInfo(selected);
+        }
+
+        if (_editor is not null && row is not null)
+        {
+            UpdateReview(row.Settings);
         }
     }
 
@@ -560,7 +658,11 @@ internal sealed class MapPage : PageForm
         }
 
         // Gồm cả bản đồ con (như số trên cây): bản đồ toà nhà chỉ có liên kết vẫn cho biết bên dưới có gì
-        var text = MapFormat.Summary(_view.Summary(row.Id));
+        // Đang sửa: đếm theo bản đang sửa (mục vừa đặt / gỡ), không theo bản đã lưu
+        var view = _view;
+        var text = MapFormat.Summary(_editor is not null
+            ? MapSummary.Of(row.Settings.Items.Select(i => i.Object).Where(o => o.Kind != MapObjectKind.Map).Select(view.Of))
+            : view.Summary(row.Id));
         _statusLabel.Text = loading ? $"{text} · {UiText.Get("Map_ImageLoading")}" : text;
     }
 
@@ -603,7 +705,30 @@ internal sealed class MapPage : PageForm
     private void UpdateButtons(MapRow? row)
     {
         var loaded = _versions is { MapsLoaded: true };
+        var editing = _editor is not null;
+
+        // Chỉ đặt khi đổi: đặt Visible (kể cả giá trị cũ) làm đo lại cả thanh nút mỗi lần làm mới. Chuyển bản đồ liên tục trong lúc luồng nền giải mã ảnh
+        // từng làm GDI+ báo "Object is currently in use elsewhere" khi đo nút (test 200 lần chuyển, chưa rõ gốc — phiếu MAP-05)
+        if (_toolsEditing != editing)
+        {
+            // Cờ riêng: Control.Visible đọc ra false khi trang chưa hiện, không dùng để so được
+            _toolsEditing = editing;
+            _viewTools.Visible = !editing;
+            _editTools.Visible = editing;
+        }
+        if (_editor is { } editor)
+        {
+            _saveButton.Enabled = !_saving && editor.IsDirty && !editor.IsDragging && !editor.IsDrawingFence;
+            _undoButton.Enabled = !_saving && editor.CanUndo;
+            _redoButton.Enabled = !_saving && editor.CanRedo;
+            _cancelEditButton.Enabled = !_saving;
+            return;
+        }
+
+        // Sửa mục cần ảnh nền đã giải mã (vị trí tính theo kích thước ảnh đã xoay); ảnh không mở được thì vẫn cho sửa trên nền trống
+        _layoutButton.Enabled = loaded && row is not null && (row.Settings.Image is null || row.Settings.Image.Id == _failedImage || _backgrounds.ContainsKey(row.Settings.Image.Id));
         _addButton.Enabled = loaded;
+        _addChildButton.Enabled = loaded && row is not null;
         _editButton.Enabled = loaded && row is not null;
         _deleteButton.Enabled = loaded && row is not null;
         var siblings = row is null ? [] : Siblings(row);
@@ -650,30 +775,45 @@ internal sealed class MapPage : PageForm
 
     // ───────────────────────────── Quản lý bản đồ
 
-    private AdminUser? RequireActor(UiOperation operation) => _context.Gate.Require(FindForm(), operation) ? _context.Session.CurrentUser : null;
+    private AdminUser? RequireActor(UiOperation operation) => _requireActor(operation);
 
     private Task AddMapAsync() => OpenEditorAsync(null);
 
+    /// <summary>Thêm bản đồ con của <paramref name="parentId"/>: điền sẵn cha + site, lưu xong đặt liên kết lên bản đồ cha (nếu để tích).</summary>
+    private Task AddChildAsync(Guid? parentId) =>
+        _editor is null && parentId is { } id && _state.Maps.GetValueOrDefault(id) is { } parent ? OpenEditorAsync(null, parent) : Task.CompletedTask;
+
     private Task EditMapAsync() => _current is { } id && _state.Maps.GetValueOrDefault(id) is { } row ? OpenEditorAsync(row) : Task.CompletedTask;
 
-    /// <summary>Thêm (<paramref name="row"/> null) hoặc sửa. Đăng nhập hỏi ngay khi mở; khi lưu kiểm lại (phiên có thể hết lúc hộp đang mở — huỷ đăng nhập thì hộp vẫn mở, không mất gì).</summary>
-    private Task OpenEditorAsync(MapRow? row)
+    /// <summary>
+    /// Thêm (<paramref name="row"/> null) hoặc sửa. Đăng nhập hỏi ngay khi mở; khi lưu kiểm lại (phiên có thể hết lúc hộp đang mở — huỷ đăng nhập thì hộp vẫn mở, không mất gì).
+    /// <paramref name="parent"/>: thêm bản đồ con nhanh của bản đồ này.
+    /// </summary>
+    private async Task OpenEditorAsync(MapRow? row, MapRow? parent = null)
     {
         var operation = row is null ? UiOperation.MapAdd : UiOperation.MapEdit;
         if (RequireActor(operation) is null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        // Thêm mới: cùng site, cùng cấp với bản đồ đang xem
+        // Thêm mới: cùng site, cùng cấp với bản đồ đang xem; thêm bản đồ con: cha + site của bản đồ cha
         var current = _current is { } id ? _state.Maps.GetValueOrDefault(id) : null;
-        var defaults = MapDraft.Create(string.Empty, current?.Settings.SiteId, current?.Settings.ParentId);
+        var defaults = parent is not null
+            ? MapDraft.Create(string.Empty, parent.Settings.SiteId, parent.Id)
+            : MapDraft.Create(string.Empty, current?.Settings.SiteId, current?.Settings.ParentId);
         using var dialog = new MapEditDialog(row, defaults, _state, Sites(),
             (draft, image) => RequireActor(operation) is { } actor ? _catalog.SaveAsync(row?.Id, row?.Revision ?? 0, draft, image, actor, CancellationToken.None) : null,
-            _context.Services.Errors);
+            _context.Services.Errors,
+            offerLink: parent is not null);
         if (dialog.ShowDialog(FindForm()) == DialogResult.OK && dialog.SavedId is { } saved)
         {
             Poll();
+            if (dialog.PlaceLink && dialog.SavedParent is { } savedParent)
+            {
+                await PlaceLinkAsync(savedParent, saved);
+            }
+
             OpenMap(saved);
         }
         else
@@ -681,8 +821,50 @@ internal sealed class MapPage : PageForm
             // Kể cả khi "nơi khác đã sửa": đọc lại để lấy số phiên bản mới
             Poll();
         }
+    }
 
-        return Task.CompletedTask;
+    /// <summary>
+    /// Lần lưu thứ hai của "Thêm bản đồ con": thêm liên kết tới <paramref name="childId"/> lên bản đồ cha theo <c>revision</c> hiện tại. Lỗi thì bản đồ con vẫn còn — báo rõ để đặt tay.
+    /// </summary>
+    internal async Task<bool> PlaceLinkAsync(Guid parentId, Guid childId)
+    {
+        if (_state.Maps.GetValueOrDefault(parentId) is not { } parent || _state.Maps.GetValueOrDefault(childId) is not { } child)
+        {
+            return false;
+        }
+
+        string reason;
+        if (RequireActor(UiOperation.MapEdit) is not { } actor)
+        {
+            reason = UiText.Get("Map_LinkSignInCancelled");
+        }
+        else
+        {
+            try
+            {
+                var result = await _catalog.SaveAsync(parent.Id, parent.Revision, MapEditBridge.WithLink(parent.Settings, childId), MapImageChange.Keep, actor, CancellationToken.None);
+                if (result.Succeeded)
+                {
+                    Poll();
+                    return true;
+                }
+
+                reason = string.Join("; ", MapFormat.ProblemLines(result));
+            }
+            catch (Exception ex)
+            {
+                _context.Services.Errors.Report(UiText.Get("Map_AddChild"), ex);
+                reason = ex.Message;
+            }
+        }
+
+        if (!IsDisposed)
+        {
+            Poll();
+            Notify(UiText.Format("Map_LinkFailed", child.Settings.Name, parent.Settings.Name, reason));
+        }
+
+        return false;
     }
 
     private async Task DeleteMapAsync()
@@ -767,6 +949,282 @@ internal sealed class MapPage : PageForm
         {
             Poll();
         }
+    }
+
+    // ───────────────────────────── Sửa bản đồ (MAP-05)
+
+    internal MapEditor? Editor => _editor;
+
+    internal MapEditPanel EditPanel => _editPanel;
+
+    internal bool CanEnterEdit => _editor is null && _layoutButton.Enabled;
+
+    internal bool CanSave => _editor is not null && _saveButton.Enabled;
+
+    /// <summary>Hỏi có / không (mặc định hộp thông báo; test thay).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<string, bool> Confirm { get; set; }
+
+    /// <summary>Báo một điều (mặc định hộp thông báo; test thay).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Action<string> Notify { get; set; }
+
+    /// <summary>Bản đồ như đang sửa: thuộc tính và <c>revision</c> lúc bắt đầu sửa, mục theo bản đang sửa.</summary>
+    private MapRow? EditingRow =>
+        _editor is not null && _editingRow is { } row ? row with { Settings = MapEditBridge.Apply(row.Settings, _editor.Items) } : null;
+
+    /// <summary>Vào chế độ sửa bản đồ đang xem (nút "Sửa bản đồ"; test gọi thẳng). false = không vào được hoặc huỷ đăng nhập.</summary>
+    internal bool EnterEdit()
+    {
+        if (_editor is not null || _current is not { } id || _state.Maps.GetValueOrDefault(id) is not { } row || !_layoutButton.Enabled
+            || RequireActor(UiOperation.MapLayout) is null)
+        {
+            return false;
+        }
+
+        _editingRow = row;
+        _editor = new MapEditor(MapEditBridge.ToEdit(row.Settings));
+        _placed = [.. _editor.Items.Keys];
+        _editor.Changed += Editor_Changed;
+        HideInfo();
+        _canvas.SetEditor(_editor);
+        _editPanel.Attach(_editor, Sites(), row.Settings.SiteId, _state);
+        _editPanel.Visible = true;
+        RefreshMap();
+        _canvas.Focus();
+        return true;
+    }
+
+    /// <summary>Nút Huỷ: còn thay đổi thì hỏi.</summary>
+    internal void CancelEdit()
+    {
+        if (!_saving && ConfirmLeaveEdit())
+        {
+            ExitEdit();
+        }
+    }
+
+    /// <summary>Lưu cả bản đồ theo <c>revision</c> lúc bắt đầu sửa. Huỷ đăng nhập ⇒ giữ nguyên thay đổi; nơi khác vừa sửa ⇒ hỏi tải lại hay ở lại.</summary>
+    internal async Task SaveEditAsync()
+    {
+        if (_editor is not { IsDirty: true } editor || _editingRow is not { } original || _saving || editor.IsDragging || editor.IsDrawingFence)
+        {
+            return;
+        }
+
+        if (RequireActor(UiOperation.MapLayout) is not { } actor)
+        {
+            return;
+        }
+
+        // Ghi lại đúng bản đã gửi: sửa tiếp trong lúc đang lưu vẫn là chưa lưu
+        var sent = editor.Items;
+        var draft = MapEditBridge.Apply(original.Settings, sent);
+        _saving = true;
+        UpdateButtons(EditingRow);
+        CatalogWriteResult<MapProblem> result;
+        try
+        {
+            result = await _catalog.SaveAsync(original.Id, original.Revision, draft, MapImageChange.Keep, actor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _saving = false;
+            _context.Services.Errors.Report(UiText.Get("Op_MapLayout"), ex);
+            if (!IsDisposed)
+            {
+                // Không rõ đã lưu hay chưa: giữ thay đổi; nếu thật ra đã lưu, lần lưu sau sẽ báo "nơi khác đã sửa"
+                Notify(UiText.Format("Map_SaveUnknown", ex.Message));
+                Poll();
+                RefreshMap();
+            }
+
+            return;
+        }
+
+        _saving = false;
+        if (IsDisposed || !ReferenceEquals(_editor, editor))
+        {
+            return;
+        }
+
+        if (result.Succeeded)
+        {
+            editor.MarkSaved(sent);
+            Poll();
+            if (_state.Maps.GetValueOrDefault(original.Id) is { } saved)
+            {
+                _editingRow = saved;
+            }
+
+            if (!editor.IsDirty)
+            {
+                ExitEdit();
+            }
+            else
+            {
+                RefreshMap();
+            }
+
+            return;
+        }
+
+        if (result.Problems.Any(p => p.Problem.Issue is MapIssue.ModifiedElsewhere or MapIssue.NotFound))
+        {
+            Poll();
+            if (Confirm(UiText.Get(result.Problems.Any(p => p.Problem.Issue == MapIssue.NotFound) ? "Map_SaveGone" : "Map_SaveConflict")))
+            {
+                // Tải lại: bỏ thay đổi, xem bản mới nhất
+                ExitEdit();
+            }
+            else
+            {
+                RefreshMap();
+            }
+
+            return;
+        }
+
+        var objects = result.Problems.Select(p => p.Problem.Object).OfType<MapObject>().Select(MapSceneBuilder.ToKey).ToList();
+        if (objects.Count > 0)
+        {
+            editor.SelectMany(objects, add: false);
+        }
+
+        RefreshMap();
+        Notify(string.Join(Environment.NewLine, result.Problems.Select(p => p.Problem).Distinct().Select(p =>
+            p.Object is { } o ? $"{MapSceneBuilder.NameOf(o, _state, _catalog.References)}: {MapFormat.Problem(p)}" : MapFormat.Problem(p))));
+    }
+
+    /// <summary>Đặt các đối tượng quanh giữa khung (nút "Đặt các mục đã chọn").</summary>
+    internal int PlaceAtCenter(IReadOnlyList<SceneKey> keys)
+    {
+        if (_editor is null)
+        {
+            return 0;
+        }
+
+        var viewport = _canvas.Viewport;
+        var center = viewport.ToMap(new PointF(viewport.View.Width / 2, viewport.View.Height / 2)).Inside();
+        var placed = _editor.PlaceGrid(keys, center, MapEditBridge.GridStep(viewport, _canvas.DeviceDpi / 96.0));
+        _canvas.Focus();
+        return placed;
+    }
+
+    /// <summary>Vẽ hàng rào cho đầu vào đang chọn (độ dày giữ theo hàng rào cũ nếu có).</summary>
+    internal bool BeginFence()
+    {
+        if (_editor is not { Selection.Count: 1 } editor || editor.Selection.First() is not { Kind: SceneItemKind.Input } key)
+        {
+            return false;
+        }
+
+        var started = editor.BeginFence(key, editor.Items.GetValueOrDefault(key)?.Fence?.Width ?? MapLimits.DefaultFenceWidth);
+        _canvas.Focus();
+        return started;
+    }
+
+    private void ExitEdit()
+    {
+        if (_editor is null)
+        {
+            return;
+        }
+
+        _editor.Changed -= Editor_Changed;
+        _editor = null;
+        _editingRow = null;
+        _placed = [];
+        _canvas.SetEditor(null);
+        _editPanel.Attach(null, [], null, _state);
+        _editPanel.Visible = false;
+        if (_current is { } id && !_state.Maps.ContainsKey(id))
+        {
+            // Bản đồ vừa sửa đã bị xoá ở nơi khác
+            OpenMap(FirstMap(_view?.Tree ?? new MapTree(_state)), remember: false);
+            return;
+        }
+
+        RefreshMap();
+    }
+
+    private bool ConfirmLeaveEdit() => _editor is not { IsDirty: true } || Confirm(UiText.Get("Map_DiscardConfirm"));
+
+    private void Editor_Changed(object? sender, EventArgs e)
+    {
+        if (_editor is null)
+        {
+            return;
+        }
+
+        RefreshMap();
+        var placed = _editor.Items.Keys.ToHashSet();
+        if (!placed.SetEquals(_placed))
+        {
+            _placed = placed;
+            _editPanel.RefreshCandidates();
+        }
+    }
+
+    /// <summary>"Chưa đặt": null = danh mục thiết bị / camera chưa nạp (không phải "không còn gì").</summary>
+    private IReadOnlyList<MapCandidate>? LoadCandidates(Guid? site, string search)
+    {
+        if (_editor is null || _current is not { } id)
+        {
+            return [];
+        }
+
+        if (_versions is not { DevicesLoaded: true, CamerasLoaded: true })
+        {
+            return null;
+        }
+
+        try
+        {
+            var placed = _editor.Items.Keys.Select(MapSceneBuilder.ToObject).ToHashSet();
+            var devices = _context.Services.Devices;
+            return MapEditBridge.Unplaced(id, placed, devices.GetDevices(), devices.GetChannels(), _context.Services.Cameras.GetCameras(), _state, site, search);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private void UpdateReview(MapDraft draft)
+    {
+        var review = _catalog.Review(draft);
+        var lines = review.Warnings.Select(w => new MapReviewLine(
+                w.Object is { } o ? $"{MapSceneBuilder.NameOf(o, _state, _catalog.References)}: {UiText.Get("MapWarning_" + w.Kind)}" : UiText.Get("MapWarning_" + w.Kind),
+                w.Object is { } item ? MapSceneBuilder.ToKey(item) : null))
+            .ToList();
+        if (!review.Complete)
+        {
+            lines.Add(new MapReviewLine(UiText.Get("Map_ReviewIncomplete"), null));
+        }
+
+        if (lines.Count == 0)
+        {
+            lines.Add(new MapReviewLine(UiText.Get("Map_ReviewNone"), null));
+        }
+
+        _editPanel.ShowReview(lines);
+    }
+
+    private void OpenIconLibrary()
+    {
+        if (RequireActor(UiOperation.MapIcons) is null)
+        {
+            return;
+        }
+
+        using var dialog = new MapIconLibraryDialog(
+            () => _catalog.State,
+            (name, png) => RequireActor(UiOperation.MapIcons) is { } actor ? _catalog.AddIconAsync(name, png, actor, CancellationToken.None) : null,
+            id => RequireActor(UiOperation.MapIcons) is { } actor ? _catalog.DeleteIconAsync(id, actor, CancellationToken.None) : null,
+            _context.Services.Errors);
+        dialog.ShowDialog(FindForm());
+        Poll();
     }
 
     // ───────────────────────────── Sở thích

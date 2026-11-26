@@ -2990,7 +2990,7 @@ Version {0}
   <data name="Cam_MetadataUnavailable" xml:space="preserve"><value>No data yet</value></data>
   <data name="Cam_NotApplicable" xml:space="preserve"><value>Not applicable</value></data>
   <data name="Op_MapAdd" xml:space="preserve"><value>Add map</value></data>
-  <data name="Op_MapEdit" xml:space="preserve"><value>Edit map</value></data>
+  <data name="Op_MapEdit" xml:space="preserve"><value>Map details</value></data>
   <data name="Op_MapDelete" xml:space="preserve"><value>Delete map</value></data>
   <data name="Map_Search" xml:space="preserve"><value>Search maps…</value></data>
   <data name="Map_SiteCommon" xml:space="preserve"><value>(Shared)</value></data>
@@ -3086,4 +3086,71 @@ Version {0}
   <data name="MapIssue_ModifiedElsewhere" xml:space="preserve"><value>The map was just changed elsewhere — close and reopen to get the latest version</value></data>
   <data name="MapIssue_PermissionDenied" xml:space="preserve"><value>No permission to edit maps</value></data>
   <data name="MapIssue_SourceUnavailable" xml:space="preserve"><value>Map catalog not read yet — cannot save</value></data>
+  <data name="Op_MapLayout" xml:space="preserve"><value>Edit map</value></data>
+  <data name="Op_MapIcons" xml:space="preserve"><value>Icon library</value></data>
+  <data name="Map_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Map_Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="Map_TabUnplaced" xml:space="preserve"><value>Not on map</value></data>
+  <data name="Map_TabProperties" xml:space="preserve"><value>Properties</value></data>
+  <data name="Map_SearchObjects" xml:space="preserve"><value>Search devices, channels, cameras…</value></data>
+  <data name="Map_PlaceSelected" xml:space="preserve"><value>Place selected</value></data>
+  <data name="Map_AllSites" xml:space="preserve"><value>(All sites)</value></data>
+  <data name="Map_UnplacedNotLoaded" xml:space="preserve"><value>Device / camera catalog not read yet, so nothing can be listed</value></data>
+  <data name="Map_UnplacedNone" xml:space="preserve"><value>No unplaced objects left (for this filter)</value></data>
+  <data name="Map_UnplacedCount" xml:space="preserve"><value>{0} objects — drag onto the map or click "Place selected"</value></data>
+  <data name="Map_PropIcon" xml:space="preserve"><value>Icon</value></data>
+  <data name="Map_PropIconSize" xml:space="preserve"><value>Icon size</value></data>
+  <data name="Map_PropFontSize" xml:space="preserve"><value>Label size</value></data>
+  <data name="Map_PropLabelHidden" xml:space="preserve"><value>Hide label</value></data>
+  <data name="Map_PropResetLabel" xml:space="preserve"><value>Reset label position</value></data>
+  <data name="Map_PropFenceWidth" xml:space="preserve"><value>Fence width</value></data>
+  <data name="Map_DrawFence" xml:space="preserve"><value>Draw fence</value></data>
+  <data name="Map_RemoveFence" xml:space="preserve"><value>Remove fence</value></data>
+  <data name="Map_PropAlign" xml:space="preserve"><value>Align (2+ icons) / distribute (3+)</value></data>
+  <data name="Map_AlignLeft" xml:space="preserve"><value>Align left</value></data>
+  <data name="Map_AlignCenterX" xml:space="preserve"><value>Align horizontal centers</value></data>
+  <data name="Map_AlignRight" xml:space="preserve"><value>Align right</value></data>
+  <data name="Map_AlignTop" xml:space="preserve"><value>Align top</value></data>
+  <data name="Map_AlignCenterY" xml:space="preserve"><value>Align vertical centers</value></data>
+  <data name="Map_AlignBottom" xml:space="preserve"><value>Align bottom</value></data>
+  <data name="Map_DistributeX" xml:space="preserve"><value>Distribute horizontally</value></data>
+  <data name="Map_DistributeY" xml:space="preserve"><value>Distribute vertically</value></data>
+  <data name="Map_ReviewTitle" xml:space="preserve"><value>Needs review</value></data>
+  <data name="Map_ReviewIncomplete" xml:space="preserve"><value>Not fully checked (a catalog is not read yet)</value></data>
+  <data name="Map_ReviewNone" xml:space="preserve"><value>Nothing to review</value></data>
+  <data name="Map_DrawingFence" xml:space="preserve"><value>Drawing a fence: click to add points, double-click or Enter to finish, right-click removes the last point, Esc cancels</value></data>
+  <data name="Map_NothingSelected" xml:space="preserve"><value>Nothing selected</value></data>
+  <data name="Map_SelectedCount" xml:space="preserve"><value>{0} item(s) selected</value></data>
+  <data name="Map_IconDefault" xml:space="preserve"><value>(Default for the type)</value></data>
+  <data name="MapIcon_sensor" xml:space="preserve"><value>Sensor</value></data>
+  <data name="MapIcon_pir" xml:space="preserve"><value>Motion (PIR)</value></data>
+  <data name="MapIcon_beam" xml:space="preserve"><value>Beam</value></data>
+  <data name="MapIcon_door" xml:space="preserve"><value>Door</value></data>
+  <data name="MapIcon_magnetic" xml:space="preserve"><value>Magnetic contact</value></data>
+  <data name="MapIcon_smoke" xml:space="preserve"><value>Smoke</value></data>
+  <data name="MapIcon_heat" xml:space="preserve"><value>Heat</value></data>
+  <data name="MapIcon_vibration" xml:space="preserve"><value>Vibration</value></data>
+  <data name="MapIcon_glass" xml:space="preserve"><value>Glass break</value></data>
+  <data name="MapIcon_panic" xml:space="preserve"><value>Panic button</value></data>
+  <data name="MapIcon_siren" xml:space="preserve"><value>Siren</value></data>
+  <data name="MapIcon_strobe" xml:space="preserve"><value>Strobe</value></data>
+  <data name="MapIcon_relay" xml:space="preserve"><value>Relay</value></data>
+  <data name="MapIcon_camera" xml:space="preserve"><value>Camera</value></data>
+  <data name="Map_DiscardConfirm" xml:space="preserve"><value>Discard the unsaved changes on this map?</value></data>
+  <data name="Map_SaveConflict" xml:space="preserve"><value>The map was just changed elsewhere, so nothing was saved. Load the latest version and discard your changes? (No = stay and keep your changes)</value></data>
+  <data name="Map_SaveGone" xml:space="preserve"><value>This map was deleted elsewhere, so nothing was saved. Leave edit mode and discard changes? (No = stay)</value></data>
+  <data name="Map_SaveUnknown" xml:space="preserve"><value>Not known whether the map was saved ({0}). Your changes are kept; the catalog is read again.</value></data>
+  <data name="Map_IconAdd" xml:space="preserve"><value>Add icon…</value></data>
+  <data name="Map_IconName" xml:space="preserve"><value>Name</value></data>
+  <data name="Map_IconUses" xml:space="preserve"><value>In use</value></data>
+  <data name="Map_IconFilter" xml:space="preserve"><value>PNG images</value></data>
+  <data name="Map_IconDeleteConfirm" xml:space="preserve"><value>Delete icon "{0}"? It is used in {1} place(s) — those items will use the default icon.</value></data>
+  <data name="MapWarning_ImageMissing" xml:space="preserve"><value>The map has no background image</value></data>
+  <data name="MapWarning_ObjectMissing" xml:space="preserve"><value>The object no longer exists</value></data>
+  <data name="MapWarning_ObjectDeleted" xml:space="preserve"><value>Device / camera was deleted</value></data>
+  <data name="MapWarning_FenceWithoutFlashRule" xml:space="preserve"><value>Fence has no rule with "Flash and jump to map" — alarms will not flash</value></data>
+  <data name="Map_AddChild" xml:space="preserve"><value>Add child map</value></data>
+  <data name="Map_PlaceLink" xml:space="preserve"><value>Place a link on the parent map</value></data>
+  <data name="Map_LinkFailed" xml:space="preserve"><value>Map "{0}" was created, but the link on "{1}" could not be placed ({2}). Open "{1}" and use Edit map to place it.</value></data>
+  <data name="Map_LinkSignInCancelled" xml:space="preserve"><value>sign-in was cancelled</value></data>
 </root>

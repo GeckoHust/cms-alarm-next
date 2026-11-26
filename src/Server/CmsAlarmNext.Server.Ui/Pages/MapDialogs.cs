@@ -27,21 +27,26 @@ internal sealed class MapEditDialog : DeviceDialogBase
     private readonly Label _imageWarning = UiGrid.Label();
     private readonly Button _chooseImageButton = UiGrid.Button();
     private readonly Button _removeImageButton = UiGrid.Button();
+    private readonly CheckBox _linkBox = UiGrid.Check();
+    private readonly bool _offerLink;
     private MapImageChange _image = MapImageChange.Keep;
     private (int Width, int Height, MapImageFormat Format, long Bytes)? _newImage;
 
     /// <param name="defaults">Thêm mới: site và bản đồ cha gợi ý. Sửa: bỏ qua.</param>
     /// <param name="save">null = huỷ đăng nhập, hộp vẫn mở.</param>
+    /// <param name="offerLink">Thêm bản đồ con nhanh: có ô "Đặt liên kết lên bản đồ cha" (mặc định bật).</param>
     public MapEditDialog(
         MapRow? map,
         MapDraft defaults,
         MapCatalogState state,
         IReadOnlyList<DeviceSite> sites,
         Func<MapDraft, MapImageChange, Task<CatalogWriteResult<MapProblem>>?> save,
-        IUiErrorReporter errors)
+        IUiErrorReporter errors,
+        bool offerLink = false)
         : base(errors, new Size(560, 360), compact: true)
     {
         _map = map;
+        _offerLink = offerLink && map is null;
         _state = state;
         _save = save;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -66,6 +71,14 @@ internal sealed class MapEditDialog : DeviceDialogBase
         _form.Field("MapField_Site", _siteBox, span: 3);
         _form.Row();
         _form.Field("MapField_Parent", _parentBox, span: 3);
+        if (_offerLink)
+        {
+            _form.Row();
+            _linkBox.Checked = true;
+            _form.Full(_linkBox);
+            _parentBox.SelectedIndexChanged += (_, _) => _linkBox.Enabled = SelectedParent is not null;
+            _linkBox.Enabled = SelectedParent is not null;
+        }
         _form.Section("Map_SecImage");
         _form.Row();
         _imageLabel.MaximumSize = new Size(400, 0);
@@ -100,13 +113,24 @@ internal sealed class MapEditDialog : DeviceDialogBase
 
     internal ComboBox ParentBox => _parentBox;
 
+    internal CheckBox LinkBox => _linkBox;
+
+    /// <summary>Lưu xong thì đặt liên kết lên bản đồ cha: chỉ khi thêm bản đồ con nhanh, có chọn cha và để tích.</summary>
+    public bool PlaceLink => _offerLink && _linkBox.Checked && SavedParent is not null;
+
+    /// <summary>Bản đồ cha lúc bấm Lưu.</summary>
+    public Guid? SavedParent { get; private set; }
+
+    private Guid? SelectedParent => (_parentBox.SelectedItem as SitePicker.Item)?.Id;
+
     internal TextBox NameBox => _nameBox;
 
     public override void Localize()
     {
-        Text = _map is null ? UiText.Get("Op_MapAdd") : UiText.Format("Map_EditTitle", _map.Settings.Name);
+        Text = _map is null ? UiText.Get(_offerLink ? "Map_AddChild" : "Op_MapAdd") : UiText.Format("Map_EditTitle", _map.Settings.Name);
         _form.Localize();
         _chooseImageButton.Text = UiText.Get("Map_ChooseImage");
+        _linkBox.Text = UiText.Get("Map_PlaceLink");
         _removeImageButton.Text = UiText.Get("Map_RemoveImage");
         if (_parentBox.Items.Count > 0 && _parentBox.Items[0] is SitePicker.Item { Id: null })
         {
@@ -171,7 +195,8 @@ internal sealed class MapEditDialog : DeviceDialogBase
 
     private MapDraft Read()
     {
-        var parent = (_parentBox.SelectedItem as SitePicker.Item)?.Id;
+        var parent = SelectedParent;
+        SavedParent = parent;
         var current = _map?.Settings;
         return new MapDraft(_nameBox.Text, SitePicker.Selected(_siteBox), parent, current?.SortOrder ?? 0, _noteBox.Text, current?.Image, current?.Items ?? []);
     }

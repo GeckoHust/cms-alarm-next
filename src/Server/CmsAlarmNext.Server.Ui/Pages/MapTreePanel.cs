@@ -16,6 +16,8 @@ internal sealed class MapTreePanel : Panel
     private readonly TextBox _searchBox = UiGrid.Input(200);
     private readonly TreeView _tree = new();
     private readonly Dictionary<Guid, TreeNode> _nodes = [];
+    private readonly ContextMenuStrip _menu = new();
+    private readonly ToolStripMenuItem _addChildItem = new();
     private MapCatalogState _state = MapCatalogState.Empty;
     private MapTree _mapTree = new(MapCatalogState.Empty);
     private IReadOnlyList<DeviceSite> _sites = [];
@@ -47,6 +49,25 @@ internal sealed class MapTreePanel : Panel
                 MapSelected?.Invoke(this, id);
             }
         };
+        // Chuột phải: chọn nút dưới con trỏ rồi mới mở menu (TreeView mặc định không chọn khi bấm phải)
+        UiMenus.ApplyDark(_menu);
+        UiIcons.Set(_addChildItem, FontAwesome.Sharp.IconChar.Plus);
+        _menu.Items.Add(_addChildItem);
+        _addChildItem.Click += (_, _) =>
+        {
+            if (SelectedMap is { } id)
+            {
+                AddChildRequested?.Invoke(this, id);
+            }
+        };
+        _tree.NodeMouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Right && e.Node?.Tag is Guid)
+            {
+                _tree.SelectedNode = e.Node;
+                _menu.Show(_tree, e.Location);
+            }
+        };
         Controls.Add(_tree);
         Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8, BackColor = UiTheme.CardBackground });
         Controls.Add(_searchBox);
@@ -54,6 +75,11 @@ internal sealed class MapTreePanel : Panel
 
     /// <summary>Người dùng chọn một bản đồ trên cây.</summary>
     public event EventHandler<Guid>? MapSelected;
+
+    /// <summary>Chuột phải → "Thêm bản đồ con" của bản đồ này.</summary>
+    public event EventHandler<Guid>? AddChildRequested;
+
+    internal ToolStripMenuItem AddChildItem => _addChildItem;
 
     public Guid? SelectedMap => _tree.SelectedNode?.Tag as Guid?;
 
@@ -67,6 +93,7 @@ internal sealed class MapTreePanel : Panel
     public void Localize()
     {
         _searchBox.PlaceholderText = UiText.Get("Map_Search");
+        _addChildItem.Text = UiText.Get("Map_AddChild");
         Rebuild();
     }
 
@@ -111,6 +138,16 @@ internal sealed class MapTreePanel : Panel
         {
             _filling = false;
         }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _menu.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
     private void Rebuild()

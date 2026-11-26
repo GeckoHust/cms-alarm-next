@@ -94,7 +94,6 @@ public sealed class MapPageTests : IDisposable
         Assert.Equal(2, groups.Count);
         Assert.Equal("(Chung)", groups[0].Text);   // bản đồ chung đứng trước nhóm site
         Assert.Equal(["Tổng thể"], page.PathTexts);
-        Assert.Equal(MapFormat.Summary(Maps.CreateStateView().Summary(Id("Tổng thể"))) + " · " + UiText.Get("Map_ImageLoading"), page.StatusText);
         Assert.Empty(page.NoticeText);   // dữ liệu mẫu, có ảnh, đã nạp
         WaitImage(page);
         Assert.Equal(MapFormat.Summary(Maps.CreateStateView().Summary(Id("Tổng thể"))), page.StatusText);
@@ -115,11 +114,15 @@ public sealed class MapPageTests : IDisposable
     });
 
     [Fact]
-    public void Background_loads_off_the_ui_thread_and_items_use_the_decoded_size() => WithPage(page =>
+    public void Background_loads_off_the_ui_thread_and_items_use_the_decoded_size() => Sta.Run(() =>
     {
+        var catalog = new FakeMaps(Maps) { ImageGate = new TaskCompletionSource() };
+        using var page = new MapPage(Context(catalog));
+        page.Localize();
         page.OpenMap(Id("Tầng 1"));
         Assert.Empty(page.Canvas.Scene.Items);   // chưa giải mã: chưa đặt mục
         Assert.Contains(UiText.Get("Map_ImageLoading"), page.StatusText);
+        catalog.ImageGate.SetResult();
         WaitImage(page);
         Assert.True(page.Canvas.Scene.HasImage);
         Assert.Equal(new SizeF(1600, 1000), page.Canvas.Scene.ImageSize);
@@ -449,7 +452,7 @@ public sealed class MapPageTests : IDisposable
     }
 
     /// <summary>Bọc danh mục mẫu, thay phần cần thử: chưa nạp, CSDL, phiên bản.</summary>
-    private sealed class FakeMaps(IMapCatalog inner) : IMapCatalog
+    internal sealed class FakeMaps(IMapCatalog inner) : IMapCatalog
     {
         public bool Loaded { get; init; } = true;
 
@@ -465,9 +468,15 @@ public sealed class MapPageTests : IDisposable
 
         public bool RulesLoaded { get; init; } = true;
 
+        public bool DevicesLoaded { get; init; } = true;
+
+        /// <summary>Chặn tải ảnh nền tới khi mở cổng (thử nhánh "đang tải" không phụ thuộc tốc độ máy).</summary>
+        public TaskCompletionSource? ImageGate { get; set; }
+
         public MapVersions Versions => inner.Versions with
         {
-            MapsLoaded = Loaded, RulesLoaded = RulesLoaded && inner.Versions.RulesLoaded, DeviceLive = Live, Maps = inner.Versions.Maps + MapsVersion,
+            MapsLoaded = Loaded, RulesLoaded = RulesLoaded && inner.Versions.RulesLoaded, DevicesLoaded = DevicesLoaded && inner.Versions.DevicesLoaded, DeviceLive = Live,
+            Maps = inner.Versions.Maps + MapsVersion,
         };
 
         public MapCatalogState State => StateOverride ?? inner.State;
@@ -482,10 +491,29 @@ public sealed class MapPageTests : IDisposable
 
         public MapDeleteImpact? PreviewDelete(Guid id) => inner.PreviewDelete(id);
 
-        public Task<MapImageContent?> LoadImageAsync(Guid imageId, CancellationToken cancellationToken) => inner.LoadImageAsync(imageId, cancellationToken);
+        public async Task<MapImageContent?> LoadImageAsync(Guid imageId, CancellationToken cancellationToken)
+        {
+            if (ImageGate is { } gate)
+            {
+                await gate.Task.WaitAsync(cancellationToken);
+            }
 
-        public Task<CatalogWriteResult<MapProblem>> SaveAsync(Guid? id, long expectedRevision, MapDraft draft, MapImageChange image, AdminUser actor, CancellationToken cancellationToken) =>
-            inner.SaveAsync(id, expectedRevision, draft, image, actor, cancellationToken);
+            return await inner.LoadImageAsync(imageId, cancellationToken);
+        }
+
+        /// <summary>Chặn lưu tới khi mở cổng (thử sửa tiếp trong lúc đang lưu).</summary>
+        public TaskCompletionSource? SaveGate { get; set; }
+
+        public async Task<CatalogWriteResult<MapProblem>> SaveAsync(
+            Guid? id, long expectedRevision, MapDraft draft, MapImageChange image, AdminUser actor, CancellationToken cancellationToken)
+        {
+            if (SaveGate is { } gate)
+            {
+                await gate.Task.WaitAsync(cancellationToken);
+            }
+
+            return await inner.SaveAsync(id, expectedRevision, draft, image, actor, cancellationToken);
+        }
 
         public Task<CatalogWriteResult<MapProblem>> DeleteAsync(Guid id, AdminUser actor, CancellationToken cancellationToken) => inner.DeleteAsync(id, actor, cancellationToken);
 
@@ -498,7 +526,7 @@ public sealed class MapPageTests : IDisposable
         public Task<CatalogWriteResult<MapProblem>> DeleteIconAsync(Guid id, AdminUser actor, CancellationToken cancellationToken) => inner.DeleteIconAsync(id, actor, cancellationToken);
     }
 
-    private sealed class NoLive : IMapLiveSource
+    internal sealed class NoLive : IMapLiveSource
     {
         public Lookup<MapChannelLive> FindChannel(MapObject channel) => Lookup<MapChannelLive>.Unknown;
 

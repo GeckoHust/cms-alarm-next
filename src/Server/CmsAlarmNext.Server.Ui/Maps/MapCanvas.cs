@@ -45,6 +45,7 @@ internal sealed class MapCanvas : Control
     private bool _panning;
     private SceneKey? _hover;
     private RectangleF[]? _dirty;
+    private MapEditInput? _edit;
 
     public MapCanvas()
     {
@@ -96,7 +97,26 @@ internal sealed class MapCanvas : Control
 
     internal bool IsSettled => _settled is not null && _settledViewport == _viewport;
 
-    internal MapLayout SceneLayout => _layout ??= MapLayout.Create(_scene, _viewport, new MeasureOnly(_cache), new LayoutOptions(DeviceDpi / 96.0, _showLabels, Editing: false));
+    internal MapLayout SceneLayout => _layout ??= MapLayout.Create(_scene, _viewport, new MeasureOnly(_cache), new LayoutOptions(DeviceDpi / 96.0, _showLabels, Editing: _edit is not null));
+
+    /// <summary>Chuột / phím khi sửa; null = đang xem.</summary>
+    internal MapEditInput? EditInput => _edit;
+
+    /// <summary>Vào (<paramref name="editor"/> khác null) hoặc thoát chế độ sửa (MAP-05): hiện mục đã xoá, nhãn ẩn mờ, chuột / phím đi vào lõi sửa.</summary>
+    public void SetEditor(MapView.Editing.MapEditor? editor)
+    {
+        _edit = editor is null ? null : new MapEditInput(this, editor);
+        AllowDrop = editor is not null;
+        (_pressed, _panning) = (null, false);
+        ResetLayout();
+    }
+
+    /// <summary>Dời khung nhìn (kéo nền khi sửa).</summary>
+    internal void PanBy(int dx, int dy)
+    {
+        SetViewport(_viewport.Pan(dx, dy), moving: true);
+        UserMoved?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Mở một bản đồ: thay cảnh và ảnh nền, đặt khung nhìn vừa khung.</summary>
     public void Open(MapScene scene, MapBackground? background)
@@ -209,6 +229,12 @@ internal sealed class MapCanvas : Control
     {
         base.OnMouseDown(e);
         Focus();
+        if (_edit is not null)
+        {
+            _edit.MouseDown(e);
+            return;
+        }
+
         if (e.Button != MouseButtons.Left)
         {
             return;
@@ -229,6 +255,13 @@ internal sealed class MapCanvas : Control
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (_edit is not null)
+        {
+            _edit.MouseMove(e);
+            SetHover(HitKey(e.Location));
+            return;
+        }
+
         if (_pressed is { } start)
         {
             _panning |= Math.Abs(e.X - start.X) >= DragThreshold || Math.Abs(e.Y - start.Y) >= DragThreshold;
@@ -248,6 +281,12 @@ internal sealed class MapCanvas : Control
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
+        if (_edit is not null)
+        {
+            _edit.MouseUp(e);
+            return;
+        }
+
         if (e.Button == MouseButtons.Left && _pressed is not null)
         {
             _pressed = null;
@@ -270,6 +309,7 @@ internal sealed class MapCanvas : Control
         // Mất chuột giữa chừng (hộp thoại bật lên): thôi kéo, không coi lần nhả sau là một cú bấm
         _pressed = null;
         _panning = false;
+        _edit?.CaptureLost();
     }
 
     protected override void OnMouseLeave(EventArgs e)
@@ -288,11 +328,21 @@ internal sealed class MapCanvas : Control
         }
     }
 
-    protected override bool IsInputKey(Keys keyData) => keyData is Keys.Left or Keys.Right or Keys.Up or Keys.Down || base.IsInputKey(keyData);
+    protected override bool IsInputKey(Keys keyData) =>
+        (keyData & Keys.KeyCode) is Keys.Left or Keys.Right or Keys.Up or Keys.Down
+        || (_edit is not null && (keyData & Keys.KeyCode) is Keys.Escape or Keys.Enter or Keys.Delete or Keys.Space)
+        || base.IsInputKey(keyData);
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (_edit?.KeyDown(e.KeyData) == true)
+        {
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            return;
+        }
+
         if (e.Modifiers is not (Keys.None or Keys.Shift))
         {
             return;
@@ -326,6 +376,27 @@ internal sealed class MapCanvas : Control
             default:
                 e.Handled = false;
                 break;
+        }
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        _edit?.KeyUp(e.KeyData);
+    }
+
+    protected override void OnDragOver(DragEventArgs e)
+    {
+        base.OnDragOver(e);
+        e.Effect = _edit is not null && e.Data?.GetData(typeof(SceneKey[])) is SceneKey[] { Length: > 0 } ? DragDropEffects.Copy : DragDropEffects.None;
+    }
+
+    protected override void OnDragDrop(DragEventArgs e)
+    {
+        base.OnDragDrop(e);
+        if (_edit is not null && e.Data?.GetData(typeof(SceneKey[])) is SceneKey[] { Length: > 0 } keys)
+        {
+            _edit.Drop(keys, PointToClient(new Point(e.X, e.Y)));
         }
     }
 
@@ -363,7 +434,7 @@ internal sealed class MapCanvas : Control
 
         PaintBackground(graphics);
         _cache.SetDpi(DeviceDpi);
-        MapPainter.Paint(new GdiMapCanvas(graphics, _cache), SceneLayout, dirty, new PaintOptions(_blinkOn));
+        MapPainter.Paint(new GdiMapCanvas(graphics, _cache), SceneLayout, dirty, _edit?.Paint(_blinkOn) ?? new PaintOptions(_blinkOn));
     }
 
     /// <summary>Một nhịp nháy (bộ hẹn giờ gọi; test gọi trực tiếp).</summary>

@@ -2990,7 +2990,7 @@ Phiên bản {0}
   <data name="Cam_MetadataUnavailable" xml:space="preserve"><value>Chưa có dữ liệu</value></data>
   <data name="Cam_NotApplicable" xml:space="preserve"><value>Không áp dụng</value></data>
   <data name="Op_MapAdd" xml:space="preserve"><value>Thêm bản đồ</value></data>
-  <data name="Op_MapEdit" xml:space="preserve"><value>Sửa bản đồ</value></data>
+  <data name="Op_MapEdit" xml:space="preserve"><value>Thông tin bản đồ</value></data>
   <data name="Op_MapDelete" xml:space="preserve"><value>Xoá bản đồ</value></data>
   <data name="Map_Search" xml:space="preserve"><value>Tìm bản đồ…</value></data>
   <data name="Map_SiteCommon" xml:space="preserve"><value>(Chung)</value></data>
@@ -3086,4 +3086,71 @@ Phiên bản {0}
   <data name="MapIssue_ModifiedElsewhere" xml:space="preserve"><value>Bản đồ vừa được sửa ở nơi khác — đóng hộp và mở lại để lấy bản mới</value></data>
   <data name="MapIssue_PermissionDenied" xml:space="preserve"><value>Không có quyền sửa bản đồ</value></data>
   <data name="MapIssue_SourceUnavailable" xml:space="preserve"><value>Chưa đọc được danh mục bản đồ — chưa ghi được</value></data>
+  <data name="Op_MapLayout" xml:space="preserve"><value>Sửa bản đồ</value></data>
+  <data name="Op_MapIcons" xml:space="preserve"><value>Thư viện icon</value></data>
+  <data name="Map_Undo" xml:space="preserve"><value>Hoàn tác</value></data>
+  <data name="Map_Redo" xml:space="preserve"><value>Làm lại</value></data>
+  <data name="Map_TabUnplaced" xml:space="preserve"><value>Chưa đặt lên bản đồ</value></data>
+  <data name="Map_TabProperties" xml:space="preserve"><value>Thuộc tính</value></data>
+  <data name="Map_SearchObjects" xml:space="preserve"><value>Tìm thiết bị, kênh, camera…</value></data>
+  <data name="Map_PlaceSelected" xml:space="preserve"><value>Đặt các mục đã chọn</value></data>
+  <data name="Map_AllSites" xml:space="preserve"><value>(Mọi site)</value></data>
+  <data name="Map_UnplacedNotLoaded" xml:space="preserve"><value>Chưa đọc được danh mục thiết bị / camera nên chưa liệt kê được</value></data>
+  <data name="Map_UnplacedNone" xml:space="preserve"><value>Không còn đối tượng nào chưa đặt (theo bộ lọc)</value></data>
+  <data name="Map_UnplacedCount" xml:space="preserve"><value>{0} đối tượng — kéo thả lên bản đồ hoặc bấm "Đặt các mục đã chọn"</value></data>
+  <data name="Map_PropIcon" xml:space="preserve"><value>Icon</value></data>
+  <data name="Map_PropIconSize" xml:space="preserve"><value>Cỡ icon</value></data>
+  <data name="Map_PropFontSize" xml:space="preserve"><value>Cỡ chữ nhãn</value></data>
+  <data name="Map_PropLabelHidden" xml:space="preserve"><value>Ẩn nhãn</value></data>
+  <data name="Map_PropResetLabel" xml:space="preserve"><value>Đặt lại vị trí nhãn</value></data>
+  <data name="Map_PropFenceWidth" xml:space="preserve"><value>Độ dày hàng rào</value></data>
+  <data name="Map_DrawFence" xml:space="preserve"><value>Vẽ hàng rào</value></data>
+  <data name="Map_RemoveFence" xml:space="preserve"><value>Bỏ hàng rào</value></data>
+  <data name="Map_PropAlign" xml:space="preserve"><value>Căn (từ 2 biểu tượng) / giãn đều (từ 3)</value></data>
+  <data name="Map_AlignLeft" xml:space="preserve"><value>Căn trái</value></data>
+  <data name="Map_AlignCenterX" xml:space="preserve"><value>Căn giữa theo chiều ngang</value></data>
+  <data name="Map_AlignRight" xml:space="preserve"><value>Căn phải</value></data>
+  <data name="Map_AlignTop" xml:space="preserve"><value>Căn trên</value></data>
+  <data name="Map_AlignCenterY" xml:space="preserve"><value>Căn giữa theo chiều dọc</value></data>
+  <data name="Map_AlignBottom" xml:space="preserve"><value>Căn dưới</value></data>
+  <data name="Map_DistributeX" xml:space="preserve"><value>Giãn đều theo chiều ngang</value></data>
+  <data name="Map_DistributeY" xml:space="preserve"><value>Giãn đều theo chiều dọc</value></data>
+  <data name="Map_ReviewTitle" xml:space="preserve"><value>Cần xem lại</value></data>
+  <data name="Map_ReviewIncomplete" xml:space="preserve"><value>Chưa kiểm hết (có danh mục chưa nạp)</value></data>
+  <data name="Map_ReviewNone" xml:space="preserve"><value>Không có gì cần xem lại</value></data>
+  <data name="Map_DrawingFence" xml:space="preserve"><value>Đang vẽ hàng rào: nhấp thêm điểm, đúp hoặc Enter để xong, chuột phải bỏ điểm cuối, Esc huỷ</value></data>
+  <data name="Map_NothingSelected" xml:space="preserve"><value>Chưa chọn mục nào</value></data>
+  <data name="Map_SelectedCount" xml:space="preserve"><value>{0} mục đang chọn</value></data>
+  <data name="Map_IconDefault" xml:space="preserve"><value>(Mặc định theo loại)</value></data>
+  <data name="MapIcon_sensor" xml:space="preserve"><value>Cảm biến</value></data>
+  <data name="MapIcon_pir" xml:space="preserve"><value>Hồng ngoại (PIR)</value></data>
+  <data name="MapIcon_beam" xml:space="preserve"><value>Hàng rào tia</value></data>
+  <data name="MapIcon_door" xml:space="preserve"><value>Cửa</value></data>
+  <data name="MapIcon_magnetic" xml:space="preserve"><value>Công tắc từ</value></data>
+  <data name="MapIcon_smoke" xml:space="preserve"><value>Khói</value></data>
+  <data name="MapIcon_heat" xml:space="preserve"><value>Nhiệt</value></data>
+  <data name="MapIcon_vibration" xml:space="preserve"><value>Rung</value></data>
+  <data name="MapIcon_glass" xml:space="preserve"><value>Vỡ kính</value></data>
+  <data name="MapIcon_panic" xml:space="preserve"><value>Nút khẩn</value></data>
+  <data name="MapIcon_siren" xml:space="preserve"><value>Còi</value></data>
+  <data name="MapIcon_strobe" xml:space="preserve"><value>Đèn chớp</value></data>
+  <data name="MapIcon_relay" xml:space="preserve"><value>Rơ-le</value></data>
+  <data name="MapIcon_camera" xml:space="preserve"><value>Camera</value></data>
+  <data name="Map_DiscardConfirm" xml:space="preserve"><value>Bỏ các thay đổi chưa lưu trên bản đồ này?</value></data>
+  <data name="Map_SaveConflict" xml:space="preserve"><value>Bản đồ vừa được sửa ở nơi khác nên chưa lưu. Tải bản mới và bỏ thay đổi của bạn? (Không = ở lại, giữ thay đổi để xem lại)</value></data>
+  <data name="Map_SaveGone" xml:space="preserve"><value>Bản đồ này đã bị xoá ở nơi khác nên chưa lưu. Thoát chế độ sửa và bỏ thay đổi? (Không = ở lại)</value></data>
+  <data name="Map_SaveUnknown" xml:space="preserve"><value>Không rõ đã lưu hay chưa ({0}). Thay đổi vẫn giữ nguyên; danh mục được đọc lại.</value></data>
+  <data name="Map_IconAdd" xml:space="preserve"><value>Thêm icon…</value></data>
+  <data name="Map_IconName" xml:space="preserve"><value>Tên</value></data>
+  <data name="Map_IconUses" xml:space="preserve"><value>Đang dùng</value></data>
+  <data name="Map_IconFilter" xml:space="preserve"><value>Ảnh PNG</value></data>
+  <data name="Map_IconDeleteConfirm" xml:space="preserve"><value>Xoá icon "{0}"? Đang dùng ở {1} chỗ — các mục đó sẽ về icon mặc định.</value></data>
+  <data name="MapWarning_ImageMissing" xml:space="preserve"><value>Bản đồ chưa có ảnh nền</value></data>
+  <data name="MapWarning_ObjectMissing" xml:space="preserve"><value>Đối tượng không còn</value></data>
+  <data name="MapWarning_ObjectDeleted" xml:space="preserve"><value>Thiết bị / camera đã xoá</value></data>
+  <data name="MapWarning_FenceWithoutFlashRule" xml:space="preserve"><value>Hàng rào chưa có luật nào tích "Nhấp nháy và nhảy tới bản đồ" — báo động sẽ không nháy</value></data>
+  <data name="Map_AddChild" xml:space="preserve"><value>Thêm bản đồ con</value></data>
+  <data name="Map_PlaceLink" xml:space="preserve"><value>Đặt liên kết lên bản đồ cha</value></data>
+  <data name="Map_LinkFailed" xml:space="preserve"><value>Đã tạo bản đồ "{0}" nhưng chưa đặt được liên kết lên "{1}" ({2}). Mở "{1}", bấm Sửa bản đồ để đặt liên kết.</value></data>
+  <data name="Map_LinkSignInCancelled" xml:space="preserve"><value>đã huỷ đăng nhập</value></data>
 </root>

@@ -95,6 +95,12 @@ public sealed class UiOperation
 
     public static UiOperation MapDelete { get; } = new("Op_MapDelete", Permissions.MapEdit);
 
+    /// <summary>Chế độ Sửa bản đồ: đặt / dời / gỡ mục, hàng rào, lưu (MAP-05).</summary>
+    public static UiOperation MapLayout { get; } = new("Op_MapLayout", Permissions.MapEdit);
+
+    /// <summary>Thêm / xoá icon tự thêm.</summary>
+    public static UiOperation MapIcons { get; } = new("Op_MapIcons", Permissions.MapEdit);
+
     /// <summary>Sửa cấu hình kết nối CSDL khi CSDL đang Tốt (DB-01). CSDL chưa dùng được thì hộp mở không cần đăng nhập, như VMS.Server.</summary>
     public static UiOperation DatabaseConfig { get; } = new("Op_DatabaseConfig", Permissions.SystemManage);
 
@@ -105,7 +111,7 @@ public sealed class UiOperation
         ChannelAdd, ChannelEdit, ChannelDelete, SiteManage,
         CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, CameraImport, CameraExport, VmsServerManage, VmsCoreManage,
         RuleAdd, RuleEdit, RuleDelete, ContactAdd, ContactEdit, ContactDelete, ContactRestore,
-        MapAdd, MapEdit, MapDelete,
+        MapAdd, MapEdit, MapDelete, MapLayout, MapIcons,
         DatabaseConfig,
     ];
 

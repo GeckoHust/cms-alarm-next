@@ -532,6 +532,169 @@ public sealed class MapCanvasTests
         Assert.True(watch.ElapsedMilliseconds / 5.0 < 300, $"{watch.ElapsedMilliseconds / 5.0:F0} ms mỗi lần vẽ");
     });
 
+    // ───────────── Chế độ sửa (MAP-05)
+
+    [Fact]
+    public void Editing_click_selects_drag_moves_band_selects_and_lost_mouse_undoes_the_drag() => Sta.Run(() =>
+    {
+        using var canvas = NewCanvas(400, 200);
+        var editor = Editing(canvas, Icon(1, 0.25, 0.5, SceneState.Normal), Icon(2, 0.75, 0.5, SceneState.Normal));
+        var (one, two) = (Key(1), Key(2));
+        var clicks = 0;
+        canvas.ItemClick += (_, _) => clicks++;
+
+        Click(canvas, 100, 100);
+        Assert.Equal([one], editor.Selection);
+        Assert.Equal(0, clicks);                                  // khi sửa bấm là chọn, không mở thông tin
+        Click(canvas, 20, 20);
+        Assert.Empty(editor.Selection);
+
+        Mouse(canvas, WmLeftDown, 100, 100, LeftButton);
+        Mouse(canvas, WmMouseMove, 140, 100, LeftButton);
+        Mouse(canvas, WmMouseMove, 160, 100, LeftButton);
+        Mouse(canvas, WmLeftUp, 160, 100);
+        Assert.Equal(0.40, editor.Items[one].Position.X, 6);
+        Assert.True(editor.CanUndo);
+        Assert.Equal(0.40, canvas.Scene.Items.Single(i => i.Key == one).Position.X, 6);   // cảnh theo bản đang sửa
+
+        Mouse(canvas, WmLeftDown, 5, 5, LeftButton);
+        Mouse(canvas, WmMouseMove, 395, 195, LeftButton);
+        Assert.NotNull(canvas.EditInput!.Band);
+        Mouse(canvas, WmLeftUp, 395, 195);
+        Assert.Equal([one, two], editor.Selection.OrderBy(k => k.Id));
+        Assert.Null(canvas.EditInput.Band);
+
+        editor.Undo();
+        Assert.Equal(0.25, editor.Items[one].Position.X, 6);
+        editor.SelectOnly(two);
+        Mouse(canvas, WmLeftDown, 300, 100, LeftButton);
+        Mouse(canvas, WmMouseMove, 340, 100, LeftButton);
+        Assert.True(editor.IsDragging);
+        SendMessage(canvas.Handle, WmCaptureChanged, 0, 0);       // hộp thoại bật lên giữa chừng
+        Mouse(canvas, WmLeftUp, 340, 100);
+        Assert.False(editor.IsDragging);
+        Assert.Equal(0.75, editor.Items[two].Position.X, 6);
+        Assert.False(editor.CanUndo);                              // không thêm bước hoàn tác
+
+        Mouse(canvas, WmLeftDown, 300, 100, LeftButton);
+        Mouse(canvas, WmMouseMove, 340, 100, LeftButton);
+        Key(canvas, Keys.Escape);
+        Mouse(canvas, WmLeftUp, 340, 100);
+        Assert.Equal(0.75, editor.Items[two].Position.X, 6);
+    });
+
+    [Fact]
+    public void Editing_right_click_removes_a_vertex_and_nudge_follows_the_zoom() => Sta.Run(() =>
+    {
+        using var canvas = NewCanvas(400, 200);
+        var editor = Editing(canvas, Icon(1, 0.25, 0.5, SceneState.Normal));
+        Assert.True(editor.BeginFence(Key(1), 4));
+        foreach (var x in new[] { 40, 200, 360 })
+        {
+            Click(canvas, x, 40);
+        }
+
+        Key(canvas, Keys.Enter);
+        Assert.Equal(3, editor.Items[Key(1)].Fence!.Points.Length);
+        Assert.Equal(Key(1), editor.SelectedFence);
+        Mouse(canvas, WmRightDown, 200, 40);
+        Mouse(canvas, WmRightUp, 200, 40);
+        Assert.Equal(2, editor.Items[Key(1)].Fence!.Points.Length);
+
+        editor.RemoveFences();
+        canvas.ZoomIn();
+        canvas.ZoomIn();
+        var scale = canvas.Viewport.Scale;
+        Assert.True(scale > 1.2);
+        var before = editor.Items[Key(1)].Position.X;
+        Key(canvas, Keys.Right);
+        Assert.Equal(before + (1 / (400 * scale)), editor.Items[Key(1)].Position.X, 9);   // một điểm ảnh màn hình, không phải một điểm ảnh nền
+    });
+
+    [Fact]
+    public void Editing_keys_delete_and_nudge_by_screen_pixels() => Sta.Run(() =>
+    {
+        using var canvas = NewCanvas(400, 200);
+        var editor = Editing(canvas, Icon(1, 0.25, 0.5, SceneState.Normal), Icon(2, 0.75, 0.5, SceneState.Normal));
+        editor.SelectOnly(Key(1));
+        Key(canvas, Keys.Right);
+        Assert.Equal(0.25 + (1.0 / 400), editor.Items[Key(1)].Position.X, 9);
+        Key(canvas, Keys.Up);
+        Assert.Equal(0.5 - (1.0 / 200), editor.Items[Key(1)].Position.Y, 9);
+        Key(canvas, Keys.Delete);
+        Assert.False(editor.Items.ContainsKey(Key(1)));
+        Key(canvas, Keys.Escape);
+        Assert.Empty(editor.Selection);
+        Key(canvas, Keys.Left);                                     // không chọn gì: mũi tên dời khung nhìn, không dời mục
+        Assert.Equal(0.75, editor.Items[Key(2)].Position.X, 9);
+    });
+
+    [Fact]
+    public void Editing_draws_a_fence_with_clicks_and_finishes_with_double_click_or_enter() => Sta.Run(() =>
+    {
+        using var canvas = NewCanvas(400, 200);
+        var editor = Editing(canvas, Icon(1, 0.25, 0.5, SceneState.Normal));
+        Assert.True(editor.BeginFence(Key(1), 5));
+        Click(canvas, 40, 40);
+        Click(canvas, 200, 40);
+        Click(canvas, 360, 40);
+        Mouse(canvas, WmRightDown, 360, 40);                          // chuột phải: bỏ điểm cuối
+        Mouse(canvas, WmRightUp, 360, 40);
+        Assert.Equal(2, editor.DraftFence.Length);
+        Assert.NotNull(canvas.EditInput!.Paint(blinkOn: true).Tool);  // đường đang vẽ có trên lớp vẽ
+        Key(canvas, Keys.Enter);
+        Assert.False(editor.IsDrawingFence);
+        Assert.Equal(2, editor.Items[Key(1)].Fence!.Points.Length);
+        Assert.Equal(5, editor.Items[Key(1)].Fence!.Width);
+
+        Assert.True(editor.BeginFence(Key(1), 4));
+        Click(canvas, 40, 160);
+        Click(canvas, 200, 160);
+        Mouse(canvas, WmLeftDouble, 200, 160, LeftButton);
+        Mouse(canvas, WmLeftUp, 200, 160);
+        Assert.False(editor.IsDrawingFence);
+        Assert.Equal(0.8, editor.Items[Key(1)].Fence!.Points[0].Y, 6);
+
+        Assert.True(editor.BeginFence(Key(1), 4));
+        Click(canvas, 40, 100);
+        Key(canvas, Keys.Escape);                                     // Esc: huỷ, hàng rào cũ giữ nguyên
+        Assert.False(editor.IsDrawingFence);
+        Assert.Equal(0.8, editor.Items[Key(1)].Fence!.Points[0].Y, 6);
+    });
+
+    [Fact]
+    public void Editing_drop_places_items_and_leaving_edit_restores_viewing() => Sta.Run(() =>
+    {
+        using var canvas = NewCanvas(400, 200);
+        var editor = Editing(canvas, Icon(1, 0.25, 0.5, SceneState.Normal));
+        Assert.True(canvas.AllowDrop);
+        Assert.Equal(2, canvas.EditInput!.Drop([Key(5), Key(6)], new Point(200, 100)));
+        Assert.Equal(3, editor.Items.Count);
+        Assert.Equal([Key(5), Key(6)], editor.Selection.OrderBy(k => k.Id));
+        Assert.Equal(0, canvas.EditInput.Drop([Key(5)], new Point(200, 100)));   // đã có trên bản đồ
+
+        canvas.SetEditor(null);
+        Assert.Null(canvas.EditInput);
+        Assert.False(canvas.AllowDrop);
+        var clicks = 0;
+        canvas.ItemClick += (_, _) => clicks++;
+        Click(canvas, 100, 100);
+        Assert.Equal(1, clicks);
+    });
+
+    /// <summary>Khung vẽ đang sửa các mục cho sẵn; cảnh vẽ lại theo bản đang sửa như trang làm.</summary>
+    private static MapView.Editing.MapEditor Editing(MapCanvas canvas, params SceneItem[] items)
+    {
+        var editor = new MapView.Editing.MapEditor(items.Select(i => MapView.Editing.EditItem.Create(i.Key, i.Position)));
+        SceneItem ToScene(MapView.Editing.EditItem e) => new(e.Key, e.Position, new SceneLabel("Mục", e.LabelHidden, e.LabelFontSize, e.LabelOffset), SceneState.Normal, "sensor", e.IconSize, e.Fence);
+        canvas.Open(Scene(new SizeF(400, 200), [.. editor.Items.Values.Select(ToScene)]), null);
+        editor.Changed += (_, _) => canvas.UpdateScene(Scene(new SizeF(400, 200), [.. editor.Items.Values.Select(ToScene)]));
+        canvas.SetEditor(editor);
+        return editor;
+    }
+
+    private static SceneKey Key(int n) => new(SceneItemKind.Input, new Guid(n, 0, 0, new byte[8]), 0);
+
     private static MapCanvas NewCanvas(int width, int height)
     {
         var canvas = new MapCanvas { Size = new Size(width, height) };
