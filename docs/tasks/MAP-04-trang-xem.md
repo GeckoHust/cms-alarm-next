@@ -1,6 +1,6 @@
 # MAP-04 — Trang Bản đồ: xem, quản lý bản đồ và ảnh nền, dữ liệu mẫu — 2026-11-25
 
-Trạng thái: 04a Chờ kiểm tra (chủ dự án giao "tiếp tục" 2026-11-25; chưa commit) · 04b Chờ chủ dự án F5 + kiểm tra (làm 2026-11-26 theo "tiếp tục thực hiện module bản đồ"; chưa commit)
+Trạng thái: 04a Chờ kiểm tra (commit `0ef96c9`) · 04b Chờ chủ dự án F5 + kiểm tra (commit `3491497`)
 Loại: 04a Nối dữ liệu (Server + hợp đồng giao diện) · 04b Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex
