@@ -104,7 +104,7 @@ trong khi CSDL hiện tại (DB-02) dùng `devices.id` kiểu Guid. Chủ dự �
 - Chưa kiểm / lý do:
   - Chưa nối vào Server (DG-02); `--latency` chưa đo (bàn thử chưa nối dây DO→DI — từ G1-B1).
   - Code `Core` / `Drivers.Adam` chuyển nguyên hành vi, chưa từng qua Codex review (G1-B1 / G1-B2 cũ ở trạng thái "Chờ kiểm tra").
-- Commit: chưa (chờ chủ dự án yêu cầu).
+- Commit: `f080609` trên `main`.
 
 ## Kiểm tra — người kiểm tra ghi
 - Đúng phạm vi và tiêu chí:
