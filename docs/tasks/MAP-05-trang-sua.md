@@ -1,6 +1,6 @@
 # MAP-05 — Trang Bản đồ: chế độ Sửa (đặt mục, thuộc tính, hàng rào, thư viện icon, hoàn tác, lưu) — 2026-11-26
 
-Trạng thái: Chờ chủ dự án F5 + kiểm tra (chủ dự án giao "triển khai tiếp" 2026-11-26, chọn làm luôn không chờ F5 của MAP-04; chưa commit)
+Trạng thái: Chờ chủ dự án F5 + kiểm tra (chủ dự án giao "triển khai tiếp" 2026-11-26, chọn làm luôn không chờ F5 của MAP-04; commit `a277d10`)
 Loại: Giao diện + lớp nối
 Người triển khai: Claude
 Người kiểm tra: Codex
