@@ -1025,7 +1025,9 @@ internal sealed class DevicesPage : PageForm
         }
 
         var width = Math.Clamp(wanted, LogicalToDeviceUnits(220), Math.Max(LogicalToDeviceUnits(220), group.ClientSize.Width - chips[0].Margin.Horizontal));
-        if (chips[0].MaximumSize.Width == width)
+        ChipWidth(string.Empty);
+        var size = new Size(width, _chipProbe.Height);
+        if (chips[0].MaximumSize == size)
         {
             return;
         }
@@ -1033,10 +1035,10 @@ internal sealed class DevicesPage : PageForm
         group.SuspendLayout();
         foreach (var chip in chips)
         {
-            // Giới hạn cả hai đầu: đổi chữ không làm ô co giãn
+            // Cố định cả rộng lẫn cao: đổi chữ không làm ô co giãn. Không để cao 0 — với MaximumSize đó là "cao tối đa 0", ô biến mất
             chip.MinimumSize = Size.Empty;
-            chip.MaximumSize = new Size(width, 0);
-            chip.MinimumSize = new Size(width, 0);
+            chip.MaximumSize = size;
+            chip.MinimumSize = size;
             ApplyChannelChip(chip, _detailChannels[_detailChannelChips.IndexOf(chip)]);
         }
 

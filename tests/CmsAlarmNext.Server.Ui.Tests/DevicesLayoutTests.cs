@@ -53,6 +53,8 @@ public sealed class DevicesLayoutTests
                     var chips = group.Controls.OfType<StatusChip>().ToArray();
                     Assert.Equal(6, chips.Length);
                     Assert.Single(chips.Select(c => c.Width).Distinct());
+                    Assert.All(chips, c => Assert.True(c.Visible && c.Height >= c.Font.Height, $"Ô kênh không thấy được: '{c.Text}' cao {c.Height}"));
+                    Assert.True(chips[0].Width >= chips[0].LogicalToDeviceUnits(220), $"Ô kênh hẹp hơn 220 px: {chips[0].Width}");
                     foreach (var chip in chips)
                     {
                         Assert.True(group.ClientRectangle.Contains(chip.Bounds), $"Kênh tràn nhóm: {chip.Text}");
@@ -152,6 +154,7 @@ public sealed class DevicesLayoutTests
                 var chips = group.Controls.OfType<StatusChip>().ToList();
                 Assert.Equal(6, chips.Count);
                 Assert.Single(chips.Select(c => c.Width).Distinct());
+                Assert.All(chips, c => Assert.True(c.Visible && c.Height >= c.Font.Height, $"Ô kênh không thấy được: '{c.Text}' cao {c.Height}"));
                 foreach (var chip in chips)
                 {
                     Assert.True(group.ClientRectangle.Contains(chip.Bounds), $"Kênh tràn nhóm: {chip.Text}");
@@ -159,6 +162,13 @@ public sealed class DevicesLayoutTests
                     using var probe = new StatusChip { Font = chip.Font, DotColor = chip.DotColor };
                     probe.SetText(chip.Text);
                     Assert.True(chip.Width >= probe.Width, $"Ô {chip.Width} px cắt chữ '{chip.Text}' ({probe.Width} px)");
+                    Assert.True(chip.Width >= chip.LogicalToDeviceUnits(220), $"Ô hẹp hơn 220 px: {chip.Width}");
+                    if (!chip.Text.Contains('\u2026', StringComparison.Ordinal))
+                    {
+                        // Bề rộng đã tính sẵn cho mức dài nhất: kênh mất tín hiệu ("Chưa rõ") không làm ô giãn hay cắt chữ
+                        probe.SetText(chip.Text.Replace(UiText.Get("Dev_Level0"), UiText.Get("DevState_Unknown"), StringComparison.Ordinal));
+                        Assert.True(chip.Width >= probe.Width, $"Ô {chip.Width} px không đủ cho '{probe.Text}' ({probe.Width} px)");
+                    }
                 }
             }
 

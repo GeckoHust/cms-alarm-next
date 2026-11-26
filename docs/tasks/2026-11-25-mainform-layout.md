@@ -1,6 +1,6 @@
 # Bố cục MainForm — 2026-11-25
 
-Trạng thái: Cần sửa (Claude kiểm 2026-11-25)
+Trạng thái: Đã sửa M1 — chờ kiểm tra lại; M2 chờ chủ dự án quyết (Claude sửa theo duyệt 2026-11-26)
 Người triển khai: Codex
 Người kiểm tra: Claude
 
@@ -71,3 +71,8 @@ Chủ dự án duyệt hướng phác thảo trong chat và giao Codex chỉnh g
 ## Mốc commit — Codex
 - Commit giao diện: 3485ada trên nhánh main, theo yêu cầu chủ dự án.
 - Tự kiểm ngay trước commit: build thành công (0 warning / 0 error), 74/74 test liên quan đạt.
+
+## Sửa sau kiểm tra — Claude (chủ dự án chọn "Claude sửa", 2026-11-25)
+- M1: bề rộng nhãn lấy từ chính nhãn (`GetPreferredSize`), tối đa 240 px; nhãn nguồn dài hơn thì cắt, đầy đủ ở tooltip. Đã nằm trong commit `3485ada`.
+  Test VI / EN: "Dữ liệu mẫu" / "Sample data" hiện đủ; nhãn nguồn dài bị cắt ở 240 px. Đã xem ảnh: "Dữ liệu mẫu" đủ chữ.
+- M2 (chữ nút "Quản lý khu vực") và M3: chưa làm — M2 chờ chủ dự án quyết.

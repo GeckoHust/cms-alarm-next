@@ -1,6 +1,6 @@
 # Trang Thiết bị — thanh thao tác, bộ lọc, nhóm kênh — 2026-11-25
 
-Trạng thái: Cần sửa (Claude kiểm 2026-11-25)
+Trạng thái: Đã sửa D1, D2 — chờ kiểm tra lại (Claude sửa theo duyệt của chủ dự án 2026-11-26; bản sửa cuối chưa commit)
 Người triển khai: Codex
 Người kiểm tra: Claude
 
@@ -59,3 +59,16 @@ Chủ dự án duyệt đề xuất giao diện trong chat, yêu cầu giữ ngu
 ## Mốc commit — Codex
 - Commit giao diện: 3485ada trên nhánh main, theo yêu cầu chủ dự án.
 - Tự kiểm ngay trước commit: build thành công (0 warning / 0 error), 74/74 test liên quan đạt.
+
+## Sửa sau kiểm tra — Claude (chủ dự án chọn "Claude sửa", 2026-11-25)
+- **Lưu ý:** commit `3485ada` đã gồm bản sửa D1 / D2 / M1 của Claude **khi Claude chưa tự kiểm xong**. Kiểm lại phát hiện bản D2 trong commit đó làm **mọi ô kênh cao 0 (vô hình)**: `MaximumSize = new Size(rộng, 0)` —
+  WinForms hiểu là "cao tối đa 0", không phải "không giới hạn". Test lúc đó chỉ kiểm bề rộng nên không bắt được. **Bản `3485ada` không dùng được ở khung kênh**; bản sửa dưới đây (chưa commit) khắc phục.
+- D1: huỷ control con bằng bản chép danh sách, gỡ tooltip từng chip trước khi bỏ. Test: 40 lần đổi thiết bị ⇒ USER object tăng ≤ 30 (trước khi sửa: +318), chip cũ không còn ai giữ (WeakReference).
+- D2: mỗi nhóm một bề rộng chung = chữ dài nhất với cả ba mức (Mức 0 / Mức 1 / Chưa rõ) ⇒ giá trị đổi không làm ô nhảy; tối thiểu 220 px, tối đa bề ngang nhóm. Tên dài hơn cả nhóm thì cắt **tên** (thêm "…"),
+  luôn giữ "· Mức …"; tên đầy đủ ở tooltip, chỉ đặt lại khi chữ đổi. Đổi tên kênh ⇒ dựng lại nhóm. Ô cố định cả rộng lẫn cao.
+  Test: tên 38 ký tự và 290 ký tự ở 1024 / 1280 / đổi cỡ; mọi ô thấy được (cao ≥ cỡ chữ), bằng nhau, không tràn, đủ chữ, kết thúc bằng mức tín hiệu.
+- Đã xem ảnh 1024 và 1280 (tên thường và tên dài). Ở 1024 với tên rất dài mỗi hàng một ô (hai ô thiếu 7 px) — chấp nhận.
+- Kết quả: build 0 cảnh báo; `dotnet test CmsAlarmNext.sln` **1 446 / 1 446**. Test mới đỏ trên bản cũ (D1: +318 USER object; D2: ô cắt chữ; ô cao 0) và xanh sau khi sửa.
+  Phá thử 25 chỗ trên bản chép: lọt 4 lần đầu — thiếu kiểm mức "Chưa rõ" và tối thiểu 220 px (đã thêm test, chạy lại đỏ); hai chỗ chỉ có tác dụng khi phông / DPI đổi mà chữ không đổi, test không với tới.
+- Tệp sửa lần này: `Pages/DevicesPage.cs`, `tests/…/DevicesLayoutTests.cs`, phiếu này. **Cần commit sớm** — `3485ada` đang có lỗi ô kênh vô hình.
+- D3, D4 không sửa (không bắt buộc).
