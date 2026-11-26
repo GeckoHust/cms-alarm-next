@@ -17,11 +17,15 @@
     <!-- Ghim cùng EF Core: Npgsql EF 10.0.3 chỉ đòi Relational ≥ 10.0.4 → tránh hai bản Relational lệch nhau -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <!-- Log trong DeviceGateway.Core (DG-01). Cùng bản EF Core 10.0.14 kéo theo — tránh hạ version (NU1605) khi Server tham chiếu cả hai -->
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>
     <!-- Test -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <!-- FakeTimeProvider cho test Device Gateway (DG-01) -->
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
   </ItemGroup>
 </Project>

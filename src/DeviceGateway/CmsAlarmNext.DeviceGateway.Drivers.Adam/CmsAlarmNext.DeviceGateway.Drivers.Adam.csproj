@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Driver Modbus TCP viết mới cho Advantech ADAM (ADAM-6060 trước). Đã chạy thật ADAM-6060 (G1-B1). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CmsAlarmNext.DeviceGateway.Abstractions\CmsAlarmNext.DeviceGateway.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test Device Gateway bằng driver giả / Modbus server giả trên loopback — không cần thiết bị. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>CmsAlarmNext.DeviceGateway.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DeviceGateway\CmsAlarmNext.DeviceGateway.Core\CmsAlarmNext.DeviceGateway.Core.csproj" />
+    <ProjectReference Include="..\..\src\DeviceGateway\CmsAlarmNext.DeviceGateway.Drivers.Adam\CmsAlarmNext.DeviceGateway.Drivers.Adam.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

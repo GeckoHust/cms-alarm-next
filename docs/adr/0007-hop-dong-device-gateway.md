@@ -1,7 +1,8 @@
 # ADR 0007 — Hợp đồng Device Gateway ↔ Event & Alarm
 
 - Ngày: 2026-11-20
-- Trạng thái: Đã chốt (phiếu G1-00); sửa quy ước lần đọc nền, mất kết nối, lệnh khi chưa kết nối (phiếu G1-01, 2026-11-20 — lý do: KB-08)
+- Trạng thái: Đã chốt (phiếu G1-00); sửa quy ước lần đọc nền, mất kết nối, lệnh khi chưa kết nối (phiếu G1-01, 2026-11-20 — lý do: KB-08);
+  `ConnectionId` đổi sang `Guid` (phiếu DG-01, 2026-11-26)
 
 ## Bối cảnh
 
@@ -41,12 +42,17 @@ Quy ước:
 - `ConnectionStatusChange` (G1-01): `Connecting` một lần khi bắt đầu kết nối lần đầu (không phát mỗi lần thử lại); `Connected` khi có ảnh chụp đầu tiên
   sau khi kết nối; `Disconnected` chỉ khi kết nối hỏng và **không kết nối lại được trong 10 s** (mặc định) — hụt một lần đọc hoặc kết nối lại
   nhanh thì không phát gì.
-- Mã thực thể (`ConnectionId`) là `long`, khớp `bigint identity`.
+- Mã kết nối (`ConnectionId`) là **`Guid`**, trùng `devices.id` (sửa bởi DG-01, 2026-11-26 — lý do: CSDL khởi tạo lại dùng khoá Guid, DB-02;
+  bản trước ghi `long` khớp `bigint identity`). `DeviceGatewayConfiguration.Version` và `PointChange.Sequence` vẫn là `long`.
 - Cài đặt `IDeviceSignalSink`, `IDeviceGatewayConfigurationSource` (phía Server) và `IDeviceCommandSender` (cầu nối tới Device Gateway) nằm trong
   Server / Infrastructure — phiếu G1-I1, G1-A2.
 
 OpenAPI: Server phát `/openapi/v1.json` (gói `Microsoft.AspNetCore.OpenApi`) khi không phải Production; Production chỉ khi `OpenApi:Enabled=true`.
 Endpoint đặt tên (`WithName`) để client sinh ra có tên phương thức ổn định.
+
+**Hiện trạng sau khi khởi tạo lại repo (DG-01, 2026-11-26):** hợp đồng `DeviceGateway.Abstractions`, lõi `DeviceGateway.Core` và driver ADAM đã có lại
+(chuyển từ bản cũ). Chưa có: host ASP.NET / OpenAPI, `Core.Ports.IDeviceCommandSender`, cài đặt sink / nguồn cấu hình phía Server —
+làm ở DG-02 (`Ke-hoach-device-gateway.md`) và G1-A5.
 
 ## Hệ quả
 

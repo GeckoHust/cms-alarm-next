@@ -109,6 +109,9 @@ G0-B → G1-00 → G1-D → G1-A2 → G1-B2 → G1-B1 → G1-B3 (72 giờ, chạ
      → host hai chế độ + phần còn lại G1-A1 → G1-A6 → G1-B4 → G1-B5 → G1-B6 → G1-E2E
 ```
 
+**Device Gateway (2026-11-26, `Ke-hoach-device-gateway.md`):** G1-00 / G1-B1 / G1-B2 làm lại bằng cách chuyển code từ backup `lane/b` — phiếu **DG-01**
+(mã kết nối đổi sang `Guid` = `devices.id`, bỏ `Drivers.Legacy`); nối vào Server là **DG-02** (thay một phần G1-I1).
+
 Giao diện Server (đợt GD-03…GD-05, `Ke-hoach-giao-dien-server.md`) xen vào khi chủ dự án giao; sau G1-A2 thay dữ liệu mẫu bằng UseCase thật.
 
 ## 7. Giai đoạn 2 — nhóm việc (chia phiếu khi bắt đầu)

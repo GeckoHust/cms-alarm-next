@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SDK driver: hợp đồng giữa driver và Device Gateway. Không phụ thuộc nghiệp vụ, CSDL hay host. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+</Project>
