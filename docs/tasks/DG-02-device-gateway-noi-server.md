@@ -154,7 +154,7 @@ Giao diện đã sẵn chỗ cho trạng thái sống — không cần sửa tra
   - Rút cáp / mất kết nối thật, kích DI trên bàn thử khi đang chạy, giao diện xem bằng mắt.
   - `LastReadAt` = lần cuối có **sự kiện** (kết nối / kênh đổi), không phải mỗi chu kỳ đọc — hợp đồng không phát nhịp sống; giao diện hiện chưa hiện cột này.
   - Thiết bị cùng IP khác unit: mỗi thiết bị một kết nối Modbus riêng (đã ghi ở Bẫy).
-- Commit:
+- Commit: `c3648b7` trên `main`.
 
 ## Kiểm tra — người kiểm tra ghi
 - Đúng phạm vi và tiêu chí:

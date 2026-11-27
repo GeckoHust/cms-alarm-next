@@ -1,6 +1,6 @@
 # Kế hoạch — Module Device Gateway (kết nối ADAM, phát hiện thay đổi, lệnh đầu ra)
 
-> Ngày: 2026-11-26 · Người lập: Claude · Trạng thái: **chủ dự án duyệt phương án 2026-11-26** (chuyển code từ backup, mã kết nối Guid, đợt DG-01 trước). DG-01 xong 2026-11-26, commit `f080609`, đã chạy thật ADAM 192.168.0.168, chờ Codex review. DG-02: đã làm (C1–C4 chốt theo đề xuất), chờ kiểm tra, chưa chạy thật.
+> Ngày: 2026-11-26 · Người lập: Claude · Trạng thái: **chủ dự án duyệt phương án 2026-11-26** (chuyển code từ backup, mã kết nối Guid, đợt DG-01 trước). DG-01 xong 2026-11-26, commit `f080609`, đã chạy thật ADAM 192.168.0.168, chờ Codex review. DG-02: commit `c3648b7`, đã chạy thật ADAM 192.168.0.168 (qua cmsnext, chỉ đọc), chờ Codex review.
 > Phiếu: `tasks/DG-01-device-gateway-chuyen-code.md`, `tasks/DG-02-device-gateway-noi-server.md`.
 > Căn cứ: ADR 0002, ADR 0007, `Cau-truc-Server-chi-tiet.md` mục 4.1, `Kich-ban-nghiep-vu-ban-cu.md` KB-07–KB-10,
 > phiếu cũ `tasks/G1-00`, `G1-B1`, `G1-B2` (mục "Kết quả" ghi lại các lần chạy thật).
