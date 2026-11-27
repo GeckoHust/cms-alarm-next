@@ -25,11 +25,14 @@ internal sealed class DemoLogFeed : ILogFeed, IUiErrorReporter, IDisposable
     private readonly SequencedBuffer<LogEntry> _buffer = new(2000);
     private readonly TimeProvider _time;
     private readonly ITimer? _timer;
+    private readonly string? _excludedSampleCategory;
     private int _next;
 
-    public DemoLogFeed(TimeProvider time, bool startBackground)
+    /// <param name="excludedSampleCategory">Nhóm không phát dòng mẫu — nhóm đó đã có log thật (vd <c>DeviceGateway</c> khi Device Gateway chạy, DG-02).</param>
+    public DemoLogFeed(TimeProvider time, bool startBackground, string? excludedSampleCategory = null)
     {
         _time = time;
+        _excludedSampleCategory = excludedSampleCategory;
         for (var i = 0; i < 40; i++)
         {
             WriteSample();
@@ -57,6 +60,9 @@ internal sealed class DemoLogFeed : ILogFeed, IUiErrorReporter, IDisposable
     {
         var index = Interlocked.Increment(ref _next) - 1;
         var (level, category, message) = Samples[index % Samples.Length];
-        Write(level, category, message);
+        if (!string.Equals(category, _excludedSampleCategory, StringComparison.Ordinal))
+        {
+            Write(level, category, message);
+        }
     }
 }

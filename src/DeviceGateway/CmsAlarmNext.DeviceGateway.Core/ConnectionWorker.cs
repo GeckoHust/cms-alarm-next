@@ -16,12 +16,17 @@ internal sealed class ConnectionWorker
     private readonly TimeProvider _time;
     private readonly Func<double> _random;
     private readonly ILogger _logger;
+    private readonly ConnectPacer _pacer;
     private readonly CancellationTokenSource _stopping = new();
     private readonly Lock _pendingLock = new();
     private readonly List<PendingCommand> _pending = [];
 
     private IDeviceDriver? _connectedDriver;
     private Task _run = Task.CompletedTask;
+
+    // Số phiên hỏng liên tiếp (chỉ vòng chạy của worker đọc / ghi). Chỉ phiên hỏng đầu tiên ghi Cảnh báo; các lần thử lại sau ghi Debug —
+    // vài trăm thiết bị mất kết nối không làm tràn log (DG-02). Chuyển trạng thái (Mất kết nối / Đã kết nối) vẫn ghi Thông tin
+    private int _failures;
 
     public ConnectionWorker(
         ConnectionDefinition definition,
@@ -31,9 +36,11 @@ internal sealed class ConnectionWorker
         DeviceGatewayOptions options,
         TimeProvider time,
         Func<double> random,
-        ILogger logger)
+        ILogger logger,
+        ConnectPacer pacer)
     {
         Definition = definition;
+        _pacer = pacer;
         _state = state;
         _registry = registry;
         _sink = sink;
@@ -160,6 +167,8 @@ internal sealed class ConnectionWorker
                         lostSince = _time.GetUtcNow();
                     }
 
+                    // Phiên có kết nối rồi mới mất = lần hỏng đầu (đã ghi Cảnh báo)
+                    _failures = session.Connected ? 1 : _failures + 1;
                     lastError = session.Error;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -170,13 +179,14 @@ internal sealed class ConnectionWorker
                 {
                     // Lỗi ngoài dự kiến: ghi log rồi tiếp tục vòng kết nối lại, worker không chết im lặng.
                     _logger.LogError(ex, "Kết nối {ConnectionId}: lỗi không mong đợi trong worker", ConnectionId);
+                    _failures++;
                     lastError = ex.Message;
                 }
 
                 lostSince ??= _time.GetUtcNow();
                 var delay = BackoffPolicy.GetDelay(attempt, _random(), _options);
                 attempt++;
-                _logger.LogInformation("Kết nối {ConnectionId}: thử kết nối lại sau {Delay} (lần {Attempt}), lỗi: {Error}",
+                _logger.LogDebug("Kết nối {ConnectionId}: thử kết nối lại sau {Delay} (lần {Attempt}), lỗi: {Error}",
                     ConnectionId, delay, attempt, lastError);
                 await WaitWithHousekeepingAsync(delay, lostSince.Value, lastError, cancellationToken).ConfigureAwait(false);
             }
@@ -197,7 +207,8 @@ internal sealed class ConnectionWorker
         var driver = _registry.Create(Definition.DriverKey);
         if (driver is null)
         {
-            _logger.LogError("Kết nối {ConnectionId}: driver '{DriverKey}' chưa đăng ký", ConnectionId, Definition.DriverKey);
+            _logger.Log(_failures == 0 ? LogLevel.Error : LogLevel.Debug,
+                "Kết nối {ConnectionId}: driver '{DriverKey}' chưa đăng ký", ConnectionId, Definition.DriverKey);
             return new SessionResult(false, $"Driver '{Definition.DriverKey}' chưa đăng ký");
         }
 
@@ -207,6 +218,13 @@ internal sealed class ConnectionWorker
         var gotSignal = false;
         try
         {
+            // Giãn nhịp chung mọi kết nối (DG-02): chờ lượt trước khi mở socket; thời gian chờ lượt không tính vào ConnectTimeout
+            var turn = _pacer.Reserve();
+            if (turn > TimeSpan.Zero)
+            {
+                await Task.Delay(turn, _time, cancellationToken).ConfigureAwait(false);
+            }
+
             await driver.ConnectAsync(Definition.Settings, session.Token)
                 .WaitAsync(_options.ConnectTimeout, _time, cancellationToken)
                 .ConfigureAwait(false);
@@ -245,12 +263,12 @@ internal sealed class ConnectionWorker
         catch (TimeoutException)
         {
             var error = gotSignal || pendingRead is not null ? "Không nhận được tín hiệu trong thời gian chờ" : "Hết thời gian chờ kết nối";
-            _logger.LogWarning("Kết nối {ConnectionId}: {Error}", ConnectionId, error);
+            _logger.Log(FailureLevel(gotSignal), "Kết nối {ConnectionId}: {Error}", ConnectionId, error);
             return new SessionResult(gotSignal, error);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Kết nối {ConnectionId}: mất kết nối", ConnectionId);
+            _logger.Log(FailureLevel(gotSignal), ex, "Kết nối {ConnectionId}: mất kết nối", ConnectionId);
             return new SessionResult(gotSignal, ex.Message);
         }
         finally
@@ -294,6 +312,9 @@ internal sealed class ConnectionWorker
             _logger.LogWarning(ex, "Kết nối {ConnectionId}: lỗi khi giải phóng driver", ConnectionId);
         }
     }
+
+    /// <summary>Phiên đã có tín hiệu (vừa mất kết nối) hoặc lần hỏng đầu ⇒ Cảnh báo; thử lại hỏng tiếp ⇒ Debug.</summary>
+    private LogLevel FailureLevel(bool gotSignal) => gotSignal || _failures == 0 ? LogLevel.Warning : LogLevel.Debug;
 
     private TimeSpan? GetSignalTimeout()
     {

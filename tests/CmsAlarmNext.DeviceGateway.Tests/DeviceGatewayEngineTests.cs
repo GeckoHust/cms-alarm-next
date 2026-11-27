@@ -24,7 +24,8 @@ public sealed class DeviceGatewayEngineTests : IAsyncLifetime
         registry.Register(FakeDeviceHub.DriverKey, _hub.CreateDriver);
 
         // Trễ khởi động 0, độ lệch ngẫu nhiên 0 (random = 0.5) → thời gian chờ xác định.
-        var options = new DeviceGatewayOptions { StartupJitter = TimeSpan.Zero };
+        // Không giãn nhịp kết nối (ConnectSpacing) ở các test này — có test riêng trong ConnectPacingTests
+        var options = new DeviceGatewayOptions { StartupJitter = TimeSpan.Zero, ConnectSpacing = TimeSpan.Zero };
         _engine = new DeviceGatewayEngine(registry, _sink, NullLoggerFactory.Instance, options, _time, () => 0.5);
     }
 

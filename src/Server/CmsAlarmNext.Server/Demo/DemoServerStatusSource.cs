@@ -9,8 +9,10 @@ namespace CmsAlarmNext.Server.Demo;
 /// </summary>
 /// <param name="database">Có ⇒ thẻ CSDL lấy trạng thái thật (kết quả đệm của <c>DatabaseStatusMonitor</c>), không phải số mẫu.</param>
 /// <param name="media">Có ⇒ vai trò Media theo danh mục camera (CAM-07), không có thì Tắt.</param>
+/// <param name="deviceGateway">Có ⇒ vai trò Device Gateway theo Device Gateway thật / Tắt (DG-02); không có thì số mẫu.</param>
 internal sealed class DemoServerStatusSource(
-    TimeProvider time, Func<DeviceSummary>? devices = null, Func<DatabaseStatus>? database = null, Func<HealthState>? media = null)
+    TimeProvider time, Func<DeviceSummary>? devices = null, Func<DatabaseStatus>? database = null, Func<HealthState>? media = null,
+    Func<HealthState>? deviceGateway = null)
     : IServerStatusSource
 {
     private readonly object _gate = new();
@@ -45,7 +47,7 @@ internal sealed class DemoServerStatusSource(
                 Roles:
                 [
                     new RoleStatus(ServerRole.Directory, HealthState.Ok),
-                    new RoleStatus(ServerRole.DeviceGateway, disconnected > 3 ? HealthState.Warning : HealthState.Ok),
+                    new RoleStatus(ServerRole.DeviceGateway, deviceGateway?.Invoke() ?? (disconnected > 3 ? HealthState.Warning : HealthState.Ok)),
                     new RoleStatus(ServerRole.EventAlarm, HealthState.Ok),
                     new RoleStatus(ServerRole.Notification, HealthState.Ok),
                     new RoleStatus(ServerRole.Media, media?.Invoke() ?? HealthState.Off),

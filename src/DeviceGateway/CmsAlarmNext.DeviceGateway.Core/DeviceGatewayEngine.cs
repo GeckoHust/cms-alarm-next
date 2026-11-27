@@ -18,6 +18,7 @@ public sealed class DeviceGatewayEngine : IAsyncDisposable
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger _logger;
     private readonly SemaphoreSlim _applyLock = new(1, 1);
+    private readonly ConnectPacer _pacer;
     private readonly ConcurrentDictionary<Guid, ConnectionWorker> _workers = new();
     private readonly Dictionary<Guid, ConnectionRuntimeState> _states = [];
     private readonly Dictionary<Guid, SequenceCounter> _sequences = [];
@@ -42,6 +43,7 @@ public sealed class DeviceGatewayEngine : IAsyncDisposable
         _options = options ?? new DeviceGatewayOptions();
         _time = time ?? TimeProvider.System;
         _random = random ?? Random.Shared.NextDouble;
+        _pacer = new ConnectPacer(_options.ConnectSpacing, _time);
     }
 
     /// <summary>Mã các kết nối đang có worker chạy.</summary>
@@ -193,7 +195,7 @@ public sealed class DeviceGatewayEngine : IAsyncDisposable
     private void StartWorker(ConnectionDefinition definition, ConnectionRuntimeState state)
     {
         var worker = new ConnectionWorker(
-            definition, state, _registry, _sink, _options, _time, _random, _loggerFactory.CreateLogger<ConnectionWorker>());
+            definition, state, _registry, _sink, _options, _time, _random, _loggerFactory.CreateLogger<ConnectionWorker>(), _pacer);
         _workers[definition.ConnectionId] = worker;
         worker.Start();
     }

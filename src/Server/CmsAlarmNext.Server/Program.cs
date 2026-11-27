@@ -92,8 +92,11 @@ internal static class Program
             ruleStore: deviceStore is null ? null : new EfRuleStore(databaseOptions!),
             contactStore: deviceStore is null ? null : new EfContactStore(databaseOptions!),
             // MAP-04: cùng điều kiện (khoá ngoại mục bản đồ → kênh, camera)
-            mapStores: deviceStore is null ? null : new MapStores(new EfMapStore(databaseOptions!), new EfMapImageStore(databaseOptions!)));
+            mapStores: deviceStore is null ? null : new MapStores(new EfMapStore(databaseOptions!), new EfMapImageStore(databaseOptions!)),
+            // DG-02: Device Gateway thật kết nối thiết bị trong CSDL (chỉ chế độ CSDL — chốt C1); --no-device-gateway tắt khi dev (C2)
+            deviceGateway: !HasFlag(args, "--no-device-gateway"));
         demo.DeviceCatalog.StartLoading();
+        demo.DeviceGateway?.Start();
         demo.CameraCatalog.Start();
         demo.AlarmCatalogs.Start();
         demo.MapCatalogs.Start();
@@ -170,6 +173,9 @@ internal static class Program
     /// Mật khẩu không ghi ở đây — Npgsql lấy từ PGPASSWORD hoặc pgpass.
     /// </summary>
     private static string? LegacyConnectionString(string[] args) => ArgValue(args, "--legacy-db=");
+
+    internal static bool HasFlag(IReadOnlyList<string> args, string flag) =>
+        args.Any(a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
 
     internal static string? ArgValue(IReadOnlyList<string> args, string prefix)
     {

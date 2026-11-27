@@ -20,6 +20,9 @@
     <ProjectReference Include="..\CmsAlarmNext.Server.Ui\CmsAlarmNext.Server.Ui.csproj" />
     <ProjectReference Include="..\CmsAlarmNext.Core\CmsAlarmNext.Core.csproj" />
     <ProjectReference Include="..\CmsAlarmNext.Infrastructure\CmsAlarmNext.Infrastructure.csproj" />
+    <!-- DG-02: Device Gateway chạy trong tiến trình Server (chế độ CSDL) -->
+    <ProjectReference Include="..\..\DeviceGateway\CmsAlarmNext.DeviceGateway.Core\CmsAlarmNext.DeviceGateway.Core.csproj" />
+    <ProjectReference Include="..\..\DeviceGateway\CmsAlarmNext.DeviceGateway.Drivers.Adam\CmsAlarmNext.DeviceGateway.Drivers.Adam.csproj" />
   </ItemGroup>
 
   <ItemGroup>

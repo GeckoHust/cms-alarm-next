@@ -15,6 +15,13 @@ public sealed class DeviceGatewayOptions
     /// <summary>Trễ ngẫu nhiên tối đa trước lần kết nối đầu — rải các kết nối khi Server khởi động.</summary>
     public TimeSpan StartupJitter { get; init; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// Khoảng cách tối thiểu giữa hai lần bắt đầu kết nối (mọi kết nối, kể cả thử lại) — mặc định 50 ms = tối đa 20 lần / giây.
+    /// Tránh dồn hàng trăm kết nối cùng lúc khi Server khởi động hoặc khi mạng có lại sau sự cố diện rộng (DG-02, quy tắc jitter + throttle).
+    /// <see cref="TimeSpan.Zero"/> = không giãn.
+    /// </summary>
+    public TimeSpan ConnectSpacing { get; init; } = TimeSpan.FromMilliseconds(50);
+
     /// <summary>Thời gian chờ một lần kết nối.</summary>
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(5);
 

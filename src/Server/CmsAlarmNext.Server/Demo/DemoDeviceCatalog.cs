@@ -1,3 +1,4 @@
+using CmsAlarmNext.Server.DeviceGateway;
 using CmsAlarmNext.Server.Devices;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Devices;
@@ -10,7 +11,7 @@ namespace CmsAlarmNext.Server.Demo;
 /// <item><b>Mẫu</b> (không có nơi lưu): dữ liệu mẫu, tự đổi trạng thái giả (kênh DI đổi, thiết bị mất / có lại kết nối) để xem trang "sống".</item>
 /// <item><b>CSDL</b> (DB-02, có <see cref="IDeviceStore"/>): nạp từ CSDL nền; mỗi thao tác ghi áp luật trên bản sao → lưu nguyên khối (kèm nhật ký) →
 /// <b>chỉ công bố trạng thái mới sau khi CSDL đã commit</b>. Lỗi CSDL ⇒ bộ nhớ giữ nguyên. Đọc vẫn trả ngay từ bộ nhớ. Không mô phỏng;
-/// trạng thái sống "chưa rõ" (Device Gateway chưa chạy).</item>
+/// trạng thái sống lấy từ Device Gateway (<see cref="LiveStore"/>, DG-02) — không có thì "chưa rõ".</item>
 /// </list>
 /// Luật ở đây (địa chỉ trùng, nhập nguyên khối khớp theo địa chỉ…) chưa phải đặc tả lõi — chủ dự án chốt DB-02 dùng chung luật này;
 /// luật thật viết trong UseCase có test theo bảng kịch bản (kế hoạch mục 11, G1-A3).
@@ -67,6 +68,11 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     private long _configurationVersion = 1;
     private long _liveVersion = 1;
 
+    // Trạng thái sống từ Device Gateway (DG-02, chế độ CSDL): phủ lên bản ghi khi chụp danh sách
+    private DeviceLiveStore? _live;
+    private long _liveSeen = -1;
+    private IReadOnlyDictionary<Guid, DeviceLiveSnapshot> _liveCapture = new Dictionary<Guid, DeviceLiveSnapshot>();
+
     // Chế độ CSDL (DB-02)
     private readonly IDeviceStore? _store;
     private readonly IUiErrorReporter? _errors;
@@ -102,7 +108,26 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
 
     public long ConfigurationVersion => Interlocked.Read(ref _configurationVersion);
 
-    public long LiveVersion => Interlocked.Read(ref _liveVersion);
+    public long LiveVersion => Interlocked.Read(ref _liveVersion) + (Volatile.Read(ref _live)?.Version ?? 0);
+
+    /// <summary>
+    /// Trạng thái sống do Device Gateway đẩy về (DG-02). Có ⇒ <see cref="GetDevices"/> / <see cref="GetChannels"/> / <see cref="GetSummary"/> phủ trạng thái
+    /// kết nối và giá trị kênh thật lên thiết bị đang bật. null ⇒ giữ như cũ (mẫu: giả lập; CSDL: chưa rõ).
+    /// </summary>
+    internal DeviceLiveStore? LiveStore
+    {
+        get => Volatile.Read(ref _live);
+        set
+        {
+            lock (_gate)
+            {
+                Volatile.Write(ref _live, value);
+                _liveSeen = -1;
+                _deviceSnapshot = null;
+                _channelSnapshot = null;
+            }
+        }
+    }
 
     /// <summary>Tên nơi lưu (tên CSDL); null = dữ liệu mẫu.</summary>
     public string? StoreName => _store?.Name;
@@ -408,7 +433,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     {
         lock (_gate)
         {
-            return _deviceSnapshot ??= [.. _devices];
+            RefreshLive();
+            return _deviceSnapshot ??= [.. _devices.Select(WithLive)];
         }
     }
 
@@ -416,8 +442,46 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     {
         lock (_gate)
         {
-            return _channelSnapshot ??= [.. _devices.SelectMany(d => _channels[d.Id])];
+            RefreshLive();
+            return _channelSnapshot ??= [.. _devices.SelectMany(d => LiveOf(d) is { } live
+                ? _channels[d.Id].Select(c => WithLive(c, live))
+                : _channels[d.Id])];
         }
+    }
+
+    /// <summary>Trạng thái sống đổi kể từ lần chụp trước ⇒ chụp lại và bỏ bản chụp danh sách (gọi trong khoá).</summary>
+    private void RefreshLive()
+    {
+        var live = Volatile.Read(ref _live);
+        if (live is null)
+        {
+            return;
+        }
+
+        var version = live.Version;
+        if (version == _liveSeen)
+        {
+            return;
+        }
+
+        // Kho trạng thái sống không bao giờ gọi ngược danh mục ⇒ lấy khoá của nó trong khoá này không gây kẹt
+        _liveCapture = live.Capture();
+        _liveSeen = version;
+        _deviceSnapshot = null;
+        _channelSnapshot = null;
+    }
+
+    /// <summary>Trạng thái sống của thiết bị đang bật, chưa xoá (gọi trong khoá). Thiết bị tắt / xoá giữ "Đã tắt"; chưa có sự kiện ⇒ chưa rõ.</summary>
+    private DeviceLiveSnapshot? LiveOf(DeviceRecord device) =>
+        _live is not null && !device.Deleted && device.Settings.Enabled && _liveCapture.TryGetValue(device.Id, out var live) ? live : null;
+
+    private DeviceRecord WithLive(DeviceRecord device) =>
+        LiveOf(device) is { } live ? device with { State = live.State, LastReadAt = live.LastReadAt } : device;
+
+    private static ChannelRecord WithLive(ChannelRecord channel, DeviceLiveSnapshot live)
+    {
+        var (value, changedAt) = live.Channel(channel.Kind, channel.Index);
+        return channel with { Value = value, ChangedAt = changedAt };
     }
 
     public IReadOnlyList<DeviceSite> GetSites()
@@ -527,7 +591,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     {
         lock (_gate)
         {
-            var live = _devices.Where(d => !d.Deleted).ToList();
+            // Theo bản đã phủ trạng thái sống (DG-02)
+            var live = GetDevices().Where(d => !d.Deleted).ToList();
             return new DeviceSummary(
                 live.Count,
                 live.Count(d => d.State == DeviceConnectionState.Connected),
@@ -1011,8 +1076,9 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     {
         if (_store is not null)
         {
-            // Chế độ CSDL: chưa có Device Gateway — không mở socket tới thiết bị, không giả kết quả. "Không rõ" ≠ thất bại
-            return new ConnectionTestResult(ConnectionTestOutcome.Unknown, "chưa kiểm được: Device Gateway chưa chạy (không kết nối thiết bị)");
+            // Chế độ CSDL: không mở socket thứ hai tới thiết bị (chủ dự án chốt C4, DG-02) — thiết bị đã lưu thì trả trạng thái Device Gateway đang đọc.
+            // "Không rõ" ≠ thất bại
+            return TestFromLiveState(draft);
         }
 
         // Bản mẫu: không mở kết nối thật, chỉ giả thời gian chờ và kết quả theo địa chỉ
@@ -1025,6 +1091,42 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         return (value & 0xFF) % 7 == 0
             ? new ConnectionTestResult(ConnectionTestOutcome.Failed, $"{draft.Host}:{draft.Port} không phản hồi (mẫu)")
             : new ConnectionTestResult(ConnectionTestOutcome.Succeeded, $"{draft.Host}:{draft.Port} phản hồi 12 ms, đọc 6 DI (mẫu)");
+    }
+
+    private ConnectionTestResult TestFromLiveState(DeviceDraft draft)
+    {
+        if (Volatile.Read(ref _live) is not { } liveStore)
+        {
+            return new ConnectionTestResult(ConnectionTestOutcome.Unknown, "chưa kiểm được: Device Gateway không chạy (không kết nối thiết bị)");
+        }
+
+        DeviceRecord? device;
+        lock (_gate)
+        {
+            device = _devices.FirstOrDefault(d => !d.Deleted
+                && string.Equals(d.Settings.Host.Trim(), draft.Host?.Trim(), StringComparison.Ordinal)
+                && d.Settings.Port == draft.Port && d.Settings.UnitId == draft.UnitId);
+        }
+
+        if (device is null)
+        {
+            return new ConnectionTestResult(ConnectionTestOutcome.Unknown, "chưa kiểm được: thiết bị chưa lưu — Device Gateway chỉ đọc thiết bị đã lưu");
+        }
+
+        if (!device.Settings.Enabled)
+        {
+            return new ConnectionTestResult(ConnectionTestOutcome.Unknown, "chưa kiểm được: thiết bị đang tắt");
+        }
+
+        var live = liveStore.Get(device.Id);
+        return live?.State switch
+        {
+            DeviceConnectionState.Connected => new ConnectionTestResult(ConnectionTestOutcome.Succeeded,
+                $"{draft.Host}:{draft.Port} đang kết nối (Device Gateway), lần cuối có tín hiệu {live.LastReadAt?.ToLocalTime():HH:mm:ss}"),
+            DeviceConnectionState.Disconnected => new ConnectionTestResult(ConnectionTestOutcome.Failed,
+                $"{draft.Host}:{draft.Port} mất kết nối: {live.LastError ?? "không rõ lỗi"}"),
+            _ => new ConnectionTestResult(ConnectionTestOutcome.Unknown, $"{draft.Host}:{draft.Port} đang kết nối, chưa có kết quả"),
+        };
     }
 
     /// <summary>Một nhịp giả lập (bộ hẹn giờ gọi; test gọi trực tiếp): đổi vài kênh DI, thỉnh thoảng một thiết bị mất / có kết nối.</summary>

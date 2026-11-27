@@ -2,6 +2,7 @@ using System.Reflection;
 using CmsAlarmNext.Core.EventAlarm.Ports;
 using CmsAlarmNext.Core.Media.Ports;
 using CmsAlarmNext.Core.Notification.Ports;
+using CmsAlarmNext.Server.DeviceGateway;
 using CmsAlarmNext.Server.EventAlarm;
 using CmsAlarmNext.Server.Maps;
 using CmsAlarmNext.Server.Media;
@@ -26,9 +27,12 @@ internal sealed class DemoEnvironment : IDisposable
     private readonly AlarmCatalogs _alarms;
     private readonly MapCatalogs _maps;
 
-    private DemoEnvironment(DemoLogFeed logs, DemoDeviceCatalog devices, CameraCatalog cameras, AlarmCatalogs alarms, MapCatalogs maps, UiServices services)
+    private DemoEnvironment(
+        DemoLogFeed logs, DemoDeviceCatalog devices, CameraCatalog cameras, AlarmCatalogs alarms, MapCatalogs maps, UiServices services,
+        DeviceGatewayRuntime? deviceGateway)
     {
         _logs = logs;
+        DeviceGateway = deviceGateway;
         _devices = devices;
         _cameras = cameras;
         _alarms = alarms;
@@ -48,6 +52,9 @@ internal sealed class DemoEnvironment : IDisposable
 
     internal MapCatalogs MapCatalogs => _maps;
 
+    /// <summary>Device Gateway thật (DG-02) — chỉ có ở chế độ CSDL khi không tắt bằng <c>--no-device-gateway</c>. Bắt đầu khi gọi <see cref="DeviceGatewayRuntime.Start"/>.</summary>
+    internal DeviceGatewayRuntime? DeviceGateway { get; }
+
     /// <param name="deviceCount">Số thiết bị mẫu (thử lưới lớn: tham số dòng lệnh <c>--demo-devices=5000</c>).</param>
     /// <param name="startBackgroundLog">false = không chạy bộ hẹn giờ nền (log mẫu, giả lập thiết bị) — dùng cho test.</param>
     /// <param name="legacyDevices">Có ⇒ trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc) thay danh mục mẫu; các trang khác vẫn dữ liệu mẫu.</param>
@@ -60,6 +67,10 @@ internal sealed class DemoEnvironment : IDisposable
     /// <param name="ruleStore">Có ⇒ luật cảnh báo lưu CSDL (LCB-03); null ⇒ bộ nhớ, có luật mẫu (trừ <paramref name="legacyDevices"/>).</param>
     /// <param name="contactStore">Có ⇒ danh bạ lưu CSDL (LCB-03); null ⇒ bộ nhớ, có người nhận mẫu (trừ <paramref name="legacyDevices"/>).</param>
     /// <param name="mapStores">Có ⇒ bản đồ lưu CSDL (MAP-04); null ⇒ bộ nhớ, có bản đồ mẫu khi thiết bị cũng là mẫu.</param>
+    /// <param name="deviceGateway">
+    /// true + có <paramref name="deviceStore"/> ⇒ dựng Device Gateway thật (DG-02): kết nối thiết bị trong CSDL, trạng thái sống lên trang Thiết bị / Bản đồ.
+    /// Không bao giờ chạy với dữ liệu mẫu hay <paramref name="legacyDevices"/> (thiết bị mẫu có IP thật; thiết bị CMS cũ đang được CMS cũ kết nối — chốt C1).
+    /// </param>
     public static DemoEnvironment Create(
         TimeProvider? time = null,
         string? preferencesPath = null,
@@ -73,10 +84,14 @@ internal sealed class DemoEnvironment : IDisposable
         Func<ISiteDirectory, DemoAuditFeed, DemoLogFeed, CameraCatalog>? cameraFactory = null,
         IRuleStore? ruleStore = null,
         IContactStore? contactStore = null,
-        MapStores? mapStores = null)
+        MapStores? mapStores = null,
+        bool deviceGateway = false)
     {
         time ??= TimeProvider.System;
-        var logs = new DemoLogFeed(time, startBackgroundLog);
+        var runGateway = deviceGateway && deviceStore is not null && legacyDevices is null;
+
+        // Device Gateway thật chạy ⇒ không phát dòng log mẫu nhóm DeviceGateway (tránh lẫn log giả với log thật)
+        var logs = new DemoLogFeed(time, startBackgroundLog, runGateway ? UiLogLoggerFactory.Category : null);
         var audit = new DemoAuditFeed(time);
         var devices = deviceStore is not null
             ? new DemoDeviceCatalog(time, audit, deviceStore, logs)
@@ -109,8 +124,22 @@ internal sealed class DemoEnvironment : IDisposable
         var maps = new MapCatalogs(mapStores, deviceCatalog, DevicesLoaded, cameras, sites, alarms.Rules,
             (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
         devices.SiteInUseElsewhere = site => cameras.IsSiteInUse(site) || maps.IsSiteInUse(site);
+
+        DeviceGatewayRuntime? gateway = null;
+        if (runGateway)
+        {
+            var live = new DeviceLiveStore();
+            devices.LiveStore = live;
+            gateway = new DeviceGatewayRuntime(devices, () => devices.IsLoaded, live, new UiLogLoggerFactory(logs.Write), logs, time: time);
+        }
+
+        // Vai trò Device Gateway: thật khi chạy; CSDL / bản sao CMS cũ mà không chạy ⇒ Tắt; dữ liệu mẫu ⇒ số mẫu
+        Func<HealthState>? gatewayHealth = gateway is not null ? gateway.GetHealth
+            : deviceStore is not null || legacyDevices is not null ? () => HealthState.Off
+            : null;
         var services = new UiServices(
-            Status: new DemoServerStatusSource(time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus, cameras.GetHealth),
+            Status: new DemoServerStatusSource(
+                time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus, cameras.GetHealth, gatewayHealth),
             Logs: logs,
             Audit: audit,
             Devices: deviceCatalog,
@@ -126,12 +155,19 @@ internal sealed class DemoEnvironment : IDisposable
             DeviceSourceName: legacyDevices?.DatabaseName ?? devices.StoreName,
             DatabaseSetup: databaseSetup,
             DeviceSourceWritable: legacyDevices is null && devices.StoreName is not null);
-        return new DemoEnvironment(logs, devices, cameras, alarms, maps, services);
+        return new DemoEnvironment(logs, devices, cameras, alarms, maps, services, gateway);
     }
 
     public void Dispose()
     {
         // Gọi sau khi vòng lặp giao diện đã dừng; chạy trên thread pool để không kẹt vào luồng giao diện. Hết giờ thì thoát luôn — VMS Core có Job Object dừng theo
+        // Device Gateway trước: dừng kết nối thiết bị rồi mới dừng các danh mục nó đọc (tự giới hạn 5 s, chờ thêm 1 s dự phòng)
+        if (DeviceGateway is { } gateway
+            && !Task.Run(async () => await gateway.DisposeAsync().ConfigureAwait(false)).Wait(DeviceGatewayRuntime.ShutdownTimeout + TimeSpan.FromSeconds(1)))
+        {
+            _logs.Report("Dừng Device Gateway", new TimeoutException("Chưa dừng xong — bỏ qua"));
+        }
+
         if (!Task.Run(async () => await _cameras.DisposeAsync().ConfigureAwait(false)).Wait(CameraShutdownTimeout))
         {
             _logs.Report("Dừng vai trò Media", new TimeoutException("Chưa dừng xong sau 15 giây — bỏ qua"));

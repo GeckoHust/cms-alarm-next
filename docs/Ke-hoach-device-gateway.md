@@ -1,7 +1,7 @@
 # Kế hoạch — Module Device Gateway (kết nối ADAM, phát hiện thay đổi, lệnh đầu ra)
 
-> Ngày: 2026-11-26 · Người lập: Claude · Trạng thái: **chủ dự án duyệt phương án 2026-11-26** (chuyển code từ backup, mã kết nối Guid, đợt DG-01 trước). DG-01 xong 2026-11-26, chờ kiểm tra (chưa commit; đã chạy thật ADAM 192.168.0.168).
-> Phiếu: `tasks/DG-01-device-gateway-chuyen-code.md`; DG-02 viết phiếu khi DG-01 đạt.
+> Ngày: 2026-11-26 · Người lập: Claude · Trạng thái: **chủ dự án duyệt phương án 2026-11-26** (chuyển code từ backup, mã kết nối Guid, đợt DG-01 trước). DG-01 xong 2026-11-26, commit `f080609`, đã chạy thật ADAM 192.168.0.168, chờ Codex review. DG-02: đã làm (C1–C4 chốt theo đề xuất), chờ kiểm tra, chưa chạy thật.
+> Phiếu: `tasks/DG-01-device-gateway-chuyen-code.md`, `tasks/DG-02-device-gateway-noi-server.md`.
 > Căn cứ: ADR 0002, ADR 0007, `Cau-truc-Server-chi-tiet.md` mục 4.1, `Kich-ban-nghiep-vu-ban-cu.md` KB-07–KB-10,
 > phiếu cũ `tasks/G1-00`, `G1-B1`, `G1-B2` (mục "Kết quả" ghi lại các lần chạy thật).
 
@@ -58,7 +58,7 @@ Gói NuGet thêm vào `Directory.Packages.props` (đã duyệt ở G1-B2, cùng 
 **Chạy thật trên ADAM 192.168.0.168** (`--watch`, `--set-output` có bật DO): **chưa được duyệt** — hỏi chủ dự án ngay trước khi chạy, kèm điều kiện
 CMS cũ / AdamNET không kết nối cùng bộ ADAM. Chưa được phép thì DG-01 dừng ở test với Modbus server giả và ghi "chưa kiểm thiết bị".
 
-## 4. DG-02 — nối vào Server (viết phiếu sau DG-01; cần chủ dự án chốt các điểm dưới)
+## 4. DG-02 — nối vào Server (phiếu `tasks/DG-02-device-gateway-noi-server.md` — chi tiết và đề xuất C1–C4 ở phiếu; mục này là phác thảo ban đầu)
 
 Phác thảo:
 
