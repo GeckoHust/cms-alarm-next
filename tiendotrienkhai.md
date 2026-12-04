@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (sau DN-02 — xong mã, chưa commit)
+> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (sau DN-02 — commit `d22f038`)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -23,7 +23,6 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 
 - Nhánh `main`; **chưa push** — đi trước `origin/main` nhiều commit (chủ dự án tự push).
 - Tệp chưa commit: `src/Server/CmsAlarmNext.Server/Properties/launchSettings.json` — **chủ dự án đang sửa: không commit, không hoàn tác**.
-  Toàn bộ tệp DN-02 (danh sách ở mục "Kết quả" của phiếu) và `docs/Lo-trinh-trien-khai.md` (ghi D8) — chờ chủ dự án yêu cầu commit.
 - Worktree `.claude/worktrees/focused-chatelet-cfc8f9` (nhánh `claude/focused-chatelet-cfc8f9`, GD-05b) đã gộp vào `main` (`e3dc243`) — chỉ dọn khi chủ dự án đồng ý.
 - Tài liệu có nhắc nhưng **chưa có trong repo**: `build.ps1`, `tests/CmsAlarmNext.ArchitectureTests` (việc G0-B); `src/Clients/` (WPF — mã G1-B4 chỉ có ở
   backup `cms-alarm-next.bak-20261121`).
@@ -57,7 +56,6 @@ Mẫu khối:
 | Chạy test tích hợp PostgreSQL (`cmsnext_test_a`, test xoá schema `public`) | DN-02, CAM-02, DB-02 |
 | Xác nhận các mục [Cần hỏi] kịch bản bản cũ | G1-D |
 | Quyết định còn mở (cổng / HTTPS, bàn thử ADAM, SiteProcessor…) | `docs/Lo-trinh-trien-khai.md` mục 9 |
-| Yêu cầu commit DN-02 (đang để trong cây làm việc) | DN-02 |
 | Push `main` | — |
 
 ## 5. Xong mã — chờ Codex review
@@ -66,7 +64,7 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 
 | Nhóm | Phiếu | Commit | Hồ sơ review |
 |---|---|---|---|
-| Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 | chưa commit | chưa tạo |
+| Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 | `d22f038` | chưa tạo |
 | Quản lý theo site (`Ke-hoach-quan-ly-site.md`) | GD-05a…h, GD-05j, GD-05k (GD-05i là công cụ dữ liệu thử, xong) | `922636d` … `7c56117` | chưa tạo |
 | Device Gateway (`Ke-hoach-device-gateway.md`) | DG-01, DG-02 — đã chạy thật ADAM 192.168.0.168 (chỉ đọc) | `f080609`, `c3648b7` | chưa tạo |
 | Bản đồ (`Ke-hoach-ban-do.md`) | MAP-01…05 | `01ea9b6` … `a277d10` | chưa tạo |
@@ -83,7 +81,7 @@ Device Gateway, không chạy với ADAM thật, tới khi chủ dự án có th
 thiết bị thì dùng nguồn mẫu / driver giả.
 
 **Chủ dự án chọn 2026-12-05 (làm theo thứ tự):**
-1. ~~DN-02 — trang Người dùng~~ — xong mã 2026-12-05 (chưa commit), chờ chủ dự án xem (F5) + yêu cầu commit; phiếu `docs/tasks/DN-02-trang-nguoi-dung.md`.
+1. ~~DN-02 — trang Người dùng~~ — xong mã 2026-12-05, commit `d22f038`; chờ chủ dự án xem (F5) + Codex review; phiếu `docs/tasks/DN-02-trang-nguoi-dung.md`.
 2. **Luồng sự kiện** — nguồn mẫu / driver giả → sự kiện → vụ báo động, ARM theo site tác động luật (G1-A2 → G1-A3 → G1-A4). Cần kế hoạch riêng.
    Hai việc ít chạm chung tệp (DN-02: trang Người dùng + Directory; luồng sự kiện: EventAlarm + vai trò Server) ⇒ có thể chia cho hai tài khoản khi đã duyệt.
 

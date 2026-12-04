@@ -1,6 +1,6 @@
 # DN-02 — Trang Người dùng: người dùng, vai trò, quyền — 2026-12-05
 
-Trạng thái: Xong mã, chưa commit — chờ chủ dự án xem (F5) + Codex review (chủ dự án duyệt phiếu + Q1–Q5 theo đề xuất 2026-12-05)
+Trạng thái: Xong mã, commit `d22f038` — chờ chủ dự án xem (F5) + Codex review (chủ dự án duyệt phiếu + Q1–Q5 theo đề xuất 2026-12-05)
 Loại: Tính năng + Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -92,7 +92,8 @@ Thay `DemoAdminAuthService` bằng **kho người dùng trong bộ nhớ** (cài
 | Q5 | Mật khẩu ban đầu / đặt lại do quản trị gõ, buộc đổi ở lần đăng nhập đầu? | **Có** (không sinh ngẫu nhiên — chưa có kênh gửi mật khẩu cho người dùng) |
 
 ## Kết quả — người triển khai ghi
-- Tệp đã sửa (chưa commit): đúng danh sách "Được sửa", thêm 5 tệp ngoài dự kiến (báo chủ dự án):
+- Commit: `d22f038` (nhánh `main`, chưa push).
+- Tệp đã sửa: đúng danh sách "Được sửa", thêm 5 tệp ngoài dự kiến (báo chủ dự án):
   - `Server.Ui/Localization/UserFormat.cs` (mới) — chữ / màu trạng thái, nhóm quyền, dòng lỗi (theo mẫu `ContactFormat`).
   - `Server/Demo/DemoIdentity.cs` (mới) — dựng đăng nhập + trang Người dùng của bản mẫu (thay `DemoAdminAuthService`).
   - `Server/Identity/ServerConsoleAuthService.cs` — `MirroringAuditLog` nhận `inner` null (bản mẫu chỉ đẩy lên trang Nhật ký), nhãn tiếng Việt cho 10 mã
