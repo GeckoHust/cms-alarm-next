@@ -52,7 +52,7 @@ public static class PageCatalog
         new(Rules, "Page_Rules", IconChar.Bell, c => new RulesPage(c), PageGroup.Site),
         new(Sites, "Page_Sites", IconChar.LocationDot, c => new SitesPage(c)),
         new(Notifications, "Page_Notifications", IconChar.Envelope, c => new NotificationsPage(c)),
-        new(Users, "Page_Users", IconChar.Users, _ => new PlannedPage("Page_Users", "Planned_Users", "GD-03", "4.2")),
+        new(Users, "Page_Users", IconChar.Users, c => new UsersPage(c)),
         new(System, "Page_System", IconChar.Gears, _ => new PlannedPage("Page_System", "Planned_System", "GD-03, GD-04", "4.2, 6")),
         new(License, "Page_License", IconChar.Certificate, _ => new PlannedPage("Page_License", "Planned_License", "GD-04", "4.2")),
         new(Log, "Page_Log", IconChar.FileLines, c => new LogPage(c)),

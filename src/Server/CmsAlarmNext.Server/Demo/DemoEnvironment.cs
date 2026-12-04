@@ -60,8 +60,8 @@ internal sealed class DemoEnvironment : IDisposable
     /// <param name="legacyDevices">Có ⇒ trang Thiết bị đọc bản sao CSDL CMS cũ (chỉ đọc) thay danh mục mẫu; các trang khác vẫn dữ liệu mẫu.</param>
     /// <param name="deviceStore">Có ⇒ trang Thiết bị đọc / ghi CSDL CMS Alarm Next (DB-02) thay dữ liệu mẫu; nạp ở nền (<see cref="DemoDeviceCatalog.StartLoading"/>).</param>
     /// <param name="databaseSetup">Có ⇒ bấm thẻ CSDL ở Tổng quan mở hộp Cấu hình CSDL (DB-01).</param>
-    /// <param name="authFactory">
-    /// Có ⇒ đăng nhập thật thay tài khoản mẫu (DN-01, chạy với <c>--db</c>); nhận feed nhật ký thao tác + log để hiện lên giao diện.
+    /// <param name="identityFactory">
+    /// Có ⇒ đăng nhập + trang Người dùng thật thay bản mẫu trong bộ nhớ (DN-01 / DN-02, chạy với <c>--db</c>); nhận feed nhật ký thao tác + log để hiện lên giao diện.
     /// </param>
     /// <param name="cameraFactory">Có ⇒ trang Camera đọc / ghi CSDL và chạy VMS Core (CAM-05) thay camera mẫu.</param>
     /// <param name="ruleStore">Có ⇒ luật cảnh báo lưu CSDL (LCB-03); null ⇒ bộ nhớ, có luật mẫu (trừ <paramref name="legacyDevices"/>).</param>
@@ -79,7 +79,7 @@ internal sealed class DemoEnvironment : IDisposable
         int deviceCount = DemoDeviceCatalog.DefaultDeviceCount,
         Legacy.LegacyDeviceCatalog? legacyDevices = null,
         Func<DatabaseStatus>? databaseStatus = null,
-        Func<DemoAuditFeed, DemoLogFeed, IAdminAuthService>? authFactory = null,
+        Func<DemoAuditFeed, DemoLogFeed, Identity.IdentityServices>? identityFactory = null,
         IDatabaseSetup? databaseSetup = null,
         Devices.IDeviceStore? deviceStore = null,
         Func<ISiteDirectory, DemoAuditFeed, DemoLogFeed, CameraCatalog>? cameraFactory = null,
@@ -142,6 +142,7 @@ internal sealed class DemoEnvironment : IDisposable
         Func<HealthState>? gatewayHealth = gateway is not null ? gateway.GetHealth
             : deviceStore is not null || legacyDevices is not null ? () => HealthState.Off
             : null;
+        var identity = identityFactory?.Invoke(audit, logs) ?? DemoIdentity.Create(audit, logs, time);
         var services = new UiServices(
             Status: new DemoServerStatusSource(
                 time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus, cameras.GetHealth, gatewayHealth,
@@ -155,7 +156,8 @@ internal sealed class DemoEnvironment : IDisposable
             Rules: new RuleCatalog(alarms, deviceCatalog, DevicesLoaded, cameras),
             Maps: new MapCatalog(maps, alarms, deviceCatalog, DevicesLoaded, cameras),
             Arms: new ArmControl(alarms.Arms),
-            Auth: authFactory?.Invoke(audit, logs) ?? new DemoAdminAuthService(audit),
+            Auth: identity.Auth,
+            Users: identity.Users,
             Preferences: new JsonUiPreferencesStore(preferencesPath ?? JsonUiPreferencesStore.DefaultFilePath),
             Errors: logs,
             IsDemo: true,

@@ -101,6 +101,19 @@ public sealed class UiOperation
     /// <summary>Thêm / xoá icon tự thêm.</summary>
     public static UiOperation MapIcons { get; } = new("Op_MapIcons", Permissions.MapEdit);
 
+    /// <summary>Thêm người dùng (DN-02).</summary>
+    public static UiOperation UserAdd { get; } = new("Op_UserAdd", Permissions.UsersManage);
+
+    /// <summary>Sửa tên hiển thị / vai trò, vô hiệu hoá / kích hoạt, mở khoá; cũng là quyền xem trang Người dùng.</summary>
+    public static UiOperation UserEdit { get; } = new("Op_UserEdit", Permissions.UsersManage);
+
+    public static UiOperation UserDelete { get; } = new("Op_UserDelete", Permissions.UsersManage);
+
+    public static UiOperation UserResetPassword { get; } = new("Op_UserResetPassword", Permissions.UsersManage);
+
+    /// <summary>Thêm / sửa / xoá vai trò tuỳ chỉnh.</summary>
+    public static UiOperation RoleManage { get; } = new("Op_RoleManage", Permissions.UsersManage);
+
     /// <summary>Sửa cấu hình kết nối CSDL khi CSDL đang Tốt (DB-01). CSDL chưa dùng được thì hộp mở không cần đăng nhập, như VMS.Server.</summary>
     public static UiOperation DatabaseConfig { get; } = new("Op_DatabaseConfig", Permissions.SystemManage);
 
@@ -112,6 +125,7 @@ public sealed class UiOperation
         CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, CameraImport, CameraExport, VmsServerManage, VmsCoreManage,
         RuleAdd, RuleEdit, RuleDelete, ContactAdd, ContactEdit, ContactDelete, ContactRestore,
         MapAdd, MapEdit, MapDelete, MapLayout, MapIcons,
+        UserAdd, UserEdit, UserDelete, UserResetPassword, RoleManage,
         DatabaseConfig,
     ];
 

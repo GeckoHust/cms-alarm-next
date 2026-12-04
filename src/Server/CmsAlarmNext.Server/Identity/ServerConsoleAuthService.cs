@@ -161,15 +161,31 @@ internal sealed class ServerConsoleAuthService : IAdminAuthService
 
 /// <summary>
 /// Ghi nhật ký bền rồi đẩy bản sao vào feed "Nhật ký thao tác" đang hiển thị (feed hiện là bộ nhớ — sau này đọc thẳng <c>audit_log</c>).
+/// <paramref name="inner"/> null: bản mẫu (DN-02) — chỉ hiện lên feed.
 /// </summary>
-internal sealed class MirroringAuditLog(IAuditLog inner, DemoAuditFeed feed) : IAuditLog
+internal sealed class MirroringAuditLog(IAuditLog? inner, DemoAuditFeed feed) : IAuditLog
 {
     public async Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(record);
-        await inner.WriteAsync(record, cancellationToken).ConfigureAwait(false);
+        if (inner is not null)
+        {
+            await inner.WriteAsync(record, cancellationToken).ConfigureAwait(false);
+        }
+
+        Mirror(feed, record);
+    }
+
+    /// <summary>Đẩy một dòng nhật ký (đã ghi bền ở nơi khác) lên trang Nhật ký thao tác.</summary>
+    internal static void Mirror(DemoAuditFeed feed, AuditRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(feed);
+        ArgumentNullException.ThrowIfNull(record);
+        var detail = record.Target is { } target && record.Detail is { } text && !text.Contains(target, StringComparison.Ordinal)
+            ? $"{target}: {text}"
+            : record.Detail ?? record.Target ?? string.Empty;
         feed.Record(record.ActorLogin ?? "Hệ thống", record.Channel == AccessChannel.Api ? AuditSource.Api : AuditSource.ServerConsole,
-            ActionLabel(record.Action), record.Detail ?? record.Target ?? string.Empty);
+            ActionLabel(record.Action), detail);
     }
 
     internal static string ActionLabel(string action) => action switch
@@ -183,6 +199,16 @@ internal sealed class MirroringAuditLog(IAuditLog inner, DemoAuditFeed feed) : I
         IdentityAuditActions.PasswordChangeFailed => "Đổi mật khẩu thất bại",
         IdentityAuditActions.LoggedOut => "Đăng xuất",
         IdentityAuditActions.DefaultAdministratorCreated => "Tạo quản trị mặc định",
+        IdentityAuditActions.UserCreated => "Thêm người dùng",
+        IdentityAuditActions.UserUpdated => "Sửa người dùng",
+        IdentityAuditActions.UserDisabled => "Vô hiệu hoá người dùng",
+        IdentityAuditActions.UserEnabled => "Kích hoạt người dùng",
+        IdentityAuditActions.UserPasswordReset => "Đặt lại mật khẩu",
+        IdentityAuditActions.UserUnlocked => "Mở khoá người dùng",
+        IdentityAuditActions.UserDeleted => "Xoá người dùng",
+        IdentityAuditActions.RoleCreated => "Thêm vai trò",
+        IdentityAuditActions.RoleUpdated => "Sửa vai trò",
+        IdentityAuditActions.RoleDeleted => "Xoá vai trò",
         _ => action,
     };
 }

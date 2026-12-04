@@ -34,4 +34,16 @@ public static class IdentityAuditActions
     public const string PasswordChangeFailed = "password_change_failed";
     public const string LoggedOut = "logged_out";
     public const string DefaultAdministratorCreated = "default_admin_created";
+
+    // Trang Người dùng (DN-02)
+    public const string UserCreated = "user_created";
+    public const string UserUpdated = "user_updated";
+    public const string UserDisabled = "user_disabled";
+    public const string UserEnabled = "user_enabled";
+    public const string UserPasswordReset = "user_password_reset";
+    public const string UserUnlocked = "user_unlocked";
+    public const string UserDeleted = "user_deleted";
+    public const string RoleCreated = "role_created";
+    public const string RoleUpdated = "role_updated";
+    public const string RoleDeleted = "role_deleted";
 }

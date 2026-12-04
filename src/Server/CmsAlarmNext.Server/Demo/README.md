@@ -13,7 +13,9 @@ Thư mục này cài các interface của `CmsAlarmNext.Server.Ui` bằng dữ l
 |---|---|
 | `admin` | `demo-1234` |
 
-Chỉ dùng khi chạy **không** có `--db` (tài khoản mẫu toàn quyền, không đổi được mật khẩu). **Phải gỡ `DemoAdminAuthService` trước khi phát hành.**
+Chỉ dùng khi chạy **không** có `--db`. Người dùng / vai trò nằm trong bộ nhớ (`DemoIdentity.cs` + `Identity/MemoryIdentityStore.cs`) nhưng đăng nhập
+và trang Người dùng chạy **lõi thật** (DN-02): đổi được mật khẩu, tạo được người dùng / vai trò để thử quyền; mất khi thoát. Có sẵn vai trò mẫu
+"Trực ban" (ARM / DISARM, sửa bản đồ). **Phải gỡ `DemoIdentity` trước khi phát hành.**
 
 ## Đăng nhập thật (DN-01, chạy với `--db`)
 
@@ -28,6 +30,7 @@ trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật 
 - Bảng `users` trống ⇒ Server tự tạo `admin` / `Admin@12345`, **buộc đặt mật khẩu mới** ở lần đăng nhập đầu. Chỉ tạo một lần (khoá `default_admin_created_at`
   trong `system_info`).
 - Trang Thiết bị và Camera đọc / ghi CSDL; các trang khác vẫn là dữ liệu mẫu (nhãn "Dữ liệu mẫu" vẫn hiện).
+- Trang Người dùng (DN-02) đọc / ghi bảng `users`, `roles`, `user_roles`, `role_permissions`; mỗi thao tác ghi `audit_log` trong cùng giao dịch.
 
 ## Thiết bị mẫu (GD-02)
 

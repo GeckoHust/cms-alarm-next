@@ -3373,4 +3373,322 @@ Version {0}
   <data name="Dash_NoLostDevicesButUnknown" xml:space="preserve">
     <value>No disconnected devices. Tick "Show unknown too" to see devices with unknown state.</value>
   </data>
+  <data name="Op_UserAdd" xml:space="preserve">
+    <value>Add user</value>
+  </data>
+  <data name="Op_UserEdit" xml:space="preserve">
+    <value>Edit user</value>
+  </data>
+  <data name="Op_UserDelete" xml:space="preserve">
+    <value>Delete user</value>
+  </data>
+  <data name="Op_UserResetPassword" xml:space="preserve">
+    <value>Reset user password</value>
+  </data>
+  <data name="Op_RoleManage" xml:space="preserve">
+    <value>Manage roles</value>
+  </data>
+  <data name="Users_TabUsers" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Users_TabRoles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Users_Locked" xml:space="preserve">
+    <value>Sign in with an account that has the Manage users permission to view and edit users and roles.</value>
+  </data>
+  <data name="Users_Denied" xml:space="preserve">
+    <value>{0} does not have the Manage users permission. Sign out and sign in with another account to view this page.</value>
+  </data>
+  <data name="Users_LoginButton" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Users_Add" xml:space="preserve">
+    <value>Add user</value>
+  </data>
+  <data name="Users_ResetPassword" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="Users_Disable" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="Users_Enable" xml:space="preserve">
+    <value>Enable</value>
+  </data>
+  <data name="Users_Unlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Users_SearchPlaceholder" xml:space="preserve">
+    <value>Search login, name, role (Ctrl+F)</value>
+  </data>
+  <data name="UserCol_index" xml:space="preserve">
+    <value>No.</value>
+  </data>
+  <data name="UserCol_login" xml:space="preserve">
+    <value>Login</value>
+  </data>
+  <data name="UserCol_name" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="UserCol_roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="UserCol_state" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="UserCol_lastLogin" xml:space="preserve">
+    <value>Last sign-in</value>
+  </data>
+  <data name="UserState_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="UserState_Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="UserState_Locked" xml:space="preserve">
+    <value>Locked until {0}</value>
+  </data>
+  <data name="UserState_MustChange" xml:space="preserve">
+    <value>Temp. password</value>
+  </data>
+  <data name="Users_NoRoles" xml:space="preserve">
+    <value>(no role)</value>
+  </data>
+  <data name="Users_Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Users_Status" xml:space="preserve">
+    <value>Showing {0} / {1} users · {2} enabled</value>
+  </data>
+  <data name="Users_NotLoaded" xml:space="preserve">
+    <value>Loading users…</value>
+  </data>
+  <data name="Users_LoadError" xml:space="preserve">
+    <value>Cannot load users: {0}</value>
+  </data>
+  <data name="Users_SelectOne" xml:space="preserve">
+    <value>Select a user.</value>
+  </data>
+  <data name="Users_DisableConfirm" xml:space="preserve">
+    <value>Disable account {0}? They will no longer be able to sign in (an open session lasts until sign-out).</value>
+  </data>
+  <data name="Users_DeleteConfirm" xml:space="preserve">
+    <value>Permanently delete account {0}? This cannot be undone; the audit log keeps the login name.</value>
+  </data>
+  <data name="Users_WriteFailed" xml:space="preserve">
+    <value>Save failed — it is unclear whether it was saved; the list has been reloaded: {0}</value>
+  </data>
+  <data name="Users_PasswordReset" xml:space="preserve">
+    <value>Temporary password set for {0} — they must change it at the next sign-in.</value>
+  </data>
+  <data name="Roles_Add" xml:space="preserve">
+    <value>Add role</value>
+  </data>
+  <data name="RoleCol_index" xml:space="preserve">
+    <value>No.</value>
+  </data>
+  <data name="RoleCol_name" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="RoleCol_description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="RoleCol_permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="RoleCol_users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Roles_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Roles_SystemDescription" xml:space="preserve">
+    <value>System role: all permissions, cannot be edited or deleted.</value>
+  </data>
+  <data name="Roles_Status" xml:space="preserve">
+    <value>{0} roles</value>
+  </data>
+  <data name="Roles_SelectOne" xml:space="preserve">
+    <value>Select a role.</value>
+  </data>
+  <data name="Roles_DeleteConfirm" xml:space="preserve">
+    <value>Delete role {0}?</value>
+  </data>
+  <data name="UserProblem_AccessDenied" xml:space="preserve">
+    <value>Your account no longer has the Manage users permission (disabled, deleted or role changed).</value>
+  </data>
+  <data name="UserProblem_AdministratorOnly" xml:space="preserve">
+    <value>Only administrators can change administrator accounts or grant / remove the Administrator role.</value>
+  </data>
+  <data name="UserProblem_LoginInvalid" xml:space="preserve">
+    <value>Login must be {0}–{1} characters: letters without accents, digits and . _ - @</value>
+  </data>
+  <data name="UserProblem_LoginTaken" xml:space="preserve">
+    <value>This login already exists.</value>
+  </data>
+  <data name="UserProblem_DisplayNameTooLong" xml:space="preserve">
+    <value>Display name is too long.</value>
+  </data>
+  <data name="UserProblem_PasswordPolicy" xml:space="preserve">
+    <value>The password does not meet the policy.</value>
+  </data>
+  <data name="UserProblem_UserNotFound" xml:space="preserve">
+    <value>The user no longer exists (deleted elsewhere).</value>
+  </data>
+  <data name="UserProblem_RoleNotFound" xml:space="preserve">
+    <value>The role no longer exists (deleted elsewhere).</value>
+  </data>
+  <data name="UserProblem_RoleNameRequired" xml:space="preserve">
+    <value>Enter a role name.</value>
+  </data>
+  <data name="UserProblem_RoleNameTooLong" xml:space="preserve">
+    <value>The role name is too long.</value>
+  </data>
+  <data name="UserProblem_RoleNameTaken" xml:space="preserve">
+    <value>This role name already exists.</value>
+  </data>
+  <data name="UserProblem_DescriptionTooLong" xml:space="preserve">
+    <value>The description is too long.</value>
+  </data>
+  <data name="UserProblem_UnknownPermission" xml:space="preserve">
+    <value>Unknown permission.</value>
+  </data>
+  <data name="UserProblem_SystemRoleReadOnly" xml:space="preserve">
+    <value>The Administrator role is a system role — it cannot be edited or deleted.</value>
+  </data>
+  <data name="UserProblem_RoleInUse" xml:space="preserve">
+    <value>The role is assigned to {0} user(s) — unassign it before deleting.</value>
+  </data>
+  <data name="UserProblem_LastAdministrator" xml:space="preserve">
+    <value>At least one enabled administrator must remain.</value>
+  </data>
+  <data name="UserProblem_CannotDisableSelf" xml:space="preserve">
+    <value>You cannot disable your own account.</value>
+  </data>
+  <data name="UserProblem_CannotDeleteSelf" xml:space="preserve">
+    <value>You cannot delete your own account.</value>
+  </data>
+  <data name="UserProblem_CannotRemoveOwnAccess" xml:space="preserve">
+    <value>This change would remove your own Manage users permission.</value>
+  </data>
+  <data name="UserDlg_EditTitle" xml:space="preserve">
+    <value>Edit user — {0}</value>
+  </data>
+  <data name="User_SecAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="User_SecPassword" xml:space="preserve">
+    <value>Temporary password</value>
+  </data>
+  <data name="User_SecRoles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="UserField_Login" xml:space="preserve">
+    <value>Login</value>
+  </data>
+  <data name="UserField_Name" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="UserField_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="UserField_Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="User_LoginHint" xml:space="preserve">
+    <value>{0}–{1} characters: letters without accents, digits, . _ - @. Cannot be changed later.</value>
+  </data>
+  <data name="User_PasswordHint" xml:space="preserve">
+    <value>At least {0} characters with letters and digits. The user must change it at the first sign-in.</value>
+  </data>
+  <data name="User_NoRoleHint" xml:space="preserve">
+    <value>With no role the user can sign in but cannot change anything. Role changes take effect at the next sign-in.</value>
+  </data>
+  <data name="User_PasswordRule" xml:space="preserve">
+    <value>At least {0} characters with letters and digits.</value>
+  </data>
+  <data name="User_SystemRoleMark" xml:space="preserve">
+    <value>all permissions</value>
+  </data>
+  <data name="ResetDlg_Title" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="ResetDlg_Prompt" xml:space="preserve">
+    <value>Set a temporary password for {0}. They must change it at the next sign-in; a locked account is unlocked.</value>
+  </data>
+  <data name="ResetDlg_Ok" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="RoleDlg_EditTitle" xml:space="preserve">
+    <value>Edit role — {0}</value>
+  </data>
+  <data name="RoleField_Name" xml:space="preserve">
+    <value>Role name</value>
+  </data>
+  <data name="RoleField_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="RoleDlg_SecPermissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="PermGroup_Devices" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="PermGroup_Monitoring" xml:space="preserve">
+    <value>Monitoring</value>
+  </data>
+  <data name="PermGroup_Map" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="PermGroup_Rules" xml:space="preserve">
+    <value>Alarm rules</value>
+  </data>
+  <data name="PermGroup_Cameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="PermGroup_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="PermGroup_Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="PermGroup_System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Perm_devices_manage" xml:space="preserve">
+    <value>Manage devices, sites</value>
+  </data>
+  <data name="Perm_devices_export" xml:space="preserve">
+    <value>Export devices</value>
+  </data>
+  <data name="Perm_arming_control" xml:space="preserve">
+    <value>Arm / disarm</value>
+  </data>
+  <data name="Perm_map_edit" xml:space="preserve">
+    <value>Edit maps</value>
+  </data>
+  <data name="Perm_rules_manage" xml:space="preserve">
+    <value>Manage alarm rules</value>
+  </data>
+  <data name="Perm_cameras_manage" xml:space="preserve">
+    <value>Manage cameras</value>
+  </data>
+  <data name="Perm_notifications_manage" xml:space="preserve">
+    <value>Manage notifications, contacts</value>
+  </data>
+  <data name="Perm_users_manage" xml:space="preserve">
+    <value>Manage users</value>
+  </data>
+  <data name="Perm_system_manage" xml:space="preserve">
+    <value>Configure system</value>
+  </data>
+  <data name="Perm_license_manage" xml:space="preserve">
+    <value>Manage license</value>
+  </data>
+  <data name="Perm_support_export" xml:space="preserve">
+    <value>Export support bundle</value>
+  </data>
+  <data name="Perm_server_exit" xml:space="preserve">
+    <value>Exit server</value>
+  </data>
 </root>

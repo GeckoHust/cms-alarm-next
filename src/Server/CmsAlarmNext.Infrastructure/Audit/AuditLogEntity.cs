@@ -53,7 +53,15 @@ public sealed class EfAuditLog(DatabaseOptions options) : IAuditLog
     {
         ArgumentNullException.ThrowIfNull(record);
         await using var db = new CmsDbContext(_contextOptions);
-        db.AuditLog.Add(new AuditLogEntity
+        db.AuditLog.Add(ToEntity(record));
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Dòng <c>audit_log</c> của một bản ghi (cắt chuỗi theo độ dài cột) — dùng khi ghi nhật ký cùng giao dịch với thay đổi (DN-02).</summary>
+    internal static AuditLogEntity ToEntity(AuditRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new AuditLogEntity
         {
             OccurredAt = record.OccurredAt.ToUniversalTime(),
             ActorLogin = Truncate(record.ActorLogin, 100),
@@ -61,8 +69,7 @@ public sealed class EfAuditLog(DatabaseOptions options) : IAuditLog
             Action = record.Action,
             Target = Truncate(record.Target, 200),
             Detail = Truncate(record.Detail, 1000),
-        });
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        };
     }
 
     public static string SourceName(AccessChannel channel) => channel switch

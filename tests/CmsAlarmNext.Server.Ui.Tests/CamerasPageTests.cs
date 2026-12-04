@@ -591,7 +591,7 @@ public sealed class CamerasPageTests : IDisposable
     private CamerasPage NewPage(DemoEnvironment demo, out AdminSession session)
     {
         session = new AdminSession(demo.Services.Auth, _errors);
-        Pump(session.LoginAsync(DemoAdminAuthService.DemoLogin, DemoAdminAuthService.DemoPassword, CancellationToken.None));
+        Pump(session.LoginAsync(DemoIdentity.DemoLogin, DemoIdentity.DemoPassword, CancellationToken.None));
         Assert.True(session.IsLoggedIn);
         var page = new CamerasPage(new PageContext(demo.Services, session, new AdminGate(session), _ => { }));
         page.Localize();

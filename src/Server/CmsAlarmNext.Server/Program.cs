@@ -67,13 +67,21 @@ internal static class Program
             ? startup.StaticStatus
             : () => monitor?.Current ?? new DatabaseStatus(databaseOptions.Endpoint, databaseOptions.Database, HealthState.Unknown, startup.Source);
 
-        // Có CSDL: đăng nhập thật (DN-01) — tài khoản, quyền, khoá tạm, nhật ký audit_log. Tệp cấu hình lỗi: không xác thực được
-        // (không rơi về tài khoản mẫu). Chưa cấu hình / --no-db: tài khoản mẫu
+        // Có CSDL: đăng nhập thật (DN-01) + trang Người dùng (DN-02) — tài khoản, quyền, khoá tạm, nhật ký audit_log. Tệp cấu hình lỗi:
+        // không xác thực được, không đọc được người dùng (không rơi về bản mẫu). Chưa cấu hình / --no-db: người dùng trong bộ nhớ (bản mẫu)
         ServerConsoleAuthService? consoleAuth = null;
-        Func<DemoAuditFeed, DemoLogFeed, IAdminAuthService>? authFactory = startup.Source switch
+        Func<DemoAuditFeed, DemoLogFeed, IdentityServices>? identityFactory = startup.Source switch
         {
-            _ when databaseOptions is not null => (audit, logs) => consoleAuth = ServerConsoleAuthService.Create(databaseOptions, audit, logs),
-            DatabaseConfigSource.InvalidConfigFile => (_, _) => new UnavailableAuthService(startup.Error ?? "Tệp cấu hình CSDL không dùng được"),
+            _ when databaseOptions is not null => (audit, logs) =>
+            {
+                consoleAuth = ServerConsoleAuthService.Create(databaseOptions, audit, logs);
+                return new IdentityServices(consoleAuth, UserCatalog.Create(databaseOptions, audit, logs));
+            },
+            DatabaseConfigSource.InvalidConfigFile => (_, logs) =>
+            {
+                var reason = startup.Error ?? "Tệp cấu hình CSDL không dùng được";
+                return new IdentityServices(new UnavailableAuthService(reason), UserCatalog.Unavailable(reason, logs));
+            },
             _ => null,
         };
 
@@ -86,7 +94,7 @@ internal static class Program
             ? (sites, audit, logs) => CreateCameras(databaseOptions, MediaPaths.Resolve(args, AppContext.BaseDirectory, startup.ConfigPath), sites, audit, logs)
             : null;
         using var demo = DemoEnvironment.Create(deviceCount: DemoDeviceCount(args), legacyDevices: legacy, databaseStatus: databaseStatus,
-            authFactory: authFactory, databaseSetup: new DatabaseSetupService(startup.ConfigPath, startup.Source), deviceStore: deviceStore,
+            identityFactory: identityFactory, databaseSetup: new DatabaseSetupService(startup.ConfigPath, startup.Source), deviceStore: deviceStore,
             cameraFactory: cameraFactory,
             // LCB-03: cùng điều kiện với thiết bị (khoá ngoại luật → kênh). Không thì luật và danh bạ nằm trong bộ nhớ
             ruleStore: deviceStore is null ? null : new EfRuleStore(databaseOptions!),

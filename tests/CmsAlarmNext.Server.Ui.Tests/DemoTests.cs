@@ -9,28 +9,34 @@ public sealed class DemoTests
     public async Task Demo_account_signs_in_and_is_audited()
     {
         var audit = new DemoAuditFeed(TimeProvider.System);
+        using var logs = new DemoLogFeed(TimeProvider.System, startBackground: false);
         var before = audit.GetSince(0).Count;
-        var auth = new DemoAdminAuthService(audit);
+        var auth = DemoIdentity.Create(audit, logs, TimeProvider.System).Auth;
 
-        var ok = await auth.AuthenticateAsync(DemoAdminAuthService.DemoLogin, DemoAdminAuthService.DemoPassword, CancellationToken.None);
-        var wrong = await auth.AuthenticateAsync(DemoAdminAuthService.DemoLogin, "wrong", CancellationToken.None);
+        var ok = await auth.AuthenticateAsync(DemoIdentity.DemoLogin, DemoIdentity.DemoPassword, CancellationToken.None);
+        var wrong = await auth.AuthenticateAsync(DemoIdentity.DemoLogin, "wrong", CancellationToken.None);
 
         Assert.Equal(AuthOutcome.Succeeded, ok.Outcome);
         Assert.NotNull(ok.User);
-        Assert.True(ok.User.Permissions.IsAdministrator);   // tài khoản mẫu toàn quyền: mọi thao tác như trước DN-01
+        Assert.True(ok.User.Permissions.IsAdministrator);   // tài khoản mẫu có vai trò Quản trị: mọi thao tác như trước DN-01
         Assert.Equal(AuthOutcome.InvalidCredentials, wrong.Outcome);
         Assert.Equal(before + 2, audit.GetSince(0).Count);
     }
 
     [Fact]
-    public async Task Demo_account_cannot_change_password()
+    public async Task Demo_account_password_change_lives_in_memory()
     {
-        var auth = new DemoAdminAuthService(new DemoAuditFeed(TimeProvider.System));
+        // DN-02: bản mẫu dùng lõi đăng nhập thật trên kho bộ nhớ ⇒ đổi được mật khẩu (mất khi thoát)
+        using var logs = new DemoLogFeed(TimeProvider.System, startBackground: false);
+        var auth = DemoIdentity.Create(new DemoAuditFeed(TimeProvider.System), logs, TimeProvider.System).Auth;
 
-        var result = await auth.ChangePasswordAsync(DemoAdminAuthService.DemoLogin, DemoAdminAuthService.DemoPassword, "New-pass-2026",
-            CancellationToken.None);
+        var result = await auth.ChangePasswordAsync(DemoIdentity.DemoLogin, DemoIdentity.DemoPassword, "New-pass-2026", CancellationToken.None);
+        var login = await auth.AuthenticateAsync(DemoIdentity.DemoLogin, "New-pass-2026", CancellationToken.None);
+        var old = await auth.AuthenticateAsync(DemoIdentity.DemoLogin, DemoIdentity.DemoPassword, CancellationToken.None);
 
-        Assert.Equal(PasswordChangeOutcome.NotSupported, result.Outcome);
+        Assert.Equal(PasswordChangeOutcome.Succeeded, result.Outcome);
+        Assert.Equal(AuthOutcome.Succeeded, login.Outcome);
+        Assert.Equal(AuthOutcome.InvalidCredentials, old.Outcome);
     }
 
     [Fact]

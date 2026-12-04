@@ -3373,4 +3373,322 @@ Luật "Khi ARM" của site sẽ không báo khi đã DISARM.</value>
   <data name="Dash_NoLostDevicesButUnknown" xml:space="preserve">
     <value>Không có thiết bị mất kết nối. Tích "Hiện cả chưa rõ" để xem thiết bị chưa rõ trạng thái.</value>
   </data>
+  <data name="Op_UserAdd" xml:space="preserve">
+    <value>Thêm người dùng</value>
+  </data>
+  <data name="Op_UserEdit" xml:space="preserve">
+    <value>Sửa người dùng</value>
+  </data>
+  <data name="Op_UserDelete" xml:space="preserve">
+    <value>Xoá người dùng</value>
+  </data>
+  <data name="Op_UserResetPassword" xml:space="preserve">
+    <value>Đặt lại mật khẩu người dùng</value>
+  </data>
+  <data name="Op_RoleManage" xml:space="preserve">
+    <value>Quản lý vai trò</value>
+  </data>
+  <data name="Users_TabUsers" xml:space="preserve">
+    <value>Người dùng</value>
+  </data>
+  <data name="Users_TabRoles" xml:space="preserve">
+    <value>Vai trò</value>
+  </data>
+  <data name="Users_Locked" xml:space="preserve">
+    <value>Đăng nhập bằng tài khoản có quyền Quản lý người dùng để xem và sửa người dùng, vai trò.</value>
+  </data>
+  <data name="Users_Denied" xml:space="preserve">
+    <value>{0} không có quyền Quản lý người dùng. Đăng xuất rồi đăng nhập bằng tài khoản khác để xem trang này.</value>
+  </data>
+  <data name="Users_LoginButton" xml:space="preserve">
+    <value>Đăng nhập</value>
+  </data>
+  <data name="Users_Add" xml:space="preserve">
+    <value>Thêm người dùng</value>
+  </data>
+  <data name="Users_ResetPassword" xml:space="preserve">
+    <value>Đặt lại mật khẩu</value>
+  </data>
+  <data name="Users_Disable" xml:space="preserve">
+    <value>Vô hiệu hoá</value>
+  </data>
+  <data name="Users_Enable" xml:space="preserve">
+    <value>Kích hoạt</value>
+  </data>
+  <data name="Users_Unlock" xml:space="preserve">
+    <value>Mở khoá</value>
+  </data>
+  <data name="Users_SearchPlaceholder" xml:space="preserve">
+    <value>Tìm tên đăng nhập, tên, vai trò (Ctrl+F)</value>
+  </data>
+  <data name="UserCol_index" xml:space="preserve">
+    <value>STT</value>
+  </data>
+  <data name="UserCol_login" xml:space="preserve">
+    <value>Tên đăng nhập</value>
+  </data>
+  <data name="UserCol_name" xml:space="preserve">
+    <value>Tên hiển thị</value>
+  </data>
+  <data name="UserCol_roles" xml:space="preserve">
+    <value>Vai trò</value>
+  </data>
+  <data name="UserCol_state" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="UserCol_lastLogin" xml:space="preserve">
+    <value>Đăng nhập cuối</value>
+  </data>
+  <data name="UserState_Active" xml:space="preserve">
+    <value>Hoạt động</value>
+  </data>
+  <data name="UserState_Disabled" xml:space="preserve">
+    <value>Vô hiệu</value>
+  </data>
+  <data name="UserState_Locked" xml:space="preserve">
+    <value>Tạm khoá đến {0}</value>
+  </data>
+  <data name="UserState_MustChange" xml:space="preserve">
+    <value>Chờ đổi mật khẩu</value>
+  </data>
+  <data name="Users_NoRoles" xml:space="preserve">
+    <value>(không có vai trò)</value>
+  </data>
+  <data name="Users_Never" xml:space="preserve">
+    <value>Chưa đăng nhập</value>
+  </data>
+  <data name="Users_Status" xml:space="preserve">
+    <value>Đang hiện {0} / {1} người dùng · {2} đang hoạt động</value>
+  </data>
+  <data name="Users_NotLoaded" xml:space="preserve">
+    <value>Đang đọc danh sách người dùng…</value>
+  </data>
+  <data name="Users_LoadError" xml:space="preserve">
+    <value>Không đọc được danh sách người dùng: {0}</value>
+  </data>
+  <data name="Users_SelectOne" xml:space="preserve">
+    <value>Chọn một người dùng.</value>
+  </data>
+  <data name="Users_DisableConfirm" xml:space="preserve">
+    <value>Vô hiệu hoá tài khoản {0}? Người này sẽ không đăng nhập được nữa (phiên đang mở giữ tới khi đăng xuất).</value>
+  </data>
+  <data name="Users_DeleteConfirm" xml:space="preserve">
+    <value>Xoá hẳn tài khoản {0}? Không khôi phục được; nhật ký thao tác vẫn giữ tên đăng nhập.</value>
+  </data>
+  <data name="Users_WriteFailed" xml:space="preserve">
+    <value>Không lưu được — chưa rõ đã lưu hay chưa, danh sách đã đọc lại: {0}</value>
+  </data>
+  <data name="Users_PasswordReset" xml:space="preserve">
+    <value>Đã đặt mật khẩu tạm cho {0} — người dùng phải đổi ở lần đăng nhập tới.</value>
+  </data>
+  <data name="Roles_Add" xml:space="preserve">
+    <value>Thêm vai trò</value>
+  </data>
+  <data name="RoleCol_index" xml:space="preserve">
+    <value>STT</value>
+  </data>
+  <data name="RoleCol_name" xml:space="preserve">
+    <value>Tên vai trò</value>
+  </data>
+  <data name="RoleCol_description" xml:space="preserve">
+    <value>Mô tả</value>
+  </data>
+  <data name="RoleCol_permissions" xml:space="preserve">
+    <value>Quyền</value>
+  </data>
+  <data name="RoleCol_users" xml:space="preserve">
+    <value>Người dùng</value>
+  </data>
+  <data name="Roles_All" xml:space="preserve">
+    <value>Tất cả</value>
+  </data>
+  <data name="Roles_SystemDescription" xml:space="preserve">
+    <value>Vai trò hệ thống: mọi quyền, không sửa, không xoá.</value>
+  </data>
+  <data name="Roles_Status" xml:space="preserve">
+    <value>{0} vai trò</value>
+  </data>
+  <data name="Roles_SelectOne" xml:space="preserve">
+    <value>Chọn một vai trò.</value>
+  </data>
+  <data name="Roles_DeleteConfirm" xml:space="preserve">
+    <value>Xoá vai trò {0}?</value>
+  </data>
+  <data name="UserProblem_AccessDenied" xml:space="preserve">
+    <value>Tài khoản của bạn không còn quyền Quản lý người dùng (đã bị vô hiệu, xoá hoặc đổi vai trò).</value>
+  </data>
+  <data name="UserProblem_AdministratorOnly" xml:space="preserve">
+    <value>Chỉ người có vai trò Quản trị mới được thao tác trên tài khoản Quản trị hoặc gán / bỏ vai trò Quản trị.</value>
+  </data>
+  <data name="UserProblem_LoginInvalid" xml:space="preserve">
+    <value>Tên đăng nhập dài {0}–{1} ký tự, chỉ gồm chữ không dấu, số và . _ - @</value>
+  </data>
+  <data name="UserProblem_LoginTaken" xml:space="preserve">
+    <value>Tên đăng nhập đã có.</value>
+  </data>
+  <data name="UserProblem_DisplayNameTooLong" xml:space="preserve">
+    <value>Tên hiển thị quá dài.</value>
+  </data>
+  <data name="UserProblem_PasswordPolicy" xml:space="preserve">
+    <value>Mật khẩu chưa đạt yêu cầu.</value>
+  </data>
+  <data name="UserProblem_UserNotFound" xml:space="preserve">
+    <value>Người dùng không còn (nơi khác vừa xoá).</value>
+  </data>
+  <data name="UserProblem_RoleNotFound" xml:space="preserve">
+    <value>Vai trò không còn (nơi khác vừa xoá).</value>
+  </data>
+  <data name="UserProblem_RoleNameRequired" xml:space="preserve">
+    <value>Nhập tên vai trò.</value>
+  </data>
+  <data name="UserProblem_RoleNameTooLong" xml:space="preserve">
+    <value>Tên vai trò quá dài.</value>
+  </data>
+  <data name="UserProblem_RoleNameTaken" xml:space="preserve">
+    <value>Tên vai trò đã có.</value>
+  </data>
+  <data name="UserProblem_DescriptionTooLong" xml:space="preserve">
+    <value>Mô tả quá dài.</value>
+  </data>
+  <data name="UserProblem_UnknownPermission" xml:space="preserve">
+    <value>Có quyền không hợp lệ.</value>
+  </data>
+  <data name="UserProblem_SystemRoleReadOnly" xml:space="preserve">
+    <value>Vai trò Quản trị là vai trò hệ thống — không sửa, không xoá.</value>
+  </data>
+  <data name="UserProblem_RoleInUse" xml:space="preserve">
+    <value>Vai trò đang gán cho {0} người dùng — bỏ gán trước khi xoá.</value>
+  </data>
+  <data name="UserProblem_LastAdministrator" xml:space="preserve">
+    <value>Phải còn ít nhất một người dùng Quản trị đang hoạt động.</value>
+  </data>
+  <data name="UserProblem_CannotDisableSelf" xml:space="preserve">
+    <value>Không thể tự vô hiệu hoá tài khoản đang đăng nhập.</value>
+  </data>
+  <data name="UserProblem_CannotDeleteSelf" xml:space="preserve">
+    <value>Không thể tự xoá tài khoản đang đăng nhập.</value>
+  </data>
+  <data name="UserProblem_CannotRemoveOwnAccess" xml:space="preserve">
+    <value>Thay đổi này làm chính bạn mất quyền Quản lý người dùng.</value>
+  </data>
+  <data name="UserDlg_EditTitle" xml:space="preserve">
+    <value>Sửa người dùng — {0}</value>
+  </data>
+  <data name="User_SecAccount" xml:space="preserve">
+    <value>Tài khoản</value>
+  </data>
+  <data name="User_SecPassword" xml:space="preserve">
+    <value>Mật khẩu tạm</value>
+  </data>
+  <data name="User_SecRoles" xml:space="preserve">
+    <value>Vai trò</value>
+  </data>
+  <data name="UserField_Login" xml:space="preserve">
+    <value>Tên đăng nhập</value>
+  </data>
+  <data name="UserField_Name" xml:space="preserve">
+    <value>Tên hiển thị</value>
+  </data>
+  <data name="UserField_Password" xml:space="preserve">
+    <value>Mật khẩu</value>
+  </data>
+  <data name="UserField_Confirm" xml:space="preserve">
+    <value>Nhập lại</value>
+  </data>
+  <data name="User_LoginHint" xml:space="preserve">
+    <value>{0}–{1} ký tự: chữ không dấu, số, . _ - @. Không đổi được sau khi tạo.</value>
+  </data>
+  <data name="User_PasswordHint" xml:space="preserve">
+    <value>Tối thiểu {0} ký tự, có chữ và số. Người dùng phải đổi ở lần đăng nhập đầu.</value>
+  </data>
+  <data name="User_NoRoleHint" xml:space="preserve">
+    <value>Không chọn vai trò: đăng nhập được nhưng không thao tác được gì. Đổi vai trò có hiệu lực từ lần đăng nhập sau.</value>
+  </data>
+  <data name="User_PasswordRule" xml:space="preserve">
+    <value>Tối thiểu {0} ký tự, có chữ và số.</value>
+  </data>
+  <data name="User_SystemRoleMark" xml:space="preserve">
+    <value>mọi quyền</value>
+  </data>
+  <data name="ResetDlg_Title" xml:space="preserve">
+    <value>Đặt lại mật khẩu</value>
+  </data>
+  <data name="ResetDlg_Prompt" xml:space="preserve">
+    <value>Đặt mật khẩu tạm cho {0}. Người dùng phải đổi ở lần đăng nhập tới; tài khoản đang tạm khoá sẽ được mở.</value>
+  </data>
+  <data name="ResetDlg_Ok" xml:space="preserve">
+    <value>Đặt mật khẩu</value>
+  </data>
+  <data name="RoleDlg_EditTitle" xml:space="preserve">
+    <value>Sửa vai trò — {0}</value>
+  </data>
+  <data name="RoleField_Name" xml:space="preserve">
+    <value>Tên vai trò</value>
+  </data>
+  <data name="RoleField_Description" xml:space="preserve">
+    <value>Mô tả</value>
+  </data>
+  <data name="RoleDlg_SecPermissions" xml:space="preserve">
+    <value>Quyền</value>
+  </data>
+  <data name="PermGroup_Devices" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="PermGroup_Monitoring" xml:space="preserve">
+    <value>Giám sát</value>
+  </data>
+  <data name="PermGroup_Map" xml:space="preserve">
+    <value>Bản đồ</value>
+  </data>
+  <data name="PermGroup_Rules" xml:space="preserve">
+    <value>Luật cảnh báo</value>
+  </data>
+  <data name="PermGroup_Cameras" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="PermGroup_Notifications" xml:space="preserve">
+    <value>Thông báo</value>
+  </data>
+  <data name="PermGroup_Users" xml:space="preserve">
+    <value>Người dùng</value>
+  </data>
+  <data name="PermGroup_System" xml:space="preserve">
+    <value>Hệ thống</value>
+  </data>
+  <data name="Perm_devices_manage" xml:space="preserve">
+    <value>Quản lý thiết bị, site</value>
+  </data>
+  <data name="Perm_devices_export" xml:space="preserve">
+    <value>Xuất danh sách thiết bị</value>
+  </data>
+  <data name="Perm_arming_control" xml:space="preserve">
+    <value>ARM / DISARM</value>
+  </data>
+  <data name="Perm_map_edit" xml:space="preserve">
+    <value>Sửa bản đồ</value>
+  </data>
+  <data name="Perm_rules_manage" xml:space="preserve">
+    <value>Quản lý luật cảnh báo</value>
+  </data>
+  <data name="Perm_cameras_manage" xml:space="preserve">
+    <value>Quản lý camera</value>
+  </data>
+  <data name="Perm_notifications_manage" xml:space="preserve">
+    <value>Quản lý thông báo, danh bạ</value>
+  </data>
+  <data name="Perm_users_manage" xml:space="preserve">
+    <value>Quản lý người dùng</value>
+  </data>
+  <data name="Perm_system_manage" xml:space="preserve">
+    <value>Cấu hình hệ thống</value>
+  </data>
+  <data name="Perm_license_manage" xml:space="preserve">
+    <value>Quản lý bản quyền</value>
+  </data>
+  <data name="Perm_support_export" xml:space="preserve">
+    <value>Xuất gói hỗ trợ</value>
+  </data>
+  <data name="Perm_server_exit" xml:space="preserve">
+    <value>Thoát Server</value>
+  </data>
 </root>

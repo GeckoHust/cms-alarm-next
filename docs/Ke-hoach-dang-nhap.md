@@ -22,7 +22,7 @@ dùng đăng nhập thật khi chạy với `--db=…`; không có `--db` thì g
 - **DN-01 (kế hoạch này triển khai):** project `Core` (mô hình người dùng / vai trò / quyền, luật mật khẩu, khoá tạm, UseCase đăng nhập,
   đổi mật khẩu, tạo quản trị mặc định), bảng CSDL, băm mật khẩu, nhật ký đăng nhập, giao diện Server: đăng nhập thật, kiểm quyền theo
   thao tác, đổi mật khẩu.
-- **DN-02 (phiếu sau):** trang **Người dùng** (menu 7): thêm / sửa / khoá người dùng, đặt lại mật khẩu, mở khoá; thêm / sửa / xoá vai trò
+- **DN-02 (đã làm 2026-12-05, phiếu `docs/tasks/DN-02-trang-nguoi-dung.md`):** trang **Người dùng** (menu 7): thêm / sửa / khoá người dùng, đặt lại mật khẩu, mở khoá; thêm / sửa / xoá vai trò
   tuỳ chỉnh và chọn quyền. **Cho tới khi có DN-02, chưa tạo được vai trò tuỳ chỉnh hay người dùng thứ hai từ giao diện.** DN-01 đã có
   bảng và cách tính quyền cho vai trò tuỳ chỉnh.
 
