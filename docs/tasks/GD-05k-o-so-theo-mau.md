@@ -1,6 +1,6 @@
 # GD-05k — Ô số theo mẫu VMS Pro (Bảng điều khiển + Tổng quan) — 2026-12-04
 
-Trạng thái: Chờ kiểm tra — Claude làm xong 2026-12-04, chưa commit (chủ dự án duyệt kế hoạch 2026-12-04)
+Trạng thái: Chờ kiểm tra — Claude làm xong 2026-12-04; commit `7c56117` (chủ dự án duyệt kế hoạch 2026-12-04)
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex
