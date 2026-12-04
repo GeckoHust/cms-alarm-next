@@ -43,10 +43,34 @@ public sealed class DemoTests
             var s = source.GetSnapshot();
             Assert.Equal(Enum.GetValues<ServerRole>().Length, s.Roles.Count);
             Assert.Equal(s.Devices.Total, s.Devices.Connected + s.Devices.Disconnected + s.Devices.Disabled);
-            Assert.InRange(s.Resources.CpuPercent, 0, 100);
-            Assert.InRange(s.Resources.MemoryPercent, 0, 100);
+            Assert.InRange(s.Resources.CpuPercent!.Value, 0, 100);
+            Assert.InRange(s.Resources.MemoryPercent!.Value, 0, 100);
             Assert.InRange(s.Alarms.AreasArmed, 0, s.Alarms.AreasTotal);
+            Assert.NotNull(s.Troubles);
+            Assert.NotNull(s.Clients);
         }
+    }
+
+    [Fact]
+    public void Database_mode_status_has_no_sample_numbers()
+    {
+        // Soát giao diện 2026-12-04: chạy với CSDL không được hiện sự cố / máy trạm / host mẫu như số thật
+        var source = new DemoServerStatusSource(TimeProvider.System, deviceGateway: () => HealthState.Off, sample: false);
+
+        var first = source.GetSnapshot();
+        var second = source.GetSnapshot();
+
+        Assert.Null(first.Troubles);
+        Assert.Null(first.Clients);
+        Assert.Equal(string.Empty, first.Host.ListenAddress);
+        Assert.Equal(HealthState.Off, first.Roles.Single(r => r.Role == ServerRole.DeviceGateway).State);
+        Assert.Equal(HealthState.Off, first.Roles.Single(r => r.Role == ServerRole.ClientGateway).State);
+        Assert.Equal(HealthState.Unknown, first.Roles.Single(r => r.Role == ServerRole.EventAlarm).State);
+        Assert.Null(first.Resources.CpuPercent);   // CPU cần hai lần đọc
+        Assert.InRange(second.Resources.CpuPercent ?? 0, 0, 100);
+        Assert.InRange(first.Resources.MemoryPercent ?? -1, 0, 100);   // RAM thật của máy
+        Assert.True(first.Machine.MemoryBytes > 0);
+        Assert.Equal(SystemMetrics.IpAddress() ?? string.Empty, first.Machine.IpAddress);   // IP thật, không viết cứng
     }
 
     [Fact]

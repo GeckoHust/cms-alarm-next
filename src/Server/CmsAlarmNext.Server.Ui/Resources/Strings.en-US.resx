@@ -3255,12 +3255,6 @@ Version {0}
   <data name="Page_Sites" xml:space="preserve">
     <value>Sites</value>
   </data>
-  <data name="Dash_Maps" xml:space="preserve">
-    <value>Maps</value>
-  </data>
-  <data name="Dash_Rules" xml:space="preserve">
-    <value>Alarm rules</value>
-  </data>
   <data name="Dash_Arm" xml:space="preserve">
     <value>Arm</value>
   </data>
@@ -3270,14 +3264,8 @@ Version {0}
   <data name="Dash_EditSite" xml:space="preserve">
     <value>Edit site</value>
   </data>
-  <data name="Dash_ProblemDevices" xml:space="preserve">
-    <value>Offline / unknown devices</value>
-  </data>
   <data name="Dash_ProblemDevicesCount" xml:space="preserve">
     <value>Offline / unknown devices ({0})</value>
-  </data>
-  <data name="Dash_ActiveAlarms" xml:space="preserve">
-    <value>Alarming inputs</value>
   </data>
   <data name="Dash_ActiveAlarmsCount" xml:space="preserve">
     <value>Alarming inputs ({0})</value>
@@ -3360,5 +3348,29 @@ Version {0}
   </data>
   <data name="Sites_Col_alarms" xml:space="preserve">
     <value>Alarming</value>
+  </data>
+  <data name="Header_Database" xml:space="preserve">
+    <value>Database {0}</value>
+  </data>
+  <data name="Tile_DevicesUnknown" xml:space="preserve">
+    <value>Devices unknown</value>
+  </data>
+  <data name="Dash_GatewayOff" xml:space="preserve">
+    <value>Device Gateway is off — device states are unknown (no device is treated as disconnected).</value>
+  </data>
+  <data name="Dash_ShowUnknown" xml:space="preserve">
+    <value>Show unknown too ({0})</value>
+  </data>
+  <data name="Dash_LostDevicesCount" xml:space="preserve">
+    <value>Disconnected devices ({0})</value>
+  </data>
+  <data name="Dash_NoActiveAlarms" xml:space="preserve">
+    <value>No inputs are alarming.</value>
+  </data>
+  <data name="Dash_NoProblemDevices" xml:space="preserve">
+    <value>No disconnected or unknown devices.</value>
+  </data>
+  <data name="Dash_NoLostDevicesButUnknown" xml:space="preserve">
+    <value>No disconnected devices. Tick "Show unknown too" to see devices with unknown state.</value>
   </data>
 </root>

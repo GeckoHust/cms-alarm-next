@@ -57,11 +57,29 @@ public sealed class SiteDashboardTests : IDisposable
         Assert.Equal(SiteSelection.Of(site.Id), page.ShownSite);
         Assert.Equal(site.Name, page.Summary?.Name);
 
+        // Mặc định chỉ thiết bị mất kết nối; tích "Hiện cả chưa rõ" thì thêm thiết bị chưa rõ (soát giao diện 2026-12-04)
         var devices = _demo.Services.Devices.GetDevices().Where(d => !d.Deleted && d.Settings.SiteId == site.Id).ToList();
+        Assert.Equal(
+            devices.Where(d => d.State == DeviceConnectionState.Disconnected).Select(d => d.Id).Order(),
+            page.ProblemDevices.Select(d => d.Id).Order());
+        page.ShowUnknown = true;
         Assert.Equal(
             devices.Where(d => d.State is DeviceConnectionState.Disconnected or DeviceConnectionState.Unknown).Select(d => d.Id).Order(),
             page.ProblemDevices.Select(d => d.Id).Order());
         Assert.All(page.ProblemDevices, d => Assert.Equal(site.Id, d.Settings.SiteId));
+
+        // Ô "chưa rõ" riêng; số bản đồ / luật trên nút lối tắt
+        Assert.Equal(UiFormat.Number(devices.Count(d => d.State == DeviceConnectionState.Unknown)), page.TileText("tileDevicesUnknown"));
+        Assert.Contains($"({page.Summary!.Rules})", page.ShortcutText(PageCatalog.Rules), StringComparison.Ordinal);
+
+        // Device Gateway tắt ⇒ dòng báo
+        Assert.False(page.GatewayNoticeShown);
+        var snapshot = _demo.Services.Status.GetSnapshot();
+        page.OnStatusSnapshot(snapshot with
+        {
+            Roles = [.. snapshot.Roles.Select(r => r.Role == ServerRole.DeviceGateway ? r with { State = HealthState.Off } : r)],
+        });
+        Assert.True(page.GatewayNoticeShown);
 
         _context.Scope.Select(SiteSelection.Local);
         Assert.Equal(SiteSelection.Local, page.ShownSite);

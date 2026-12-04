@@ -251,7 +251,8 @@ public partial class MainForm : MaterialForm
         notifyIcon.Text = UiText.Get("App_Title");
         // Trang Thiết bị / Camera đọc CSDL (bản sao CMS cũ chỉ đọc, hoặc CSDL CMS Alarm Next — DB-02, CAM-05): ghi rõ nguồn để không nhầm với dữ liệu mẫu
         demoBadgeLabel.Text = _services.DeviceSourceName is { } source
-            ? UiText.Format(_services.DeviceSourceWritable ? "Header_DemoWithDatabaseDevices" : "Header_DemoWithDevices", source)
+            // CSDL CMS Alarm Next (ghi được): không còn là dữ liệu mẫu — ghi rõ tên CSDL
+            ? UiText.Format(_services.DeviceSourceWritable ? "Header_Database" : "Header_DemoWithDevices", source)
             : UiText.Get("Header_Demo");
         demoBadgeLabel.AutoSize = false;
         demoBadgeLabel.AutoEllipsis = true;
@@ -439,15 +440,19 @@ public partial class MainForm : MaterialForm
     private void ShowStatus(ServerStatusSnapshot snapshot)
     {
         _lastSnapshot = snapshot;
-        var troubles = snapshot.Troubles.Unacknowledged;
+        // Chưa có nguồn sự cố (chạy với CSDL) ⇒ ẩn, không hiện số mẫu
+        var troubles = snapshot.Troubles?.Unacknowledged ?? 0;
         troubleLabel.Visible = troubles > 0;
         troubleLabel.Text = "▲ " + UiText.Format("Header_Troubles", troubles);
 
         var host = snapshot.Host;
-        hostStatusLabel.Text = string.Join("     ",
+        // Chưa có host web ⇒ không ghi địa chỉ nghe
+        hostStatusLabel.Text = string.Join("     ", new[]
+        {
             "● " + UiText.Get(host.Running ? "Footer_Running" : "Footer_Stopped"),
             host.ListenAddress,
-            UiText.Format("Footer_Mode", UiFormat.RunMode(host.Mode)));
+            UiText.Format("Footer_Mode", UiFormat.RunMode(host.Mode)),
+        }.Where(part => part.Length > 0));
         hostStatusLabel.ForeColor = host.Running ? UiTheme.StatusOk : UiTheme.StatusAlarm;
     }
 

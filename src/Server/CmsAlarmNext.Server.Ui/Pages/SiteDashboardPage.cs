@@ -11,7 +11,8 @@ namespace CmsAlarmNext.Server.Ui.Pages;
 
 /// <summary>
 /// Bảng điều khiển của site đang làm việc (GD-05d, như "Bảng điều khiển" theo server của web admin VMS Pro): tên / mô tả, ARM + nút ARM / DISARM / Sửa site,
-/// ô số, thiết bị mất kết nối / chưa rõ, đầu vào đang báo, lối tắt sang các trang của site. "Tất cả site" (có nhiều site) ⇒ hướng dẫn chọn site + thẻ site.
+/// lối tắt sang các trang của site (kèm số bản đồ / luật), ô số (kết nối, mất kết nối, chưa rõ, camera, đang báo), thiết bị mất kết nối (tuỳ chọn hiện cả chưa rõ),
+/// đầu vào đang báo. Device Gateway tắt ⇒ dòng báo "trạng thái thiết bị chưa rõ". "Tất cả site" (có nhiều site) ⇒ hướng dẫn chọn site + thẻ site.
 /// Server chỉ có Local ⇒ luôn là Local.
 /// </summary>
 internal sealed class SiteDashboardPage : PageForm
@@ -21,7 +22,9 @@ internal sealed class SiteDashboardPage : PageForm
     private readonly Label _title;
     private readonly Label _subtitle;
     private readonly Label _arm;
-    private readonly Button _armButton = UiGrid.Primary();
+    private readonly Label _notice;
+    // Nút thường (không tô nút chính): kiểu nút chính khi bị tắt trông như đang mời bấm
+    private readonly Button _armButton = UiGrid.Button();
     private readonly Button _disarmButton = UiGrid.Button();
     private readonly Button _editButton = UiGrid.Button();
     private readonly Panel _sitePanel;
@@ -31,20 +34,24 @@ internal sealed class SiteDashboardPage : PageForm
     private readonly List<StatTile> _tiles = [];
     private readonly StatTile _devicesTile;
     private readonly StatTile _lostTile;
+    private readonly StatTile _unknownTile;
     private readonly StatTile _camerasTile;
     private readonly StatTile _alarmsTile;
-    private readonly StatTile _mapsTile;
-    private readonly StatTile _rulesTile;
     private readonly Label _problemTitle;
+    private readonly CheckBox _showUnknown;
     private readonly Label _alarmTitle;
+    private readonly Label _problemEmpty;
+    private readonly Label _alarmEmpty;
     private readonly DataGridView _problemGrid = UiGrid.Create(multiSelect: false);
     private readonly DataGridView _alarmGrid = UiGrid.Create(multiSelect: false);
     private readonly List<(string Key, Button Button, string Page)> _shortcuts = [];
+    private List<DeviceRecord> _allProblems = [];
     private List<DeviceRecord> _problems = [];
     private List<(string Input, string Name, int Priority, DateTimeOffset At)> _alarms = [];
     private SiteData.Versions? _versions;
     private SiteSelection? _shown;
     private SiteSummary? _summary;
+    private bool _gatewayOff;
 
     public SiteDashboardPage(PageContext context)
     {
@@ -54,15 +61,15 @@ internal sealed class SiteDashboardPage : PageForm
         AutoScaleDimensions = new SizeF(7F, 17F);
         AutoScaleMode = AutoScaleMode.Font;
         Padding = new Padding(8);
-        AutoScroll = true;
 
-        // ── Đầu trang: tên, mô tả, ARM, nút
+        // ── Đầu trang: tên, ARM, nút; dòng mô tả cùng lề với tên
         _title = new Label { Name = "dashboardTitle", AutoSize = true, Font = UiTheme.PageTitleFont, ForeColor = UiTheme.TextPrimary, UseMnemonic = false, Margin = new Padding(0, 0, 10, 0) };
         _arm = new Label
         {
             Name = "dashboardArm", AutoSize = true, BackColor = UiTheme.ChipBackground, Padding = new Padding(8, 3, 8, 3), Margin = new Padding(0, 6, 12, 0), UseMnemonic = false,
         };
-        _subtitle = new Label { AutoSize = true, ForeColor = UiTheme.TextSecondary, UseMnemonic = false, Margin = new Padding(2, 2, 0, 0) };
+        _subtitle = new Label { Name = "dashboardSubtitle", AutoSize = true, ForeColor = UiTheme.TextSecondary, UseMnemonic = false, Margin = new Padding(0, 2, 0, 0) };
+        UiTheme.StyleSecondary(_armButton);
         UiTheme.StyleSecondary(_disarmButton);
         UiTheme.StyleSecondary(_editButton);
         UiIcons.Set(_armButton, IconChar.ShieldHalved);
@@ -80,45 +87,20 @@ internal sealed class SiteDashboardPage : PageForm
                 Refresh(force: true);
             }
         };
-        var titleRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Padding = new Padding(6, 2, 0, 0) };
+        var titleRow = new FlowLayoutPanel { Name = "titleRow", Dock = DockStyle.Top, AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Padding = new Padding(6, 2, 0, 0) };
         titleRow.Controls.AddRange([_title, _arm, _armButton, _disarmButton, _editButton]);
-        var subtitleRow = new Panel { Dock = DockStyle.Top, Height = 26, BackColor = UiTheme.PageBackground, Padding = new Padding(6, 0, 0, 0) };
+        var subtitleRow = new FlowLayoutPanel { Name = "subtitleRow", Dock = DockStyle.Top, AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Padding = new Padding(6, 0, 0, 4) };
         subtitleRow.Controls.Add(_subtitle);
 
-        // ── Ô số
-        var tiles = new TableLayoutPanel { Name = "dashboardTiles", Dock = DockStyle.Top, Height = 98, ColumnCount = 6, RowCount = 1, BackColor = UiTheme.PageBackground, MinimumSize = new Size(740, 0) };
-        _devicesTile = AddTile(tiles, "tileDevices", "Tile_DevicesOnline");
-        _lostTile = AddTile(tiles, "tileDevicesLost", "Tile_DevicesLost");
-        _camerasTile = AddTile(tiles, "tileCameras", "Tile_CamerasOnline");
-        _alarmsTile = AddTile(tiles, "tileAlarms", "Tile_Alarms");
-        _mapsTile = AddTile(tiles, "tileMaps", "Dash_Maps");
-        _rulesTile = AddTile(tiles, "tileRules", "Dash_Rules");
-        for (var i = 0; i < 6; i++)
+        // ── Dòng báo Device Gateway tắt
+        _notice = new Label
         {
-            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6));
-        }
+            Name = "gatewayNotice", Dock = DockStyle.Top, AutoSize = false, Height = 30, Visible = false, UseMnemonic = false, TextAlign = ContentAlignment.MiddleLeft,
+            ForeColor = UiTheme.StatusTrouble, BackColor = UiTheme.ChipBackground, Padding = new Padding(12, 0, 0, 0),
+        };
 
-        // ── Hai danh sách
-        _problemTitle = SectionTitle();
-        _alarmTitle = SectionTitle();
-        _problemGrid.Name = "problemGrid";
-        _alarmGrid.Name = "alarmGrid";
-        _problemGrid.Columns.AddRange(UiGrid.Column("name", 40), UiGrid.Column("address", 30), UiGrid.Column("state", 30));
-        _alarmGrid.Columns.AddRange(UiGrid.Column("input", 45), UiGrid.Column("priority", 20), UiGrid.Column("at", 35));
-        _problemGrid.CellValueNeeded += (_, e) => e.Value = ProblemCell(e.RowIndex, e.ColumnIndex);
-        _alarmGrid.CellValueNeeded += (_, e) => e.Value = AlarmCell(e.RowIndex, e.ColumnIndex);
-        var lists = new TableLayoutPanel { Dock = DockStyle.Top, Height = 300, ColumnCount = 2, RowCount = 2, BackColor = UiTheme.PageBackground, MinimumSize = new Size(740, 0) };
-        lists.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        lists.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        lists.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));
-        lists.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        lists.Controls.Add(_problemTitle, 0, 0);
-        lists.Controls.Add(_alarmTitle, 1, 0);
-        lists.Controls.Add(Framed(_problemGrid), 0, 1);
-        lists.Controls.Add(Framed(_alarmGrid), 1, 1);
-
-        // ── Lối tắt
-        var shortcuts = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Padding = new Padding(6, 10, 0, 6) };
+        // ── Lối tắt (ngay dưới tiêu đề)
+        var shortcuts = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Padding = new Padding(6, 8, 0, 4) };
         foreach (var (key, icon, page) in new[]
         {
             ("Page_Map", IconChar.Map, PageCatalog.Map), ("Page_Devices", IconChar.Microchip, PageCatalog.Devices),
@@ -135,16 +117,58 @@ internal sealed class SiteDashboardPage : PageForm
             _shortcuts.Add((key, button, page));
         }
 
-        _sitePanel = new Panel { Name = "sitePanel", Dock = DockStyle.Top, AutoSize = true, BackColor = UiTheme.PageBackground };
-        _sitePanel.Controls.Add(shortcuts);
+        // ── Ô số: kết nối, mất kết nối, chưa rõ (tách riêng — chưa rõ không phải mất kết nối), camera, đang báo
+        var tiles = new TableLayoutPanel { Name = "dashboardTiles", Dock = DockStyle.Top, Height = 98, ColumnCount = 5, RowCount = 1, BackColor = UiTheme.PageBackground, MinimumSize = new Size(740, 0) };
+        _devicesTile = AddTile(tiles, "tileDevices", "Tile_DevicesOnline");
+        _lostTile = AddTile(tiles, "tileDevicesLost", "Tile_DevicesLost");
+        _unknownTile = AddTile(tiles, "tileDevicesUnknown", "Tile_DevicesUnknown");
+        _camerasTile = AddTile(tiles, "tileCameras", "Tile_CamerasOnline");
+        _alarmsTile = AddTile(tiles, "tileAlarms", "Tile_Alarms");
+        for (var i = 0; i < 5; i++)
+        {
+            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 5));
+        }
+
+        // ── Hai danh sách: giãn hết phần còn lại của trang
+        _problemTitle = SectionTitle();
+        _problemTitle.Dock = DockStyle.None;
+        _problemTitle.AutoSize = true;
+        _problemTitle.Margin = new Padding(0, 8, 12, 0);
+        _showUnknown = new CheckBox { Name = "showUnknown", AutoSize = true, ForeColor = UiTheme.TextSecondary, Margin = new Padding(0, 8, 0, 0) };
+        _showUnknown.CheckedChanged += (_, _) => ShowProblems();
+        var problemHeader = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = UiTheme.PageBackground, Padding = new Padding(6, 0, 0, 0), Margin = Padding.Empty };
+        problemHeader.Controls.AddRange([_problemTitle, _showUnknown]);
+        _alarmTitle = SectionTitle();
+        _problemGrid.Name = "problemGrid";
+        _alarmGrid.Name = "alarmGrid";
+        _problemGrid.Columns.AddRange(UiGrid.Column("name", 40), UiGrid.Column("address", 30), UiGrid.Column("state", 30));
+        _alarmGrid.Columns.AddRange(UiGrid.Column("input", 45), UiGrid.Column("priority", 20), UiGrid.Column("at", 35));
+        _problemGrid.CellValueNeeded += (_, e) => e.Value = ProblemCell(e.RowIndex, e.ColumnIndex);
+        _alarmGrid.CellValueNeeded += (_, e) => e.Value = AlarmCell(e.RowIndex, e.ColumnIndex);
+        _problemEmpty = EmptyLabel("problemEmpty");
+        _alarmEmpty = EmptyLabel("alarmEmpty");
+        var lists = new TableLayoutPanel { Name = "dashboardLists", Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, BackColor = UiTheme.PageBackground, MinimumSize = new Size(740, 200) };
+        lists.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        lists.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        lists.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
+        lists.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        lists.Controls.Add(problemHeader, 0, 0);
+        lists.Controls.Add(_alarmTitle, 1, 0);
+        lists.Controls.Add(Framed(_problemGrid, _problemEmpty), 0, 1);
+        lists.Controls.Add(Framed(_alarmGrid, _alarmEmpty), 1, 1);
+
+        // Dock: thêm trước nằm trong cùng — danh sách (Fill) trước, rồi các dải Top từ dưới lên
+        _sitePanel = new Panel { Name = "sitePanel", Dock = DockStyle.Fill, BackColor = UiTheme.PageBackground };
         _sitePanel.Controls.Add(lists);
         _sitePanel.Controls.Add(tiles);
+        _sitePanel.Controls.Add(shortcuts);
+        _sitePanel.Controls.Add(_notice);
         _sitePanel.Controls.Add(subtitleRow);
         _sitePanel.Controls.Add(titleRow);
 
         // ── Chưa chọn site (có nhiều site): hướng dẫn + thẻ site
         _pickHint = new Label { Dock = DockStyle.Top, Height = 40, ForeColor = UiTheme.TextSecondary, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0), UseMnemonic = false };
-        _pickPanel = new Panel { Name = "pickPanel", Dock = DockStyle.Top, AutoSize = true, BackColor = UiTheme.PageBackground, Visible = false };
+        _pickPanel = new Panel { Name = "pickPanel", Dock = DockStyle.Fill, AutoScroll = true, BackColor = UiTheme.PageBackground, Visible = false };
         _pickPanel.Controls.Add(_pickCards);
         _pickPanel.Controls.Add(_pickHint);
 
@@ -160,13 +184,40 @@ internal sealed class SiteDashboardPage : PageForm
 
     internal SiteSummary? Summary => _summary;
 
+    /// <summary>Thiết bị trong danh sách đang hiện (mặc định chỉ mất kết nối).</summary>
     internal IReadOnlyList<DeviceRecord> ProblemDevices => _problems;
 
     internal int AlarmCount => _alarms.Count;
 
     internal SiteActions Actions => _actions;
 
-    public override void OnStatusSnapshot(ServerStatusSnapshot snapshot) => Refresh();
+    /// <summary>Dòng báo Device Gateway tắt đang bật (test — Visible của control chỉ đúng khi trang đang hiện).</summary>
+    internal bool GatewayNoticeShown => _gatewayOff && _shown is not null;
+
+    /// <summary>Hiện cả thiết bị chưa rõ trong danh sách (test).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal bool ShowUnknown
+    {
+        get => _showUnknown.Checked;
+        set => _showUnknown.Checked = value;
+    }
+
+    internal string TileText(string name) => _tiles.Single(t => t.Name == name).Value.Text;
+
+    internal string ShortcutText(string page) => _shortcuts.Single(s => s.Page == page).Button.Text;
+
+    public override void OnStatusSnapshot(ServerStatusSnapshot snapshot)
+    {
+        // Device Gateway tắt ⇒ trạng thái thiết bị chưa rõ (không phải mất kết nối) — báo rõ trên đầu trang
+        var gatewayOff = snapshot.Roles.FirstOrDefault(r => r.Role == ServerRole.DeviceGateway)?.State == HealthState.Off;
+        if (gatewayOff != _gatewayOff)
+        {
+            _gatewayOff = gatewayOff;
+            UpdateNotice();
+        }
+
+        Refresh();
+    }
 
     /// <summary>Tính lại khi dữ liệu hoặc site đang làm việc đổi.</summary>
     internal void Refresh(bool force = false)
@@ -194,23 +245,17 @@ internal sealed class SiteDashboardPage : PageForm
         _armButton.Text = UiText.Get("Dash_Arm");
         _disarmButton.Text = UiText.Get("Dash_Disarm");
         _editButton.Text = UiText.Get("Dash_EditSite");
-        _problemTitle.Text = UiText.Get("Dash_ProblemDevices");
-        _alarmTitle.Text = UiText.Get("Dash_ActiveAlarms");
         _problemGrid.Columns["name"]!.HeaderText = UiText.Get("Dash_ColDevice");
         _problemGrid.Columns["address"]!.HeaderText = UiText.Get("Dash_ColAddress");
         _problemGrid.Columns["state"]!.HeaderText = UiText.Get("Dash_ColState");
         _alarmGrid.Columns["input"]!.HeaderText = UiText.Get("Dash_ColInput");
         _alarmGrid.Columns["priority"]!.HeaderText = UiText.Get("Dash_ColPriority");
         _alarmGrid.Columns["at"]!.HeaderText = UiText.Get("Dash_ColTime");
+        _alarmEmpty.Text = UiText.Get("Dash_NoActiveAlarms");
         _pickHint.Text = UiText.Get("Dash_PickSite");
         foreach (var tile in _tiles)
         {
             tile.Localize();
-        }
-
-        foreach (var (key, button, _) in _shortcuts)
-        {
-            button.Text = UiText.Get(key) + " →";
         }
 
         foreach (var card in _pickCards.Cards)
@@ -218,6 +263,7 @@ internal sealed class SiteDashboardPage : PageForm
             card.Localize();
         }
 
+        UpdateNotice();
         Refresh(force: true);
     }
 
@@ -245,6 +291,12 @@ internal sealed class SiteDashboardPage : PageForm
 
     private void Scope_Changed(object? sender, EventArgs e) => Refresh(force: true);
 
+    private void UpdateNotice()
+    {
+        _notice.Text = UiText.Get("Dash_GatewayOff");
+        _notice.Visible = _gatewayOff && _shown is not null;
+    }
+
     private void ShowPicker(SystemOverview overview)
     {
         _shown = null;
@@ -265,6 +317,7 @@ internal sealed class SiteDashboardPage : PageForm
         }
 
         _pickCards.ShowEmpty(overview.SitesLoaded ? null : UiText.Get("Overview_Loading"));
+        UpdateNotice();
     }
 
     private void ShowSite(SiteSelection site, SystemOverview overview)
@@ -272,6 +325,7 @@ internal sealed class SiteDashboardPage : PageForm
         _shown = site;
         _pickPanel.Visible = false;
         _sitePanel.Visible = true;
+        UpdateNotice();
         _summary = overview.Sites.FirstOrDefault(s => s.Selection == site);
         if (_summary is not { } summary)
         {
@@ -280,9 +334,10 @@ internal sealed class SiteDashboardPage : PageForm
             _subtitle.Text = string.Empty;
             _arm.Text = string.Empty;
             SetButtons(false);
-            _problems = [];
+            _allProblems = [];
             _alarms = [];
-            RefreshGrids();
+            ShowProblems();
+            ShowAlarms();
             return;
         }
 
@@ -300,14 +355,14 @@ internal sealed class SiteDashboardPage : PageForm
 
         _devicesTile.Value.Text = Ratio(summary.Devices);
         SetCount(_lostTile.Value, summary.Devices?.Disconnected, UiTheme.StatusAlarm);
+        SetCount(_unknownTile.Value, summary.Devices?.Unknown, UiTheme.StatusTrouble);
         _camerasTile.Value.Text = Ratio(summary.Cameras);
         SetCount(_alarmsTile.Value, summary.Alarms, UiTheme.StatusAlarm);
-        SetCount(_mapsTile.Value, summary.Maps, UiTheme.TextPrimary);
-        SetCount(_rulesTile.Value, summary.Rules, UiTheme.TextPrimary);
+        ShowShortcutCounts(summary);
 
         var devices = SiteData.TryRead(_context.Services.Devices.GetDevices) ?? [];
         var inSite = devices.Where(d => !d.Deleted && site.Includes(d.Settings.SiteId)).ToDictionary(d => d.Id);
-        _problems = [.. inSite.Values
+        _allProblems = [.. inSite.Values
             .Where(d => d.State is DeviceConnectionState.Disconnected or DeviceConnectionState.Unknown)
             .OrderBy(d => d.State == DeviceConnectionState.Disconnected ? 0 : 1).ThenBy(d => d.Settings.Name, StringComparer.CurrentCultureIgnoreCase)];
         var channels = (SiteData.TryRead(_context.Services.Devices.GetChannels) ?? [])
@@ -319,17 +374,49 @@ internal sealed class SiteDashboardPage : PageForm
                 Input: $"{inSite[a.Input.Id].Settings.Name} / DI{a.Input.Index}",
                 Name: channels.TryGetValue((a.Input.Id, a.Input.Index), out var c) ? c.Name : string.Empty,
                 a.Priority, a.At))];
-        RefreshGrids();
+        ShowProblems();
+        ShowAlarms();
     }
 
-    private void RefreshGrids()
+    /// <summary>Mặc định chỉ thiết bị mất kết nối; tích "Hiện cả chưa rõ" thì thêm thiết bị chưa rõ (đứng sau).</summary>
+    private void ShowProblems()
     {
+        var unknown = _allProblems.Count(d => d.State == DeviceConnectionState.Unknown);
+        _problems = _showUnknown.Checked ? _allProblems : [.. _allProblems.Where(d => d.State == DeviceConnectionState.Disconnected)];
+        _showUnknown.Text = UiText.Format("Dash_ShowUnknown", UiFormat.Number(unknown));
+        _showUnknown.Visible = unknown > 0;
+        _problemTitle.Text = UiText.Format(_showUnknown.Checked ? "Dash_ProblemDevicesCount" : "Dash_LostDevicesCount", _problems.Count);
         _problemGrid.RowCount = _problems.Count;
-        _alarmGrid.RowCount = _alarms.Count;
+        _problemGrid.Visible = _problems.Count > 0;
         _problemGrid.Invalidate();
+        _problemEmpty.Text = UiText.Get(unknown > 0 && !_showUnknown.Checked ? "Dash_NoLostDevicesButUnknown" : "Dash_NoProblemDevices");
+        _problemEmpty.Visible = _problems.Count == 0;
+    }
+
+    private void ShowAlarms()
+    {
+        _alarmGrid.RowCount = _alarms.Count;
+        _alarmGrid.Visible = _alarms.Count > 0;
         _alarmGrid.Invalidate();
-        _problemTitle.Text = UiText.Format("Dash_ProblemDevicesCount", _problems.Count);
         _alarmTitle.Text = UiText.Format("Dash_ActiveAlarmsCount", _alarms.Count);
+        _alarmEmpty.Visible = _alarms.Count == 0;
+    }
+
+    /// <summary>Số bản đồ / luật của site trên nút lối tắt (thay hai ô số).</summary>
+    private void ShowShortcutCounts(SiteSummary? summary)
+    {
+        foreach (var (key, button, page) in _shortcuts)
+        {
+            var count = page switch
+            {
+                PageCatalog.Map => summary?.Maps,
+                PageCatalog.Rules => summary?.Rules,
+                PageCatalog.Devices => summary?.Devices?.Total,
+                PageCatalog.Cameras => summary?.Cameras?.Total,
+                _ => null,
+            };
+            button.Text = count is { } n ? $"{UiText.Get(key)} ({UiFormat.Number(n)}) →" : UiText.Get(key) + " →";
+        }
     }
 
     private void SetButtons(bool enabled)
@@ -340,6 +427,11 @@ internal sealed class SiteDashboardPage : PageForm
         foreach (var (_, button, _) in _shortcuts)
         {
             button.Enabled = enabled;
+        }
+
+        if (!enabled)
+        {
+            ShowShortcutCounts(null);
         }
     }
 
@@ -408,10 +500,18 @@ internal sealed class SiteDashboardPage : PageForm
         Dock = DockStyle.Fill, Font = UiTheme.TitleFont, ForeColor = UiTheme.Accent, TextAlign = ContentAlignment.BottomLeft, Padding = new Padding(6, 0, 0, 4), UseMnemonic = false,
     };
 
-    private static Panel Framed(Control grid)
+    /// <summary>Dòng chữ khi danh sách trống (thay chỗ lưới, giữa khung).</summary>
+    private static Label EmptyLabel(string name) => new()
+    {
+        Name = name, AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = UiTheme.TextSecondary,
+        BackColor = UiTheme.CardBackground, UseMnemonic = false, Visible = false,
+    };
+
+    private static Panel Framed(Control grid, Label empty)
     {
         var frame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6), BackColor = UiTheme.PageBackground };
         frame.Controls.Add(grid);
+        frame.Controls.Add(empty);
         return frame;
     }
 }

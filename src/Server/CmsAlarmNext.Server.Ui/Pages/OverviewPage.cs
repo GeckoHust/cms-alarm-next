@@ -199,14 +199,14 @@ internal sealed class OverviewPage : PageForm
         _machineName.Text = m.MachineName;
         _machineOs.Text = m.OperatingSystem;
         _machineCpu.Text = m.Processor;
-        _machineMemory.Text = UiFormat.Bytes(m.MemoryBytes);
-        _machineIp.Text = m.IpAddress;
+        _machineMemory.Text = m.MemoryBytes > 0 ? UiFormat.Bytes(m.MemoryBytes) : "—";
+        _machineIp.Text = m.IpAddress.Length > 0 ? m.IpAddress : "—";
 
         var r = snapshot.Resources;
-        _cpu.Text = UiFormat.Percent(r.CpuPercent);
-        _cpuMeter.SetPercent(r.CpuPercent);
-        _memory.Text = UiFormat.Percent(r.MemoryPercent);
-        _memoryMeter.SetPercent(r.MemoryPercent);
+        _cpu.Text = r.CpuPercent is { } cpu ? UiFormat.Percent(cpu) : "—";
+        _cpuMeter.SetPercent(r.CpuPercent ?? 0);
+        _memory.Text = r.MemoryPercent is { } memory ? UiFormat.Percent(memory) : "—";
+        _memoryMeter.SetPercent(r.MemoryPercent ?? 0);
         _uptime.Text = UiFormat.Duration(r.Uptime);
 
         foreach (var status in snapshot.Roles)
@@ -219,10 +219,19 @@ internal sealed class OverviewPage : PageForm
         }
 
         ShowDatabase(snapshot.Database);
-        _desktopClients.Text = UiFormat.Number(snapshot.Clients.DesktopClients);
-        _webClients.Text = UiFormat.Number(snapshot.Clients.WebClients);
+        // Chưa có nguồn (chạy với CSDL, Client Gateway chưa làm) ⇒ "—"
+        _desktopClients.Text = snapshot.Clients is { } clients ? UiFormat.Number(clients.DesktopClients) : "—";
+        _webClients.Text = snapshot.Clients is { } web ? UiFormat.Number(web.WebClients) : "—";
 
-        SetCount(_troublesTile.Value, snapshot.Troubles.Unacknowledged, UiTheme.StatusTrouble);
+        if (snapshot.Troubles is { } troubles)
+        {
+            SetCount(_troublesTile.Value, troubles.Unacknowledged, UiTheme.StatusTrouble);
+        }
+        else
+        {
+            _troublesTile.Value.Text = "—";
+            _troublesTile.Value.ForeColor = UiTheme.TextPrimary;
+        }
         RefreshSites();
     }
 

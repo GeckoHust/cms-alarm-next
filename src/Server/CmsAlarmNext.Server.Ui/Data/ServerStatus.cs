@@ -30,7 +30,8 @@ public enum ServerRole
 
 public sealed record MachineInfo(string MachineName, string OperatingSystem, string Processor, long MemoryBytes, string IpAddress);
 
-public sealed record ResourceUsage(double CpuPercent, double MemoryPercent, TimeSpan Uptime);
+/// <summary>null = chưa đọc được (vd lần đọc CPU đầu tiên) — giao diện hiện "—", không bịa số.</summary>
+public sealed record ResourceUsage(double? CpuPercent, double? MemoryPercent, TimeSpan Uptime);
 
 public sealed record RoleStatus(ServerRole Role, HealthState State);
 
@@ -51,6 +52,10 @@ public sealed record BypassSummary(int Zones, int ExpiringSoon);
 
 public sealed record HostStatus(bool Running, string ListenAddress, HostRunMode Mode);
 
+/// <summary>
+/// Ảnh chụp trạng thái Server. <see cref="Clients"/> / <see cref="Troubles"/> null = chưa có nguồn thật (chạy với CSDL khi Client Gateway / vòng đời sự cố chưa làm) —
+/// giao diện hiện "—", không hiện số mẫu như số thật.
+/// </summary>
 public sealed record ServerStatusSnapshot(
     DateTimeOffset CapturedAt,
     MachineInfo Machine,
@@ -59,8 +64,8 @@ public sealed record ServerStatusSnapshot(
     DeviceSummary Devices,
     AlarmSummary Alarms,
     DatabaseStatus Database,
-    ClientSummary Clients,
-    TroubleSummary Troubles,
+    ClientSummary? Clients,
+    TroubleSummary? Troubles,
     BypassSummary Bypassed,
     HostStatus Host);
 

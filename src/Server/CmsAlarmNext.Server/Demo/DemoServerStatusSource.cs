@@ -10,11 +10,16 @@ namespace CmsAlarmNext.Server.Demo;
 /// <param name="database">Có ⇒ thẻ CSDL lấy trạng thái thật (kết quả đệm của <c>DatabaseStatusMonitor</c>), không phải số mẫu.</param>
 /// <param name="media">Có ⇒ vai trò Media theo danh mục camera (CAM-07), không có thì Tắt.</param>
 /// <param name="deviceGateway">Có ⇒ vai trò Device Gateway theo Device Gateway thật / Tắt (DG-02); không có thì số mẫu.</param>
+/// <param name="sample">
+/// true (dữ liệu mẫu, <c>--no-db</c>): số mẫu cho mọi ô. false (chạy với CSDL): CPU / RAM / IP / tên máy đọc thật; sự cố, máy trạm, địa chỉ host và dịch vụ chưa có
+/// nguồn ⇒ null / "chưa rõ" — không bao giờ hiện số mẫu như số thật (soát giao diện 2026-12-04).
+/// </param>
 internal sealed class DemoServerStatusSource(
     TimeProvider time, Func<DeviceSummary>? devices = null, Func<DatabaseStatus>? database = null, Func<HealthState>? media = null,
-    Func<HealthState>? deviceGateway = null)
+    Func<HealthState>? deviceGateway = null, bool sample = true)
     : IServerStatusSource
 {
+    private readonly SystemMetrics _metrics = new();
     private readonly object _gate = new();
     private readonly DateTimeOffset _startedAt = time.GetUtcNow();
     private readonly Random _random = new(20261121);
@@ -25,6 +30,11 @@ internal sealed class DemoServerStatusSource(
     {
         lock (_gate)
         {
+            if (!sample)
+            {
+                return Real();
+            }
+
             var now = time.GetUtcNow();
             var uptime = now - _startedAt;
             _cpu = Drift(_cpu, 3, 4, 65);
@@ -61,6 +71,37 @@ internal sealed class DemoServerStatusSource(
                 Bypassed: new BypassSummary(Zones: 3, ExpiringSoon: 1),
                 Host: new HostStatus(Running: true, "http://0.0.0.0:5080", HostRunMode.Interactive));
         }
+    }
+
+    /// <summary>Chạy với CSDL: số thật hoặc "chưa có", không số mẫu (gọi trong khoá).</summary>
+    private ServerStatusSnapshot Real()
+    {
+        var now = time.GetUtcNow();
+        var memory = SystemMetrics.Memory();
+        var deviceSummary = devices?.Invoke() ?? new DeviceSummary(0, 0, 0, 0);
+        return new ServerStatusSnapshot(
+            CapturedAt: now,
+            Machine: new MachineInfo(
+                Environment.MachineName, RuntimeInformation.OSDescription, $"{Environment.ProcessorCount} CPU",
+                memory?.TotalBytes ?? 0, SystemMetrics.IpAddress() ?? string.Empty),
+            Resources: new ResourceUsage(_metrics.CpuPercent(), memory?.Percent, now - _startedAt),
+            Roles:
+            [
+                // Chưa có nguồn trạng thái cho các vai trò này ⇒ chưa rõ; Client Gateway chưa có host web ⇒ Tắt
+                new RoleStatus(ServerRole.Directory, HealthState.Unknown),
+                new RoleStatus(ServerRole.DeviceGateway, deviceGateway?.Invoke() ?? HealthState.Off),
+                new RoleStatus(ServerRole.EventAlarm, HealthState.Unknown),
+                new RoleStatus(ServerRole.Notification, HealthState.Unknown),
+                new RoleStatus(ServerRole.Media, media?.Invoke() ?? HealthState.Off),
+                new RoleStatus(ServerRole.ClientGateway, HealthState.Off),
+            ],
+            Devices: deviceSummary,
+            Alarms: new AlarmSummary(0, 0, 0, 0),
+            Database: database?.Invoke() ?? new DatabaseStatus(string.Empty, string.Empty, HealthState.Unknown),
+            Clients: null,
+            Troubles: null,
+            Bypassed: new BypassSummary(0, 0),
+            Host: new HostStatus(Running: true, string.Empty, HostRunMode.Interactive));
     }
 
     private double Drift(double value, double step, double min, double max) =>

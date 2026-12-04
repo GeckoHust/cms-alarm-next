@@ -144,7 +144,9 @@ internal sealed class DemoEnvironment : IDisposable
             : null;
         var services = new UiServices(
             Status: new DemoServerStatusSource(
-                time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus, cameras.GetHealth, gatewayHealth),
+                time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus, cameras.GetHealth, gatewayHealth,
+                // Chạy với CSDL: không hiện số mẫu như số thật (sự cố, máy trạm, host, dịch vụ chưa có nguồn ⇒ "—" / chưa rõ)
+                sample: deviceStore is null),
             Logs: logs,
             Audit: audit,
             Devices: deviceCatalog,
