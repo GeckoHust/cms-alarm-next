@@ -479,6 +479,53 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.ArmStateEntity", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("changed_at");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("changed_by");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.HasKey("GroupId")
+                        .HasName("pk_arm_states");
+
+                    b.HasIndex("SiteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_arm_states_site_id");
+
+                    b.ToTable("arm_states", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_arm_states_group", "(site_id IS NULL AND group_id = '00000000-0000-0000-0000-000000000000') OR (site_id IS NOT NULL AND site_id = group_id)");
+
+                            t.HasCheckConstraint("ck_arm_states_revision", "revision >= 1");
+
+                            t.HasCheckConstraint("ck_arm_states_state", "state IN ('armed', 'disarmed')");
+                        });
+                });
+
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Identity.RoleEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -1270,6 +1317,15 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_alarm_rule_recipients_alarm_rules");
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.EventAlarm.ArmStateEntity", b =>
+                {
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.SiteEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_arm_states_sites");
                 });
 
             modelBuilder.Entity("CmsAlarmNext.Infrastructure.Identity.RolePermissionEntity", b =>

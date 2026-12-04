@@ -101,7 +101,7 @@ public sealed class DatabaseIntegrationTests
             .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
             .ToListAsync();
         Assert.Equal(
-            ["__ef_migrations_history", "alarm_rule_cameras", "alarm_rule_outputs", "alarm_rule_recipients", "alarm_rules", "audit_log", "cameras", "contacts",
+            ["__ef_migrations_history", "alarm_rule_cameras", "alarm_rule_outputs", "alarm_rule_recipients", "alarm_rules", "arm_states", "audit_log", "cameras", "contacts",
                 "device_channels", "devices", "map_icons", "map_images", "map_items", "maps", "role_permissions", "roles", "sites", "system_info", "user_roles", "users", "vms_servers"],
             tables);
     }
@@ -161,10 +161,11 @@ public sealed class DatabaseIntegrationTests
     }
 
     [Theory]
-    [InlineData("_Devices", "sites,devices,device_channels", "_Devices,_Cameras,_AlarmRules,_Maps")]   // DB-02: xoá 3 bảng thiết bị (camera, luật, bản đồ tham chiếu nên đi cùng)
-    [InlineData("_Cameras", "cameras,vms_servers", "_Cameras,_AlarmRules,_Maps")]                         // CAM-02
-    [InlineData("_AlarmRules", "alarm_rules,alarm_rule_outputs,alarm_rule_cameras,alarm_rule_recipients,contacts", "_AlarmRules,_Maps")]   // LCB-03
-    [InlineData("_Maps", "maps,map_items,map_images,map_icons", "_Maps")]   // MAP-02
+    [InlineData("_Devices", "sites,devices,device_channels", "_Devices,_Cameras,_AlarmRules,_Maps,_ArmStates")]   // DB-02: xoá 3 bảng thiết bị (camera, luật, bản đồ tham chiếu nên đi cùng)
+    [InlineData("_Cameras", "cameras,vms_servers", "_Cameras,_AlarmRules,_Maps,_ArmStates")]                         // CAM-02
+    [InlineData("_AlarmRules", "alarm_rules,alarm_rule_outputs,alarm_rule_cameras,alarm_rule_recipients,contacts", "_AlarmRules,_Maps,_ArmStates")]   // LCB-03
+    [InlineData("_Maps", "maps,map_items,map_images,map_icons", "_Maps,_ArmStates")]   // MAP-02
+    [InlineData("_ArmStates", "arm_states", "_ArmStates")]   // GD-05b
     public async Task Migration_goes_down_and_up_again(string migration, string itsTables, string reappliedMigrations)
     {
         // Down về ngay trước migration này: bảng của nó mất, bảng tài khoản còn; chạy lại được
