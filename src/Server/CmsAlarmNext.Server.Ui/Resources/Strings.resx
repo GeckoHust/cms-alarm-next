@@ -199,7 +199,7 @@ Phiên bản {0}
     <value>Đã tự đăng xuất quản trị do không thao tác {0} phút.</value>
   </data>
   <data name="Page_Overview" xml:space="preserve">
-    <value>Tổng quan</value>
+    <value>Tổng quan hệ thống</value>
   </data>
   <data name="Page_Map" xml:space="preserve">
     <value>Bản đồ, giám sát</value>
@@ -1079,9 +1079,6 @@ Phiên bản {0}
   </data>
   <data name="Header_DemoWithDatabaseDevices" xml:space="preserve">
     <value>Dữ liệu mẫu · Thiết bị, camera: CSDL {0}</value>
-  </data>
-  <data name="Site_None" xml:space="preserve">
-    <value>(Chưa có site)</value>
   </data>
   <data name="Site_Missing" xml:space="preserve">
     <value>(site không còn)</value>
@@ -2782,7 +2779,7 @@ Phiên bản {0}
     <value>ARM theo Site “{0}”</value>
   </data>
   <data name="Rule_NoSiteGroup" xml:space="preserve">
-    <value>ARM theo nhóm (Chưa có site)</value>
+    <value>ARM theo site Local</value>
   </data>
   <data name="Rule_SiteUnknown" xml:space="preserve">
     <value>Chưa rõ Site của đầu vào</value>
@@ -3153,4 +3150,94 @@ Phiên bản {0}
   <data name="Map_PlaceLink" xml:space="preserve"><value>Đặt liên kết lên bản đồ cha</value></data>
   <data name="Map_LinkFailed" xml:space="preserve"><value>Đã tạo bản đồ "{0}" nhưng chưa đặt được liên kết lên "{1}" ({2}). Mở "{1}", bấm Sửa bản đồ để đặt liên kết.</value></data>
   <data name="Map_LinkSignInCancelled" xml:space="preserve"><value>đã huỷ đăng nhập</value></data>
+  <data name="Nav_GroupSite" xml:space="preserve">
+    <value>Cấu hình theo site</value>
+  </data>
+  <data name="Nav_GroupGeneral" xml:space="preserve">
+    <value>Cấu hình chung</value>
+  </data>
+  <data name="Header_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Header_SiteTip" xml:space="preserve">
+    <value>Site đang làm việc: các trang cấu hình theo site chỉ hiện dữ liệu của site này</value>
+  </data>
+  <data name="Header_AllSites" xml:space="preserve">
+    <value>Tất cả site</value>
+  </data>
+  <data name="Header_SiteLoading" xml:space="preserve">
+    <value>(đang nạp…)</value>
+  </data>
+  <data name="Overview_Subtitle" xml:space="preserve">
+    <value>Tình trạng tất cả site trong hệ thống</value>
+  </data>
+  <data name="Overview_ServerSection" xml:space="preserve">
+    <value>Máy chủ CMS</value>
+  </data>
+  <data name="Overview_Loading" xml:space="preserve">
+    <value>Đang nạp danh mục site…</value>
+  </data>
+  <data name="Overview_AlarmNote" xml:space="preserve">
+    <value>Đầu vào đang báo theo bảng nháy bản đồ (chưa phải vụ báo động có xử lý)</value>
+  </data>
+  <data name="Tile_Sites" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Tile_DevicesOnline" xml:space="preserve">
+    <value>Thiết bị kết nối</value>
+  </data>
+  <data name="Tile_DevicesLost" xml:space="preserve">
+    <value>Thiết bị mất kết nối</value>
+  </data>
+  <data name="Tile_CamerasOnline" xml:space="preserve">
+    <value>Camera kết nối</value>
+  </data>
+  <data name="Tile_Alarms" xml:space="preserve">
+    <value>Đang báo động</value>
+  </data>
+  <data name="Tile_Troubles" xml:space="preserve">
+    <value>Sự cố chưa xác nhận</value>
+  </data>
+  <data name="SiteCard_DeviceBar" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="SiteCard_CameraBar" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="SiteCard_Ratio" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="SiteCard_devices" xml:space="preserve">
+    <value>Thiết bị:</value>
+  </data>
+  <data name="SiteCard_devicesLost" xml:space="preserve">
+    <value>Mất kết nối:</value>
+  </data>
+  <data name="SiteCard_unknown" xml:space="preserve">
+    <value>Chưa rõ:</value>
+  </data>
+  <data name="SiteCard_cameras" xml:space="preserve">
+    <value>Camera:</value>
+  </data>
+  <data name="SiteCard_camerasLost" xml:space="preserve">
+    <value>Camera mất:</value>
+  </data>
+  <data name="SiteCard_maps" xml:space="preserve">
+    <value>Bản đồ:</value>
+  </data>
+  <data name="SiteCard_rules" xml:space="preserve">
+    <value>Luật:</value>
+  </data>
+  <data name="SiteCard_alarms" xml:space="preserve">
+    <value>Đang báo:</value>
+  </data>
+  <data name="SiteCard_Open" xml:space="preserve">
+    <value>Mở bảng điều khiển</value>
+  </data>
+  <data name="Site_LocalDescription" xml:space="preserve">
+    <value>Máy chủ này</value>
+  </data>
+  <data name="DevIssue_SiteNameReserved" xml:space="preserve">
+    <value>Tên "Local" dành cho site Local, hãy đặt tên khác</value>
+  </data>
 </root>

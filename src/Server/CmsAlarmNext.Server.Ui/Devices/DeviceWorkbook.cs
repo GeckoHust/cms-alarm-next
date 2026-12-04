@@ -246,7 +246,8 @@ public static class DeviceWorkbook
             Host: Text(cells, DeviceField.Host),
             Port: Number(cells, DeviceField.Port, problems),
             UnitId: Number(cells, DeviceField.UnitId, problems),
-            SiteName: Text(cells, DeviceField.Site),
+            // "Local" = site Local (GD-05f) — như ô trống, không tạo site tên "Local"
+            SiteName: Text(cells, DeviceField.Site) is { } siteText && Pages.SitePicker.IsLocalName(siteText) ? string.Empty : Text(cells, DeviceField.Site),
             Enabled: YesNo(cells, DeviceField.Enabled, problems),
             PollIntervalMs: Number(cells, DeviceField.PollInterval, problems),
             Note: Text(cells, DeviceField.Note),

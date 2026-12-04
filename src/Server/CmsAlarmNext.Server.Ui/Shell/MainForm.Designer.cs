@@ -30,7 +30,7 @@ namespace CmsAlarmNext.Server.Ui.Shell
         {
             components = new System.ComponentModel.Container();
             tabControl = new ReaLTaiizor.Controls.MaterialTabControl();
-            drawer = new ReaLTaiizor.Controls.MaterialDrawer();
+            navMenu = new CmsAlarmNext.Server.Ui.Controls.NavMenu();
             headerPanel = new Panel();
             headerRight = new FlowLayoutPanel();
             titleBarPanel = new FlowLayoutPanel();
@@ -40,6 +40,8 @@ namespace CmsAlarmNext.Server.Ui.Shell
             troubleLabel = new Label();
             headerLeft = new FlowLayoutPanel();
             demoBadgeLabel = new Label();
+            siteLabel = new Label();
+            siteCombo = CmsAlarmNext.Server.Ui.Controls.UiGrid.Combo(200);
             footerPanel = new Panel();
             footerHintLabel = new Label();
             hostStatusLabel = new Label();
@@ -72,27 +74,14 @@ namespace CmsAlarmNext.Server.Ui.Shell
             tabControl.TabIndex = 0;
             tabControl.SelectedIndexChanged += TabControl_SelectedIndexChanged;
             //
-            // drawer
+            // navMenu — menu trái tự vẽ có tiêu đề nhóm (GD-05a, thay MaterialDrawer)
             //
-            drawer.AutoHide = false;
-            drawer.AutoShow = false;
-            drawer.BackgroundWithAccent = false;
-            drawer.BaseTabControl = null;
-            drawer.Depth = 0;
-            drawer.Dock = DockStyle.Left;
-            drawer.HighlightWithAccent = true;
-            drawer.IndicatorWidth = 0;
-            drawer.IsOpen = true;
-            drawer.Location = new Point(3, 104);
-            drawer.MouseState = ReaLTaiizor.Helper.MaterialDrawHelper.MaterialMouseState.HOVER;
-            drawer.Name = "drawer";
-            drawer.ShowIconsWhenHidden = false;
-            drawer.ShowTabControl = null;
-            drawer.Size = new Size(230, 668);
-            drawer.TabIndex = 1;
-            drawer.Text = "drawer";
-            drawer.UseColors = false;
-            drawer.UsePreProcessIcons = false;
+            navMenu.Dock = DockStyle.Left;
+            navMenu.Location = new Point(3, 104);
+            navMenu.Name = "navMenu";
+            navMenu.Size = new Size(230, 668);
+            navMenu.TabIndex = 1;
+            navMenu.TabStop = false;
             //
             // headerPanel
             //
@@ -199,6 +188,8 @@ namespace CmsAlarmNext.Server.Ui.Shell
             headerLeft.AutoSize = true;
             headerLeft.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             headerLeft.Controls.Add(demoBadgeLabel);
+            headerLeft.Controls.Add(siteLabel);
+            headerLeft.Controls.Add(siteCombo);
             headerLeft.Dock = DockStyle.Left;
             headerLeft.Location = new Point(6, 4);
             headerLeft.Name = "headerLeft";
@@ -216,6 +207,23 @@ namespace CmsAlarmNext.Server.Ui.Shell
             demoBadgeLabel.Padding = new Padding(8, 3, 8, 3);
             demoBadgeLabel.TabIndex = 0;
             demoBadgeLabel.Text = "Dữ liệu mẫu";
+            //
+            // siteLabel — ô chọn site đang làm việc (GD-05a, như ô chọn server của web admin VMS Pro)
+            //
+            siteLabel.AutoSize = true;
+            siteLabel.ForeColor = Color.FromArgb(176, 190, 197);
+            siteLabel.Margin = new Padding(0, 7, 6, 0);
+            siteLabel.Name = "siteLabel";
+            siteLabel.TabIndex = 1;
+            siteLabel.Text = "Site";
+            //
+            // siteCombo
+            //
+            siteCombo.Margin = new Padding(0, 3, 12, 0);
+            siteCombo.Name = "siteCombo";
+            siteCombo.TabIndex = 2;
+            siteCombo.TabStop = false;
+            siteCombo.SelectionChangeCommitted += SiteCombo_SelectionChangeCommitted;
             //
             // footerPanel
             //
@@ -298,7 +306,7 @@ namespace CmsAlarmNext.Server.Ui.Shell
             ClientSize = new Size(1280, 800);
             Controls.Add(titleBarPanel);
             Controls.Add(tabControl);
-            Controls.Add(drawer);
+            Controls.Add(navMenu);
             Controls.Add(headerPanel);
             Controls.Add(footerPanel);
             Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -325,7 +333,7 @@ namespace CmsAlarmNext.Server.Ui.Shell
         #endregion
 
         private ReaLTaiizor.Controls.MaterialTabControl tabControl;
-        private ReaLTaiizor.Controls.MaterialDrawer drawer;
+        private CmsAlarmNext.Server.Ui.Controls.NavMenu navMenu;
         private Panel headerPanel;
         private FlowLayoutPanel headerRight;
         private FlowLayoutPanel titleBarPanel;
@@ -335,6 +343,8 @@ namespace CmsAlarmNext.Server.Ui.Shell
         private Label troubleLabel;
         private FlowLayoutPanel headerLeft;
         private Label demoBadgeLabel;
+        private Label siteLabel;
+        private ComboBox siteCombo;
         private Panel footerPanel;
         private Label footerHintLabel;
         private Label hostStatusLabel;

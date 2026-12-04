@@ -42,6 +42,7 @@ internal sealed class RulesPanel : UserControl
     private readonly StatusChip _chipReview = new() { DotColor = UiTheme.StatusTrouble, AlertColor = UiTheme.StatusTrouble };
     private readonly StatusChip _chipUnchecked = new() { Visible = false };
     private readonly ComboBox _siteFilter = UiGrid.Combo(130);
+    private readonly SiteScopeBinding _siteBinding;
     private readonly ComboBox _deviceFilter = UiGrid.Combo(150);
     private readonly ComboBox _priorityFilter = UiGrid.Combo(110);
     private readonly DataGridView _grid = UiGrid.Create();
@@ -90,6 +91,7 @@ internal sealed class RulesPanel : UserControl
         _context = context;
         _commands = commands;
         _catalog = commands.Catalog;
+        _siteBinding = new SiteScopeBinding(context.Scope, SiteOf, _siteFilter);
         BackColor = UiTheme.PageBackground;
         ForeColor = UiTheme.TextPrimary;
         Font = UiTheme.BodyFont;
@@ -145,6 +147,7 @@ internal sealed class RulesPanel : UserControl
     {
         if (disposing)
         {
+            _siteBinding.Dispose();
             _searchDelay.Dispose();
             _moreMenu.Dispose();
             _rowMenu.Dispose();
@@ -518,6 +521,14 @@ internal sealed class RulesPanel : UserControl
         public override string ToString() => Text;
     }
 
+    /// <summary>Mục ô lọc site ⇒ lựa chọn site (GD-05e).</summary>
+    private static SiteSelection? SiteOf(object? item) => item is FilterItem i
+        ? i.Any ? SiteSelection.All : i.Id is { } id ? SiteSelection.Of(id) : SiteSelection.Local
+        : null;
+
+    /// <summary>Ô lọc site đang khoá theo site đang làm việc (test).</summary>
+    internal bool SiteFilterLocked => !_siteFilter.Enabled;
+
     private void RefreshFilterChoices()
     {
         _refreshingFilters = true;
@@ -525,7 +536,7 @@ internal sealed class RulesPanel : UserControl
         {
             Fill(_siteFilter,
             [
-                new(true, null, UiText.Get("Rule_AllSites")), new(false, null, UiText.Get("Site_None")),
+                new(true, null, UiText.Get("Rule_AllSites")), new(false, null, SitePicker.LocalTextOf(_context.Services.Devices)),
                 .. _siteById.Values.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).Select(s => new FilterItem(false, s.Id, s.Name)),
             ]);
             Fill(_deviceFilter,
@@ -535,6 +546,7 @@ internal sealed class RulesPanel : UserControl
                     .OrderBy(d => d.DeviceName, StringComparer.CurrentCultureIgnoreCase).ThenBy(d => d.DeviceId).Select(d => new FilterItem(false, d.DeviceId, d.DeviceName)),
             ]);
             UiGrid.SetItems(_priorityFilter, [UiText.Get("Rule_AllPriorities"), .. Enumerable.Range(0, AlarmRuleDraft.MaxPriority + 1).Select(RuleFormat.Priority)]);
+            _siteBinding.Apply();
         }
         finally
         {
@@ -670,7 +682,7 @@ internal sealed class RulesPanel : UserControl
 
     private string SiteName(RuleView v) => v.Point.State switch
     {
-        LookupState.Found when v.Point.Value!.SiteId is null => UiText.Get("Site_None"),
+        LookupState.Found when v.Point.Value!.SiteId is null => SitePicker.LocalText,
         LookupState.Found => SitePicker.NameOf(_siteById, v.Point.Value!.SiteId),
         LookupState.Missing => string.Empty,
         _ => UiText.Get("Rule_NotRead"),
@@ -715,8 +727,11 @@ internal sealed class RulesPanel : UserControl
 
     private void UpdateChips()
     {
-        int Count(StateFilter filter) => _rules.Count(v => MatchesState(v, filter));
-        _chipAll.SetContent(UiText.Get("Dev_ChipAll"), _rules.Count);
+        // Đếm trong site đang làm việc (GD-05e); chưa tra được thiết bị ⇒ vẫn đếm (như bộ lọc site: chưa biết site thì không loại)
+        var scope = _siteBinding.Current;
+        var rules = _rules.Where(v => v.Point.State == LookupState.Unknown || scope.Includes(v.Point.Value?.SiteId)).ToList();
+        int Count(StateFilter filter) => rules.Count(v => MatchesState(v, filter));
+        _chipAll.SetContent(UiText.Get("Dev_ChipAll"), rules.Count);
         _chipOn.SetContent(UiText.Get("RuleState_On"), Count(StateFilter.On));
         _chipOff.SetContent(UiText.Get("RuleState_Off"), Count(StateFilter.Off));
         _chipReview.SetContent(UiText.Get("Rule_NeedsReview"), Count(StateFilter.Review));

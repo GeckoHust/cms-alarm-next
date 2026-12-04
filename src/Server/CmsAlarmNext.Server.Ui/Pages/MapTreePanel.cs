@@ -3,6 +3,7 @@ using CmsAlarmNext.Core.Maps.Model;
 using CmsAlarmNext.Server.Ui.Controls;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
+using CmsAlarmNext.Server.Ui.Shell;
 using CmsAlarmNext.Server.Ui.Theme;
 
 namespace CmsAlarmNext.Server.Ui.Pages;
@@ -23,6 +24,8 @@ internal sealed class MapTreePanel : Panel
     private IReadOnlyList<DeviceSite> _sites = [];
     private Func<Guid, MapSummary> _summary = _ => MapSummary.None;
     private bool _filling;
+    private SiteSelection _scope = SiteSelection.All;
+    private bool _localOnly;
 
     public MapTreePanel()
     {
@@ -98,14 +101,41 @@ internal sealed class MapTreePanel : Panel
     }
 
     /// <summary>Dựng lại theo danh mục mới, giữ bản đồ đang chọn (không báo <see cref="MapSelected"/>).</summary>
-    public void Fill(MapCatalogState state, MapTree tree, IReadOnlyList<DeviceSite> sites, Func<Guid, MapSummary> summary)
+    /// <param name="localOnly">
+    /// Server chỉ có site Local (danh mục site đã nạp, không có site nào khác): nhóm bản đồ không gắn site mang tên Local thay "(Chung)" — như server độc lập
+    /// của CMS cũ.
+    /// </param>
+    public void Fill(MapCatalogState state, MapTree tree, IReadOnlyList<DeviceSite> sites, Func<Guid, MapSummary> summary, bool localOnly = false)
     {
         _state = state;
         _mapTree = tree;
         _sites = sites;
+        _localOnly = localOnly;
         _summary = summary;
         Rebuild();
     }
+
+    /// <summary>
+    /// Site đang làm việc (GD-05e): chỉ hiện nhóm của site đó và nhóm "(Chung)"; "Chưa có site" ⇒ chỉ nhóm "(Chung)" (bản đồ không gắn site là bản đồ chung).
+    /// </summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public SiteSelection Scope
+    {
+        get => _scope;
+        set
+        {
+            if (_scope == value)
+            {
+                return;
+            }
+
+            _scope = value;
+            Rebuild();
+        }
+    }
+
+    /// <summary>Bản đồ có thuộc site đang làm việc không (bản đồ chung thuộc mọi site).</summary>
+    public static bool InScope(MapRow map, SiteSelection scope) => map.Settings.SiteId is null || scope.Includes(map.Settings.SiteId);
 
     /// <summary>Trạng thái sống đổi: chỉ đổi chữ / màu.</summary>
     public void UpdateBadges(Func<Guid, MapSummary> summary)
@@ -196,6 +226,7 @@ internal sealed class MapTreePanel : Panel
         return
         [
             .. _mapTree.Roots
+                .Where(r => InScope(r, _scope))
                 .GroupBy(r => r.Settings.SiteId)
                 .OrderBy(g => g.Key is null ? -1 : order.GetValueOrDefault(g.Key.Value, int.MaxValue))
                 .Select(g => (g.Key, g.ToList())),
@@ -203,7 +234,7 @@ internal sealed class MapTreePanel : Panel
     }
 
     private string SiteName(Guid? siteId) =>
-        siteId is not { } id ? UiText.Get("Map_SiteCommon") : _sites.FirstOrDefault(s => s.Id == id)?.Name ?? UiText.Get("Site_Missing");
+        siteId is not { } id ? (_localOnly ? SitePicker.LocalText : UiText.Get("Map_SiteCommon")) : _sites.FirstOrDefault(s => s.Id == id)?.Name ?? UiText.Get("Site_Missing");
 
     // Bản đồ khớp tìm kiếm, hoặc có bản đồ con khớp, thì hiện
     private TreeNode? Node(MapRow map, string filter)

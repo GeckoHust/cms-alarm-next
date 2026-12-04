@@ -24,6 +24,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         ["Thêm site"] = "site_created",
         ["Sửa site"] = "site_updated",
         ["Xoá site"] = "site_deleted",
+        ["Sửa site Local"] = "local_site_updated",
         ["Thêm thiết bị"] = "device_created",
         ["Sửa thiết bị"] = "device_updated",
         ["Thêm hàng loạt"] = "devices_created",
@@ -58,6 +59,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     private readonly List<DeviceRecord> _devices = [];
     private readonly Dictionary<Guid, ChannelRecord[]> _channels = [];
     private readonly List<DeviceSite> _sites = [];
+    private DeviceSite _local = DeviceSite.DefaultLocal;
 
     // Thiết bị mất kết nối giả lập → số nhịp còn lại tới khi có lại
     private readonly Dictionary<Guid, int> _reconnectIn = [];
@@ -160,6 +162,10 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     public Task<DeviceWriteResult> UpdateSiteAsync(Guid id, long expectedRevision, string name, string description, AdminUser actor,
         CancellationToken cancellationToken) =>
         WriteAsync(actor, () => UpdateSiteInMemory(id, expectedRevision, name, description, actor), cancellationToken);
+
+    public Task<DeviceWriteResult> UpdateLocalSiteAsync(long expectedRevision, string name, string description, AdminUser actor,
+        CancellationToken cancellationToken) =>
+        WriteAsync(actor, () => UpdateLocalInMemory(expectedRevision, name, description, actor), cancellationToken);
 
     public Task<DeviceWriteResult> DeleteSiteAsync(Guid id, AdminUser actor, CancellationToken cancellationToken) =>
         WriteAsync(actor, () => DeleteSiteInMemory(id, actor), cancellationToken);
@@ -408,7 +414,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
 
     /// <summary>Chụp trạng thái (gọi trong khoá). Bản ghi bất biến nên chép danh sách là đủ.</summary>
     private DeviceCatalogState Capture() =>
-        new([.. _sites], [.. _devices], [.. _devices.SelectMany(d => _channels[d.Id])]);
+        new([.. _sites], [.. _devices], [.. _devices.SelectMany(d => _channels[d.Id])], _local);
 
     /// <summary>Thay toàn bộ trạng thái (gọi trong khoá). Kênh của mỗi thiết bị xếp DI trước DO, theo số.</summary>
     private void Replace(DeviceCatalogState state)
@@ -416,6 +422,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         var channelsByDevice = state.Channels.ToLookup(c => c.DeviceId);
         _sites.Clear();
         _sites.AddRange(state.Sites);
+        _local = state.LocalSite;
         _devices.Clear();
         _devices.AddRange(state.Devices);
         _channels.Clear();
@@ -489,6 +496,43 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         lock (_gate)
         {
             return _siteSnapshot ??= [.. _sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+    }
+
+    public DeviceSite LocalSite
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _local;
+            }
+        }
+    }
+
+    /// <summary>Đổi tên / mô tả site Local (GD-05g).</summary>
+    private Task<DeviceWriteResult> UpdateLocalInMemory(long expectedRevision, string name, string description, AdminUser actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        name = name?.Trim() ?? string.Empty;
+        description = description?.Trim() ?? string.Empty;
+        lock (_gate)
+        {
+            if (_local.Revision != expectedRevision)
+            {
+                return Fail(0, DeviceIssue.ModifiedElsewhere);
+            }
+
+            if (ValidateSite(Guid.Empty, name, description) is { } problem)
+            {
+                return Task.FromResult(DeviceWriteResult.Failure([(0, problem)]));
+            }
+
+            var old = _local;
+            _local = old with { Name = name, Description = description, Revision = old.Revision + 1 };
+            Audit(actor, "Sửa site Local", old.Name == name ? name : $"{old.Name} → {name}");
+            ConfigurationChanged();
+            return Task.FromResult(DeviceWriteResult.Success([Guid.Empty]));
         }
     }
 
@@ -568,7 +612,10 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         }
     }
 
-    /// <summary>Luật tên / mô tả site (gọi trong khoá). <paramref name="id"/> null = site mới.</summary>
+    /// <summary>
+    /// Luật tên / mô tả site (gọi trong khoá). <paramref name="id"/> null = site mới; <see cref="Guid.Empty"/> = site Local (GD-05g).
+    /// Site thường không được trùng tên hiện tại của Local và không được tên "Local"; Local không được trùng site nào (được mang tên "Local").
+    /// </summary>
     private DeviceProblem? ValidateSite(Guid? id, string name, string description)
     {
         if (name.Length == 0)
@@ -579,6 +626,19 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         if (name.Length > DeviceSite.MaxNameLength || description.Length > DeviceSite.MaxDescriptionLength)
         {
             return new DeviceProblem(DeviceIssue.SiteTextTooLong);
+        }
+
+        if (id != Guid.Empty)
+        {
+            if (DeviceSite.SameName(name, DeviceSite.ReservedLocalName))
+            {
+                return new DeviceProblem(DeviceIssue.SiteNameReserved);
+            }
+
+            if (DeviceSite.SameName(name, _local.Name))
+            {
+                return new DeviceProblem(DeviceIssue.SiteNameDuplicate);
+            }
         }
 
         return _sites.Any(s => s.Id != id && DeviceSite.SameName(s.Name, name))
@@ -1254,7 +1314,8 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
             }
 
             name = name.Trim();
-            if (name.Length == 0)
+            // GD-05g: ô trống, "Local" hoặc tên hiện tại của site Local ⇒ Local (không tạo site mới)
+            if (name.Length == 0 || DeviceSite.SameName(name, DeviceSite.ReservedLocalName) || DeviceSite.SameName(name, _local.Name))
             {
                 return null;
             }

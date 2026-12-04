@@ -3,23 +3,39 @@ using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Security;
 using CmsAlarmNext.Server.Ui.Shell;
+using CmsAlarmNext.Server.Ui.Sites;
 using CmsAlarmNext.Server.Ui.Theme;
 using FontAwesome.Sharp;
 
 namespace CmsAlarmNext.Server.Ui.Pages;
 
 /// <summary>
-/// Trang Tổng quan: ưu tiên cảnh báo, tiếp đến dịch vụ / thiết bị và tài nguyên; thông tin máy chủ thu gọn được.
-/// Chỉ hiển thị ảnh chụp trạng thái MainForm đưa vào mỗi giây, không suy diễn trạng thái thiết bị.
+/// Trang Tổng quan hệ thống (GD-05c, như web admin VMS Pro): hàng ô số toàn hệ thống, lưới thẻ từng site (bấm "Mở bảng điều khiển" ⇒ đặt site đang làm việc
+/// rồi mở trang của site), cuối trang là phần máy chủ CMS (dịch vụ, tài nguyên, CSDL; thông tin máy thu gọn được).
+/// Chỉ hiển thị: số liệu site đọc từ danh mục trong bộ nhớ, máy chủ từ ảnh chụp trạng thái MainForm đưa vào mỗi giây.
 /// </summary>
 internal sealed class OverviewPage : PageForm
 {
+    /// <summary>Trang mở khi bấm "Mở bảng điều khiển" của một site. Tạm là trang Thiết bị cho tới khi có Bảng điều khiển site (GD-05d).</summary>
+    internal const string SiteHomePage = PageCatalog.Devices;
+
+    private readonly PageContext _context;
     private readonly List<InfoCard> _cards = [];
     private readonly Button _machineToggle;
-    private readonly Label _areaTitle;
-    private readonly Label _areaSummary;
-    private readonly Button _manageAreas;
     private bool _machineExpanded;
+
+    private readonly Label _title;
+    private readonly Label _subtitle;
+    private readonly Label _serverTitle;
+    private readonly ToolTip _toolTip = new();
+    private readonly List<StatTile> _tiles = [];
+    private readonly StatTile _sitesTile;
+    private readonly StatTile _devicesTile;
+    private readonly StatTile _devicesLostTile;
+    private readonly StatTile _camerasTile;
+    private readonly StatTile _alarmsTile;
+    private readonly StatTile _troublesTile;
+    private readonly SiteCardPanel _siteCards = new() { Dock = DockStyle.Top, Padding = new Padding(6, 4, 6, 4) };
 
     private readonly Label _machineName;
     private readonly Label _machineOs;
@@ -35,29 +51,18 @@ internal sealed class OverviewPage : PageForm
 
     private readonly Dictionary<ServerRole, Label> _roleValues = [];
 
-    private readonly Label _devTotal;
-    private readonly Label _devConnected;
-    private readonly Label _devDisconnected;
-    private readonly Label _devDisabled;
-
-    private readonly Label _alarmOpen;
-    private readonly Label _alarmUnack;
-
     private readonly Label _dbServer;
     private readonly Label _dbName;
     private readonly Label _desktopClients;
     private readonly Label _webClients;
 
-    private readonly Label _troubleOpen;
-    private readonly Label _troubleUnack;
-
-    private readonly Label _bypassZones;
-    private readonly Label _bypassExpiring;
-
     private ServerStatusSnapshot? _last;
+    private SiteVersions? _siteVersions;
+    private SystemOverview? _overview;
 
     public OverviewPage(PageContext context)
     {
+        _context = context;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(7F, 17F);
         AutoScaleMode = AutoScaleMode.Font;
@@ -65,73 +70,59 @@ internal sealed class OverviewPage : PageForm
         // Giữ chiều cao nội dung khi thu nhỏ; trang cuộn thay vì ép chữ trong thẻ.
         AutoScroll = true;
 
+        // ── Đầu trang
+        _title = new Label
+        {
+            Name = "overviewTitle", AutoSize = true, Font = UiTheme.PageTitleFont, ForeColor = UiTheme.TextPrimary, Location = new Point(6, 4), UseMnemonic = false,
+        };
+        _subtitle = new Label { AutoSize = true, ForeColor = UiTheme.TextSecondary, Location = new Point(8, 34), UseMnemonic = false };
+        var header = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = UiTheme.PageBackground };
+        header.Controls.Add(_title);
+        header.Controls.Add(_subtitle);
+
+        // ── Hàng ô số
+        var tiles = new TableLayoutPanel
+        {
+            Name = "overviewTiles", Dock = DockStyle.Top, Height = 98, ColumnCount = 6, RowCount = 1, BackColor = UiTheme.PageBackground,
+            MinimumSize = new Size(740, 0),
+        };
+        _sitesTile = AddTile(tiles, "tileSites", "Tile_Sites");
+        _devicesTile = AddTile(tiles, "tileDevices", "Tile_DevicesOnline");
+        _devicesLostTile = AddTile(tiles, "tileDevicesLost", "Tile_DevicesLost");
+        _camerasTile = AddTile(tiles, "tileCameras", "Tile_CamerasOnline");
+        _alarmsTile = AddTile(tiles, "tileAlarms", "Tile_Alarms");
+        _troublesTile = AddTile(tiles, "tileTroubles", "Tile_Troubles");
+        foreach (var _ in _tiles)
+        {
+            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6));
+        }
+
+        // ── Máy chủ CMS
+        _serverTitle = new Label
+        {
+            Name = "serverSectionTitle", Dock = DockStyle.Top, Height = 40, Font = UiTheme.TitleFont, ForeColor = UiTheme.Accent,
+            TextAlign = ContentAlignment.BottomLeft, Padding = new Padding(6, 0, 0, 4), UseMnemonic = false,
+        };
         var grid = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             ColumnCount = 6,
-            RowCount = 6,
+            RowCount = 4,
             BackColor = UiTheme.PageBackground,
             MinimumSize = new Size(740, 0),
-            Height = 670,
+            Height = 218 + 164 + 42,
         };
         for (var i = 0; i < 6; i++)
         {
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6));
         }
-        grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 174F));
-        grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
+
         grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 218F));
         grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 164F));
         grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
         grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
 
-        var alarms = AddCard(grid, "Card_Alarms", IconChar.Bell, PageCatalog.Map, context, 0, 0, 2);
-        _alarmOpen = alarms.AddMetric("Alarms_Open");
-        _alarmUnack = alarms.AddRow("Alarms_Unacknowledged");
-
-        var troubles = AddCard(grid, "Card_Troubles", IconChar.TriangleExclamation, PageCatalog.Map, context, 2, 0, 2);
-        _troubleOpen = troubles.AddMetric("Troubles_Open");
-        _troubleUnack = troubles.AddRow("Troubles_Unacknowledged");
-
-        var bypassed = AddCard(grid, "Card_Bypassed", IconChar.EyeSlash, PageCatalog.Map, context, 4, 0, 2);
-        _bypassZones = bypassed.AddMetric("Bypassed_Zones");
-        _bypassExpiring = bypassed.AddRow("Bypassed_ExpiringSoon");
-
-        var areaStrip = new TableLayoutPanel
-        {
-            Name = "areaStatusStrip",
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 2,
-            Margin = new Padding(6),
-            Padding = new Padding(14, 4, 14, 4),
-            BackColor = UiTheme.PageBackground,
-        };
-        areaStrip.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        areaStrip.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        areaStrip.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        areaStrip.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        _areaTitle = new Label { AutoSize = true, Anchor = AnchorStyles.Left, Font = UiTheme.TitleFont, ForeColor = UiTheme.Accent };
-        _areaSummary = new Label { Name = "areaSummary", AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.TextPrimary };
-        _manageAreas = new Button
-        {
-            Name = "manageAreasButton",
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Anchor = AnchorStyles.Right,
-            Padding = new Padding(10, 4, 10, 4),
-        };
-        UiTheme.StyleSecondary(_manageAreas);
-        // Chỉ điều hướng tới trang hiện có; chưa phát lệnh ARM/DISARM khi chưa có bước chọn khu vực.
-        _manageAreas.Click += (_, _) => context.Navigate(PageCatalog.Map);
-        areaStrip.Controls.Add(_areaTitle, 0, 0);
-        areaStrip.Controls.Add(_areaSummary, 0, 1);
-        areaStrip.Controls.Add(_manageAreas, 1, 0);
-        areaStrip.SetRowSpan(_manageAreas, 2);
-        grid.Controls.Add(areaStrip, 0, 1);
-        grid.SetColumnSpan(areaStrip, 6);
-
-        var machine = AddCard(grid, "Card_Machine", IconChar.Server, null, context, 0, 5, 6, columnPairs: 2);
+        var machine = AddCard(grid, "Card_Machine", IconChar.Server, null, context, 0, 3, 6, columnPairs: 2);
         _machineName = machine.AddRow("Machine_Name");
         _machineOs = machine.AddRow("Machine_Os");
         _machineCpu = machine.AddRow("Machine_Cpu");
@@ -153,48 +144,52 @@ internal sealed class OverviewPage : PageForm
             _machineExpanded = !_machineExpanded;
             grid.SuspendLayout();
             var detailsHeight = LogicalToDeviceUnits(164);
-            grid.RowStyles[5].Height = _machineExpanded ? detailsHeight : 0;
+            grid.RowStyles[3].Height = _machineExpanded ? detailsHeight : 0;
             grid.Height += _machineExpanded ? detailsHeight : -detailsHeight;
             machine.Visible = _machineExpanded;
             UpdateMachineToggle();
             grid.ResumeLayout(true);
         };
-        grid.Controls.Add(_machineToggle, 0, 4);
+        grid.Controls.Add(_machineToggle, 0, 2);
         grid.SetColumnSpan(_machineToggle, 6);
 
-        var resources = AddCard(grid, "Card_Resources", IconChar.ChartLine, null, context, 0, 3, 3);
+        // Mỗi dịch vụ một dòng, đủ chỗ cho tên tiếng Việt và trạng thái.
+        var roles = AddCard(grid, "Card_Roles", IconChar.LayerGroup, PageCatalog.System, context, 0, 0, 3);
+        foreach (var role in Enum.GetValues<ServerRole>())
+        {
+            _roleValues[role] = roles.AddRow(() => UiFormat.Role(role));
+        }
+
+        // DB-01: có cấu hình CSDL ⇒ bấm thẻ mở hộp Cấu hình CSDL (như bấm nhãn CSDL của VMS.Server); không thì sang trang Hệ thống như cũ
+        var database = context.Services.DatabaseSetup is { } setup
+            ? AddCard(grid, "Card_Database", IconChar.Database, null, context, 3, 0, 3, activate: () => OpenDatabaseConfig(context, setup))
+            : AddCard(grid, "Card_Database", IconChar.Database, PageCatalog.System, context, 3, 0, 3);
+        _dbServer = database.AddRow("Database_Server");
+        _dbName = database.AddRow("Database_Name");
+        _desktopClients = database.AddRow("Clients_Desktop");
+        _webClients = database.AddRow("Clients_Web");
+
+        var resources = AddCard(grid, "Card_Resources", IconChar.ChartLine, null, context, 0, 1, 6);
         _cpu = resources.AddRow("Resource_Cpu");
         _cpuMeter = resources.AddMeter();
         _memory = resources.AddRow("Resource_Memory");
         _memoryMeter = resources.AddMeter();
         _uptime = resources.AddRow("Resource_Uptime");
 
-        // Mỗi dịch vụ một dòng, đủ chỗ cho tên tiếng Việt và trạng thái.
-        var roles = AddCard(grid, "Card_Roles", IconChar.LayerGroup, PageCatalog.System, context, 0, 2, 3);
-        foreach (var role in Enum.GetValues<ServerRole>())
-        {
-            _roleValues[role] = roles.AddRow(() => UiFormat.Role(role));
-        }
-
-        var devices = AddCard(grid, "Card_Devices", IconChar.Microchip, PageCatalog.Devices, context, 3, 2, 3);
-        _devTotal = devices.AddRow("Devices_Total");
-        _devConnected = devices.AddRow("Devices_Connected");
-        _devDisconnected = devices.AddRow("Devices_Disconnected");
-        _devDisabled = devices.AddRow("Devices_Disabled");
-
-        // DB-01: có cấu hình CSDL ⇒ bấm thẻ mở hộp Cấu hình CSDL (như bấm nhãn CSDL của VMS.Server); không thì sang trang Hệ thống như cũ
-        var database = context.Services.DatabaseSetup is { } setup
-            ? AddCard(grid, "Card_Database", IconChar.Database, null, context, 3, 3, 3, activate: () => OpenDatabaseConfig(context, setup))
-            : AddCard(grid, "Card_Database", IconChar.Database, PageCatalog.System, context, 3, 3, 3);
-        _dbServer = database.AddRow("Database_Server");
-        _dbName = database.AddRow("Database_Name");
-        _desktopClients = database.AddRow("Clients_Desktop");
-        _webClients = database.AddRow("Clients_Web");
-
+        // Dock Top: thêm sau nằm trên
         Controls.Add(grid);
+        Controls.Add(_serverTitle);
+        Controls.Add(_siteCards);
+        Controls.Add(tiles);
+        Controls.Add(header);
         ResumeLayout(false);
         PerformLayout();
     }
+
+    /// <summary>Số liệu site đang hiện (test).</summary>
+    internal SystemOverview? Overview => _overview;
+
+    internal IReadOnlyList<SiteCard> SiteCards => _siteCards.Cards.ToArray();
 
     public override void OnStatusSnapshot(ServerStatusSnapshot snapshot)
     {
@@ -223,37 +218,59 @@ internal sealed class OverviewPage : PageForm
             }
         }
 
-        var d = snapshot.Devices;
-        _devTotal.Text = UiFormat.Number(d.Total);
-        _devConnected.Text = UiFormat.Number(d.Connected);
-        _devConnected.ForeColor = UiTheme.StatusOk;
-        SetCount(_devDisconnected, d.Disconnected, UiTheme.StatusAlarm);
-        _devDisabled.Text = UiFormat.Number(d.Disabled);
-
-        var a = snapshot.Alarms;
-        _areaSummary.Text = UiText.Format("Overview_AreaSummary", a.AreasArmed, a.AreasTotal);
-        SetCount(_alarmOpen, a.Open, UiTheme.StatusAlarm);
-        SetCount(_alarmUnack, a.Unacknowledged, UiTheme.StatusAlarm);
-
         ShowDatabase(snapshot.Database);
         _desktopClients.Text = UiFormat.Number(snapshot.Clients.DesktopClients);
         _webClients.Text = UiFormat.Number(snapshot.Clients.WebClients);
 
-        SetCount(_troubleOpen, snapshot.Troubles.Open, UiTheme.StatusTrouble);
-        SetCount(_troubleUnack, snapshot.Troubles.Unacknowledged, UiTheme.StatusTrouble);
+        SetCount(_troublesTile.Value, snapshot.Troubles.Unacknowledged, UiTheme.StatusTrouble);
+        RefreshSites();
+    }
 
-        SetCount(_bypassZones, snapshot.Bypassed.Zones, UiTheme.TextPrimary);
-        SetCount(_bypassExpiring, snapshot.Bypassed.ExpiringSoon, UiTheme.StatusTrouble);
+    /// <summary>Đọc lại danh mục và tính số liệu site khi số phiên bản dữ liệu đổi (gọi mỗi giây khi trang đang mở).</summary>
+    internal void RefreshSites(bool force = false)
+    {
+        var services = _context.Services;
+        var versions = ReadVersions(services);
+        if (!force && versions == _siteVersions)
+        {
+            return;
+        }
+
+        _siteVersions = versions;
+        var input = new SiteOverviewInput(
+            TryRead(services.Devices.GetSites),
+            TryRead(services.Devices.GetDevices),
+            services.Cameras.IsLoaded ? services.Cameras.GetCameras() : null,
+            services.Cameras.IsLoaded ? services.Cameras.GetStatuses() : null,
+            services.Maps.Versions.MapsLoaded ? [.. services.Maps.State.Maps.Values] : null,
+            services.Rules.Versions.RulesLoaded ? [.. services.Rules.State.Rules.Values] : null,
+            services.Maps.Alarms.GetActive());
+        // Site Local: tên đã đặt (GD-05g); chưa có mô tả ⇒ "Máy chủ này"
+        var localText = SitePicker.LocalTextOf(services.Devices);
+        var local = SitePicker.Local;
+        Show(SiteOverviewBuilder.Build(input, localText, local.Description.Length > 0 ? local.Description : UiText.Get("Site_LocalDescription")));
     }
 
     protected override void ApplyLocalization()
     {
+        _title.Text = UiText.Get("Page_Overview");
+        _subtitle.Text = UiText.Get("Overview_Subtitle");
+        _serverTitle.Text = UiText.Get("Overview_ServerSection");
+        _toolTip.SetToolTip(_alarmsTile.Value, UiText.Get("Overview_AlarmNote"));
         UpdateMachineToggle();
-        _areaTitle.Text = UiText.Get("Overview_AreaStatus");
-        _manageAreas.Text = UiText.Get("Overview_ManageAreas") + " →";
+        foreach (var tile in _tiles)
+        {
+            tile.Localize();
+        }
+
         foreach (var card in _cards)
         {
             card.ApplyLocalization();
+        }
+
+        foreach (var card in _siteCards.Cards)
+        {
+            card.Localize();
         }
 
         if (_last is not null)
@@ -261,6 +278,110 @@ internal sealed class OverviewPage : PageForm
             // Chữ trong giá trị (trạng thái, thời gian chạy…) cũng theo ngôn ngữ
             OnStatusSnapshot(_last);
         }
+
+        // Tên, mô tả thẻ Local theo ngôn ngữ
+        RefreshSites(force: true);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _toolTip.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void Show(SystemOverview overview)
+    {
+        _overview = overview;
+        _sitesTile.Value.Text = overview.SitesLoaded ? UiFormat.Number(overview.SiteCount) : "—";
+        _devicesTile.Value.Text = Ratio(overview.Devices);
+        _devicesLostTile.Value.Text = overview.Devices is { } d ? UiFormat.Number(d.Disconnected) : "—";
+        _devicesLostTile.Value.ForeColor = overview.Devices?.Disconnected > 0 ? UiTheme.StatusAlarm : UiTheme.TextPrimary;
+        _camerasTile.Value.Text = Ratio(overview.Cameras);
+        SetCount(_alarmsTile.Value, overview.Alarms, UiTheme.StatusAlarm);
+
+        var cards = _siteCards.Cards.ToList();
+        if (cards.Select(c => c.Summary.Selection).SequenceEqual(overview.Sites.Select(s => s.Selection)))
+        {
+            // Cùng danh sách site: chỉ cập nhật số, không dựng lại (tránh nháy)
+            for (var i = 0; i < cards.Count; i++)
+            {
+                cards[i].Show(overview.Sites[i]);
+            }
+        }
+        else
+        {
+            _siteCards.SuspendLayout();
+            foreach (var card in cards)
+            {
+                _siteCards.Controls.Remove(card);
+                card.Dispose();
+            }
+
+            foreach (var summary in overview.Sites)
+            {
+                var card = new SiteCard(summary) { Name = "siteCard" };
+                card.OpenRequested += (_, _) => OpenSite(card.Summary.Selection);
+                _siteCards.Controls.Add(card);
+            }
+
+            _siteCards.ResumeLayout(true);
+        }
+
+        _siteCards.ShowEmpty(
+            !overview.SitesLoaded ? UiText.Get("Overview_Loading")
+            : null);
+    }
+
+    private void OpenSite(SiteSelection selection)
+    {
+        _context.Scope.Select(selection);
+        _context.Navigate(SiteHomePage);
+    }
+
+    private static SiteVersions ReadVersions(UiServices services)
+    {
+        long devices, live;
+        try
+        {
+            devices = services.Devices.ConfigurationVersion;
+            live = services.Devices.LiveVersion;
+        }
+        catch (InvalidOperationException)
+        {
+            devices = live = -1;
+        }
+
+        return new SiteVersions(
+            devices, live, services.Cameras.IsLoaded, services.Cameras.ConfigurationVersion, services.Cameras.LiveVersion,
+            services.Maps.Versions, services.Rules.Versions.Rules, services.Rules.Versions.RulesLoaded, services.Maps.Alarms.Version);
+    }
+
+    /// <summary>Danh mục thiết bị chưa nạp ném <see cref="InvalidOperationException"/> ⇒ null (chưa rõ), không phải danh sách rỗng.</summary>
+    private static IReadOnlyList<T>? TryRead<T>(Func<IReadOnlyList<T>> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static string Ratio(ConnectionCounts? counts) =>
+        counts is null ? "—" : UiText.Format("SiteCard_Ratio", UiFormat.Number(counts.Connected), UiFormat.Number(counts.Active));
+
+    private StatTile AddTile(TableLayoutPanel tiles, string name, string captionKey)
+    {
+        var tile = new StatTile(name, captionKey);
+        tiles.Controls.Add(tile, _tiles.Count, 0);
+        _tiles.Add(tile);
+        return tile;
     }
 
     private void UpdateMachineToggle() =>
@@ -327,4 +448,8 @@ internal sealed class OverviewPage : PageForm
         grid.SetColumnSpan(card, span);
         return card;
     }
+
+    /// <summary>Số phiên bản các danh mục trang dựa vào; khác nhau = tính lại.</summary>
+    private sealed record SiteVersions(
+        long Devices, long DeviceLive, bool CamerasLoaded, long Cameras, long CameraLive, MapVersions Maps, long Rules, bool RulesLoaded, long Alarms);
 }

@@ -35,7 +35,7 @@ internal sealed record PointChoice(
                 .OrderBy(x => x.Settings.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Channel.DeviceId).ThenBy(x => x.Channel.Index)
                 .Select(x => new PointChoice(
                     x.Channel.DeviceId, x.Channel.Index, x.Settings.Name, DeviceFormat.Address(x.Settings), DeviceFormat.Channel(x.Channel), x.Channel.Name, x.Channel.Contact,
-                    x.Settings.SiteId, x.Settings.SiteId is null ? UiText.Get("Site_None") : SitePicker.NameOf(sites, x.Settings.SiteId), x.Settings.Enabled)),
+                    x.Settings.SiteId, x.Settings.SiteId is null ? SitePicker.LocalText : SitePicker.NameOf(sites, x.Settings.SiteId), x.Settings.Enabled)),
         ];
     }
 }
@@ -1120,13 +1120,13 @@ internal static class RulePicks
             .. services.Cameras.GetCameras().Where(c => !c.Deleted && !skip.Contains(c.Id))
                 .OrderBy(c => c.Settings.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(c => c.Id)
                 .Select(c => new CheckRow<Guid>(c.Id,
-                    [c.Settings.Name, CameraFormat.Type(c.Settings.Type), c.Settings.SiteId is null ? UiText.Get("Site_None") : SitePicker.NameOf(sites, c.Settings.SiteId), State(c.Settings.Enabled)],
+                    [c.Settings.Name, CameraFormat.Type(c.Settings.Type), c.Settings.SiteId is null ? SitePicker.LocalText : SitePicker.NameOf(sites, c.Settings.SiteId), State(c.Settings.Enabled)],
                     c.Settings.SiteId ?? Guid.Empty, !c.Settings.Enabled)),
         ];
     }
 
     public static CheckGroups SiteGroups(IDeviceCatalog devices) =>
-        new("Rule_AllSites", [(Guid.Empty, UiText.Get("Site_None")), .. devices.GetSites().Select(s => (s.Id, s.Name))]);
+        new("Rule_AllSites", [(Guid.Empty, SitePicker.LocalTextOf(devices)), .. devices.GetSites().Select(s => (s.Id, s.Name))]);
 
     public static List<CheckRow<Guid>> Contacts(IRuleCatalog catalog, IEnumerable<Guid> except)
     {

@@ -236,7 +236,7 @@ public sealed class SiteCatalogTests : IDisposable
 
             SitePicker.Fill(combo, [site], null);
             Assert.Null(SitePicker.Selected(combo));
-            Assert.Equal(UiText.Get("Site_None"), combo.Text);
+            Assert.Equal("Local ★", combo.Text);
 
             SitePicker.Fill(combo, [site], site.Id);
             Assert.Equal(site.Id, SitePicker.Selected(combo));

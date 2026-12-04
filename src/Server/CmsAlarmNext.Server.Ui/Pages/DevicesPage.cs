@@ -31,6 +31,7 @@ internal sealed class DevicesPage : PageForm
     private static readonly HashSet<string> HiddenByDefault = ["poll", "note"];
 
     private readonly PageContext _context;
+    private readonly SiteScopeBinding _siteBinding;
     private readonly IDeviceCatalog _catalog;
     private readonly System.Windows.Forms.Timer _pollTimer = new() { Interval = 1000 };
     private readonly System.Windows.Forms.Timer _searchDelay = new() { Interval = 300 };
@@ -149,6 +150,7 @@ internal sealed class DevicesPage : PageForm
     {
         _context = context;
         _catalog = context.Services.Devices;
+        _siteBinding = new SiteScopeBinding(context.Scope, SiteOf, _siteFilter, _channelSiteFilter);
 
         SuspendLayout();
         AutoScaleDimensions = new SizeF(7F, 17F);
@@ -198,6 +200,7 @@ internal sealed class DevicesPage : PageForm
     {
         if (disposing)
         {
+            _siteBinding.Dispose();
             _pollTimer.Dispose();
             _searchDelay.Dispose();
             _moreMenu.Dispose();
@@ -773,7 +776,7 @@ internal sealed class DevicesPage : PageForm
         }
 
         ShowChannels(true);
-        SelectFirst(_channelSiteFilter);
+        _siteBinding.Reset(_channelSiteFilter);
         SelectFirst(_kindFilter);
         _channelSearchBox.Text = string.Empty;
         _searchDelay.Stop();
@@ -808,7 +811,7 @@ internal sealed class DevicesPage : PageForm
         {
             _searchBox.Text = string.Empty;
             _searchDelay.Stop();
-            SelectFirst(_siteFilter);
+            _siteBinding.Reset(_siteFilter);
             SelectFirst(_profileFilter);
             SelectState(null);
         }
@@ -836,7 +839,9 @@ internal sealed class DevicesPage : PageForm
 
     private void UpdateChips()
     {
-        var live = _devices.Where(d => !d.Deleted).ToList();
+        // Đếm trong site đang làm việc (GD-05e); "Tất cả site" ⇒ mọi thiết bị như trước
+        var scope = _siteBinding.Current;
+        var live = _devices.Where(d => !d.Deleted && scope.Includes(d.Settings.SiteId)).ToList();
         _chipAll.SetContent(UiText.Get("Dev_ChipAll"), live.Count);
         _chipConnected.SetContent(UiText.Get("DevState_Connected"), live.Count(d => d.State == DeviceConnectionState.Connected));
         _chipDisconnected.SetContent(UiText.Get("DevState_Disconnected"), live.Count(d => d.State == DeviceConnectionState.Disconnected));
@@ -1069,7 +1074,7 @@ internal sealed class DevicesPage : PageForm
         List<SiteFilterItem> items =
         [
             new(null, UiText.Get("Dev_AllSites")),
-            new(new SiteFilter(null), UiText.Get("Site_None")),
+            new(new SiteFilter(null), SitePicker.LocalTextOf(_catalog)),
             .. _sites.Select(s => new SiteFilterItem(new SiteFilter(s.Id), s.Name)),
         ];
         combo.BeginUpdate();
@@ -1082,6 +1087,17 @@ internal sealed class DevicesPage : PageForm
 
     private static SiteFilter? SelectedSiteFilter(ComboBox combo) => (combo.SelectedItem as SiteFilterItem)?.Filter;
 
+    /// <summary>Mục ô lọc ⇒ lựa chọn site (GD-05e).</summary>
+    private static SiteSelection? SiteOf(object? item) => item is SiteFilterItem { Filter: var filter }
+        ? filter is not { } f ? SiteSelection.All : f.SiteId is { } id ? SiteSelection.Of(id) : SiteSelection.Local
+        : null;
+
+    /// <summary>Ô lọc site đang khoá theo site đang làm việc (test).</summary>
+    internal bool SiteFilterLocked => !_siteFilter.Enabled;
+
+    /// <summary>Số trên chip (Tất cả, Mất kết nối) — test.</summary>
+    internal (int All, int Disconnected) ChipCounts => (_chipAll.Count, _chipDisconnected.Count);
+
     /// <summary>Site mặc định cho thiết bị thêm mới: site đang lọc ở tab Thiết bị (không lọc / lọc "Chưa có site" ⇒ không có).</summary>
     private Guid? DefaultSiteId => SelectedSiteFilter(_siteFilter)?.SiteId;
 
@@ -1091,6 +1107,7 @@ internal sealed class DevicesPage : PageForm
     {
         FillSiteFilter(_siteFilter);
         FillSiteFilter(_channelSiteFilter);
+        _siteBinding.Apply();
         UiGrid.SetItems(_profileFilter, [UiText.Get("Dev_AllProfiles"), .. _catalog.Profiles.Select(p => p.DisplayName)]);
         RefreshChannelDeviceFilter();
     }
@@ -1803,17 +1820,18 @@ internal sealed class DevicesPage : PageForm
             return;
         }
 
+        // GD-05g: site Local đứng đầu (id rỗng) — sửa tên / mô tả được, không xoá được; thiết bị / camera không gắn site đếm vào Local
         using var dialog = new SiteManagerDialog(
-            _catalog.GetSites,
-            () => _catalog.GetDevices().Where(d => d.Settings.SiteId is not null).GroupBy(d => d.Settings.SiteId!.Value)
-                .ToDictionary(g => g.Key, g => g.Count()),
-            () => _context.Services.Cameras.GetCameras().Where(c => c.Settings.SiteId is not null).GroupBy(c => c.Settings.SiteId!.Value)
-                .ToDictionary(g => g.Key, g => g.Count()),
+            () => [_catalog.LocalSite, .. _catalog.GetSites()],
+            () => _catalog.GetDevices().GroupBy(d => d.Settings.SiteId ?? Guid.Empty).ToDictionary(g => g.Key, g => g.Count()),
+            () => _context.Services.Cameras.GetCameras().GroupBy(c => c.Settings.SiteId ?? Guid.Empty).ToDictionary(g => g.Key, g => g.Count()),
             (name, description) => RequireActor(UiOperation.SiteManage) is { } actor
                 ? _catalog.CreateSiteAsync(name, description, actor, CancellationToken.None)
                 : null,
             (site, name, description) => RequireActor(UiOperation.SiteManage) is { } actor
-                ? _catalog.UpdateSiteAsync(site.Id, site.Revision, name, description, actor, CancellationToken.None)
+                ? site.IsLocal
+                    ? _catalog.UpdateLocalSiteAsync(site.Revision, name, description, actor, CancellationToken.None)
+                    : _catalog.UpdateSiteAsync(site.Id, site.Revision, name, description, actor, CancellationToken.None)
                 : null,
             site => RequireActor(UiOperation.SiteManage) is { } actor
                 ? _catalog.DeleteSiteAsync(site.Id, actor, CancellationToken.None)

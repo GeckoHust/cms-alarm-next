@@ -6,12 +6,25 @@ using FontAwesome.Sharp;
 namespace CmsAlarmNext.Server.Ui.Shell;
 
 /// <summary>Thứ trang cần để làm việc: dữ liệu, phiên quản trị, cửa kiểm đăng nhập, chuyển trang.</summary>
-public sealed record PageContext(UiServices Services, AdminSession Session, AdminGate Gate, Action<string> Navigate);
+public sealed record PageContext(UiServices Services, AdminSession Session, AdminGate Gate, Action<string> Navigate)
+{
+    /// <summary>Site đang làm việc (GD-05a). Cửa sổ chính truyền phạm vi dùng chung; test không đặt thì mỗi ngữ cảnh có phạm vi riêng (Tất cả).</summary>
+    public SiteScope Scope { get; init; } = new();
+}
 
-public sealed record PageDefinition(string Key, string TitleKey, IconChar Icon, Func<PageContext, PageForm> Create);
+/// <summary>Nhóm menu trái (GD-05a, như web admin VMS Pro): mục đứng riêng trên cùng / cấu hình theo site / cấu hình chung.</summary>
+public enum PageGroup
+{
+    System,
+    Site,
+    General,
+}
+
+public sealed record PageDefinition(string Key, string TitleKey, IconChar Icon, Func<PageContext, PageForm> Create, PageGroup Group = PageGroup.General);
 
 /// <summary>
-/// Menu 10 mục của giao diện Server (kế hoạch mục 4.2) — nguồn duy nhất cho thứ tự, chữ, icon và cách tạo trang.
+/// Menu 10 mục của giao diện Server (kế hoạch mục 4.2) — nguồn duy nhất cho thứ tự, nhóm, chữ, icon và cách tạo trang.
+/// Thứ tự trong danh sách = thứ tự trên menu; trang cùng nhóm phải liền nhau (GD-05a).
 /// Trang chưa làm dùng <see cref="PlannedPage"/> (ghi rõ đợt sẽ làm).
 /// </summary>
 public static class PageCatalog
@@ -29,11 +42,11 @@ public static class PageCatalog
 
     public static IReadOnlyList<PageDefinition> All { get; } =
     [
-        new(Overview, "Page_Overview", IconChar.Gauge, c => new OverviewPage(c)),
-        new(Map, "Page_Map", IconChar.Map, c => new MapPage(c)),
-        new(Devices, "Page_Devices", IconChar.Microchip, c => new DevicesPage(c)),
-        new(Rules, "Page_Rules", IconChar.Bell, c => new RulesPage(c)),
-        new(Cameras, "Page_Cameras", IconChar.Video, c => new CamerasPage(c)),
+        new(Overview, "Page_Overview", IconChar.Globe, c => new OverviewPage(c), PageGroup.System),
+        new(Map, "Page_Map", IconChar.Map, c => new MapPage(c), PageGroup.Site),
+        new(Devices, "Page_Devices", IconChar.Microchip, c => new DevicesPage(c), PageGroup.Site),
+        new(Cameras, "Page_Cameras", IconChar.Video, c => new CamerasPage(c), PageGroup.Site),
+        new(Rules, "Page_Rules", IconChar.Bell, c => new RulesPage(c), PageGroup.Site),
         new(Notifications, "Page_Notifications", IconChar.Envelope, c => new NotificationsPage(c)),
         new(Users, "Page_Users", IconChar.Users, _ => new PlannedPage("Page_Users", "Planned_Users", "GD-03", "4.2")),
         new(System, "Page_System", IconChar.Gears, _ => new PlannedPage("Page_System", "Planned_System", "GD-03, GD-04", "4.2, 6")),

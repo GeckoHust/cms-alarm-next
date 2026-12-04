@@ -87,6 +87,8 @@ internal sealed class MapPage : PageForm
         _catalog = context.Services.Maps;
         _info = new MapInfoPanel(context);
         _preferences = LoadPreferences();
+        _treePanel.Scope = context.Scope.Current;
+        context.Scope.Changed += Scope_Changed;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(7F, 17F);
         AutoScaleMode = AutoScaleMode.Font;
@@ -292,7 +294,8 @@ internal sealed class MapPage : PageForm
         _view = view;
         if (structural)
         {
-            _treePanel.Fill(_state, view.Tree, Sites(), view.Summary);
+            var sites = Sites(out var localOnly);
+            _treePanel.Fill(_state, view.Tree, sites, view.Summary, localOnly);
             UpdateCustomIcons();
             if (_editor is not null)
             {
@@ -362,6 +365,7 @@ internal sealed class MapPage : PageForm
     {
         if (disposing)
         {
+            _context.Scope.Changed -= Scope_Changed;
             _pollTimer.Dispose();
             if (_editor is not null)
             {
@@ -410,22 +414,62 @@ internal sealed class MapPage : PageForm
 
     private static MapVersions Structure(MapVersions v) => v with { DeviceLive = 0, CameraLive = 0, Alarms = 0 };
 
-    private IReadOnlyList<DeviceSite> Sites()
+    private IReadOnlyList<DeviceSite> Sites() => Sites(out _);
+
+    /// <param name="localOnly">Đã nạp và không có site nào ngoài Local. Chưa nạp ⇒ false (chưa rõ, giữ "(Chung)").</param>
+    private IReadOnlyList<DeviceSite> Sites(out bool localOnly)
     {
         try
         {
-            return _context.Services.Devices.GetSites();
+            var sites = _context.Services.Devices.GetSites();
+            SitePicker.LocalTextOf(_context.Services.Devices);
+            localOnly = sites.Count == 0;
+            return sites;
         }
         catch (InvalidOperationException)
         {
             // Danh mục thiết bị chưa nạp: cây ghi "site không còn" cho tới lần đọc sau
+            localOnly = false;
             return [];
         }
     }
 
-    private Guid? FirstMap(MapTree tree) =>
-        _preferences.LastMap is { } last && _state.Maps.ContainsKey(last) ? last
-        : tree.Roots.OrderBy(r => r.Settings.SiteId is null ? 0 : 1).FirstOrDefault()?.Id;
+    /// <summary>
+    /// Bản đồ mở đầu tiên: bản đồ mở gần nhất nếu còn và thuộc site đang làm việc; không thì bản đồ gốc của site đang làm việc, rồi tới bản đồ chung (GD-05e).
+    /// </summary>
+    private Guid? FirstMap(MapTree tree)
+    {
+        var scope = _context.Scope.Current;
+        return _preferences.LastMap is { } last && _state.Maps.TryGetValue(last, out var row) && Fits(row, scope) ? last
+            : tree.Roots.Where(r => MapTreePanel.InScope(r, scope))
+                .OrderBy(r => r.Settings.SiteId is null ? (scope.Kind == SiteScopeKind.All ? 0 : 1) : (scope.Kind == SiteScopeKind.All ? 1 : 0))
+                .FirstOrDefault()?.Id;
+    }
+
+    /// <summary>Bản đồ nên giữ khi đang làm việc với <paramref name="scope"/>: chọn một site ⇒ bản đồ của chính site đó (bản đồ chung vẫn hiện trên cây nhưng không giữ).</summary>
+    private static bool Fits(MapRow map, SiteSelection scope) =>
+        scope.Kind == SiteScopeKind.Site ? map.Settings.SiteId == scope.SiteId : MapTreePanel.InScope(map, scope);
+
+    /// <summary>
+    /// Đổi site đang làm việc: lọc cây; bản đồ đang xem không phải của site mới ⇒ mở bản đồ mở gần nhất của site, không có thì bản đồ gốc đầu của site, rồi bản đồ chung. Đang sửa thì giữ bản đồ đang sửa (đổi bản đồ khi sửa phải hỏi).
+    /// </summary>
+    private void Scope_Changed(object? sender, EventArgs e)
+    {
+        _treePanel.Scope = _context.Scope.Current;
+        if (_editor is not null)
+        {
+            _treePanel.Select(_current);
+            return;
+        }
+
+        if (_current is { } id && _state.Maps.TryGetValue(id, out var row) && Fits(row, _context.Scope.Current))
+        {
+            _treePanel.Select(_current);
+            return;
+        }
+
+        OpenMap(FirstMap(_view?.Tree ?? new MapTree(_state)), remember: false);
+    }
 
     // ───────────────────────────── Vẽ
 
@@ -1369,7 +1413,7 @@ internal sealed class MapInfoPanel : Panel
 
         if (siteId is not { } id)
         {
-            return UiText.Get("Site_None");
+            return SitePicker.LocalTextOf(_context.Services.Devices);
         }
 
         try

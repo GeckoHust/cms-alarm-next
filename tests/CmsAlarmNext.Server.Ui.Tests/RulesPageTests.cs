@@ -171,7 +171,7 @@ public sealed class RulesPageTests : IDisposable
         Assert.Equal(("Luôn báo", "22:00 – 06:00:15"), (Cell(panel, 0, "condition"), Cell(panel, 0, "active")));
         Assert.Equal("Bản đồ, Âm thanh, 2 camera, Preset 3, Tour 2, 1 output, 1 người", Cell(panel, 0, "actions"));
         Assert.Equal(("Kho Hà Nội", "30 giây", "ghi chú", "Đang bật"), (Cell(panel, 0, "site"), Cell(panel, 0, "rearm"), Cell(panel, 0, "note"), Cell(panel, 0, "state")));
-        Assert.Equal("(Chưa có site)", Cell(panel, 1, "site"));
+        Assert.Equal("Local ★", Cell(panel, 1, "site"));   // GD-05f: không gắn site = site Local
         Assert.Equal([false, false, false, true, true], new[] { "site", "rearm", "note", "input", "state" }.Select(panel.IsColumnVisible));
     });
 
@@ -193,7 +193,7 @@ public sealed class RulesPageTests : IDisposable
         panel.FilterDevice("Mọi thiết bị");
         panel.FilterSite("CN Đà Nẵng");
         Assert.Equal(["Ba"], Names(panel));
-        panel.FilterSite("(Chưa có site)");
+        panel.FilterSite("Local ★");
         Assert.Equal(["Bốn"], Names(panel));
         panel.FilterSite("Mọi site");
         panel.FilterPriority(4);
@@ -605,7 +605,7 @@ public sealed class RulesPageTests : IDisposable
         dialog.Picker.SelectDevice(Device(28));
         Assert.Null(dialog.Picker.Selected);   // đổi thiết bị thì bỏ kênh cũ
         dialog.Picker.ChannelBox.SelectedIndex = 0;
-        Assert.Equal("ARM theo nhóm (Chưa có site)", dialog.InputHint);
+        Assert.Equal("ARM theo site Local", dialog.InputHint);
         Assert.DoesNotContain(dialog.Picker.DeviceBox.Items.Cast<object>(), i => i.ToString()!.Contains(_demo.Services.Devices.GetDevices().First(d => d.Deleted).Settings.Name, StringComparison.Ordinal));
     });
 
@@ -678,7 +678,7 @@ public sealed class RulesPageTests : IDisposable
             Assert.Equal(In(0, 3), dialog.Picker.Selected);
             Assert.False(dialog.Picker.DeviceBox.Enabled || dialog.Picker.ChannelBox.Enabled);
             Assert.Contains("Chưa rõ Site", dialog.InputHint, StringComparison.Ordinal);
-            Assert.DoesNotContain("Chưa có site", dialog.InputHint, StringComparison.Ordinal);
+            Assert.DoesNotContain("site Local", dialog.InputHint, StringComparison.Ordinal);
             Assert.Equal(_demo.Services.Rules.State.Rules[id].Settings, dialog.Read());
         }
 

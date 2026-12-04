@@ -12,7 +12,7 @@ namespace CmsAlarmNext.Server.Ui.Shell;
 
 /// <summary>
 /// Cửa sổ chính của Server (kế hoạch mục 4.1), theo cách VMS.Server: thanh tiêu đề MaterialForm (tên + phiên bản; đăng nhập, ngôn ngữ
-/// sát phải — GD-01b), dải trạng thái (nhãn dữ liệu mẫu, sự cố, đồng hồ), menu trái 10 mục, thanh trạng thái dưới;
+/// sát phải — GD-01b), dải trạng thái (nhãn dữ liệu mẫu, ô chọn site, sự cố, đồng hồ), menu trái chia nhóm như web admin VMS Pro (GD-05a), thanh trạng thái dưới;
 /// X → ẩn xuống khay, thoát cần đăng nhập + xác nhận. Form không chứa luật nghiệp vụ — chỉ hiển thị <see cref="UiServices"/> và gọi qua đó.
 /// </summary>
 public partial class MainForm : MaterialForm
@@ -30,6 +30,9 @@ public partial class MainForm : MaterialForm
     private readonly List<(PageDefinition Definition, TabPage Tab, PageForm Page)> _pages = [];
     private readonly ImageList _pageIcons = new() { ColorDepth = ColorDepth.Depth32Bit };
     private readonly System.Drawing.Icon _appIcon = (System.Drawing.Icon)SystemIcons.Shield.Clone();
+    private readonly SiteScope _scope = new();
+    private IReadOnlyList<DeviceSite> _sites = [];
+    private long _siteVersion = long.MinValue;
     private ServerStatusSnapshot? _lastSnapshot;
     private bool _exitConfirmed;
     private bool _trayHintShown;
@@ -57,7 +60,12 @@ public partial class MainForm : MaterialForm
         _inactivity.LoggedOutForIdle += Inactivity_LoggedOutForIdle;
         UiText.CultureChanged += UiText_CultureChanged;
 
-        UiText.SetCulture(UiText.FromLanguageCode(services.Preferences.Load().Language));
+        var preferences = services.Preferences.Load();
+        UiText.SetCulture(UiText.FromLanguageCode(preferences.Language));
+        // Site đã chọn lần trước; còn hay không đối chiếu khi danh mục site nạp xong (RefreshSites)
+        _scope.Select(SiteSelection.FromKey(preferences.Shell?.Site));
+        _scope.Changed += Scope_Changed;
+        navMenu.ItemClicked += NavMenu_ItemClicked;
         demoBadgeLabel.Visible = services.IsDemo;
         BuildPages();
     }
@@ -66,6 +74,9 @@ public partial class MainForm : MaterialForm
     internal AdminSession Session => _session;
 
     internal IReadOnlyList<PageForm> Pages => _pages.Select(p => p.Page).ToArray();
+
+    /// <summary>Site đang làm việc, dùng chung cho mọi trang (GD-05a).</summary>
+    internal SiteScope Scope => _scope;
 
     /// <summary>Áp chữ cho khung cửa sổ và mọi trang (test gọi trực tiếp).</summary>
     internal void Localize()
@@ -80,12 +91,6 @@ public partial class MainForm : MaterialForm
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-
-        // Như VMS: cấu hình drawer khi đã có HWND (đặt trong ctor làm drawer vẽ sớm → lỗi GDI+)
-        drawer.BaseTabControl = tabControl;
-        drawer.UseColors = true;
-        drawer.HighlightWithAccent = true;
-        drawer.IsOpen = true;
 
         ApplyLocalization();
         PlaceTitleBarPanel();
@@ -134,6 +139,8 @@ public partial class MainForm : MaterialForm
         refreshTimer.Stop();
         notifyIcon.Visible = false;
         UiText.CultureChanged -= UiText_CultureChanged;
+        _scope.Changed -= Scope_Changed;
+        navMenu.ItemClicked -= NavMenu_ItemClicked;
         _session.Changed -= Session_Changed;
         _inactivity.LoggedOutForIdle -= Inactivity_LoggedOutForIdle;
         _inactivity.Dispose();
@@ -157,7 +164,7 @@ public partial class MainForm : MaterialForm
     {
         _pageIcons.ImageSize = new Size(24, 24);
         tabControl.ImageList = _pageIcons;
-        var context = new PageContext(_services, _session, _gate, Navigate);
+        var context = new PageContext(_services, _session, _gate, Navigate) { Scope = _scope };
 
         tabControl.SuspendLayout();
         foreach (var definition in PageCatalog.All)
@@ -182,6 +189,7 @@ public partial class MainForm : MaterialForm
         }
 
         tabControl.ResumeLayout(true);
+        navMenu.SelectedKey = _pages.Count > 0 ? _pages[0].Definition.Key : null;
     }
 
     /// <summary>
@@ -190,11 +198,14 @@ public partial class MainForm : MaterialForm
     /// </summary>
     private void ApplyChromeColors()
     {
-        foreach (var bar in new Control[] { headerPanel, headerLeft, headerRight, footerPanel, hostStatusLabel, footerHintLabel, clockLabel, troubleLabel })
+        foreach (var bar in new Control[] { headerPanel, headerLeft, headerRight, footerPanel, hostStatusLabel, footerHintLabel, clockLabel, troubleLabel, siteLabel, navMenu })
         {
             bar.BackColor = UiTheme.HeaderBackground;
         }
 
+        siteLabel.ForeColor = UiTheme.TextSecondary;
+        siteCombo.BackColor = UiTheme.InputBackground;
+        siteCombo.ForeColor = UiTheme.TextPrimary;
 
         // Thanh tiêu đề MaterialForm tô màu Primary (BlueGrey800 = ChipBackground): nút đăng nhập / ngôn ngữ dùng cùng nền như VMS
         titleBarPanel.BackColor = UiTheme.ChipBackground;
@@ -255,6 +266,9 @@ public partial class MainForm : MaterialForm
         _changePasswordItem.Text = UiText.Get("Account_ChangePassword");
         _logoutItem.Text = UiText.Get("Account_Logout");
         footerHintLabel.Text = UiText.Get("Footer_HideHint");
+        siteLabel.Text = UiText.Get("Header_Site");
+        toolTip.SetToolTip(siteCombo, UiText.Get("Header_SiteTip"));
+        FillSiteCombo();
         trayShowItem.Text = UiText.Get("Tray_Show");
         trayAboutItem.Text = UiText.Get("Tray_About");
         trayExitItem.Text = UiText.Get("Tray_Exit");
@@ -264,6 +278,8 @@ public partial class MainForm : MaterialForm
             tab.Text = UiText.Get(definition.TitleKey);
         }
 
+        navMenu.SetEntries(NavEntries());
+
         UpdateLoginButton();
         if (_lastSnapshot is not null)
         {
@@ -271,14 +287,132 @@ public partial class MainForm : MaterialForm
         }
 
         clockLabel.Text = UiFormat.Time(DateTimeOffset.Now);
-        drawer.Invalidate();
+    }
+
+    /// <summary>Dòng menu trái theo nhóm của <see cref="PageCatalog"/>: mỗi lần đổi nhóm thì chèn tiêu đề (nhóm System không có tiêu đề).</summary>
+    private IEnumerable<NavEntry> NavEntries()
+    {
+        PageGroup? group = null;
+        foreach (var (definition, _, _) in _pages)
+        {
+            if (definition.Group != group && definition.Group != PageGroup.System)
+            {
+                yield return NavEntry.Header(UiText.Get(definition.Group == PageGroup.Site ? "Nav_GroupSite" : "Nav_GroupGeneral"));
+            }
+
+            group = definition.Group;
+            yield return NavEntry.Item(definition.Key, UiText.Get(definition.TitleKey), definition.Icon);
+        }
+    }
+
+    private void NavMenu_ItemClicked(object? sender, string key) => Navigate(key);
+
+    /// <summary>
+    /// Nạp lại danh mục site khi cấu hình thiết bị đổi (gọi mỗi giây, chỉ làm việc khi số phiên bản đổi). Danh mục chưa nạp ⇒ giữ nguyên lựa chọn và thử lại
+    /// lượt sau — chưa rõ không phải "site không còn".
+    /// </summary>
+    private void RefreshSites()
+    {
+        long version;
+        IReadOnlyList<DeviceSite> sites;
+        try
+        {
+            version = _services.Devices.ConfigurationVersion;
+            if (version == _siteVersion)
+            {
+                return;
+            }
+
+            sites = _services.Devices.GetSites();
+        }
+        catch (InvalidOperationException)
+        {
+            // Danh mục thiết bị chưa nạp xong
+            return;
+        }
+
+        _siteVersion = version;
+        _sites = sites;
+        // Site đang chọn đã bị xoá ⇒ về Tất cả (Scope_Changed điền lại ô chọn)
+        if (!_scope.Reconcile(sites.Select(s => s.Id)))
+        {
+            FillSiteCombo();
+        }
+    }
+
+    /// <summary>Mục ô chọn site trên dải trạng thái.</summary>
+    private sealed record SiteItem(SiteSelection Selection, string Text)
+    {
+        public override string ToString() => Text;
+    }
+
+    private void FillSiteCombo()
+    {
+        List<SiteItem> items =
+        [
+            new(SiteSelection.All, UiText.Get("Header_AllSites")),
+            new(SiteSelection.Local, SitePicker.LocalTextOf(_services.Devices)),
+            .. _sites.Select(s => new SiteItem(SiteSelection.Of(s.Id), s.Name)),
+        ];
+        var current = _scope.Current;
+        if (!items.Any(i => i.Selection == current))
+        {
+            // Site nhớ từ lần trước nhưng danh mục chưa nạp: giữ lựa chọn, ghi "đang nạp"
+            items.Add(new SiteItem(current, UiText.Get("Header_SiteLoading")));
+        }
+
+        siteCombo.BeginUpdate();
+        siteCombo.Items.Clear();
+        siteCombo.Items.AddRange([.. items]);
+        siteCombo.SelectedIndex = items.FindIndex(i => i.Selection == current);
+        siteCombo.EndUpdate();
+
+        // Server chỉ có site Local (như một server độc lập của CMS cũ): "Tất cả site" và "Local" là một ⇒ ẩn ô chọn, hiện lại khi có site thứ hai.
+        // Chỉ quyết khi danh mục site đã nạp — chưa rõ thì giữ nguyên.
+        var localOnly = _siteVersion != long.MinValue && _sites.Count == 0;
+        siteLabel.Visible = !localOnly;
+        siteCombo.Visible = !localOnly;
+        if (localOnly && current.Kind == SiteScopeKind.Local)
+        {
+            // Không để các trang khoá ô lọc theo Local khi không còn cách nào bỏ chọn trên thanh trên
+            _scope.Select(SiteSelection.All);
+        }
+    }
+
+    /// <summary>Ô chọn site đang hiện (test).</summary>
+    internal bool SitePickerShown => siteCombo.Visible;
+
+    private void SiteCombo_SelectionChangeCommitted(object? sender, EventArgs e)
+    {
+        if (siteCombo.SelectedItem is SiteItem item)
+        {
+            _scope.Select(item.Selection);
+        }
+    }
+
+    private void Scope_Changed(object? sender, EventArgs e)
+    {
+        FillSiteCombo();
+        try
+        {
+            _services.Preferences.Save(new UiPreferences(UiText.LanguageCode) { Shell = new ShellPreferences(_scope.Current.ToKey()) });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Không lưu được sở thích: lựa chọn vẫn áp dụng trong lần chạy này
+            _services.Errors.Report("Lưu site đang làm việc", ex);
+        }
     }
 
     private void RefreshTimer_Tick(object? sender, EventArgs e) => RefreshStatus();
 
+    /// <summary>Chạy ngay một lượt làm mới như nhịp 1 giây (test).</summary>
+    internal void RefreshNow() => RefreshStatus();
+
     private void RefreshStatus()
     {
         clockLabel.Text = UiFormat.Time(DateTimeOffset.Now);
+        RefreshSites();
         ServerStatusSnapshot snapshot;
         try
         {
@@ -319,6 +453,11 @@ public partial class MainForm : MaterialForm
 
     private void TabControl_SelectedIndexChanged(object? sender, EventArgs e)
     {
+        if (tabControl.SelectedIndex >= 0 && tabControl.SelectedIndex < _pages.Count)
+        {
+            navMenu.SelectedKey = _pages[tabControl.SelectedIndex].Definition.Key;
+        }
+
         if (_lastSnapshot is null || tabControl.SelectedIndex < 0 || tabControl.SelectedIndex >= _pages.Count)
         {
             return;

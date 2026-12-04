@@ -78,7 +78,8 @@ public static class CameraWorkbook
         workbook.SaveAs(output);
     }
 
-    public static CameraWorkbookResult Read(Stream input, IReadOnlyList<DeviceSite> sites)
+    /// <param name="localName">Tên hiện tại của site Local (GD-05g): ô Site ghi tên này hoặc "Local" ⇒ Local.</param>
+    public static CameraWorkbookResult Read(Stream input, IReadOnlyList<DeviceSite> sites, string? localName = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(sites);
@@ -126,7 +127,7 @@ public static class CameraWorkbook
                 return Failed(CameraWorkbookIssue.TooManyRows, MaxRows.ToString(CultureInfo.InvariantCulture));
             }
 
-            rows.Add(ReadRow(r, cells, sites));
+            rows.Add(ReadRow(r, cells, sites, localName));
         }
 
         return new CameraWorkbookResult(rows, []);
@@ -173,7 +174,7 @@ public static class CameraWorkbook
     /// </summary>
     private static string SafeUrl(string url) => RtspUrls.TryParse(url, out var parsed, out _) ? parsed!.Url : string.Empty;
 
-    private static CameraImportRow ReadRow(int row, Dictionary<CameraField, string> cells, IReadOnlyList<DeviceSite> sites)
+    private static CameraImportRow ReadRow(int row, Dictionary<CameraField, string> cells, IReadOnlyList<DeviceSite> sites, string? localName)
     {
         var problems = new List<CameraProblem>();
         string? Text(CameraField field) => cells.TryGetValue(field, out var value) ? value : null;
@@ -243,8 +244,10 @@ public static class CameraWorkbook
 
         // Site phải có sẵn: tạo site là quyền và giao dịch của danh mục thiết bị, không làm kèm được trong một lần lưu camera
         CameraSiteChange? site = null;
-        if (Text(CameraField.Site) is { } siteText)
+        if (Text(CameraField.Site) is { } rawSite)
         {
+            // "Local" = site Local (GD-05f) — như ô trống
+            var siteText = Pages.SitePicker.IsLocalName(rawSite, localName) ? string.Empty : rawSite;
             var found = siteText.Length == 0 ? null : sites.FirstOrDefault(s => DeviceSite.SameName(s.Name, siteText));
             if (siteText.Length > 0 && found is null)
             {

@@ -10,6 +10,7 @@ namespace CmsAlarmNext.Server.Ui.Pages;
 /// Quản lý site (GD-02f): danh sách site (tên, mô tả, số thiết bị, số camera) với Thêm / Sửa / Xoá. Một cấp — cây nhiều cấp kiểu VMS làm sau.
 /// Thao tác ghi đi qua hàm trang truyền vào (trang lo đăng nhập + gọi <see cref="IDeviceCatalog"/>); hàm trả null = huỷ đăng nhập.
 /// Xoá site còn thiết bị hoặc camera bị danh mục từ chối (<see cref="DeviceIssue.SiteNotEmpty"/>) — hộp báo lỗi, không tự chuyển.
+/// Site Local (GD-05g, <see cref="DeviceSite.IsLocal"/>) nếu có trong danh sách: Sửa được, không Xoá được; tên hiện kèm ★.
 /// </summary>
 internal sealed class SiteManagerDialog : DeviceDialogBase
 {
@@ -92,6 +93,13 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
         Localize();
     }
 
+    /// <summary>Nút Xoá đang bật (test).</summary>
+    internal bool CanDelete => _deleteButton.Enabled;
+
+    /// <summary>Sửa site (test gọi thẳng, bỏ qua hộp nhập).</summary>
+    internal async Task<bool> UpdateAsync(DeviceSite site, string name, string description) =>
+        await RunWriteAsync(() => _update(site, name, description), name);
+
     /// <summary>Số site đang hiện (test).</summary>
     internal int SiteCount => _sites.Count;
 
@@ -132,6 +140,9 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
         {
             _grid.CurrentCell = _grid.Rows[index].Cells[0];
         }
+
+        // Đặt dòng bằng mã không phải lúc nào cũng phát SelectionChanged (vd chưa có handle) — cập nhật nút ngay
+        UpdateButtons();
     }
 
     private DeviceSite? Selected =>
@@ -156,7 +167,7 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
     private void UpdateButtons()
     {
         _editButton.Enabled = Selected is not null;
-        _deleteButton.Enabled = Selected is not null;
+        _deleteButton.Enabled = Selected is { IsLocal: false };
     }
 
     private void Grid_CellValueNeeded(object? sender, DataGridViewCellValueEventArgs e)
@@ -169,7 +180,7 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
         var site = _sites[e.RowIndex];
         e.Value = _grid.Columns[e.ColumnIndex].Name switch
         {
-            "name" => site.Name,
+            "name" => site.IsLocal ? site.Name + " ★" : site.Name,
             "description" => site.Description,
             "cameras" => CountOf(_cameras, site).ToString(UiText.Culture),
             _ => CountOf(_counts, site).ToString(UiText.Culture),
@@ -207,7 +218,8 @@ internal sealed class SiteManagerDialog : DeviceDialogBase
 
     private async Task DeleteSelectedAsync()
     {
-        if (Selected is not { } site)
+        // Site Local không xoá được (phím Delete cũng không)
+        if (Selected is not { IsLocal: false } site)
         {
             return;
         }

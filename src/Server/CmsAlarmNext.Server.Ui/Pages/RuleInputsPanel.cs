@@ -232,7 +232,7 @@ internal sealed class RuleInputsPanel : UserControl
     {
         var sites = _context.Services.Devices.GetSites();
         var selected = _siteFilter.SelectedItem as SiteItem;
-        List<SiteItem> items = [new(true, null, UiText.Get("Rule_AllSites")), new(false, null, UiText.Get("Site_None")), .. sites.Select(s => new SiteItem(false, s.Id, s.Name))];
+        List<SiteItem> items = [new(true, null, UiText.Get("Rule_AllSites")), new(false, null, SitePicker.LocalTextOf(_context.Services.Devices)), .. sites.Select(s => new SiteItem(false, s.Id, s.Name))];
         _refreshingFilters = true;
         try
         {

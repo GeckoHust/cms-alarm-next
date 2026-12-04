@@ -43,6 +43,19 @@ public sealed record DeviceSite(Guid Id, string Name, string Description, long R
     /// <summary>Quy tắc so tên site (cùng quy tắc với cột <c>name_normalized</c> chữ thường ở CSDL).</summary>
     public static bool SameName(string? a, string? b) =>
         string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Tên dành riêng cho site Local (GD-05g): site thường không được đặt tên này (ô Excel ghi "Local" luôn hiểu là site Local). Site Local được mang tên này.
+    /// </summary>
+    public const string ReservedLocalName = "Local";
+
+    /// <summary>
+    /// Site Local của server (GD-05f / GD-05g): thiết bị / camera <c>SiteId</c> null. Không có dòng trong bảng <c>sites</c> — <see cref="Id"/> = <see cref="Guid.Empty"/>;
+    /// tên / mô tả đổi được (lưu riêng), không xoá được. <see cref="Revision"/> 0 = chưa từng sửa (tên mặc định).
+    /// </summary>
+    public static DeviceSite DefaultLocal { get; } = new(Guid.Empty, ReservedLocalName, string.Empty, 0);
+
+    public bool IsLocal => Id == Guid.Empty;
 }
 
 /// <summary>
@@ -140,8 +153,11 @@ public enum DeviceIssue
     /// <summary>Tên site dài quá <see cref="DeviceSite.MaxNameLength"/> hoặc mô tả quá <see cref="DeviceSite.MaxDescriptionLength"/> ký tự.</summary>
     SiteTextTooLong,
 
-    /// <summary>Đã có site cùng tên (không phân biệt hoa / thường).</summary>
+    /// <summary>Đã có site cùng tên (không phân biệt hoa / thường) — kể cả tên hiện tại của site Local (GD-05g).</summary>
     SiteNameDuplicate,
+
+    /// <summary>Tên "Local" dành cho site Local, site khác không được đặt (GD-05g).</summary>
+    SiteNameReserved,
 
     /// <summary>Site còn thiết bị hoặc camera (kể cả đã xoá mềm) — không xoá được.</summary>
     SiteNotEmpty,
@@ -326,6 +342,16 @@ public interface IDeviceCatalog
     /// <summary>Sửa tên / mô tả site, kèm <paramref name="expectedRevision"/> (khác ⇒ <see cref="DeviceIssue.ModifiedElsewhere"/>).</summary>
     Task<DeviceWriteResult> UpdateSiteAsync(Guid id, long expectedRevision, string name, string description, AdminUser actor,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Site Local (GD-05g): tên / mô tả hiện tại (<see cref="DeviceSite.IsLocal"/>). Chưa nạp ⇒ <see cref="DeviceSite.DefaultLocal"/>. Trả ngay từ bộ nhớ.
+    /// </summary>
+    DeviceSite LocalSite { get; }
+
+    /// <summary>
+    /// Đổi tên / mô tả site Local (kèm revision). Luật như site thường; không được trùng tên site nào. Thành công ⇒ <see cref="ConfigurationVersion"/> tăng.
+    /// </summary>
+    Task<DeviceWriteResult> UpdateLocalSiteAsync(long expectedRevision, string name, string description, AdminUser actor, CancellationToken cancellationToken);
 
     /// <summary>Xoá site. Site còn thiết bị (kể cả đã xoá mềm) ⇒ <see cref="DeviceIssue.SiteNotEmpty"/>.</summary>
     Task<DeviceWriteResult> DeleteSiteAsync(Guid id, AdminUser actor, CancellationToken cancellationToken);

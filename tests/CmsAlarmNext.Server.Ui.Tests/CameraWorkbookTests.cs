@@ -140,6 +140,16 @@ public sealed class CameraWorkbookTests : IDisposable
         Assert.Equal(new CameraSiteChange(null), read.Rows[1].Site);
     }
 
+    [Fact]
+    public void Site_named_local_means_the_local_site()
+    {
+        // GD-05f: ô Site ghi "Local" (có / không ★, không phân biệt hoa / thường) = site Local, như ô trống — không báo "site không có"
+        var read = ReadSheet(["Loại camera", "Địa chỉ", "Site"], ["Dahua", "10.0.0.1", "Local"], ["Dahua", "10.0.0.2", "local ★"]);
+
+        Assert.All(read.Rows, r => Assert.Equal(new CameraSiteChange(null), r.Site));
+        Assert.All(read.Rows, r => Assert.DoesNotContain(r.Problems, p => p.Field == CameraField.Site));
+    }
+
     [Theory]
     [InlineData("Mật khẩu")]
     [InlineData("password")]

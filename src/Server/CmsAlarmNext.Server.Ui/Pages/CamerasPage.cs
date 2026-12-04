@@ -29,6 +29,7 @@ internal sealed class CamerasPage : PageForm
     }
 
     private readonly PageContext _context;
+    private readonly SiteScopeBinding _siteBinding;
     private readonly ICameraCatalog _catalog;
     private readonly VmsServerCommands _serverCommands;
     private readonly System.Windows.Forms.Timer _pollTimer = new() { Interval = 1000 };
@@ -108,6 +109,7 @@ internal sealed class CamerasPage : PageForm
     {
         _context = context;
         _catalog = context.Services.Cameras;
+        _siteBinding = new SiteScopeBinding(context.Scope, SiteOf, _siteFilter);
         _serverCommands = new VmsServerCommands(context, RequireActor);
         _serversPanel = new VmsServersPanel(context, RequireActor) { Dock = DockStyle.Fill };
         _corePanel = new VmsCorePanel(context, RequireActor) { Dock = DockStyle.Fill };
@@ -182,6 +184,7 @@ internal sealed class CamerasPage : PageForm
     {
         if (disposing)
         {
+            _siteBinding.Dispose();
             _pollTimer.Dispose();
             _searchDelay.Dispose();
             _moreMenu.Dispose();
@@ -553,7 +556,7 @@ internal sealed class CamerasPage : PageForm
         var selected = _siteFilter.SelectedItem as SiteFilterItem;
         List<SiteFilterItem> items =
         [
-            new(true, null, UiText.Get("Dev_AllSites")), new(false, null, UiText.Get("Site_None")),
+            new(true, null, UiText.Get("Dev_AllSites")), new(false, null, SitePicker.LocalTextOf(_context.Services.Devices)),
             .. _sites.Select(s => new SiteFilterItem(false, s.Id, s.Name)),
         ];
         _siteFilter.BeginUpdate();
@@ -561,10 +564,22 @@ internal sealed class CamerasPage : PageForm
         _siteFilter.Items.AddRange([.. items]);
         _siteFilter.EndUpdate();
         _siteFilter.SelectedIndex = Math.Max(0, items.FindIndex(i => selected is not null && i.Any == selected.Any && i.SiteId == selected.SiteId));
+        _siteBinding.Apply();
         UiGrid.SetItems(_typeFilter, [UiText.Get("Cam_AllTypes"), .. Enum.GetValues<CameraType>().Select(CameraFormat.Type)]);
     }
 
     private Guid? DefaultSiteId => (_siteFilter.SelectedItem as SiteFilterItem)?.SiteId;
+
+    /// <summary>Mục ô lọc ⇒ lựa chọn site (GD-05e).</summary>
+    private static SiteSelection? SiteOf(object? item) => item is SiteFilterItem i
+        ? i.Any ? SiteSelection.All : i.SiteId is { } id ? SiteSelection.Of(id) : SiteSelection.Local
+        : null;
+
+    /// <summary>Ô lọc site đang khoá theo site đang làm việc (test).</summary>
+    internal bool SiteFilterLocked => !_siteFilter.Enabled;
+
+    /// <summary>Số trên chip Tất cả — test.</summary>
+    internal int ChipAllCount => _chipAll.Count;
 
     private string SiteName(Camera camera) => SitePicker.NameOf(_siteById, camera.Settings.SiteId);
 
@@ -726,7 +741,9 @@ internal sealed class CamerasPage : PageForm
 
     private void UpdateChips()
     {
-        var counts = _cameras.Where(c => !c.Deleted).GroupBy(c => FilterOf(StatusOf(c))).ToDictionary(g => g.Key, g => g.Count());
+        // Đếm trong site đang làm việc (GD-05e)
+        var scope = _siteBinding.Current;
+        var counts = _cameras.Where(c => !c.Deleted && scope.Includes(c.Settings.SiteId)).GroupBy(c => FilterOf(StatusOf(c))).ToDictionary(g => g.Key, g => g.Count());
         int Count(StateFilter filter) => counts.TryGetValue(filter, out var count) ? count : 0;
         _chipAll.SetContent(UiText.Get("Dev_ChipAll"), counts.Values.Sum());
         _chipConnected.SetContent(CameraFormat.State(CameraConnectionState.Connected), Count(StateFilter.Connected));
@@ -1171,6 +1188,7 @@ internal sealed class CamerasPage : PageForm
         CameraWorkbookResult read;
         var path = open.FileName;
         var sites = _context.Services.Devices.GetSites();
+        var localName = _context.Services.Devices.LocalSite.Name;
         SetBusy(true);
         try
         {
@@ -1178,7 +1196,7 @@ internal sealed class CamerasPage : PageForm
             read = await Task.Run(() =>
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                return CameraWorkbook.Read(stream, sites);
+                return CameraWorkbook.Read(stream, sites, localName);
             });
         }
         catch (Exception ex)

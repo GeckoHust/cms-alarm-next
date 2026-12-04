@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CmsAlarmNext.Core.Directory.Ports;
 using CmsAlarmNext.Infrastructure.Audit;
 using CmsAlarmNext.Infrastructure.Database;
@@ -14,6 +15,9 @@ namespace CmsAlarmNext.Server.Devices;
 /// </summary>
 internal sealed class EfDeviceStore : IDeviceStore
 {
+    /// <summary>Khoá <c>system_info</c> giữ tên / mô tả / revision của site Local (GD-05g) dạng JSON. Không có dòng = tên mặc định.</summary>
+    internal const string LocalSiteKey = "local_site";
+
     private const int MaxTarget = 200;
     private const int MaxDetail = 1000;
     private readonly DbContextOptions<CmsDbContext> _contextOptions;
@@ -36,10 +40,13 @@ internal sealed class EfDeviceStore : IDeviceStore
         var sites = await db.Sites.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         var devices = await db.Devices.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         var channels = await db.DeviceChannels.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        var local = await db.SystemInfo.AsNoTracking().Where(i => i.Key == LocalSiteKey).Select(i => i.Value)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return new DeviceCatalogState(
             [.. sites.Select(ToSite)],
             [.. devices.OrderBy(d => d.CreatedAt).ThenBy(d => d.Id).Select(ToDevice)],
-            [.. channels.Select(ToChannel)]);
+            [.. channels.Select(ToChannel)],
+            ParseLocal(local));
     }
 
     public async Task<DeviceProblem?> SaveAsync(
@@ -69,6 +76,27 @@ internal sealed class EfDeviceStore : IDeviceStore
                 if (rows == 0)
                 {
                     return new DeviceProblem(DeviceIssue.ModifiedElsewhere);
+                }
+            }
+
+            // 1b. Site Local (GD-05g): chưa có dòng ⇒ thêm (trùng khoá = nơi khác vừa thêm ⇒ "đã sửa ở nơi khác"); có ⇒ chỉ sửa khi còn đúng bản đã đọc
+            if (changes.LocalChanged is var (oldLocal, newLocal))
+            {
+                var value = LocalValue(newLocal);
+                if (oldLocal.Revision == 0)
+                {
+                    db.SystemInfo.Add(new SystemInfo { Key = LocalSiteKey, Value = value, UpdatedAt = now });
+                }
+                else
+                {
+                    var expected = LocalValue(oldLocal);
+                    var rows = await db.SystemInfo.Where(i => i.Key == LocalSiteKey && i.Value == expected)
+                        .ExecuteUpdateAsync(u => u.SetProperty(i => i.Value, value).SetProperty(i => i.UpdatedAt, now), cancellationToken)
+                        .ConfigureAwait(false);
+                    if (rows == 0)
+                    {
+                        return new DeviceProblem(DeviceIssue.ModifiedElsewhere);
+                    }
                 }
             }
 
@@ -187,6 +215,32 @@ internal sealed class EfDeviceStore : IDeviceStore
     };
 
     private static DeviceSite ToSite(SiteEntity s) => new(s.Id, s.Name, s.Description ?? string.Empty, s.Revision);
+
+    private sealed record LocalSiteValue(string Name, string Description, long Revision);
+
+    /// <summary>JSON cố định thứ tự trường — dùng làm điều kiện "còn đúng bản đã đọc" khi sửa.</summary>
+    internal static string LocalValue(DeviceSite local) =>
+        JsonSerializer.Serialize(new LocalSiteValue(local.Name, local.Description, local.Revision));
+
+    /// <summary>Không có dòng ⇒ null (tên mặc định). JSON hỏng / thiếu tên ⇒ null: tên hiển thị về mặc định, không chặn mở danh mục thiết bị.</summary>
+    internal static DeviceSite? ParseLocal(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<LocalSiteValue>(value) is { Name.Length: > 0 } v
+                ? new DeviceSite(Guid.Empty, v.Name, v.Description ?? string.Empty, v.Revision)
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     private static DeviceRecord ToDevice(DeviceEntity d)
     {

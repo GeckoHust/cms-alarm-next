@@ -51,6 +51,25 @@ public sealed class DeviceWorkbookTests
     }
 
     [Fact]
+    public void Site_named_local_means_the_local_site_and_creates_no_site()
+    {
+        // GD-05f: "Local" = site Local (ô trống), không tạo site mới tên "Local"; tên site khác giữ nguyên
+        using var stream = Build(sheet =>
+        {
+            sheet.Cell(1, 1).Value = "IP";
+            sheet.Cell(1, 2).Value = "Site";
+            sheet.Cell(2, 1).Value = "10.0.0.1";
+            sheet.Cell(2, 2).Value = "LOCAL ★";
+            sheet.Cell(3, 1).Value = "10.0.0.2";
+            sheet.Cell(3, 2).Value = "Kho mới";
+        });
+
+        var result = DeviceWorkbook.Read(stream);
+
+        Assert.Equal([string.Empty, "Kho mới"], result.Set.Devices.Select(r => r.SiteName));
+    }
+
+    [Fact]
     public void English_headers_blank_rows_and_missing_optional_columns()
     {
         using var stream = Build(sheet =>

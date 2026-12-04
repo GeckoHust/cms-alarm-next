@@ -244,7 +244,7 @@ internal sealed class MapEditPanel : Panel
         _updating = true;
         _siteBox.Items.Clear();
         _siteBox.Items.Add(new SitePicker.Item(null, UiText.Get("Map_AllSites")));
-        _siteBox.Items.Add(new SitePicker.Item(Guid.Empty, UiText.Get("Site_None")));
+        _siteBox.Items.Add(new SitePicker.Item(Guid.Empty, SitePicker.LocalText));
         foreach (var site in sites)
         {
             _siteBox.Items.Add(new SitePicker.Item(site.Id, site.Name));
@@ -287,7 +287,7 @@ internal sealed class MapEditPanel : Panel
         if (_siteBox.Items.Count > 1)
         {
             _siteBox.Items[0] = new SitePicker.Item(null, UiText.Get("Map_AllSites"));
-            _siteBox.Items[1] = new SitePicker.Item(Guid.Empty, UiText.Get("Site_None"));
+            _siteBox.Items[1] = new SitePicker.Item(Guid.Empty, SitePicker.LocalText);
         }
 
         UpdateProperties();

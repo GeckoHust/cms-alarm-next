@@ -98,6 +98,12 @@ internal sealed class LegacyDeviceCatalog : IDeviceCatalog
 
     public IReadOnlyList<DeviceSite> GetSites() => _sites;
 
+    /// <summary>CMS cũ không có site Local riêng: tên mặc định, không sửa được.</summary>
+    public DeviceSite LocalSite => DeviceSite.DefaultLocal;
+
+    public Task<DeviceWriteResult> UpdateLocalSiteAsync(long expectedRevision, string name, string description, AdminUser actor,
+        CancellationToken cancellationToken) => ReadOnly();
+
     public Task<DeviceWriteResult> CreateSiteAsync(string name, string description, AdminUser actor, CancellationToken cancellationToken) =>
         ReadOnly();
 

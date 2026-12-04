@@ -3,9 +3,13 @@ using CmsAlarmNext.Server.Ui.Data;
 namespace CmsAlarmNext.Server.Devices;
 
 /// <summary>Toàn bộ danh mục thiết bị đọc từ nơi lưu (không có trạng thái sống).</summary>
-internal sealed record DeviceCatalogState(IReadOnlyList<DeviceSite> Sites, IReadOnlyList<DeviceRecord> Devices, IReadOnlyList<ChannelRecord> Channels)
+/// <param name="Local">Site Local (GD-05g); null = chưa từng đặt tên (<see cref="DeviceSite.DefaultLocal"/>).</param>
+internal sealed record DeviceCatalogState(
+    IReadOnlyList<DeviceSite> Sites, IReadOnlyList<DeviceRecord> Devices, IReadOnlyList<ChannelRecord> Channels, DeviceSite? Local = null)
 {
     public static DeviceCatalogState Empty { get; } = new([], [], []);
+
+    public DeviceSite LocalSite => Local ?? DeviceSite.DefaultLocal;
 }
 
 /// <summary>Một dòng nhật ký thao tác của lần ghi (mã ổn định lưu CSDL + chữ hiện trên trang Nhật ký thao tác).</summary>
@@ -23,11 +27,12 @@ internal sealed record DeviceChangeSet(
     IReadOnlyList<(DeviceRecord Old, DeviceRecord New)> DevicesChanged,
     IReadOnlyList<ChannelRecord> ChannelsAdded,
     IReadOnlyList<ChannelRecord> ChannelsChanged,
-    IReadOnlyList<ChannelKey> ChannelsRemoved)
+    IReadOnlyList<ChannelKey> ChannelsRemoved,
+    (DeviceSite Old, DeviceSite New)? LocalChanged = null)
 {
     public bool IsEmpty =>
         SitesAdded.Count + SitesChanged.Count + SitesRemoved.Count + DevicesAdded.Count + DevicesChanged.Count
-        + ChannelsAdded.Count + ChannelsChanged.Count + ChannelsRemoved.Count == 0;
+        + ChannelsAdded.Count + ChannelsChanged.Count + ChannelsRemoved.Count == 0 && LocalChanged is null;
 
     /// <summary>
     /// So trạng thái trước / sau. Thiết bị chỉ tính phần được lưu (cấu hình, phiên bản, xoá mềm) — trạng thái sống không lưu.
@@ -72,7 +77,8 @@ internal sealed record DeviceChangeSet(
             devicesChanged,
             [.. after.Channels.Where(c => !oldChannels.ContainsKey(ChannelKey.Of(c)))],
             [.. after.Channels.Where(c => oldChannels.TryGetValue(ChannelKey.Of(c), out var o) && (o.Name != c.Name || o.Contact != c.Contact))],
-            [.. before.Channels.Select(ChannelKey.Of).Where(k => !newChannels.ContainsKey(k))]);
+            [.. before.Channels.Select(ChannelKey.Of).Where(k => !newChannels.ContainsKey(k))],
+            before.LocalSite != after.LocalSite ? (before.LocalSite, after.LocalSite) : null);
     }
 }
 
