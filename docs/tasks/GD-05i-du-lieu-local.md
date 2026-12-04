@@ -1,6 +1,6 @@
 # GD-05i — Dữ liệu thử server một site Local (CSDL cmsnext_local) — 2026-12-04
 
-Trạng thái: Xong (Claude, 2026-12-04) — chủ dự án yêu cầu "dựng dữ liệu thật 1 site để test", chọn: CSDL mới riêng, Device Gateway tắt, dùng **dữ liệu mẫu**
+Trạng thái: Xong (Claude, 2026-12-04; commit `e0788bd`) — chủ dự án yêu cầu "dựng dữ liệu thật 1 site để test", chọn: CSDL mới riêng, Device Gateway tắt, dùng **dữ liệu mẫu**
 nhưng dồn hết về site Local (bản sao CMS cũ `cmsalarm_next` trên máy chỉ có 1 thiết bị).
 Loại: Công cụ dev
 Người triển khai: Claude

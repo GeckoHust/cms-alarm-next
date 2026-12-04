@@ -1,6 +1,6 @@
 # GD-05b — ARM / DISARM theo site: kho lưu, lệnh, nguồn cho giao diện — 2026-11-27
 
-Trạng thái: Đã triển khai, chờ review (Claude 2026-11-27, nhánh `claude/focused-chatelet-cfc8f9`, chưa commit)
+Trạng thái: Chờ kiểm tra — Claude làm 2026-11-27 trên nhánh `claude/focused-chatelet-cfc8f9`; commit `9643520`, gộp vào `main` `e3dc243` (2026-12-04)
 Loại: Lõi + CSDL + lớp nối
 Người triển khai: Claude
 Người kiểm tra: Codex

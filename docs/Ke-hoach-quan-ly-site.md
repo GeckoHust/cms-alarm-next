@@ -1,6 +1,7 @@
 # Kế hoạch — Giao diện Server quản lý theo Site (kiểu web admin VMS Pro)
 
-> Ngày: 2026-11-27 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-27**. Phiếu: `tasks/GD-05a…GD-05e`.
+> Ngày: 2026-11-27 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-27; đã làm GD-05a…j, commit trên `main` (2026-12-04), chờ Codex review**.
+> Phiếu: `tasks/GD-05a…GD-05j`. Tiến độ: mục 3.
 > Căn cứ: ảnh web admin VMS Pro (Tổng quan hệ thống: thẻ từng máy chủ, "Mở bảng điều khiển"; menu "Cấu hình theo server" / "Cấu hình chung";
 > ô chọn server ở thanh trên), `Ke-hoach-giao-dien-server.md` mục 17 (site một cấp, GD-02f), `Ke-hoach-luat-canh-bao.md` mục 3.4 (ARM theo site).
 
@@ -78,13 +79,21 @@ Hiện trạng (khảo sát 2026-11-27):
 
 ## 3. Phiếu
 
-| Phiếu | Nội dung | Phụ thuộc |
-|---|---|---|
-| GD-05a | `SiteScope`, `NavMenu`, nhóm menu, ô chọn site | — |
-| GD-05b | ARM theo site: port, use case, bảng `arm_states`, kho bộ nhớ, `IArmControl` | — |
-| GD-05c | Tổng quan hệ thống (thẻ site) + báo động theo site | GD-05a, GD-05b |
-| GD-05d | Bảng điều khiển site + trang Site | GD-05a, GD-05b |
-| GD-05e | Thiết bị / Camera / Luật / Bản đồ bám `SiteScope` | GD-05a |
+| Phiếu | Nội dung | Phụ thuộc | Tiến độ (2026-12-04) |
+|---|---|---|---|
+| GD-05a | `SiteScope`, `NavMenu`, nhóm menu, ô chọn site | — | Xong, commit `922636d`; chờ review |
+| GD-05b | ARM theo site: port, use case, bảng `arm_states`, kho bộ nhớ, `IArmControl` | — | Xong, commit `9643520`, gộp `e3dc243`; chờ review |
+| GD-05c | Tổng quan hệ thống (thẻ site) + báo động theo site | GD-05a, GD-05b | Xong, `922636d` + ARM trên thẻ `c8bced4`; chờ review |
+| GD-05d | Bảng điều khiển site + trang Site | GD-05a, GD-05b | Xong, `1fce941`; chờ review |
+| GD-05e | Thiết bị / Camera / Luật / Bản đồ bám `SiteScope` | GD-05a | Xong, `922636d`; chờ review |
+| GD-05f | Site Local mặc định (`SiteId` null = Local ★) — thêm 2026-11-27 | GD-05a | Xong, `922636d`; chờ review |
+| GD-05g | Đổi tên / mô tả Local (lưu `system_info`), chặn tên "Local" — thêm 2026-11-27 | GD-05f | Xong, `922636d`; chờ review |
+| GD-05h | Server chỉ có Local: tỉ lệ không cắt, ẩn ô chọn site, nhóm bản đồ tên Local — thêm 2026-12-04 | GD-05f | Xong, `922636d`; chờ review |
+| GD-05i | Công cụ `LocalSeed` + CSDL thử `cmsnext_local` (dữ liệu mẫu dồn về Local) — thêm 2026-12-04 | GD-05b, GD-05f | Xong, `e0788bd` |
+| GD-05j | Soát giao diện khi chạy với CSDL thật: bỏ số mẫu, ô chưa rõ, báo Gateway tắt — thêm 2026-12-04 | GD-05d | Xong, `5f79d77`; chờ review |
+
+**Còn lại:** Codex review các phiếu; ARM chưa tác động luật (chờ G1-A4 dựng `RuleContext`); chưa thử Device Gateway bật với ADAM thật;
+nguồn thật cho sự cố / máy trạm / dịch vụ (đang hiện "—" / chưa rõ khi chạy CSDL); công cụ `LocalSeed` chưa có test tự động.
 
 Mỗi phiếu: build 0 cảnh báo, test, ảnh harness VI + EN, rồi Codex review theo `reviews/README.md`.
 

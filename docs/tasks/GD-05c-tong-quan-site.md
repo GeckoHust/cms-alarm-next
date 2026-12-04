@@ -1,6 +1,6 @@
 # GD-05c — Trang Tổng quan hệ thống: thẻ từng site — 2026-11-27
 
-Trạng thái: Chờ kiểm tra — Claude làm xong 2026-11-27, chưa commit (chủ dự án duyệt `docs/Ke-hoach-quan-ly-site.md` 2026-11-27; chủ dự án gửi ảnh web admin VMS Pro làm mẫu cùng ngày)
+Trạng thái: Chờ kiểm tra — Claude làm xong 2026-11-27; commit `922636d`, ARM trên thẻ `c8bced4` (2026-12-04) (chủ dự án duyệt `docs/Ke-hoach-quan-ly-site.md` 2026-11-27; chủ dự án gửi ảnh web admin VMS Pro làm mẫu cùng ngày)
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex

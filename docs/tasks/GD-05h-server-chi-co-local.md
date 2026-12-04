@@ -1,6 +1,6 @@
 # GD-05h — Server chỉ có site Local (như server độc lập CMS cũ): sửa sau khi thử — 2026-12-04
 
-Trạng thái: Chờ kiểm tra — chủ dự án yêu cầu thử 2026-12-04 rồi duyệt "Sửa 1–3"; Claude làm xong cùng ngày, chưa commit
+Trạng thái: Chờ kiểm tra — chủ dự án yêu cầu thử 2026-12-04 rồi duyệt "Sửa 1–3"; Claude làm xong cùng ngày; commit `922636d`
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex

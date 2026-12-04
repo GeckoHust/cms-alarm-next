@@ -1,6 +1,6 @@
 # GD-05j — Soát giao diện khi chạy với CSDL thật (cmsnext_local) — 2026-12-04
 
-Trạng thái: Chờ kiểm tra — chủ dự án yêu cầu "review lại giao diện" rồi "Sửa hết, làm luôn" (2026-12-04); Claude làm xong cùng ngày
+Trạng thái: Chờ kiểm tra — chủ dự án yêu cầu "review lại giao diện" rồi "Sửa hết, làm luôn" (2026-12-04); Claude làm xong cùng ngày; commit `5f79d77`
 Loại: Giao diện + nguồn trạng thái
 Người triển khai: Claude
 Người kiểm tra: Codex

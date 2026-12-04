@@ -12,6 +12,7 @@ Tài khoản Claude mới / người mới: đọc theo thứ tự **1 → 2 →
 | — | `Cau-truc-Server-chi-tiet.md` | 6 vai trò, luồng xử lý, cài đặt, bảo trì, chạy máy nhỏ |
 | — | `Ke-hoach-lien-ket-server.md` | Liên kết server: thêm site từ xa, đồng bộ kéo, thao tác từ trung tâm (duyệt 2026-11-24, chưa code) |
 | — | `Ke-hoach-device-gateway.md` | Device Gateway: chuyển code từ backup, mã kết nối Guid (DG-01), nối vào Server (DG-02) — duyệt 2026-11-26 |
+| — | `Ke-hoach-quan-ly-site.md` | Giao diện Server quản lý theo site (kiểu web admin VMS Pro), site Local, ARM theo site — GD-05a…j xong 2026-12-04, chờ review |
 | — | `adr/` | Quyết định kiến trúc đã chốt |
 | — | `tasks/` | Phiếu việc (mẫu: `tasks/README.md`) |
 | — | `reviews/` | Review Claude ↔ Codex (quy trình: `reviews/README.md`) |

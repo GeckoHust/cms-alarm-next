@@ -1,6 +1,6 @@
 # GD-05e — Trang Thiết bị / Camera / Luật / Bản đồ bám site đang làm việc — 2026-11-27
 
-Trạng thái: Chờ kiểm tra — Claude làm xong 2026-11-27, chưa commit (chủ dự án giao "Làm GD-05e" cùng ngày; kế hoạch `docs/Ke-hoach-quan-ly-site.md` mục 2.8)
+Trạng thái: Chờ kiểm tra — Claude làm xong 2026-11-27; commit `922636d` (2026-12-04) (chủ dự án giao "Làm GD-05e" cùng ngày; kế hoạch `docs/Ke-hoach-quan-ly-site.md` mục 2.8)
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex

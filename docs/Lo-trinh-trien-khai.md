@@ -114,6 +114,10 @@ G0-B → G1-00 → G1-D → G1-A2 → G1-B2 → G1-B1 → G1-B3 (72 giờ, chạ
 
 Giao diện Server (đợt GD-03…GD-05, `Ke-hoach-giao-dien-server.md`) xen vào khi chủ dự án giao; sau G1-A2 thay dữ liệu mẫu bằng UseCase thật.
 
+**Quản lý theo site (2026-11-27 → 2026-12-04, `Ke-hoach-quan-ly-site.md`):** GD-05a…j xong trên `main` (`922636d` … `5f79d77`) — giao diện kiểu web admin VMS Pro
+(Tổng quan thẻ site, Bảng điều khiển, trang Site, site Local mặc định, ARM / DISARM theo site), CSDL thử `cmsnext_local`; chờ Codex review.
+ARM theo site đã lưu nhưng chưa tác động luật — G1-A4 phải dựng `RuleContext` từ `IArmStateStore`.
+
 ## 7. Giai đoạn 2 — nhóm việc (chia phiếu khi bắt đầu)
 
 - Thông báo qua outbox: SMS (modem GSM), Email, Zalo, có thử lại.

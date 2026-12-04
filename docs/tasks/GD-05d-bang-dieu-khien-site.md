@@ -1,6 +1,6 @@
 # GD-05d — Bảng điều khiển site + trang Site — 2026-12-04
 
-Trạng thái: Chờ kiểm tra — Claude làm xong 2026-12-04 (chủ dự án duyệt kế hoạch `docs/Ke-hoach-quan-ly-site.md` 2026-11-27; giao "Làm GD-05d" 2026-12-04)
+Trạng thái: Chờ kiểm tra — Claude làm xong 2026-12-04; commit `1fce941`, sửa sau soát giao diện `5f79d77` (chủ dự án duyệt kế hoạch `docs/Ke-hoach-quan-ly-site.md` 2026-11-27; giao "Làm GD-05d" 2026-12-04)
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex

@@ -1,6 +1,6 @@
 # GD-05g — Đổi tên site Local; chặn đặt tên site trùng Local — 2026-11-27
 
-Trạng thái: Chờ kiểm tra — duyệt "Duyệt, làm luôn" 2026-11-27, Claude làm xong, chưa commit. Trước đó: chờ duyệt phương án (chủ dự án yêu cầu 2026-11-27: "cho phép sửa tên local, chặn ko đặt tên local")
+Trạng thái: Chờ kiểm tra — duyệt "Duyệt, làm luôn" 2026-11-27, Claude làm xong; commit `922636d` (2026-12-04). Trước đó: chờ duyệt phương án (chủ dự án yêu cầu 2026-11-27: "cho phép sửa tên local, chặn ko đặt tên local")
 Loại: Luật danh mục + lưu trữ + giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex

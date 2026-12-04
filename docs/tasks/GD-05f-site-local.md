@@ -1,6 +1,6 @@
 # GD-05f — Site "Local" mặc định: thiết bị, camera cấu hình tại server này thuộc Local — 2026-11-27
 
-Trạng thái: Chờ kiểm tra — chủ dự án duyệt phương án "Local = null", tên "Local" cố định ("Duyệt, làm luôn" 2026-11-27); Claude làm xong cùng ngày, chưa commit (chủ dự án chốt 2026-11-27: "các thiết bị, camera… cấu hình mặc định đều thuộc site local này" — chọn "Site Local mặc định")
+Trạng thái: Chờ kiểm tra — chủ dự án duyệt phương án "Local = null", tên "Local" cố định ("Duyệt, làm luôn" 2026-11-27); Claude làm xong cùng ngày; commit `922636d` (2026-12-04) (chủ dự án chốt 2026-11-27: "các thiết bị, camera… cấu hình mặc định đều thuộc site local này" — chọn "Site Local mặc định")
 Loại: Giao diện + luật danh mục
 Người triển khai: Claude
 Người kiểm tra: Codex

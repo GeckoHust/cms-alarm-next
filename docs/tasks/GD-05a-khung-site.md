@@ -1,6 +1,6 @@
 # GD-05a — Khung giao diện theo Site: phạm vi site, menu tự vẽ có nhóm, ô chọn site — 2026-11-27
 
-Trạng thái: Chờ kiểm tra (chủ dự án duyệt `docs/Ke-hoach-quan-ly-site.md` 2026-11-27; Claude làm xong cùng ngày, chưa commit)
+Trạng thái: Chờ kiểm tra (chủ dự án duyệt `docs/Ke-hoach-quan-ly-site.md` 2026-11-27; Claude làm xong cùng ngày; commit `922636d` trên `main` 2026-12-04)
 Loại: Giao diện
 Người triển khai: Claude
 Người kiểm tra: Codex
