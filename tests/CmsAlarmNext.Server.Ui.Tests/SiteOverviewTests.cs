@@ -124,6 +124,29 @@ public sealed class SiteOverviewTests
     }
 
     [Fact]
+    public void Arm_state_follows_each_site_and_unknown_when_not_loaded()
+    {
+        // GD-05b trên thẻ: nhóm ARM của Local = ArmGroup(null); nhóm chưa có dòng / chưa nạp ⇒ chưa rõ, không bao giờ DISARM
+        var arms = new ArmCatalogState(System.Collections.Immutable.ImmutableDictionary<ArmGroup, ArmGroupState>.Empty
+            .Add(new ArmGroup(null), new ArmGroupState(ArmState.Armed, 1, DateTimeOffset.UnixEpoch, "admin"))
+            .Add(new ArmGroup(SiteA), new ArmGroupState(ArmState.Disarmed, 2, DateTimeOffset.UnixEpoch, "admin")));
+        var loaded = SiteOverviewBuilder.Build(new SiteOverviewInput(Sites, [], [], new Dictionary<Guid, CameraStatus>(), [], [], [], arms), "Local");
+        Assert.Equal([ArmState.Armed, ArmState.Disarmed, ArmState.Unknown], loaded.Sites.Select(c => c.Arm));
+
+        var notLoaded = SiteOverviewBuilder.Build(new SiteOverviewInput(Sites, [], [], new Dictionary<Guid, CameraStatus>(), [], [], []), "Local");
+        Assert.All(notLoaded.Sites, c => Assert.Equal(ArmState.Unknown, c.Arm));
+
+        Sta.Run(() =>
+        {
+            UiText.SetCulture(UiText.Vietnamese);
+            using var card = new SiteCard(loaded.Sites[1]);
+            Assert.Equal(UiText.Get("SiteCard_Disarmed"), card.ArmText);
+            card.Show(loaded.Sites[2]);
+            Assert.Equal(UiText.Get("SiteCard_ArmUnknown"), card.ArmText);
+        });
+    }
+
+    [Fact]
     public void Site_without_devices_or_cameras_is_idle()
     {
         var overview = Build([], [], new Dictionary<Guid, CameraStatus>());

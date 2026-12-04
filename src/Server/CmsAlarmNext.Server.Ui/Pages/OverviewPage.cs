@@ -244,7 +244,8 @@ internal sealed class OverviewPage : PageForm
             services.Cameras.IsLoaded ? services.Cameras.GetStatuses() : null,
             services.Maps.Versions.MapsLoaded ? [.. services.Maps.State.Maps.Values] : null,
             services.Rules.Versions.RulesLoaded ? [.. services.Rules.State.Rules.Values] : null,
-            services.Maps.Alarms.GetActive());
+            services.Maps.Alarms.GetActive(),
+            services.Arms.IsLoaded ? services.Arms.States : null);
         // Site Local: tên đã đặt (GD-05g); chưa có mô tả ⇒ "Máy chủ này"
         var localText = SitePicker.LocalTextOf(services.Devices);
         var local = SitePicker.Local;
@@ -357,7 +358,8 @@ internal sealed class OverviewPage : PageForm
 
         return new SiteVersions(
             devices, live, services.Cameras.IsLoaded, services.Cameras.ConfigurationVersion, services.Cameras.LiveVersion,
-            services.Maps.Versions, services.Rules.Versions.Rules, services.Rules.Versions.RulesLoaded, services.Maps.Alarms.Version);
+            services.Maps.Versions, services.Rules.Versions.Rules, services.Rules.Versions.RulesLoaded, services.Maps.Alarms.Version,
+            services.Arms.IsLoaded, services.Arms.Version);
     }
 
     /// <summary>Danh mục thiết bị chưa nạp ném <see cref="InvalidOperationException"/> ⇒ null (chưa rõ), không phải danh sách rỗng.</summary>
@@ -451,5 +453,6 @@ internal sealed class OverviewPage : PageForm
 
     /// <summary>Số phiên bản các danh mục trang dựa vào; khác nhau = tính lại.</summary>
     private sealed record SiteVersions(
-        long Devices, long DeviceLive, bool CamerasLoaded, long Cameras, long CameraLive, MapVersions Maps, long Rules, bool RulesLoaded, long Alarms);
+        long Devices, long DeviceLive, bool CamerasLoaded, long Cameras, long CameraLive, MapVersions Maps, long Rules, bool RulesLoaded, long Alarms,
+        bool ArmsLoaded, long Arms);
 }

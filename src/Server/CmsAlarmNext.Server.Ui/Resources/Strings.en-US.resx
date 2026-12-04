@@ -3240,4 +3240,13 @@ Version {0}
   <data name="DevIssue_SiteNameReserved" xml:space="preserve">
     <value>The name "Local" is reserved for the Local site, please choose another name</value>
   </data>
+  <data name="SiteCard_Armed" xml:space="preserve">
+    <value>ARMED</value>
+  </data>
+  <data name="SiteCard_Disarmed" xml:space="preserve">
+    <value>DISARMED</value>
+  </data>
+  <data name="SiteCard_ArmUnknown" xml:space="preserve">
+    <value>ARM unknown</value>
+  </data>
 </root>

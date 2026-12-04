@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using CmsAlarmNext.Core.EventAlarm.Model;
 using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Sites;
 using CmsAlarmNext.Server.Ui.Theme;
@@ -146,6 +147,7 @@ internal sealed class SiteCard : Panel
     private readonly Label _dot;
     private readonly Label _name;
     private readonly Label _description;
+    private readonly Label _arm;
     private readonly Label _deviceCaption;
     private readonly Label _cameraCaption;
     private readonly RatioBar _deviceBar = new() { Dock = DockStyle.Fill, Margin = new Padding(3, 0, 3, 0) };
@@ -176,8 +178,9 @@ internal sealed class SiteCard : Panel
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 29F));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22F));
 
-        // Hàng tiêu đề: chấm, tên, mô tả
-        var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = UiTheme.CardBackground, Margin = Padding.Empty };
+        // Hàng tiêu đề: chấm, tên, ARM (GD-05b), mô tả
+        var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, BackColor = UiTheme.CardBackground, Margin = Padding.Empty };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -192,9 +195,15 @@ internal sealed class SiteCard : Panel
             Name = "siteDescription", AutoSize = false, Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleRight,
             ForeColor = UiTheme.TextSecondary, BackColor = UiTheme.CardBackground, UseMnemonic = false, Margin = Padding.Empty,
         };
+        _arm = new Label
+        {
+            Name = "siteArm", AutoSize = true, Anchor = AnchorStyles.Left, UseMnemonic = false, Font = UiTheme.BodyFont,
+            BackColor = UiTheme.ChipBackground, Padding = new Padding(6, 1, 6, 1), Margin = new Padding(0, 0, 8, 0),
+        };
         header.Controls.Add(_dot, 0, 0);
         header.Controls.Add(_name, 1, 0);
-        header.Controls.Add(_description, 2, 0);
+        header.Controls.Add(_arm, 2, 0);
+        header.Controls.Add(_description, 3, 0);
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
         table.Controls.Add(header, 0, 0);
         table.SetColumnSpan(header, 4);
@@ -245,6 +254,8 @@ internal sealed class SiteCard : Panel
 
     internal Color HealthColor => _dot.ForeColor;
 
+    internal string ArmText => _arm.Text;
+
     /// <summary>Như bấm nút "Mở bảng điều khiển" (test; <see cref="Button.PerformClick"/> không chạy khi thẻ chưa hiện).</summary>
     internal void PerformOpen() => RaiseOpen();
 
@@ -268,6 +279,12 @@ internal sealed class SiteCard : Panel
         Summary = summary;
         _name.Text = summary.Name;
         _description.Text = summary.Description;
+        (_arm.Text, _arm.ForeColor) = summary.Arm switch
+        {
+            ArmState.Armed => (UiText.Get("SiteCard_Armed"), UiTheme.StatusOk),
+            ArmState.Disarmed => (UiText.Get("SiteCard_Disarmed"), UiTheme.TextSecondary),
+            _ => (UiText.Get("SiteCard_ArmUnknown"), UiTheme.StatusTrouble),
+        };
         _health = summary.Health;
         _dot.ForeColor = CardPainter.ForHealth(_health);
 

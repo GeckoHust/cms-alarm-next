@@ -3240,4 +3240,13 @@ Phiên bản {0}
   <data name="DevIssue_SiteNameReserved" xml:space="preserve">
     <value>Tên "Local" dành cho site Local, hãy đặt tên khác</value>
   </data>
+  <data name="SiteCard_Armed" xml:space="preserve">
+    <value>ARM</value>
+  </data>
+  <data name="SiteCard_Disarmed" xml:space="preserve">
+    <value>DISARM</value>
+  </data>
+  <data name="SiteCard_ArmUnknown" xml:space="preserve">
+    <value>ARM chưa rõ</value>
+  </data>
 </root>

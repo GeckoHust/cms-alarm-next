@@ -48,7 +48,8 @@ public sealed record SiteSummary(
     ConnectionCounts? Cameras,
     int? Maps,
     int? Rules,
-    int? Alarms)
+    int? Alarms,
+    ArmState Arm = ArmState.Unknown)
 {
     public SiteHealth Health =>
         Alarms > 0 ? SiteHealth.Alarm
@@ -78,7 +79,8 @@ public sealed record SiteOverviewInput(
     IReadOnlyDictionary<Guid, CameraStatus>? CameraStatuses,
     IReadOnlyList<MapRow>? Maps,
     IReadOnlyList<AlarmRuleRow>? Rules,
-    IReadOnlyList<MapAlarm> Alarms);
+    IReadOnlyList<MapAlarm> Alarms,
+    ArmCatalogState? Arms = null);
 
 /// <summary>
 /// Tính số liệu trang Tổng quan hệ thống theo site (GD-05c). Thuần, không đọc danh mục: trang đọc rồi đưa vào <see cref="SiteOverviewInput"/>.
@@ -114,13 +116,16 @@ public static class SiteOverviewBuilder
             .GroupBy(site => site!.Value)
             .ToDictionary(g => g.Key, g => g.Count());
 
+        // ARM theo site (GD-05b); chưa nạp ⇒ chưa rõ — không bao giờ coi là DISARM
+        ArmState ArmOf(Guid? siteId) => input.Arms?.Find(new ArmGroup(siteId))?.State ?? ArmState.Unknown;
+
         // Site Local (thiết bị / camera không gắn site khác) luôn có và đứng đầu, như máy chủ ★ của web admin VMS Pro
         var cards = new List<SiteSummary>
         {
             new(
                 SiteSelection.Local, localName, localDescription,
                 Of(devices, Guid.Empty), Of(cameras, Guid.Empty), input.Maps?.Count(m => m.Settings.SiteId is null),
-                rules is null ? null : rules.GetValueOrDefault(Guid.Empty), alarms is null ? null : alarms.GetValueOrDefault(Guid.Empty)),
+                rules is null ? null : rules.GetValueOrDefault(Guid.Empty), alarms is null ? null : alarms.GetValueOrDefault(Guid.Empty), ArmOf(null)),
         };
         if (input.Sites is { } sites)
         {
@@ -129,7 +134,7 @@ public static class SiteOverviewBuilder
                 cards.Add(new SiteSummary(
                     SiteSelection.Of(site.Id), site.Name, site.Description,
                     Of(devices, site.Id), Of(cameras, site.Id), maps is null ? null : maps.GetValueOrDefault(site.Id),
-                    rules is null ? null : rules.GetValueOrDefault(site.Id), alarms is null ? null : alarms.GetValueOrDefault(site.Id)));
+                    rules is null ? null : rules.GetValueOrDefault(site.Id), alarms is null ? null : alarms.GetValueOrDefault(site.Id), ArmOf(site.Id)));
             }
         }
 
