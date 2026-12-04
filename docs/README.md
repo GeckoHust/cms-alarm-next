@@ -1,12 +1,13 @@
 # Chỉ mục tài liệu
 
-Tài khoản Claude mới / người mới: đọc theo thứ tự **1 → 2 → 3**, sau đó chỉ đọc phiếu được giao.
+Tài khoản Claude mới / người mới: đọc theo thứ tự **1 → 1b → 2 → 3**, sau đó chỉ đọc phiếu được giao.
 
 ## Hiện hành — làm theo
 
 | # | Tài liệu | Nội dung |
 |---|---|---|
 | 1 | `../CLAUDE.md` (+ `quy-tac-chung.md` nạp kèm) | Quy trình, quy tắc, build, quy tắc phụ thuộc, lỗi đã gặp |
+| 1b | `../tiendotrienkhai.md` (nạp kèm `CLAUDE.md`) | Việc đang dở (tệp đang sửa, bước tiếp theo), chờ chủ dự án, chờ Codex review — bàn giao giữa hai tài khoản Claude |
 | 2 | `Lo-trinh-trien-khai.md` | **Nguồn duy nhất** về giai đoạn, hai luồng, phiếu việc, quyết định còn mở |
 | 3 | `Cau-truc-du-an-cms-alarm-next.md` | Cấu trúc repo, project, quy tắc phụ thuộc, quy ước |
 | — | `Cau-truc-Server-chi-tiet.md` | 6 vai trò, luồng xử lý, cài đặt, bảo trì, chạy máy nhỏ |

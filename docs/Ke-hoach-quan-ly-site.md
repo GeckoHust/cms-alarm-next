@@ -91,6 +91,7 @@ Hiện trạng (khảo sát 2026-11-27):
 | GD-05h | Server chỉ có Local: tỉ lệ không cắt, ẩn ô chọn site, nhóm bản đồ tên Local — thêm 2026-12-04 | GD-05f | Xong, `922636d`; chờ review |
 | GD-05i | Công cụ `LocalSeed` + CSDL thử `cmsnext_local` (dữ liệu mẫu dồn về Local) — thêm 2026-12-04 | GD-05b, GD-05f | Xong, `e0788bd` |
 | GD-05j | Soát giao diện khi chạy với CSDL thật: bỏ số mẫu, ô chưa rõ, báo Gateway tắt — thêm 2026-12-04 | GD-05d | Xong, `5f79d77`; chờ review |
+| GD-05k | Ô số theo mẫu VMS Pro: số ngay dưới nhãn, màu nổi bật — thêm 2026-12-04 | GD-05c, GD-05d | Xong, `7c56117`; chờ review |
 
 **Còn lại:** Codex review các phiếu; ARM chưa tác động luật (chờ G1-A4 dựng `RuleContext`); chưa thử Device Gateway bật với ADAM thật;
 nguồn thật cho sự cố / máy trạm / dịch vụ (đang hiện "—" / chưa rõ khi chạy CSDL); công cụ `LocalSeed` chưa có test tự động.

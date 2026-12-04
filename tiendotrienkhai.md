@@ -1,0 +1,82 @@
+# Tiến độ triển khai — bàn giao giữa các tài khoản Claude
+
+> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (sau GD-05k)
+> Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
+> Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
+> Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
+
+## 1. Quy tắc cập nhật (mọi tài khoản)
+
+Hai tài khoản dùng chung thư mục `D:\My Projects\Github\cms-alarm-next` ⇒ thấy ngay bản chưa commit của tệp này.
+Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); chưa có thì ghi `Claude`.
+
+1. **Trước khi sửa code** cho một việc: thêm một khối vào mục 3 (mẫu ở dưới) — mã phiếu, tài khoản, nhánh, tệp sẽ sửa.
+   Thấy tệp đã có trong khối của tài khoản khác ⇒ không sửa chồng, hỏi chủ dự án.
+2. **Dừng giữa chừng** (hết hạn mức, hết phiên, chủ dự án chuyển tài khoản): cập nhật khối — đã xong gì, **bước tiếp theo**, tệp đang sửa chưa commit,
+   lệnh tự kiểm đã / chưa chạy, câu hỏi đang chờ chủ dự án. Đủ để làm tiếp **không cần lịch sử trò chuyện**.
+3. **Nhận việc dở**: đọc khối + phiếu, chạy `git status` / `git log` / `git diff` đối chiếu (tệp có thể đã khác ghi chép), đổi tên tài khoản trong khối rồi mới làm.
+4. **Xong**: xoá khối khỏi mục 3, thêm dòng vào mục 5 kèm mã commit; vẫn ghi "Kết quả" trong phiếu như cũ; sửa dòng "Cập nhật lần cuối".
+5. Ngắn: mỗi việc 1–7 dòng, không chép nội dung phiếu, không ghi lịch sử (đã có `git log`). Việc chủ dự án nghiệm thu "Đạt" thì xoá khỏi tệp.
+6. Tệp này commit cùng việc đang làm (theo `CLAUDE.md` mục "Commit"), không cần commit riêng.
+
+## 2. Trạng thái repo
+
+- Nhánh `main`; **chưa push** — đi trước `origin/main` nhiều commit (chủ dự án tự push).
+- Tệp chưa commit: `src/Server/CmsAlarmNext.Server/Properties/launchSettings.json` — **chủ dự án đang sửa: không commit, không hoàn tác**.
+- Worktree `.claude/worktrees/focused-chatelet-cfc8f9` (nhánh `claude/focused-chatelet-cfc8f9`, GD-05b) đã gộp vào `main` (`e3dc243`) — chỉ dọn khi chủ dự án đồng ý.
+- Tài liệu có nhắc nhưng **chưa có trong repo**: `build.ps1`, `tests/CmsAlarmNext.ArchitectureTests` (việc G0-B); `src/Clients/` (WPF — mã G1-B4 chỉ có ở
+  backup `cms-alarm-next.bak-20261121`).
+- 2026-12-05 tại `6fd9271`: `dotnet build CmsAlarmNext.sln` 0 cảnh báo; `dotnet test CmsAlarmNext.sln` đạt hết (MapView 78, Core 530, Infrastructure 277,
+  DeviceGateway 63, Server.Ui 707). Bin Debug / Release thường bị Server của chủ dự án khoá ⇒ dùng `--artifacts-path` (CLAUDE.md, Gotcha 5).
+
+## 3. Đang làm dở
+
+_(Trống — không có việc nào đang sửa dở.)_
+
+Mẫu khối:
+
+```markdown
+### <Mã phiếu> — <tên ngắn>
+- Tài khoản / nhánh / bắt đầu: Claude 1 · `main` · 2026-12-05
+- Phiếu / kế hoạch: `docs/tasks/<...>.md`
+- Tệp đang sửa: `...`
+- Đã xong: ...
+- Bước tiếp theo: ...
+- Chưa commit / chưa kiểm: ...
+- Chờ chủ dự án: ...
+```
+
+## 4. Chờ chủ dự án
+
+| Việc | Phiếu |
+|---|---|
+| Xem trên cửa sổ thật (F5) | CAM-05, LCB-05, MAP-04b, MAP-05 |
+| Duyệt cách xử lý K1–K10 (thiết kế giao diện Luật của Codex) | LCB-05a |
+| Quyết M2 (bố cục cửa sổ chính) | `2026-11-25-mainform-layout.md` |
+| Chạy test tích hợp PostgreSQL | CAM-02, DB-02 |
+| Xác nhận các mục [Cần hỏi] kịch bản bản cũ | G1-D |
+| Quyết định còn mở (cổng / HTTPS, bàn thử ADAM, SiteProcessor…) | `docs/Lo-trinh-trien-khai.md` mục 9 |
+| Push `main` | — |
+
+## 5. Xong mã — chờ Codex review
+
+Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dưới chưa có vòng Codex nào. Quy trình: `docs/reviews/README.md`.
+
+| Nhóm | Phiếu | Commit | Hồ sơ review |
+|---|---|---|---|
+| Quản lý theo site (`Ke-hoach-quan-ly-site.md`) | GD-05a…h, GD-05j, GD-05k (GD-05i là công cụ dữ liệu thử, xong) | `922636d` … `7c56117` | chưa tạo |
+| Device Gateway (`Ke-hoach-device-gateway.md`) | DG-01, DG-02 — đã chạy thật ADAM 192.168.0.168 (chỉ đọc) | `f080609`, `c3648b7` | chưa tạo |
+| Bản đồ (`Ke-hoach-ban-do.md`) | MAP-01…05 | `01ea9b6` … `a277d10` | chưa tạo |
+| Luật cảnh báo, danh bạ (`Ke-hoach-luat-canh-bao.md`) | LCB-01…05 | `7faf3ec` … `72f3799` | `2026-11-24-giao-dien-luat-canh-bao/` |
+| Camera (`Ke-hoach-camera.md`) | CAM-01…07 | `27d0b5c`, `90d84ba`, `47f86ff` | `2026-11-23-camera/` |
+| Giao diện Thiết bị, bố cục | GD-02b…g; `2026-11-25-devices-layout` D1 / D2 (phiếu ghi "chưa commit" — đã commit `29a48a0`); `mainform-layout` M1 | `fb97d12`, `1aa88fe`, `6cb85c0`, `3485ada`, `29a48a0` | `2026-11-21-gd02-thiet-bi/`, `2026-11-22-bo-ma-thiet-bi/` |
+| Đăng nhập, CSDL | DN-01, DB-01, DB-02, GD-01b | `4e48d31`, `6cb85c0`, `a732bb5` | `2026-11-22-dang-nhap-csdl/`, `2026-11-22-thanh-tieu-de/` |
+| Phiếu repo cũ (`lane/a`, `lane/b`) | G1-00, G1-01, G1-B1, G1-B2 (đã chuyển vào repo bằng DG-01); G1-B4 (chưa chuyển); G1-D (tài liệu) | — | — |
+
+## 6. Việc tiếp theo (gợi ý — chủ dự án chọn)
+
+1. Codex review các nhóm ở mục 5 (ưu tiên GD-05, DG, MAP, LCB) → xác minh từng mục → sửa P0 / P1.
+2. G0-B: `build.ps1` + `tests/CmsAlarmNext.ArchitectureTests` (CLAUDE.md đã mô tả nhưng chưa có).
+3. G1-A2 → G1-A3 → G1-A4: G1-A4 dựng `RuleContext` từ `IArmStateStore` — ARM / DISARM theo site hiện đã lưu nhưng **chưa tác động luật**.
+4. Phần còn lại của GD-05: nguồn thật cho sự cố / máy trạm / dịch vụ (đang "—" khi chạy CSDL); test tự động cho `LocalSeed`;
+   thử Device Gateway bật với ADAM thật (không để CMS cũ cùng nối một ADAM).

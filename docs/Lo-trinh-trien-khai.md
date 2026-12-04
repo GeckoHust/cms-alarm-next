@@ -18,7 +18,8 @@
 5. Hết giai đoạn: Codex review theo `docs/reviews/README.md` → sửa → chủ dự án nghiệm thu.
 
 Phiếu viết theo mẫu `docs/tasks/README.md`, đủ để tự làm: tệp được sửa, tiêu chí đo được, lệnh tự kiểm, bẫy, điều không được làm.
-**Trạng thái nằm trong từng phiếu / kế hoạch** — không có bảng trạng thái chung.
+**Trạng thái chi tiết nằm trong từng phiếu / kế hoạch.** Bảng tóm tắt việc đang dở / chờ chủ dự án / chờ review để hai tài khoản Claude bàn giao:
+`../tiendotrienkhai.md` (từ 2026-12-05; lệch phiếu thì theo phiếu).
 
 ## 2. Các giai đoạn
 
@@ -67,7 +68,8 @@ và WPF ↔ API; mỗi phía test bằng **cài đặt giả** của phía bên 
 | CMS cũ đang chạy trên máy (nếu có) | Không dừng, không cho bản mới kết nối thiết bị mà CMS cũ đang dùng; CSDL `monitoringdb` chỉ đọc qua bản sao |
 | Mật khẩu PostgreSQL | Chỉ qua pgpass / `PGPASSWORD`; không ghi vào repo, chuỗi kết nối hay tệp cấu hình |
 
-- **Bàn giao giữa phiên:** mọi thứ cần biết nằm trong phiếu / kế hoạch (mục "Kết quả") — không dựa vào lịch sử trò chuyện.
+- **Bàn giao giữa phiên:** mọi thứ cần biết nằm trong phiếu / kế hoạch (mục "Kết quả") và `../tiendotrienkhai.md` (việc đang dở: tệp đang sửa,
+  bước tiếp theo) — không dựa vào lịch sử trò chuyện.
 - **Quy tắc chung của chủ dự án** nằm trong repo (`docs/quy-tac-chung.md`, nạp từ `CLAUDE.md`), nên tài khoản Claude khác cũng tuân theo.
 - **Khi đo số liệu nghiệm thu** (độ trễ, chạy 72 giờ): không chạy build / test nặng cùng lúc trên máy; ghi lại điều kiện đo.
 

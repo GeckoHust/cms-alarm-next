@@ -2,10 +2,13 @@
 
 Hướng dẫn chung cho Claude Code và Codex khi làm việc trong repo này. Repo `cms_alarm_x64` (bản WinForms cũ) là repo **khác**, không sửa từ đây.
 
-**Đọc trước khi làm:** quy tắc chung của chủ dự án (nạp tự động bên dưới) → tệp này → `docs/Lo-trinh-trien-khai.md` (làm gì, ai làm,
-thứ tự nào) → phiếu được giao trong `docs/tasks/`. Chỉ mục tài liệu: `docs/README.md`. Tệp này được ưu tiên khi mâu thuẫn với quy tắc chung.
+**Đọc trước khi làm:** quy tắc chung của chủ dự án (nạp tự động bên dưới) → tệp này → `tiendotrienkhai.md` (việc đang dở, chờ duyệt, chờ review —
+nạp tự động bên dưới) → `docs/Lo-trinh-trien-khai.md` (làm gì, ai làm, thứ tự nào) → phiếu được giao trong `docs/tasks/`. Chỉ mục tài liệu: `docs/README.md`.
+Tệp này được ưu tiên khi mâu thuẫn với quy tắc chung.
 
 @docs/quy-tac-chung.md
+
+@tiendotrienkhai.md
 
 ## Quy trình làm việc Claude ↔ Codex
 
@@ -43,6 +46,8 @@ thứ tự nào) → phiếu được giao trong `docs/tasks/`. Chỉ mục tài
   Xác định môi trường thử và xin phép hành động có tác động trước khi thực hiện.
 - Không để Server mới và CMS cũ (hay tiện ích Advantech) **cùng kết nối một bộ ADAM**.
 - Tài liệu này là nguồn kỹ thuật chung cho cả hai công cụ. Không sao chép quy tắc kỹ thuật sang AGENTS.md.
+- **Bàn giao giữa hai tài khoản Claude:** bắt đầu, dừng giữa chừng hay xong một việc đều cập nhật `tiendotrienkhai.md` theo mục 1 của tệp đó
+  (khối "Đang làm" ghi tệp đang sửa và bước tiếp theo), để tài khoản kia làm tiếp được mà không cần lịch sử trò chuyện.
 
 ### Commit (chủ dự án chốt 2026-11-21 — bỏ quy tắc nhánh luồng `lane/a` / `lane/b` của D3)
 
@@ -132,6 +137,19 @@ Luật "không tham chiếu WPF" kiểm theo assembly tham chiếu, không theo 
 ### 4. Hai tài khoản Claude trên cùng một máy
 Chủ dự án tự phân việc và nhánh cho từng tài khoản; mỗi tài khoản dùng cổng và CSDL thử riêng; `%ProgramData%\CMSAlarmNext\`, Windows Service `CMSAlarmNext`
 và bàn thử ADAM là tài nguyên chung — quy tắc chi tiết ở `docs/Lo-trinh-trien-khai.md` mục 3–4. Không sửa tệp ngoài phạm vi phiếu.
+Ai đang sửa tệp nào, việc nào đang dở: `tiendotrienkhai.md` mục 3 — tệp đã có trong khối của tài khoản khác thì không sửa chồng.
+
+### 5. Bin của Server bị khoá khi chủ dự án đang chạy
+**Triệu chứng:** build / test lỗi MSB3021 / MSB3027 (không chép được DLL vào `bin`).
+**Nguyên nhân:** chủ dự án thường mở 1–2 tiến trình `CmsAlarmNext.Server` + Visual Studio, khoá `bin/Debug` và `bin/Release`.
+**Cách xử lý:** build / test với `--artifacts-path <thư mục tạm riêng>`; không dừng tiến trình của chủ dự án. Ảnh giao diện: test harness với
+`CMS_UI_PREVIEW_DIR` (`DrawToBitmap`) hoặc PrintWindow riêng cửa sổ app — không chụp cả màn hình (chủ dự án làm việc trên cùng màn hình).
+Sở thích giao diện `%LocalAppData%\CMSAlarmNext\server-ui.json` dùng chung với chủ dự án: lỡ đổi ngôn ngữ khi chạy thử thì trả lại.
+**Phạm vi:** mọi việc build / chạy / chụp giao diện Server trên máy chủ dự án.
+
+### 6. Giữ CRLF khi sửa tệp
+`sed -i` của Git Bash bỏ `\r` (tệp thành LF); công cụ Write của Claude tạo tệp LF. Sửa tệp CRLF bằng công cụ Edit; tệp mới viết xong đổi sang CRLF
+(`unix2dos`) và kiểm bằng `file`. Áp cho mọi tệp CRLF theo mục "Quy ước".
 
 ## Tham chiếu
 
