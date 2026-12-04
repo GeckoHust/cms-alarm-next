@@ -476,7 +476,8 @@ internal sealed class DevicesPage : PageForm
         _restoreItem.Click += async (_, _) => await RestoreSelectedAsync();
         _importItem.Click += async (_, _) => await ImportAsync();
         _exportItem.Click += async (_, _) => await ExportAsync();
-        _sitesItem.Click += (_, _) => ManageSites();
+        // GD-05d: quản lý site ở trang Site (Cấu hình chung)
+        _sitesItem.Click += (_, _) => _context.Navigate(PageCatalog.Sites);
         _moreMenu.Items.AddRange([_bulkAddItem, _bulkEditItem, _restoreItem, new ToolStripSeparator(), _importItem, _exportItem,
             new ToolStripSeparator(), _sitesItem, _columnsItem]);
         UiMenus.ApplyDark(_moreMenu);
@@ -1810,35 +1811,6 @@ internal sealed class DevicesPage : PageForm
         {
             Poll();
         }
-    }
-
-    /// <summary>Hộp Quản lý site (GD-02f). Mỗi thao tác ghi hỏi đăng nhập như thao tác thiết bị.</summary>
-    private void ManageSites()
-    {
-        if (RequireActor(UiOperation.SiteManage) is null)
-        {
-            return;
-        }
-
-        // GD-05g: site Local đứng đầu (id rỗng) — sửa tên / mô tả được, không xoá được; thiết bị / camera không gắn site đếm vào Local
-        using var dialog = new SiteManagerDialog(
-            () => [_catalog.LocalSite, .. _catalog.GetSites()],
-            () => _catalog.GetDevices().GroupBy(d => d.Settings.SiteId ?? Guid.Empty).ToDictionary(g => g.Key, g => g.Count()),
-            () => _context.Services.Cameras.GetCameras().GroupBy(c => c.Settings.SiteId ?? Guid.Empty).ToDictionary(g => g.Key, g => g.Count()),
-            (name, description) => RequireActor(UiOperation.SiteManage) is { } actor
-                ? _catalog.CreateSiteAsync(name, description, actor, CancellationToken.None)
-                : null,
-            (site, name, description) => RequireActor(UiOperation.SiteManage) is { } actor
-                ? site.IsLocal
-                    ? _catalog.UpdateLocalSiteAsync(site.Revision, name, description, actor, CancellationToken.None)
-                    : _catalog.UpdateSiteAsync(site.Id, site.Revision, name, description, actor, CancellationToken.None)
-                : null,
-            site => RequireActor(UiOperation.SiteManage) is { } actor
-                ? _catalog.DeleteSiteAsync(site.Id, actor, CancellationToken.None)
-                : null,
-            _context.Services.Errors);
-        dialog.ShowDialog(FindForm());
-        Poll();
     }
 
     private async Task ExportAsync()

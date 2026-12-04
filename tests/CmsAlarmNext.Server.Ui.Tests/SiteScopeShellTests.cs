@@ -82,11 +82,15 @@ public sealed class SiteScopeShellTests
             form.Localize();
             var menu = Menu(form);
 
-            var expected = new List<string?> { PageCatalog.Overview, null, PageCatalog.Map, PageCatalog.Devices, PageCatalog.Cameras, PageCatalog.Rules, null };
-            expected.AddRange([PageCatalog.Notifications, PageCatalog.Users, PageCatalog.System, PageCatalog.License, PageCatalog.Log]);
+            // GD-05d: Bảng điều khiển đầu nhóm site, Site đầu nhóm chung
+            var expected = new List<string?>
+            {
+                PageCatalog.Overview, null, PageCatalog.SiteDashboard, PageCatalog.Map, PageCatalog.Devices, PageCatalog.Cameras, PageCatalog.Rules, null,
+            };
+            expected.AddRange([PageCatalog.Sites, PageCatalog.Notifications, PageCatalog.Users, PageCatalog.System, PageCatalog.License, PageCatalog.Log]);
             Assert.Equal(expected, menu.Entries.Select(e => e.Key));
             Assert.Equal(UiText.Get("Nav_GroupSite"), menu.Entries[1].Text);
-            Assert.Equal(UiText.Get("Nav_GroupGeneral"), menu.Entries[6].Text);
+            Assert.Equal(UiText.Get("Nav_GroupGeneral"), menu.Entries[7].Text);
             Assert.Equal(UiText.Get("Page_Overview"), menu.Entries[0].Text);
             Assert.Equal(PageCatalog.Overview, menu.SelectedKey);
 

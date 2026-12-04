@@ -16,8 +16,8 @@ namespace CmsAlarmNext.Server.Ui.Pages;
 /// </summary>
 internal sealed class OverviewPage : PageForm
 {
-    /// <summary>Trang mở khi bấm "Mở bảng điều khiển" của một site. Tạm là trang Thiết bị cho tới khi có Bảng điều khiển site (GD-05d).</summary>
-    internal const string SiteHomePage = PageCatalog.Devices;
+    /// <summary>Trang mở khi bấm "Mở bảng điều khiển" của một site (GD-05d).</summary>
+    internal const string SiteHomePage = PageCatalog.SiteDashboard;
 
     private readonly PageContext _context;
     private readonly List<InfoCard> _cards = [];
@@ -57,7 +57,7 @@ internal sealed class OverviewPage : PageForm
     private readonly Label _webClients;
 
     private ServerStatusSnapshot? _last;
-    private SiteVersions? _siteVersions;
+    private SiteData.Versions? _siteVersions;
     private SystemOverview? _overview;
 
     public OverviewPage(PageContext context)
@@ -230,26 +230,14 @@ internal sealed class OverviewPage : PageForm
     internal void RefreshSites(bool force = false)
     {
         var services = _context.Services;
-        var versions = ReadVersions(services);
+        var versions = SiteData.ReadVersions(services);
         if (!force && versions == _siteVersions)
         {
             return;
         }
 
         _siteVersions = versions;
-        var input = new SiteOverviewInput(
-            TryRead(services.Devices.GetSites),
-            TryRead(services.Devices.GetDevices),
-            services.Cameras.IsLoaded ? services.Cameras.GetCameras() : null,
-            services.Cameras.IsLoaded ? services.Cameras.GetStatuses() : null,
-            services.Maps.Versions.MapsLoaded ? [.. services.Maps.State.Maps.Values] : null,
-            services.Rules.Versions.RulesLoaded ? [.. services.Rules.State.Rules.Values] : null,
-            services.Maps.Alarms.GetActive(),
-            services.Arms.IsLoaded ? services.Arms.States : null);
-        // Site Local: tên đã đặt (GD-05g); chưa có mô tả ⇒ "Máy chủ này"
-        var localText = SitePicker.LocalTextOf(services.Devices);
-        var local = SitePicker.Local;
-        Show(SiteOverviewBuilder.Build(input, localText, local.Description.Length > 0 ? local.Description : UiText.Get("Site_LocalDescription")));
+        Show(SiteData.Read(services));
     }
 
     protected override void ApplyLocalization()
@@ -343,38 +331,6 @@ internal sealed class OverviewPage : PageForm
         _context.Navigate(SiteHomePage);
     }
 
-    private static SiteVersions ReadVersions(UiServices services)
-    {
-        long devices, live;
-        try
-        {
-            devices = services.Devices.ConfigurationVersion;
-            live = services.Devices.LiveVersion;
-        }
-        catch (InvalidOperationException)
-        {
-            devices = live = -1;
-        }
-
-        return new SiteVersions(
-            devices, live, services.Cameras.IsLoaded, services.Cameras.ConfigurationVersion, services.Cameras.LiveVersion,
-            services.Maps.Versions, services.Rules.Versions.Rules, services.Rules.Versions.RulesLoaded, services.Maps.Alarms.Version,
-            services.Arms.IsLoaded, services.Arms.Version);
-    }
-
-    /// <summary>Danh mục thiết bị chưa nạp ném <see cref="InvalidOperationException"/> ⇒ null (chưa rõ), không phải danh sách rỗng.</summary>
-    private static IReadOnlyList<T>? TryRead<T>(Func<IReadOnlyList<T>> read)
-    {
-        try
-        {
-            return read();
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-    }
-
     private static string Ratio(ConnectionCounts? counts) =>
         counts is null ? "—" : UiText.Format("SiteCard_Ratio", UiFormat.Number(counts.Connected), UiFormat.Number(counts.Active));
 
@@ -450,9 +406,4 @@ internal sealed class OverviewPage : PageForm
         grid.SetColumnSpan(card, span);
         return card;
     }
-
-    /// <summary>Số phiên bản các danh mục trang dựa vào; khác nhau = tính lại.</summary>
-    private sealed record SiteVersions(
-        long Devices, long DeviceLive, bool CamerasLoaded, long Cameras, long CameraLive, MapVersions Maps, long Rules, bool RulesLoaded, long Alarms,
-        bool ArmsLoaded, long Arms);
 }

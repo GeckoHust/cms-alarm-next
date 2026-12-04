@@ -145,10 +145,10 @@ Phiên bản {0}
     <value>thoát Server</value>
   </data>
   <data name="Op_Arm" xml:space="preserve">
-    <value>ARM khu vực</value>
+    <value>ARM site</value>
   </data>
   <data name="Op_Disarm" xml:space="preserve">
-    <value>DISARM khu vực</value>
+    <value>DISARM site</value>
   </data>
   <data name="Op_Login" xml:space="preserve">
     <value>dùng các thao tác quản trị</value>
@@ -3248,5 +3248,117 @@ Phiên bản {0}
   </data>
   <data name="SiteCard_ArmUnknown" xml:space="preserve">
     <value>ARM chưa rõ</value>
+  </data>
+  <data name="Page_SiteDashboard" xml:space="preserve">
+    <value>Bảng điều khiển</value>
+  </data>
+  <data name="Page_Sites" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Dash_Maps" xml:space="preserve">
+    <value>Bản đồ</value>
+  </data>
+  <data name="Dash_Rules" xml:space="preserve">
+    <value>Luật cảnh báo</value>
+  </data>
+  <data name="Dash_Arm" xml:space="preserve">
+    <value>ARM</value>
+  </data>
+  <data name="Dash_Disarm" xml:space="preserve">
+    <value>DISARM</value>
+  </data>
+  <data name="Dash_EditSite" xml:space="preserve">
+    <value>Sửa site</value>
+  </data>
+  <data name="Dash_ProblemDevices" xml:space="preserve">
+    <value>Thiết bị mất kết nối / chưa rõ</value>
+  </data>
+  <data name="Dash_ProblemDevicesCount" xml:space="preserve">
+    <value>Thiết bị mất kết nối / chưa rõ ({0})</value>
+  </data>
+  <data name="Dash_ActiveAlarms" xml:space="preserve">
+    <value>Đầu vào đang báo</value>
+  </data>
+  <data name="Dash_ActiveAlarmsCount" xml:space="preserve">
+    <value>Đầu vào đang báo ({0})</value>
+  </data>
+  <data name="Dash_ColDevice" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="Dash_ColAddress" xml:space="preserve">
+    <value>Địa chỉ</value>
+  </data>
+  <data name="Dash_ColState" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="Dash_ColInput" xml:space="preserve">
+    <value>Đầu vào</value>
+  </data>
+  <data name="Dash_ColPriority" xml:space="preserve">
+    <value>Ưu tiên</value>
+  </data>
+  <data name="Dash_ColTime" xml:space="preserve">
+    <value>Lúc</value>
+  </data>
+  <data name="Dash_PickSite" xml:space="preserve">
+    <value>Chọn một site ở ô Site trên thanh trên, hoặc bấm vào thẻ site bên dưới.</value>
+  </data>
+  <data name="Site_ArmTitle" xml:space="preserve">
+    <value>ARM site</value>
+  </data>
+  <data name="Site_DisarmTitle" xml:space="preserve">
+    <value>DISARM site</value>
+  </data>
+  <data name="Site_ArmConfirm" xml:space="preserve">
+    <value>ARM {0}?</value>
+  </data>
+  <data name="Site_DisarmConfirm" xml:space="preserve">
+    <value>DISARM {0}?
+Luật "Khi ARM" của site sẽ không báo khi đã DISARM.</value>
+  </data>
+  <data name="Site_ArmOutcomeUnknown" xml:space="preserve">
+    <value>không rõ đã lưu chưa (lỗi kết nối CSDL) — ARM tạm hiện chưa rõ, xem lại sau</value>
+  </data>
+  <data name="ArmIssue_PermissionDenied" xml:space="preserve">
+    <value>không có quyền ARM / DISARM</value>
+  </data>
+  <data name="ArmIssue_SourceUnavailable" xml:space="preserve">
+    <value>chưa đọc được trạng thái ARM từ CSDL</value>
+  </data>
+  <data name="ArmIssue_InvalidTarget" xml:space="preserve">
+    <value>chỉ đặt được ARM hoặc DISARM</value>
+  </data>
+  <data name="ArmIssue_ModifiedElsewhere" xml:space="preserve">
+    <value>vừa được đổi ở nơi khác — xem lại trạng thái rồi thử lại</value>
+  </data>
+  <data name="ArmIssue_SiteNotFound" xml:space="preserve">
+    <value>site không còn</value>
+  </data>
+  <data name="Sites_Count" xml:space="preserve">
+    <value>{0} site (gồm Local)</value>
+  </data>
+  <data name="Sites_Col_name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="Sites_Col_description" xml:space="preserve">
+    <value>Mô tả</value>
+  </data>
+  <data name="Sites_Col_arm" xml:space="preserve">
+    <value>ARM</value>
+  </data>
+  <data name="Sites_Col_devices" xml:space="preserve">
+    <value>Thiết bị kết nối</value>
+  </data>
+  <data name="Sites_Col_cameras" xml:space="preserve">
+    <value>Camera kết nối</value>
+  </data>
+  <data name="Sites_Col_maps" xml:space="preserve">
+    <value>Bản đồ</value>
+  </data>
+  <data name="Sites_Col_rules" xml:space="preserve">
+    <value>Luật</value>
+  </data>
+  <data name="Sites_Col_alarms" xml:space="preserve">
+    <value>Đang báo</value>
   </data>
 </root>
