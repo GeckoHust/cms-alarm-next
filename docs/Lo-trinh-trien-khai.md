@@ -111,6 +111,8 @@ G0-B → G1-00 → G1-D → G1-A2 → G1-B2 → G1-B1 → G1-B3 (72 giờ, chạ
      → host hai chế độ + phần còn lại G1-A1 → G1-A6 → G1-B4 → G1-B5 → G1-B6 → G1-E2E
 ```
 
+**Tạm dừng kết nối thiết bị thật từ 2026-12-05 (D8, mục 9)** — các việc cần ADAM thật để sau; ưu tiên giao diện và tính năng khác.
+
 **Device Gateway (2026-11-26, `Ke-hoach-device-gateway.md`):** G1-00 / G1-B1 / G1-B2 làm lại bằng cách chuyển code từ backup `lane/b` — phiếu **DG-01**
 (mã kết nối đổi sang `Guid` = `devices.id`, bỏ `Drivers.Legacy`); nối vào Server là **DG-02** (thay một phần G1-I1).
 
@@ -161,3 +163,4 @@ Khác GĐ5 (ARC). Phiếu viết khi được giao, sau Codex review kế hoạc
 | D5 | CSDL thử trên PostgreSQL 18 của máy dev | **Đã làm 2026-11-21:** `cmsnext` (dev), `cmsnext_test_a` (test) | — |
 | D6 | Bàn thử ADAM-6060: thiết bị, IP, cổng, khi nào có | — | G1-B1, G1-B3 |
 | D7 | Q3: xử lý tuần tự theo site (SiteProcessor) | Đồng ý | G1-A4 |
+| D8 | Kết nối thiết bị thật | **2026-12-05 chủ dự án chốt: tạm dừng** tới khi có thiết bị thật — không làm tiếp driver / Device Gateway, không chạy với ADAM thật (G1-B1 phần đối chiếu thiết bị, G1-B3, G1-E2E). Tập trung hoàn thiện giao diện và tính năng khác; tính năng cần tín hiệu thiết bị thì dùng nguồn mẫu / driver giả | G1-B3, G1-E2E |
