@@ -141,6 +141,11 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     /// <summary>Luật cảnh báo dùng kênh (LCB-03): xoá kênh thì luật của kênh mất theo. null = không có danh mục luật.</summary>
     internal IDeviceRuleUsage? RuleUsage { get; set; }
 
+    /// <summary>
+    /// Site vừa bị xoá hẳn (đã lưu xong, đã nhả khoá) — trạng thái ARM của site mất theo (GD-05b). Không được ném lỗi. null = không có trạng thái ARM.
+    /// </summary>
+    internal Func<Guid, Task>? SiteDeleted { get; set; }
+
     /// <summary>Đã nạp danh mục từ CSDL (chế độ mẫu: luôn true).</summary>
     public bool IsLoaded => _store is null || Volatile.Read(ref _loaded) == 1;
 
@@ -161,8 +166,17 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         CancellationToken cancellationToken) =>
         WriteAsync(actor, () => UpdateSiteInMemory(id, expectedRevision, name, description, actor), cancellationToken);
 
-    public Task<DeviceWriteResult> DeleteSiteAsync(Guid id, AdminUser actor, CancellationToken cancellationToken) =>
-        WriteAsync(actor, () => DeleteSiteInMemory(id, actor), cancellationToken);
+    public async Task<DeviceWriteResult> DeleteSiteAsync(Guid id, AdminUser actor, CancellationToken cancellationToken)
+    {
+        var result = await WriteAsync(actor, () => DeleteSiteInMemory(id, actor), cancellationToken).ConfigureAwait(false);
+        if (result.Succeeded && SiteDeleted is { } deleted)
+        {
+            // Không theo cancellationToken: site đã xoá rồi
+            await deleted(id).ConfigureAwait(false);
+        }
+
+        return result;
+    }
 
     public Task<DeviceWriteResult> SaveAsync(Guid? id, long expectedRevision, DeviceDraft draft, AdminUser actor, CancellationToken cancellationToken) =>
         WriteAsync(actor, () => SaveInMemory(id, expectedRevision, draft, actor), cancellationToken);

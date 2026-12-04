@@ -64,6 +64,9 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
 
     public DbSet<AlarmRuleRecipientEntity> AlarmRuleRecipients => Set<AlarmRuleRecipientEntity>();
 
+    // [3] Event & Alarm — trạng thái ARM theo site (GD-05b)
+    public DbSet<ArmStateEntity> ArmStates => Set<ArmStateEntity>();
+
     // [1] Directory — bản đồ (MAP-02, kế hoạch bản đồ mục 3.3). MapImages có cột dữ liệu lớn: chỉ truy vấn cột cần
     public DbSet<MapEntity> Maps => Set<MapEntity>();
 
@@ -85,6 +88,7 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
         modelBuilder.ApplyConfiguration(new AlarmRuleOutputEntityConfiguration());
         modelBuilder.ApplyConfiguration(new AlarmRuleCameraEntityConfiguration());
         modelBuilder.ApplyConfiguration(new AlarmRuleRecipientEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new ArmStateEntityConfiguration());
         modelBuilder.ApplyConfiguration(new MapEntityConfiguration());
         modelBuilder.ApplyConfiguration(new MapImageEntityConfiguration());
         modelBuilder.ApplyConfiguration(new MapItemEntityConfiguration());

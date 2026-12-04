@@ -13,7 +13,8 @@ namespace CmsAlarmNext.Server.EventAlarm;
 
 /// <summary>
 /// Danh mục luật cảnh báo và danh bạ của tiến trình Server (LCB-03): dựng hai danh mục trên nơi lưu đã chọn, nối với thiết bị / camera, nạp ở nền, và trả lời danh mục thiết bị
-/// về luật dùng kênh. Không chứa luật nghiệp vụ — luật ở <see cref="RuleCatalogService"/>, <see cref="ContactCatalogService"/>.
+/// về luật dùng kênh. Cùng chỗ: trạng thái ARM theo site (GD-05b). Không chứa luật nghiệp vụ — luật ở <see cref="RuleCatalogService"/>, <see cref="ContactCatalogService"/>,
+/// <see cref="ArmControlService"/>.
 /// </summary>
 internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
 {
@@ -21,10 +22,14 @@ internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
     private readonly MemoryRuleStore? _memoryRules;
     private readonly CatalogLoader _ruleLoader;
     private readonly CatalogLoader _contactLoader;
+    private readonly MemoryArmStateStore? _memoryArms;
+    private readonly CatalogLoader _armLoader;
 
     /// <param name="ruleStore">null = bộ nhớ, trống. Nơi lưu trong bộ nhớ (chế độ mẫu) nạp xong ngay.</param>
     /// <param name="contactStore">null = bộ nhớ, trống. Nơi lưu trong bộ nhớ nạp xong ngay.</param>
     /// <param name="audited">Gọi sau khi đã lưu — để hiện lên trang Nhật ký thao tác.</param>
+    /// <param name="armStore">null = bộ nhớ, trống (mọi site chưa rõ). Nơi lưu trong bộ nhớ nạp xong ngay.</param>
+    /// <param name="armSites">Tra site cho lệnh ARM; null = luôn chưa rõ (để khoá ngoại ở CSDL quyết định).</param>
     public AlarmCatalogs(
         IRuleStore? ruleStore,
         IContactStore? contactStore,
@@ -32,7 +37,9 @@ internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
         ICameraDirectory cameras,
         Action<string, CatalogAuditEntry> audited,
         IUiErrorReporter errors,
-        TimeProvider time)
+        TimeProvider time,
+        IArmStateStore? armStore = null,
+        IArmSiteDirectory? armSites = null)
     {
         _errors = errors ?? throw new ArgumentNullException(nameof(errors));
         ruleStore ??= new MemoryRuleStore(RuleCatalogState.Empty);
@@ -42,6 +49,10 @@ internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
         Rules = new RuleCatalogService(ruleStore, points, cameras, new RuleContactDirectory(Contacts), audited, errors.Report);
         _ruleLoader = new CatalogLoader($"Đọc danh mục luật cảnh báo từ {ruleStore.Name}", Rules.ReloadAsync, errors, time);
         _contactLoader = new CatalogLoader($"Đọc danh bạ từ {contactStore.Name}", Contacts.ReloadAsync, errors, time);
+        armStore ??= new MemoryArmStateStore(ArmCatalogState.Empty);
+        _memoryArms = armStore as MemoryArmStateStore;
+        Arms = new ArmControlService(armStore, armSites ?? new UnknownSites(), time, audited, errors.Report, () => _armLoader?.Start());
+        _armLoader = new CatalogLoader($"Đọc trạng thái ARM từ {armStore.Name}", Arms.ReloadAsync, errors, time);
 
         // Nơi lưu trong bộ nhớ: nạp xong ngay, trang mở ra là có dữ liệu
         if (_memoryRules is not null)
@@ -53,23 +64,51 @@ internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
         {
             Contacts.ReloadAsync(CancellationToken.None).GetAwaiter().GetResult();
         }
+
+        if (_memoryArms is not null)
+        {
+            Arms.ReloadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
     }
 
     public RuleCatalogService Rules { get; }
 
     public ContactCatalogService Contacts { get; }
 
-    /// <summary>Nạp hai danh mục ở nền.</summary>
+    /// <summary>Trạng thái ARM theo site (GD-05b). Chưa nạp / đọc lỗi ⇒ mọi site chưa rõ.</summary>
+    public ArmControlService Arms { get; }
+
+    /// <summary>Nạp các danh mục ở nền.</summary>
     public void Start()
     {
         _contactLoader.Start();
         _ruleLoader.Start();
+        _armLoader.Start();
     }
 
     public async ValueTask DisposeAsync()
     {
         await _ruleLoader.DisposeAsync().ConfigureAwait(false);
         await _contactLoader.DisposeAsync().ConfigureAwait(false);
+        await _armLoader.DisposeAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Site đã bị xoá hẳn (nơi lưu đã commit): dòng ARM của site mất theo. CSDL: khoá ngoại CASCADE đã xoá trong giao dịch xoá site; bộ nhớ: tự làm. Gọi ngoài mọi khoá,
+    /// không ném lỗi — đọc lại lỗi thì báo và nạp lại ở nền.
+    /// </summary>
+    public async Task OnSiteDeletedAsync(Guid siteId)
+    {
+        _memoryArms?.RemoveSite(siteId);
+        try
+        {
+            await Arms.ReloadAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _errors.Report("Đọc lại trạng thái ARM sau khi xoá site", ex);
+            _armLoader.Start();
+        }
     }
 
     public int? CountRules(IReadOnlyCollection<Guid> deviceIds)
@@ -129,4 +168,9 @@ internal sealed class AlarmCatalogs : IDeviceRuleUsage, IAsyncDisposable
     private static (HashSet<InputRef> Inputs, HashSet<OutputRef> Outputs) Split(IReadOnlyCollection<ChannelKey> channels) =>
         (channels.Where(c => c.Kind == ChannelKind.DigitalInput).Select(c => new InputRef(c.DeviceId, c.Index)).ToHashSet(),
             channels.Where(c => c.Kind == ChannelKind.DigitalOutput).Select(c => new OutputRef(c.DeviceId, c.Index)).ToHashSet());
+
+    private sealed class UnknownSites : IArmSiteDirectory
+    {
+        public Lookup<string> FindSite(Guid siteId) => Lookup<string>.Unknown;
+    }
 }

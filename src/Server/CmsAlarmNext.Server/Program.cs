@@ -94,7 +94,9 @@ internal static class Program
             // MAP-04: cùng điều kiện (khoá ngoại mục bản đồ → kênh, camera)
             mapStores: deviceStore is null ? null : new MapStores(new EfMapStore(databaseOptions!), new EfMapImageStore(databaseOptions!)),
             // DG-02: Device Gateway thật kết nối thiết bị trong CSDL (chỉ chế độ CSDL — chốt C1); --no-device-gateway tắt khi dev (C2)
-            deviceGateway: !HasFlag(args, "--no-device-gateway"));
+            deviceGateway: !HasFlag(args, "--no-device-gateway"),
+            // GD-05b: cùng điều kiện (khoá ngoại ARM → site). Không thì ARM nằm trong bộ nhớ
+            armStore: deviceStore is null ? null : new EfArmStateStore(databaseOptions!));
         demo.DeviceCatalog.StartLoading();
         demo.DeviceGateway?.Start();
         demo.CameraCatalog.Start();

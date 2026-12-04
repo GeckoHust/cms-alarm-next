@@ -67,6 +67,7 @@ internal sealed class DemoEnvironment : IDisposable
     /// <param name="ruleStore">Có ⇒ luật cảnh báo lưu CSDL (LCB-03); null ⇒ bộ nhớ, có luật mẫu (trừ <paramref name="legacyDevices"/>).</param>
     /// <param name="contactStore">Có ⇒ danh bạ lưu CSDL (LCB-03); null ⇒ bộ nhớ, có người nhận mẫu (trừ <paramref name="legacyDevices"/>).</param>
     /// <param name="mapStores">Có ⇒ bản đồ lưu CSDL (MAP-04); null ⇒ bộ nhớ, có bản đồ mẫu khi thiết bị cũng là mẫu.</param>
+    /// <param name="armStore">Có ⇒ trạng thái ARM lưu CSDL (GD-05b); null ⇒ bộ nhớ, có trạng thái mẫu khi thiết bị cũng là mẫu (còn lại: mọi site chưa rõ).</param>
     /// <param name="deviceGateway">
     /// true + có <paramref name="deviceStore"/> ⇒ dựng Device Gateway thật (DG-02): kết nối thiết bị trong CSDL, trạng thái sống lên trang Thiết bị / Bản đồ.
     /// Không bao giờ chạy với dữ liệu mẫu hay <paramref name="legacyDevices"/> (thiết bị mẫu có IP thật; thiết bị CMS cũ đang được CMS cũ kết nối — chốt C1).
@@ -85,7 +86,8 @@ internal sealed class DemoEnvironment : IDisposable
         IRuleStore? ruleStore = null,
         IContactStore? contactStore = null,
         MapStores? mapStores = null,
-        bool deviceGateway = false)
+        bool deviceGateway = false,
+        IArmStateStore? armStore = null)
     {
         time ??= TimeProvider.System;
         var runGateway = deviceGateway && deviceStore is not null && legacyDevices is null;
@@ -110,17 +112,20 @@ internal sealed class DemoEnvironment : IDisposable
                 ruleStore ??= DemoRules.CreateStore(devices, cameras, sampleContacts);
             }
 
-            // Bản đồ mẫu cũng vậy
+            // Bản đồ mẫu, ARM mẫu cũng vậy
             if (deviceStore is null)
             {
                 mapStores ??= DemoMaps.CreateStores(devices, cameras);
+                armStore ??= DemoArms.CreateStore(devices, time);
             }
         }
 
         var alarms = new AlarmCatalogs(
             ruleStore, contactStore, new DevicePointDirectory(deviceCatalog, DevicesLoaded), new RuleCameraDirectory(cameras),
-            (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
+            (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time,
+            armStore, new DeviceArmSiteDirectory(deviceCatalog, DevicesLoaded));
         devices.RuleUsage = alarms;
+        devices.SiteDeleted = alarms.OnSiteDeletedAsync;
         var maps = new MapCatalogs(mapStores, deviceCatalog, DevicesLoaded, cameras, sites, alarms.Rules,
             (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
         devices.SiteInUseElsewhere = site => cameras.IsSiteInUse(site) || maps.IsSiteInUse(site);
@@ -147,6 +152,7 @@ internal sealed class DemoEnvironment : IDisposable
             Contacts: new ContactCatalog(alarms),
             Rules: new RuleCatalog(alarms, deviceCatalog, DevicesLoaded, cameras),
             Maps: new MapCatalog(maps, alarms, deviceCatalog, DevicesLoaded, cameras),
+            Arms: new ArmControl(alarms.Arms),
             Auth: authFactory?.Invoke(audit, logs) ?? new DemoAdminAuthService(audit),
             Preferences: new JsonUiPreferencesStore(preferencesPath ?? JsonUiPreferencesStore.DefaultFilePath),
             Errors: logs,
