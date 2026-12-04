@@ -36,6 +36,12 @@ internal static class UiTheme
     public static readonly Color StatusTrouble = Color.FromArgb(255, 167, 38);
     public static readonly Color StatusOff = Color.FromArgb(120, 144, 156);
 
+    // Màu số trên ô số (GD-05k, như VMS Pro): tươi hơn màu trạng thái để số nổi bật; chỉ ô số dùng, màu trạng thái các trang khác giữ nguyên
+    public static readonly Color MetricOk = Color.FromArgb(74, 222, 128);
+    public static readonly Color MetricInfo = Color.FromArgb(34, 211, 238);
+    public static readonly Color MetricAlarm = Color.FromArgb(248, 113, 113);
+    public static readonly Color MetricTrouble = Color.FromArgb(251, 191, 36);
+
     public static readonly Color DemoBadgeBackground = StatusTrouble;
     public static readonly Color DemoBadgeText = Color.FromArgb(62, 39, 35);
 

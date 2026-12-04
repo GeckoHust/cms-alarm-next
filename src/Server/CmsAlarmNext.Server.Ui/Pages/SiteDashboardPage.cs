@@ -118,16 +118,12 @@ internal sealed class SiteDashboardPage : PageForm
         }
 
         // ── Ô số: kết nối, mất kết nối, chưa rõ (tách riêng — chưa rõ không phải mất kết nối), camera, đang báo
-        var tiles = new TableLayoutPanel { Name = "dashboardTiles", Dock = DockStyle.Top, Height = 98, ColumnCount = 5, RowCount = 1, BackColor = UiTheme.PageBackground, MinimumSize = new Size(740, 0) };
+        var tiles = new StatTileRow { Name = "dashboardTiles", Dock = DockStyle.Top, MinimumSize = new Size(740, 0) };
         _devicesTile = AddTile(tiles, "tileDevices", "Tile_DevicesOnline");
         _lostTile = AddTile(tiles, "tileDevicesLost", "Tile_DevicesLost");
         _unknownTile = AddTile(tiles, "tileDevicesUnknown", "Tile_DevicesUnknown");
         _camerasTile = AddTile(tiles, "tileCameras", "Tile_CamerasOnline");
         _alarmsTile = AddTile(tiles, "tileAlarms", "Tile_Alarms");
-        for (var i = 0; i < 5; i++)
-        {
-            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 5));
-        }
 
         // ── Hai danh sách: giãn hết phần còn lại của trang
         _problemTitle = SectionTitle();
@@ -353,11 +349,11 @@ internal sealed class SiteDashboardPage : PageForm
         _armButton.Enabled = _context.Services.Arms.IsLoaded && summary.Arm != ArmState.Armed;
         _disarmButton.Enabled = _context.Services.Arms.IsLoaded && summary.Arm != ArmState.Disarmed;
 
-        _devicesTile.Value.Text = Ratio(summary.Devices);
-        SetCount(_lostTile.Value, summary.Devices?.Disconnected, UiTheme.StatusAlarm);
-        SetCount(_unknownTile.Value, summary.Devices?.Unknown, UiTheme.StatusTrouble);
-        _camerasTile.Value.Text = Ratio(summary.Cameras);
-        SetCount(_alarmsTile.Value, summary.Alarms, UiTheme.StatusAlarm);
+        _devicesTile.ShowRatio(summary.Devices);
+        _lostTile.ShowCount(summary.Devices?.Disconnected, UiTheme.MetricAlarm);
+        _unknownTile.ShowCount(summary.Devices?.Unknown, UiTheme.MetricTrouble);
+        _camerasTile.ShowRatio(summary.Cameras);
+        _alarmsTile.ShowCount(summary.Alarms, UiTheme.MetricAlarm);
         ShowShortcutCounts(summary);
 
         var devices = SiteData.TryRead(_context.Services.Devices.GetDevices) ?? [];
@@ -478,19 +474,10 @@ internal sealed class SiteDashboardPage : PageForm
         };
     }
 
-    private static string Ratio(ConnectionCounts? counts) =>
-        counts is null ? "—" : UiText.Format("SiteCard_Ratio", UiFormat.Number(counts.Connected), UiFormat.Number(counts.Active));
-
-    private static void SetCount(Label label, int? value, Color whenPositive)
-    {
-        label.Text = value is { } v ? UiFormat.Number(v) : "—";
-        label.ForeColor = value > 0 ? whenPositive : UiTheme.TextPrimary;
-    }
-
-    private StatTile AddTile(TableLayoutPanel tiles, string name, string captionKey)
+    private StatTile AddTile(StatTileRow tiles, string name, string captionKey)
     {
         var tile = new StatTile(name, captionKey);
-        tiles.Controls.Add(tile, _tiles.Count, 0);
+        tiles.Add(tile);
         _tiles.Add(tile);
         return tile;
     }

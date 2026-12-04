@@ -81,21 +81,13 @@ internal sealed class OverviewPage : PageForm
         header.Controls.Add(_subtitle);
 
         // ── Hàng ô số
-        var tiles = new TableLayoutPanel
-        {
-            Name = "overviewTiles", Dock = DockStyle.Top, Height = 98, ColumnCount = 6, RowCount = 1, BackColor = UiTheme.PageBackground,
-            MinimumSize = new Size(740, 0),
-        };
+        var tiles = new StatTileRow { Name = "overviewTiles", Dock = DockStyle.Top, MinimumSize = new Size(740, 0) };
         _sitesTile = AddTile(tiles, "tileSites", "Tile_Sites");
         _devicesTile = AddTile(tiles, "tileDevices", "Tile_DevicesOnline");
         _devicesLostTile = AddTile(tiles, "tileDevicesLost", "Tile_DevicesLost");
         _camerasTile = AddTile(tiles, "tileCameras", "Tile_CamerasOnline");
         _alarmsTile = AddTile(tiles, "tileAlarms", "Tile_Alarms");
         _troublesTile = AddTile(tiles, "tileTroubles", "Tile_Troubles");
-        foreach (var _ in _tiles)
-        {
-            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6));
-        }
 
         // ── Máy chủ CMS
         _serverTitle = new Label
@@ -223,15 +215,8 @@ internal sealed class OverviewPage : PageForm
         _desktopClients.Text = snapshot.Clients is { } clients ? UiFormat.Number(clients.DesktopClients) : "—";
         _webClients.Text = snapshot.Clients is { } web ? UiFormat.Number(web.WebClients) : "—";
 
-        if (snapshot.Troubles is { } troubles)
-        {
-            SetCount(_troublesTile.Value, troubles.Unacknowledged, UiTheme.StatusTrouble);
-        }
-        else
-        {
-            _troublesTile.Value.Text = "—";
-            _troublesTile.Value.ForeColor = UiTheme.TextPrimary;
-        }
+        // Chưa có nguồn sự cố ⇒ "—"
+        _troublesTile.ShowCount(snapshot.Troubles?.Unacknowledged, UiTheme.MetricTrouble);
         RefreshSites();
     }
 
@@ -295,11 +280,10 @@ internal sealed class OverviewPage : PageForm
     {
         _overview = overview;
         _sitesTile.Value.Text = overview.SitesLoaded ? UiFormat.Number(overview.SiteCount) : "—";
-        _devicesTile.Value.Text = Ratio(overview.Devices);
-        _devicesLostTile.Value.Text = overview.Devices is { } d ? UiFormat.Number(d.Disconnected) : "—";
-        _devicesLostTile.Value.ForeColor = overview.Devices?.Disconnected > 0 ? UiTheme.StatusAlarm : UiTheme.TextPrimary;
-        _camerasTile.Value.Text = Ratio(overview.Cameras);
-        SetCount(_alarmsTile.Value, overview.Alarms, UiTheme.StatusAlarm);
+        _devicesTile.ShowRatio(overview.Devices);
+        _devicesLostTile.ShowCount(overview.Devices?.Disconnected, UiTheme.MetricAlarm);
+        _camerasTile.ShowRatio(overview.Cameras);
+        _alarmsTile.ShowCount(overview.Alarms, UiTheme.MetricAlarm);
 
         var cards = _siteCards.Cards.ToList();
         if (cards.Select(c => c.Summary.Selection).SequenceEqual(overview.Sites.Select(s => s.Selection)))
@@ -340,13 +324,10 @@ internal sealed class OverviewPage : PageForm
         _context.Navigate(SiteHomePage);
     }
 
-    private static string Ratio(ConnectionCounts? counts) =>
-        counts is null ? "—" : UiText.Format("SiteCard_Ratio", UiFormat.Number(counts.Connected), UiFormat.Number(counts.Active));
-
-    private StatTile AddTile(TableLayoutPanel tiles, string name, string captionKey)
+    private StatTile AddTile(StatTileRow tiles, string name, string captionKey)
     {
         var tile = new StatTile(name, captionKey);
-        tiles.Controls.Add(tile, _tiles.Count, 0);
+        tiles.Add(tile);
         _tiles.Add(tile);
         return tile;
     }
@@ -388,12 +369,6 @@ internal sealed class OverviewPage : PageForm
         }
 
         DatabaseConfigDialog.ShowAndApply(owner, setup);
-    }
-
-    private static void SetCount(Label label, int value, Color whenPositive)
-    {
-        label.Text = UiFormat.Number(value);
-        label.ForeColor = value > 0 ? whenPositive : UiTheme.TextPrimary;
     }
 
     private InfoCard AddCard(

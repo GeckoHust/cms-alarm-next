@@ -9,7 +9,7 @@ namespace CmsAlarmNext.Server.Ui.Controls;
 /// <summary>Vẽ nền bo góc dùng chung cho ô số và thẻ site.</summary>
 internal static class CardPainter
 {
-    public static void Fill(Graphics g, Control control, Color? stripe = null)
+    public static void Fill(Graphics g, Control control, Color? stripe = null, Color? border = null)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var rect = new Rectangle(0, 0, control.Width - 1, control.Height - 1);
@@ -17,6 +17,13 @@ internal static class CardPainter
         using (var brush = new SolidBrush(UiTheme.CardBackground))
         {
             g.FillPath(brush, path);
+        }
+
+        if (border is { } line)
+        {
+            // Viền mảnh như ô số của VMS Pro: tách ô khỏi nền trang
+            using var pen = new Pen(line);
+            g.DrawPath(pen, path);
         }
 
         if (stripe is { } color)
@@ -51,51 +58,195 @@ internal static class CardPainter
     };
 }
 
-/// <summary>Ô số ở hàng trên trang Tổng quan hệ thống (GD-05c): nhãn nhỏ + số lớn.</summary>
+/// <summary>
+/// Ô số ở hàng trên trang Tổng quan hệ thống / Bảng điều khiển (GD-05c, GD-05k — như ô số của web admin VMS Pro): nhãn nhỏ ở trên, số đậm có màu
+/// ngay dưới, lề trên / dưới gần bằng nhau, viền mảnh. Chiều cao nhãn và vị trí ô do <see cref="StatTileRow"/> đặt để số các ô cùng hàng thẳng hàng.
+/// </summary>
 internal sealed class StatTile : Panel
 {
-    private static readonly Font ValueFont = new("Segoe UI Semibold", 16F, FontStyle.Regular, GraphicsUnit.Point);
+    // Đơn vị logic (96 DPI)
+    private const int PadLeft = 14;
+    private const int PadTop = 12;
+    private const int PadRight = 10;
+    private const int PadBottom = 10;
+    private const int CaptionGap = 2;
+
+    // Cỡ số: lớn nhất vừa bề ngang ô (6 ô ở cửa sổ 1024 px không đủ chỗ cho "116 / 116" cỡ 16) — thu nhỏ thay vì cắt "…"
+    private static readonly Font[] ValueFonts = [.. new[] { 16F, 14F, 12F, 10F }.Select(size => new Font("Segoe UI", size, FontStyle.Bold, GraphicsUnit.Point))];
+    private static readonly Color BorderColor = Color.FromArgb(84, 84, 84);
     private readonly string _captionKey;
     private readonly Label _caption;
+    private int _captionHeight;
 
     public StatTile(string name, string captionKey)
     {
         Name = name;
         _captionKey = captionKey;
         DoubleBuffered = true;
-        Dock = DockStyle.Fill;
-        Margin = new Padding(6);
-        Padding = new Padding(14, 8, 8, 6);
+        Margin = Padding.Empty;
         BackColor = UiTheme.PageBackground;
         _caption = new Label
         {
-            // Hai dòng: cửa sổ 1024 px chia 6 ô còn ~90 px / nhãn
-            Dock = DockStyle.Top, AutoSize = false, Height = 36, AutoEllipsis = false, UseMnemonic = false,
+            Name = name + "Caption", AutoSize = false, AutoEllipsis = false, UseMnemonic = false,
             ForeColor = UiTheme.TextSecondary, BackColor = UiTheme.CardBackground,
         };
         Value = new Label
         {
-            Name = name + "Value", Dock = DockStyle.Fill, AutoSize = false, AutoEllipsis = true, UseMnemonic = false, Text = "—",
-            Font = ValueFont, ForeColor = UiTheme.TextPrimary, BackColor = UiTheme.CardBackground, TextAlign = ContentAlignment.BottomLeft,
+            Name = name + "Value", AutoSize = false, AutoEllipsis = true, UseMnemonic = false, Text = "—",
+            Font = ValueFonts[0], ForeColor = UiTheme.TextPrimary, BackColor = UiTheme.CardBackground, TextAlign = ContentAlignment.MiddleLeft,
         };
+        // Trang có chỗ gán thẳng Value.Text (số site) ⇒ chọn cỡ theo sự kiện đổi chữ
+        Value.TextChanged += (_, _) => FitValue();
         Controls.Add(Value);
         Controls.Add(_caption);
     }
 
     public Label Value { get; }
 
-    public void Localize() => _caption.Text = UiText.Get(_captionKey);
+    /// <summary>Chiều cao nhãn do hàng ô số đặt (nhãn cần nhiều dòng nhất trong hàng); 0 = tự đo.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal int CaptionHeight
+    {
+        get => _captionHeight;
+        set
+        {
+            if (_captionHeight != value)
+            {
+                _captionHeight = value;
+                PerformLayout();
+            }
+        }
+    }
+
+    /// <summary>Chiều cao một dòng số (theo cỡ lớn nhất — ô không đổi cao khi số thu nhỏ).</summary>
+    private static int ValueHeight => TextRenderer.MeasureText("0", ValueFonts[0]).Height;
+
+    /// <summary>Chiều cao nhãn cần khi ô rộng <paramref name="tileWidth"/> (xuống dòng theo từ, không cắt chữ).</summary>
+    internal int MeasureCaption(int tileWidth)
+    {
+        var width = Math.Max(1, tileWidth - LogicalToDeviceUnits(PadLeft) - LogicalToDeviceUnits(PadRight));
+        var text = _caption.Text.Length > 0 ? _caption.Text : " ";
+        return TextRenderer.MeasureText(text, _caption.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak).Height;
+    }
+
+    /// <summary>Chiều cao ô khi nhãn cao <paramref name="captionHeight"/>.</summary>
+    internal int HeightFor(int captionHeight) =>
+        LogicalToDeviceUnits(PadTop) + captionHeight + LogicalToDeviceUnits(CaptionGap) + ValueHeight + LogicalToDeviceUnits(PadBottom);
+
+    public void Localize()
+    {
+        _caption.Text = UiText.Get(_captionKey);
+        // Nhãn đổi số dòng theo ngôn ngữ ⇒ hàng tính lại chiều cao
+        Parent?.PerformLayout();
+    }
+
+    /// <summary>Số đếm: chưa rõ ⇒ "—"; 0 ⇒ trắng; &gt; 0 ⇒ <paramref name="whenPositive"/>.</summary>
+    public void ShowCount(int? value, Color whenPositive)
+    {
+        Value.Text = value is { } v ? UiFormat.Number(v) : "—";
+        Value.ForeColor = value > 0 ? whenPositive : UiTheme.TextPrimary;
+    }
+
+    /// <summary>
+    /// Tỉ lệ kết nối "đang kết nối / đang bật": chưa rõ ⇒ "—"; không có đối tượng nào bật ⇒ trắng; đủ ⇒ xanh lá; thiếu ⇒ xanh lơ (thông tin —
+    /// mất kết nối / chưa rõ đã có ô đỏ / vàng riêng).
+    /// </summary>
+    public void ShowRatio(ConnectionCounts? counts)
+    {
+        if (counts is null)
+        {
+            Value.Text = "—";
+            Value.ForeColor = UiTheme.TextPrimary;
+            return;
+        }
+
+        Value.Text = UiText.Format("SiteCard_Ratio", UiFormat.Number(counts.Connected), UiFormat.Number(counts.Active));
+        Value.ForeColor = counts.Active <= 0 ? UiTheme.TextPrimary : counts.Connected >= counts.Active ? UiTheme.MetricOk : UiTheme.MetricInfo;
+    }
+
+    protected override void OnLayout(LayoutEventArgs levent)
+    {
+        base.OnLayout(levent);
+        var left = LogicalToDeviceUnits(PadLeft);
+        var width = Math.Max(1, ClientSize.Width - left - LogicalToDeviceUnits(PadRight));
+        var captionHeight = _captionHeight > 0 ? _captionHeight : MeasureCaption(ClientSize.Width);
+        _caption.SetBounds(left, LogicalToDeviceUnits(PadTop), width, captionHeight);
+        Value.SetBounds(left, _caption.Bottom + LogicalToDeviceUnits(CaptionGap), width, ValueHeight);
+        FitValue();
+    }
+
+    /// <summary>Cỡ số lớn nhất vừa bề ngang; không cỡ nào vừa thì dùng cỡ nhỏ nhất (còn "…").</summary>
+    private void FitValue()
+    {
+        var width = Value.Width;
+        var font = ValueFonts.FirstOrDefault(f => TextRenderer.MeasureText(Value.Text, f).Width <= width) ?? ValueFonts[^1];
+        if (!ReferenceEquals(Value.Font, font))
+        {
+            Value.Font = font;
+        }
+    }
 
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        CardPainter.Fill(e.Graphics, this);
+        CardPainter.Fill(e.Graphics, this, border: BorderColor);
     }
 
     protected override void OnResize(EventArgs eventargs)
     {
         base.OnResize(eventargs);
         Invalidate();
+    }
+}
+
+/// <summary>
+/// Hàng ô số (GD-05k): chia đều bề ngang, khe 12 px; chiều cao nhãn = nhãn cần nhiều dòng nhất ở bề rộng hiện tại ⇒ số các ô thẳng hàng, nhãn xuống
+/// dòng ở cửa sổ hẹp không bị cắt, cửa sổ rộng thì ô thấp lại. Tự đặt chiều cao bằng nội dung (như <see cref="SiteCardPanel"/>).
+/// </summary>
+internal sealed class StatTileRow : Panel
+{
+    // Đơn vị logic: lề quanh hàng (thẳng lề với lối tắt / danh sách) và khe giữa các ô
+    private const int Edge = 6;
+    private const int Gap = 12;
+
+    public StatTileRow()
+    {
+        BackColor = UiTheme.PageBackground;
+    }
+
+    public IEnumerable<StatTile> Tiles => Controls.OfType<StatTile>();
+
+    public void Add(StatTile tile) => Controls.Add(tile);
+
+    protected override void OnLayout(LayoutEventArgs levent)
+    {
+        base.OnLayout(levent);
+        var tiles = Tiles.ToArray();
+        var edge = LogicalToDeviceUnits(Edge);
+        var height = 2 * edge;
+        if (tiles.Length > 0)
+        {
+            var gap = LogicalToDeviceUnits(Gap);
+            var width = Math.Max(0, ClientSize.Width - 2 * edge);
+            var tileWidth = Math.Max(1, (width - (tiles.Length - 1) * gap) / tiles.Length);
+            var captionHeight = tiles.Max(t => t.MeasureCaption(tileWidth));
+            var tileHeight = tiles.Max(t => t.HeightFor(captionHeight));
+            for (var i = 0; i < tiles.Length; i++)
+            {
+                var x = edge + i * (tileWidth + gap);
+                // Ô cuối nhận phần dư để mép phải thẳng hàng với phần dưới
+                var w = i == tiles.Length - 1 ? Math.Max(1, edge + width - x) : tileWidth;
+                tiles[i].CaptionHeight = captionHeight;
+                tiles[i].SetBounds(x, edge, w, tileHeight);
+            }
+
+            height += tileHeight;
+        }
+
+        if (Height != height)
+        {
+            Height = height;
+        }
     }
 }
 
