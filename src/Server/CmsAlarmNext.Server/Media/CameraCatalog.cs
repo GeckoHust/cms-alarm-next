@@ -78,6 +78,9 @@ internal sealed class CameraCatalog : ICameraCatalog, IAsyncDisposable
     /// <summary>Site còn camera (kể cả đã xoá mềm) ⇒ không xoá được. Đọc ảnh chụp, không lấy khoá — gọi được trong khoá của danh mục thiết bị.</summary>
     internal bool IsSiteInUse(Guid siteId) => _service.State.IsSiteInUse(siteId);
 
+    /// <summary>Toàn bộ danh mục (kể cả bản mã mật khẩu) — công cụ dev LocalSeed chép dữ liệu mẫu sang CSDL.</summary>
+    internal CameraCatalogState State => _service.State;
+
     /// <summary>Nạp danh mục ở nền (lỗi ⇒ ghi log, thử lại giãn dần 5 s → 60 s), bật phần chạy camera trực tiếp và theo dõi trạng thái.</summary>
     public void Start()
     {

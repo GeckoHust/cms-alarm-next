@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="CmsAlarmNext.Server.Ui.Tests" />
+    <InternalsVisibleTo Include="CmsAlarmNext.LocalSeed" />
   </ItemGroup>
 
   <ItemGroup>

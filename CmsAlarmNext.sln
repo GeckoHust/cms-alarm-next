@@ -43,6 +43,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CmsAlarmNext.DeviceProbe", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CmsAlarmNext.DeviceGateway.Tests", "tests\CmsAlarmNext.DeviceGateway.Tests\CmsAlarmNext.DeviceGateway.Tests.csproj", "{87522A9C-89DD-4CEE-91DF-6DB0339090C7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CmsAlarmNext.LocalSeed", "src\Tools\CmsAlarmNext.LocalSeed\CmsAlarmNext.LocalSeed.csproj", "{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -221,6 +223,18 @@ Global
 		{87522A9C-89DD-4CEE-91DF-6DB0339090C7}.Release|x64.Build.0 = Release|Any CPU
 		{87522A9C-89DD-4CEE-91DF-6DB0339090C7}.Release|x86.ActiveCfg = Release|Any CPU
 		{87522A9C-89DD-4CEE-91DF-6DB0339090C7}.Release|x86.Build.0 = Release|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Debug|x64.Build.0 = Debug|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Debug|x86.Build.0 = Debug|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Release|x64.ActiveCfg = Release|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Release|x64.Build.0 = Release|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Release|x86.ActiveCfg = Release|Any CPU
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -244,5 +258,6 @@ Global
 		{DCB6FCB8-FF92-AC57-0842-1F72A354D6B1} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{E35588A0-9588-48D6-85A2-45FFAB3352D0} = {DCB6FCB8-FF92-AC57-0842-1F72A354D6B1}
 		{87522A9C-89DD-4CEE-91DF-6DB0339090C7} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{6359EF9A-F03D-429F-BFF4-C9EDCB702EBF} = {DCB6FCB8-FF92-AC57-0842-1F72A354D6B1}
 	EndGlobalSection
 EndGlobal
