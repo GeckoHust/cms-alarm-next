@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CmsAlarmNext.Client.Sdk.Contracts;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CmsAlarmNext.Desktop.Presentation.Operator;
 
@@ -92,6 +93,16 @@ public sealed partial class SiteListViewModel : ObservableObject
 
     public string CountText => DisplayFormat.Format(_localizer, "Sites_Count", Items.Count, _all.Count);
 
+    /// <summary>Vùng Site đang mở; false = thu gọn thành dải hẹp. Mặc định mở, không lưu giữa các lần đăng nhập (TB-15 Q2).</summary>
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; } = true;
+
+    /// <summary>Số site có báo động đang mở — tính trên mọi site, không theo tìm / lọc (hiện trên dải thu gọn).</summary>
+    public int SitesWithAlarms => _all.Count(s => s.HasAlarms);
+
+    /// <summary>Số site có sự cố đang mở — tính trên mọi site, không theo tìm / lọc.</summary>
+    public int SitesWithFaults => _all.Count(s => s.HasFaults);
+
     public void Load(IEnumerable<SiteItemViewModel> sites)
     {
         ArgumentNullException.ThrowIfNull(sites);
@@ -99,8 +110,14 @@ public sealed partial class SiteListViewModel : ObservableObject
             .OrderBy(s => s.IsLocal ? 0 : 1)
             .ThenBy(s => s.Name, NameOrder)
             .ToList();
+        OnPropertyChanged(nameof(SitesWithAlarms));
+        OnPropertyChanged(nameof(SitesWithFaults));
         ApplyFilter();
     }
+
+    /// <summary>Nút « ở đầu vùng / bấm dải thu gọn.</summary>
+    [RelayCommand]
+    private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
     internal void RefreshTexts()
     {

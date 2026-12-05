@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CmsAlarmNext.Client.Sdk.Contracts;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CmsAlarmNext.Desktop.Presentation.Operator;
 
@@ -97,6 +98,13 @@ public sealed partial class AlarmQueueViewModel : ObservableObject
     [ObservableProperty]
     public partial IncidentItemViewModel? Selected { get; set; }
 
+    /// <summary>
+    /// Vùng Hàng đợi đang mở; false = thu gọn thành dải hẹp (vẫn hiện số báo động / sự cố). Mặc định mở, không lưu giữa các lần
+    /// đăng nhập; báo động mới không tự mở lại (TB-15 Q2, Q3).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; } = true;
+
     public int AlarmCount => _alarms.Count;
 
     public int FaultCount => _faults.Count;
@@ -140,6 +148,10 @@ public sealed partial class AlarmQueueViewModel : ObservableObject
         ShowFaults = target.Kind == IncidentKind.Fault;
         Selected = target;
     }
+
+    /// <summary>Nút » ở đầu vùng / bấm dải thu gọn.</summary>
+    [RelayCommand]
+    private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
     internal void RefreshTexts()
     {

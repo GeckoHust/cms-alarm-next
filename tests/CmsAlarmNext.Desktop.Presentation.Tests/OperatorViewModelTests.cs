@@ -311,6 +311,50 @@ public class OperatorViewModelTests
     }
 
     [Fact]
+    public void Site_and_queue_panes_start_expanded_and_toggle()
+    {
+        // Mỗi lần vào màn trực ban (ViewModel mới) hai vùng đều mở — không nhớ trạng thái thu gọn (TB-15 Q2).
+        using var vm = Create();
+        var raised = new List<string?>();
+        vm.Queue.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        Assert.True(vm.Sites.IsExpanded);
+        Assert.True(vm.Queue.IsExpanded);
+
+        vm.Sites.ToggleExpandedCommand.Execute(null);
+        vm.Queue.ToggleExpandedCommand.Execute(null);
+
+        Assert.False(vm.Sites.IsExpanded);
+        Assert.False(vm.Queue.IsExpanded);
+        Assert.Contains(nameof(AlarmQueueViewModel.IsExpanded), raised);
+
+        vm.Sites.ToggleExpandedCommand.Execute(null);
+
+        Assert.True(vm.Sites.IsExpanded);
+        Assert.False(vm.Queue.IsExpanded);
+    }
+
+    [Fact]
+    public async Task Collapsed_rail_counts_sites_with_open_incidents_regardless_of_filter()
+    {
+        using var vm = await LoadedAsync();
+        var incidents = SampleWorld.Create(StaticMonitorFeed.Now).OpenIncidents;
+        var withAlarms = incidents.Where(i => i.Kind == IncidentKind.Alarm).Select(i => i.Site).Distinct().Count();
+        var withFaults = incidents.Where(i => i.Kind == IncidentKind.Fault).Select(i => i.Site).Distinct().Count();
+        Assert.True(withAlarms > 1);
+        Assert.True(withFaults > 0);
+
+        Assert.Equal(withAlarms, vm.Sites.SitesWithAlarms);
+        Assert.Equal(withFaults, vm.Sites.SitesWithFaults);
+
+        vm.Sites.SearchText = "cau giay";
+        vm.Sites.OnlyWithAlarms = true;
+
+        Assert.Equal(withAlarms, vm.Sites.SitesWithAlarms);
+        Assert.Equal(withFaults, vm.Sites.SitesWithFaults);
+    }
+
+    [Fact]
     public void Dispose_unsubscribes_from_localizer()
     {
         var vm = Create();

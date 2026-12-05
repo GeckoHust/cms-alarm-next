@@ -212,6 +212,15 @@
   <data name="Queue_Empty" xml:space="preserve">
     <value>Không có vụ nào.</value>
   </data>
+  <data name="Pane_Collapse" xml:space="preserve">
+    <value>Thu gọn</value>
+  </data>
+  <data name="Pane_Expand" xml:space="preserve">
+    <value>Mở rộng</value>
+  </data>
+  <data name="Queue_Title" xml:space="preserve">
+    <value>Hàng đợi</value>
+  </data>
   <data name="Action_Acknowledge" xml:space="preserve">
     <value>Nhận</value>
   </data>
