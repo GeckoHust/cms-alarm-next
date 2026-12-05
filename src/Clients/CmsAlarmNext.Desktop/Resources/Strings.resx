@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainWindow_Title" xml:space="preserve">
+    <value>CMS Alarm Next</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Đăng nhập</value>
+  </data>
+  <data name="Login_ServerAddress" xml:space="preserve">
+    <value>Địa chỉ Server</value>
+  </data>
+  <data name="Login_ServerAddress_Hint" xml:space="preserve">
+    <value>Ví dụ: 192.168.1.10:5080</value>
+  </data>
+  <data name="Login_UserName" xml:space="preserve">
+    <value>Tên đăng nhập</value>
+  </data>
+  <data name="Login_Password" xml:space="preserve">
+    <value>Mật khẩu</value>
+  </data>
+  <data name="Login_Submit" xml:space="preserve">
+    <value>Đăng nhập</value>
+  </data>
+  <data name="Login_FakeApiNotice" xml:space="preserve">
+    <value>Chế độ thử: đăng nhập GIẢ, không kết nối Server thật. Mọi tên / mật khẩu đều vào được.</value>
+  </data>
+  <data name="Login_Error_ServerAddress" xml:space="preserve">
+    <value>Địa chỉ Server không hợp lệ (http:// hoặc https://, có tên máy hoặc IP).</value>
+  </data>
+  <data name="Login_Error_Required" xml:space="preserve">
+    <value>Nhập tên đăng nhập và mật khẩu.</value>
+  </data>
+  <data name="Login_Error_InvalidCredentials" xml:space="preserve">
+    <value>Tên đăng nhập hoặc mật khẩu không đúng.</value>
+  </data>
+  <data name="Login_Error_ServerUnavailable" xml:space="preserve">
+    <value>Không liên lạc được Server. Kiểm tra mạng rồi thử lại.</value>
+  </data>
+  <data name="Login_Error_NotSupported" xml:space="preserve">
+    <value>Server chưa hỗ trợ đăng nhập.</value>
+  </data>
+  <data name="Shell_Logout" xml:space="preserve">
+    <value>Đăng xuất</value>
+  </data>
+  <data name="Shell_FakeBanner" xml:space="preserve">
+    <value>DỮ LIỆU GIẢ — chế độ thử, không kết nối Server thật. Không dùng để trực ban.</value>
+  </data>
+  <data name="Shell_Demo" xml:space="preserve">
+    <value>DEMO</value>
+  </data>
+  <data name="Server_Status_Unknown" xml:space="preserve">
+    <value>Server: đang kiểm tra…</value>
+  </data>
+  <data name="Server_Status_Online" xml:space="preserve">
+    <value>Server: đã kết nối</value>
+  </data>
+  <data name="Server_Status_Offline" xml:space="preserve">
+    <value>Server: mất kết nối</value>
+  </data>
+  <data name="Error_Unexpected_Title" xml:space="preserve">
+    <value>Lỗi</value>
+  </data>
+  <data name="Error_Unexpected_Message" xml:space="preserve">
+    <value>Đã xảy ra lỗi không mong đợi. Chi tiết đã được ghi vào log.
+
+{0}</value>
+  </data>
+  <data name="Operator_NewAlarms" xml:space="preserve">
+    <value>{0} báo động mới</value>
+  </data>
+  <data name="Operator_Mute" xml:space="preserve">
+    <value>Tắt tiếng</value>
+  </data>
+  <data name="Operator_History" xml:space="preserve">
+    <value>Tra cứu</value>
+  </data>
+  <data name="Operator_ComingSoon" xml:space="preserve">
+    <value>Sắp có</value>
+  </data>
+  <data name="Operator_Loading" xml:space="preserve">
+    <value>Đang tải dữ liệu trực ban…</value>
+  </data>
+  <data name="Operator_Error_Load" xml:space="preserve">
+    <value>Không tải được dữ liệu trực ban. Chi tiết trong log.</value>
+  </data>
+  <data name="Operator_Error_NotSupported" xml:space="preserve">
+    <value>Server chưa hỗ trợ màn trực ban (chưa có API).</value>
+  </data>
+  <data name="Sites_Title" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Sites_Search" xml:space="preserve">
+    <value>Tìm site (không cần dấu)</value>
+  </data>
+  <data name="Sites_OnlyWithAlarms" xml:space="preserve">
+    <value>Chỉ site có báo động</value>
+  </data>
+  <data name="Sites_Count" xml:space="preserve">
+    <value>{0} / {1} site</value>
+  </data>
+  <data name="Sites_Empty" xml:space="preserve">
+    <value>Không có site phù hợp.</value>
+  </data>
+  <data name="Arm_Armed" xml:space="preserve">
+    <value>ARM</value>
+  </data>
+  <data name="Arm_Disarmed" xml:space="preserve">
+    <value>DISARM</value>
+  </data>
+  <data name="Arm_Unknown" xml:space="preserve">
+    <value>Không rõ</value>
+  </data>
+  <data name="Link_Online" xml:space="preserve">
+    <value>Đã kết nối</value>
+  </data>
+  <data name="Link_Degraded" xml:space="preserve">
+    <value>Mất một phần</value>
+  </data>
+  <data name="Link_Offline" xml:space="preserve">
+    <value>Mất kết nối</value>
+  </data>
+  <data name="Link_Unknown" xml:space="preserve">
+    <value>Không rõ</value>
+  </data>
+  <data name="Center_Map" xml:space="preserve">
+    <value>Bản đồ</value>
+  </data>
+  <data name="Center_Incident" xml:space="preserve">
+    <value>Vụ báo động</value>
+  </data>
+  <data name="Center_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Map_Placeholder_Title" xml:space="preserve">
+    <value>Bản đồ trực ban</value>
+  </data>
+  <data name="Map_Placeholder_Text" xml:space="preserve">
+    <value>Vẽ bản đồ (trạng thái sống, nhấp nháy điểm báo động, tự chuyển bản đồ) làm ở phiếu TB-09, TB-10.</value>
+  </data>
+  <data name="Map_ActivePoints" xml:space="preserve">
+    <value>điểm đang báo động / sự cố</value>
+  </data>
+  <data name="Incident_None" xml:space="preserve">
+    <value>Chọn một vụ trong hàng đợi bên phải để xem chi tiết.</value>
+  </data>
+  <data name="Incident_State_New" xml:space="preserve">
+    <value>Mới</value>
+  </data>
+  <data name="Incident_State_Acknowledged" xml:space="preserve">
+    <value>Đã nhận</value>
+  </data>
+  <data name="Incident_State_Closed" xml:space="preserve">
+    <value>Đã đóng</value>
+  </data>
+  <data name="Incident_Kind_Alarm" xml:space="preserve">
+    <value>Báo động</value>
+  </data>
+  <data name="Incident_Kind_Fault" xml:space="preserve">
+    <value>Sự cố</value>
+  </data>
+  <data name="Incident_OwnerFormat" xml:space="preserve">
+    <value>Đã nhận: {0}</value>
+  </data>
+  <data name="Incident_Field_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Incident_Field_Source" xml:space="preserve">
+    <value>Điểm / thiết bị</value>
+  </data>
+  <data name="Incident_Field_Event" xml:space="preserve">
+    <value>Sự kiện</value>
+  </data>
+  <data name="Incident_Field_Priority" xml:space="preserve">
+    <value>Ưu tiên</value>
+  </data>
+  <data name="Incident_Field_RaisedAt" xml:space="preserve">
+    <value>Bắt đầu</value>
+  </data>
+  <data name="Incident_Field_LastEvent" xml:space="preserve">
+    <value>Sự kiện gần nhất</value>
+  </data>
+  <data name="Incident_Field_Occurrences" xml:space="preserve">
+    <value>Số lần</value>
+  </data>
+  <data name="Incident_Field_State" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="Incident_Timeline" xml:space="preserve">
+    <value>Diễn biến</value>
+  </data>
+  <data name="Queue_Alarms" xml:space="preserve">
+    <value>Báo động</value>
+  </data>
+  <data name="Queue_Faults" xml:space="preserve">
+    <value>Sự cố</value>
+  </data>
+  <data name="Queue_Empty" xml:space="preserve">
+    <value>Không có vụ nào.</value>
+  </data>
+  <data name="Action_Acknowledge" xml:space="preserve">
+    <value>Nhận</value>
+  </data>
+  <data name="Action_Return" xml:space="preserve">
+    <value>Trả</value>
+  </data>
+  <data name="Action_Close" xml:space="preserve">
+    <value>Đóng vụ</value>
+  </data>
+  <data name="Action_Arm" xml:space="preserve">
+    <value>ARM</value>
+  </data>
+  <data name="Action_Disarm" xml:space="preserve">
+    <value>DISARM</value>
+  </data>
+  <data name="Site_None" xml:space="preserve">
+    <value>Chọn một site bên trái để xem chi tiết.</value>
+  </data>
+  <data name="Site_Field_Address" xml:space="preserve">
+    <value>Địa chỉ</value>
+  </data>
+  <data name="Site_Field_Arm" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="Site_Field_Link" xml:space="preserve">
+    <value>Kết nối</value>
+  </data>
+  <data name="Site_OpenIncidents" xml:space="preserve">
+    <value>Vụ đang mở</value>
+  </data>
+  <data name="Site_Devices" xml:space="preserve">
+    <value>Thiết bị</value>
+  </data>
+  <data name="Site_NoDevices" xml:space="preserve">
+    <value>Site chưa có thiết bị.</value>
+  </data>
+  <data name="Site_RecentEvents" xml:space="preserve">
+    <value>Sự kiện gần đây</value>
+  </data>
+  <data name="Site_ArmChanged" xml:space="preserve">
+    <value>{0} lúc {1} bởi {2}</value>
+  </data>
+  <data name="Log_Title" xml:space="preserve">
+    <value>Nhật ký sự kiện</value>
+  </data>
+  <data name="Log_Collapse" xml:space="preserve">
+    <value>Thu gọn</value>
+  </data>
+  <data name="Log_Expand" xml:space="preserve">
+    <value>Mở rộng</value>
+  </data>
+  <data name="Log_Col_Time" xml:space="preserve">
+    <value>Thời gian</value>
+  </data>
+  <data name="Log_Col_Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="Log_Col_Source" xml:space="preserve">
+    <value>Điểm / thiết bị</value>
+  </data>
+  <data name="Log_Col_Event" xml:space="preserve">
+    <value>Sự kiện</value>
+  </data>
+  <data name="Log_Col_Actor" xml:space="preserve">
+    <value>Người thao tác</value>
+  </data>
+  <data name="Event_alarm" xml:space="preserve">
+    <value>Báo động</value>
+  </data>
+  <data name="Event_restore" xml:space="preserve">
+    <value>Trở về bình thường</value>
+  </data>
+  <data name="Event_link_lost" xml:space="preserve">
+    <value>Mất kết nối</value>
+  </data>
+  <data name="Event_link_restored" xml:space="preserve">
+    <value>Có kết nối lại</value>
+  </data>
+  <data name="Event_armed" xml:space="preserve">
+    <value>ARM</value>
+  </data>
+  <data name="Event_disarmed" xml:space="preserve">
+    <value>DISARM</value>
+  </data>
+  <data name="Event_acknowledged" xml:space="preserve">
+    <value>Nhận vụ</value>
+  </data>
+  <data name="Event_returned" xml:space="preserve">
+    <value>Trả vụ</value>
+  </data>
+  <data name="Event_closed" xml:space="preserve">
+    <value>Đóng vụ</value>
+  </data>
+  <data name="Event_tamper" xml:space="preserve">
+    <value>Phá hoại</value>
+  </data>
+  <data name="Event_ByFormat" xml:space="preserve">
+    <value>bởi {0}</value>
+  </data>
+</root>

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hợp đồng client ↔ Server (REST + SignalR). Hiện là hợp đồng TẠM viết tay theo thiết kế G1-A6; sẽ thay bằng client sinh từ OpenAPI.
+       Chỉ đi qua API, không chạm CSDL. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+</Project>

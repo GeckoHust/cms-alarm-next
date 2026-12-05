@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test ViewModel client trực ban — không cần WPF. Tham chiếu Sdk.Fake để chạy kịch bản với dữ liệu mẫu. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>CmsAlarmNext.Desktop.Presentation.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Clients\CmsAlarmNext.Desktop.Presentation\CmsAlarmNext.Desktop.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Clients\CmsAlarmNext.Client.Sdk.Fake\CmsAlarmNext.Client.Sdk.Fake.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

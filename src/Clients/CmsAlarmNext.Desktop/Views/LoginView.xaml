@@ -1,0 +1,48 @@
+<UserControl x:Class="CmsAlarmNext.Desktop.Views.LoginView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:CmsAlarmNext.Desktop.Presentation;assembly=CmsAlarmNext.Desktop.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:LoginViewModel}">
+    <ui:Card Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <!-- Đặt bề rộng ở nội dung: Width trên ui:Card không giữ được (thẻ co theo nội dung) -->
+        <StackPanel Width="344">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="28" Foreground="{StaticResource StatusOkBrush}" />
+                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="22" FontWeight="SemiBold"
+                           Text="{Binding [Login_Title], Source={StaticResource Loc}}" />
+            </StackPanel>
+
+            <TextBlock Margin="0,0,0,16" TextWrapping="Wrap" Foreground="{StaticResource StatusFaultBrush}"
+                       Visibility="{Binding IsFakeApi, Converter={StaticResource VisibleWhen}}"
+                       Text="{Binding [Login_FakeApiNotice], Source={StaticResource Loc}}" />
+
+            <TextBlock Text="{Binding [Login_ServerAddress], Source={StaticResource Loc}}" />
+            <ui:TextBox Margin="0,4,0,14" Icon="{ui:SymbolIcon Server24}"
+                        PlaceholderText="{Binding [Login_ServerAddress_Hint], Source={StaticResource Loc}}"
+                        Text="{Binding ServerAddress, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="{Binding [Login_UserName], Source={StaticResource Loc}}" />
+            <ui:TextBox x:Name="UserNameBox" Margin="0,4,0,14" Icon="{ui:SymbolIcon Person24}"
+                        Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="{Binding [Login_Password], Source={StaticResource Loc}}" />
+            <PasswordBox x:Name="PasswordBox" Margin="0,4,0,14" PasswordChanged="OnPasswordChanged" />
+
+            <TextBlock Margin="0,0,0,14" TextWrapping="Wrap" Foreground="{StaticResource StatusAlarmBrush}"
+                       Visibility="{Binding HasError, Converter={StaticResource VisibleWhen}}"
+                       Text="{Binding ErrorText}" />
+
+            <Grid>
+                <ui:Button HorizontalAlignment="Stretch" Appearance="Primary" IsDefault="True" Padding="8,8"
+                           Command="{Binding LoginCommand}"
+                           Content="{Binding [Login_Submit], Source={StaticResource Loc}}" />
+                <ui:ProgressRing Width="18" Height="18" Margin="0,0,12,0" HorizontalAlignment="Right" IsIndeterminate="True"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}" />
+            </Grid>
+        </StackPanel>
+    </ui:Card>
+</UserControl>

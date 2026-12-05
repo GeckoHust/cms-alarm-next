@@ -19,6 +19,10 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <!-- Log trong DeviceGateway.Core (DG-01). Cùng bản EF Core 10.0.14 kéo theo — tránh hạ version (NU1605) khi Server tham chiếu cả hai -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
+    <!-- Client WPF trực ban (TB-01): MVVM, host DI + cấu hình (cùng dải 10.0.14), giao diện Fluent. WPF-UI 4.0–4.2.0 bị NuGet đánh dấu lỗi → ghim 4.3.0 -->
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+    <PackageVersion Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- Test -->
