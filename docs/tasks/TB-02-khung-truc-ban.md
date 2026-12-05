@@ -1,6 +1,6 @@
 # TB-02 — Khung màn hình trực ban với dữ liệu mẫu tĩnh (xem được bằng F5) — 2026-12-05
 
-Trạng thái: Chờ kiểm tra (xong mã 2026-12-05, chưa commit — chờ chủ dự án xem F5)
+Trạng thái: Chờ kiểm tra (commit `08b9360` — chờ chủ dự án xem F5 + Codex review)
 Loại: Tính năng (giao diện)
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -46,6 +46,7 @@ Store / luồng realtime / lệnh làm ở TB-03…TB-06; phiếu này chỉ d�
 - F5 (profile Dev): đăng nhập giả → đủ 4 vùng + thanh tiêu đề; tìm / lọc site; chọn vụ → tab Vụ; chọn site → tab Site; thu gọn nhật ký; VI ↔ EN; 150 % DPI nếu kiểm được.
 
 ## Kết quả — người triển khai ghi
+- Commit: `08b9360` (mã TB-01 + TB-02, chung một commit vì cùng sửa `App.xaml.cs`, resx, sln); kế hoạch `d6523bf`.
 - Tệp đã sửa: `Client.Sdk/Contracts/MonitorContracts.cs` (DTO + `DeviceStatusDto`, `MonitorSnapshot`, `EventCodes`), `Client.Sdk/IMonitorFeed.cs`
   (+ `UnsupportedMonitorFeed`, `ServerNotSupportedException`); project mới `Client.Sdk.Fake` (`SampleWorld` 12 site / 14 thiết bị / 20 vụ / 32 sự kiện,
   `SampleMonitorFeed` trễ 400 ms); `Desktop.Presentation/Operator/*` (6 tệp); `Desktop/Views/Operator/OperatorView`, `OperatorHeaderView`; test

@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (HT-01 xong — Codex làm, Claude review; việc tiếp: giao Codex HT-03)
+> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (TB-01, TB-02 commit `08b9360` — chờ chủ dự án xem F5 + Codex review; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -22,12 +22,10 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 ## 2. Trạng thái repo
 
 - Nhánh `main`; **chưa push** — đi trước `origin/main` nhiều commit (chủ dự án tự push).
-- Tệp chưa commit: `src/Server/CmsAlarmNext.Server/Properties/launchSettings.json` — **chủ dự án đang sửa: không commit, không hoàn tác**.
-  Hồ sơ "Server (CSDL cmsnext)" đã thêm `--no-device-gateway` (chủ dự án chọn 2026-12-05: F5 không chạy Device Gateway, tránh treo dưới debugger — DG-02;
+- Hồ sơ F5 "Server (CSDL cmsnext)" có `--no-device-gateway` (chủ dự án commit `3244788`; F5 không chạy Device Gateway, tránh treo dưới debugger — DG-02;
   bật lại khi có thiết bị thật). Đổi mặc định trong `Program.cs` (phương án B): chủ dự án chưa chọn.
 - Worktree `.claude/worktrees/focused-chatelet-cfc8f9` (nhánh `claude/focused-chatelet-cfc8f9`, GD-05b) đã gộp vào `main` (`e3dc243`) — chỉ dọn khi chủ dự án đồng ý.
-- Tài liệu có nhắc nhưng **chưa có trong repo**: `build.ps1`, `tests/CmsAlarmNext.ArchitectureTests` (việc G0-B); `src/Clients/` (WPF — mã G1-B4 chỉ có ở
-  backup `cms-alarm-next.bak-20261121`).
+- Tài liệu có nhắc nhưng **chưa có trong repo**: `build.ps1`, `tests/CmsAlarmNext.ArchitectureTests` (việc G0-B). `src/Clients/` đã có lại (TB-01, `08b9360`).
 - 2026-12-05 tại `6fd9271`: `dotnet build CmsAlarmNext.sln` 0 cảnh báo; `dotnet test CmsAlarmNext.sln` đạt hết (MapView 78, Core 530, Infrastructure 277,
   DeviceGateway 63, Server.Ui 707). Bin Debug / Release thường bị Server của chủ dự án khoá ⇒ dùng `--artifacts-path` (CLAUDE.md, Gotcha 5).
 
@@ -52,7 +50,8 @@ Mẫu khối:
 
 | Việc | Phiếu |
 |---|---|
-| Xem trên cửa sổ thật (F5) | DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05 |
+| Xem trên cửa sổ thật (F5) | DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
+| Trả lời câu hỏi mục 6 kế hoạch client trực ban (âm thanh, mã kết quả đóng vụ, ưu tiên, ARM…) | `Ke-hoach-client-truc-ban.md` |
 | Giao Codex "Làm theo docs/tasks/HT-03-csdl-sao-luu.md" (Claude chạy `codex exec` được nếu chủ dự án bảo) | HT-03 |
 | Duyệt cách xử lý K1–K10 (thiết kế giao diện Luật của Codex) | LCB-05a |
 | Quyết M2 (bố cục cửa sổ chính) | `2026-11-25-mainform-layout.md` |
@@ -67,6 +66,7 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 
 | Nhóm | Phiếu | Commit | Hồ sơ review |
 |---|---|---|---|
+| Client WPF trực ban (`Ke-hoach-client-truc-ban.md`) | TB-01, TB-02 — chưa kiểm 150 % DPI / hai màn hình (TB-13) | `d6523bf`, `08b9360` | chưa tạo |
 | Trang Hệ thống (`Ke-hoach-he-thong.md`) | HT-01 — Codex làm, **Claude đã review** (không cần vòng Codex) | `5b917a1` | `2026-12-05-he-thong-ht01/` |
 | Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 (+ bỏ chữ / nút đăng nhập trong trang ở `5b917a1`) | `d22f038` | chưa tạo |
 | Quản lý theo site (`Ke-hoach-quan-ly-site.md`) | GD-05a…h, GD-05j, GD-05k (GD-05i là công cụ dữ liệu thử, xong) | `922636d` … `7c56117` | chưa tạo |

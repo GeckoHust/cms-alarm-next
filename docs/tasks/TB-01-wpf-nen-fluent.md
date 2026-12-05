@@ -1,6 +1,6 @@
 # TB-01 — Client WPF nền: chuyển G1-B4 từ backup, giao diện Fluent (WPF-UI) — 2026-12-05
 
-Trạng thái: Chờ kiểm tra (xong mã 2026-12-05, chưa commit — chờ chủ dự án xem F5)
+Trạng thái: Chờ kiểm tra (commit `08b9360` — chờ chủ dự án xem F5 + Codex review)
 Loại: Tính năng
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -52,6 +52,7 @@ Mã nền G1-B4 (commit `035d6c4`, 20 test) chỉ còn ở backup `D:\My Project
   đóng mã thoát 0; log không lỗi. Không Development ⇒ không banner, đăng nhập báo "Server chưa hỗ trợ".
 
 ## Kết quả — người triển khai ghi
+- Commit: `08b9360` (mã TB-01 + TB-02, chung một commit vì cùng sửa `App.xaml.cs`, resx, sln); kế hoạch `d6523bf`.
 - Tệp đã sửa: `Directory.Packages.props` (3 gói), `CmsAlarmNext.sln` (5 project, thư mục `src/Clients` + `tests`);
   `Client.Sdk` (`ServerHealthClient` nhận địa chỉ theo lần gọi); `Desktop.Presentation`: `Preferences.cs` (`JsonPreferencesStore`), `ServerEndpoint.cs`,
   `LoginViewModel` (ô địa chỉ Server, chỉ nhớ địa chỉ đã đăng nhập được), `MainViewModel` (trang chính tạo qua factory + `IPageLoad`, nhớ ngôn ngữ);
