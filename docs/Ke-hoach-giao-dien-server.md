@@ -7,7 +7,8 @@
 > nhập / thêm / sửa / xoá thiết bị dễ dàng (mục 5);
 > (6) giao diện Server có **đủ tính năng bản đồ** (xem + sửa) và **ARM / DISARM** được (mục 6, 7) — bản đồ có ở cả Server và WPF;
 > (7) **bỏ Thẻ và đầu đọc thẻ** — gồm cả ARM / DISARM bằng quẹt thẻ (KB-21…24);
-> (8) **Khách hàng, địa điểm, khu vực, vùng nằm trong mục Hệ thống** (tab con), không còn mục menu riêng;
+> (8) **Khách hàng, địa điểm, khu vực, vùng nằm trong mục Hệ thống** (tab con), không còn mục menu riêng —
+> *đã thay (2026-12-05): các mục này nay quản lý theo Site (`Ke-hoach-quan-ly-site.md`); trang Hệ thống theo `Ke-hoach-he-thong.md`*;
 > (9) **bỏ Tích hợp** — MQTT ra hệ thống ngoài, BDTT (SignalR), REST tương thích bản cũ, Bảng LED;
 > (10) bổ sung theo đối chiếu các hãng: loại vùng, ARM toàn phần / chu vi, thường / cưỡng bức, bỏ qua có thời hạn, tách sự cố,
 > giám sát giờ đóng / mở, chế độ thử khu vực, khu vực là đa giác trên bản đồ (mục 6, 7).
@@ -125,7 +126,7 @@ Thứ tự: theo dõi trước (Tổng quan, Bản đồ), sau đó theo trình 
 | 5 | Camera | Camera · Máy chủ VMS Pro · VMS Core — **kế hoạch riêng `Ke-hoach-camera.md`** (2026-11-24: VMS Pro là một loại camera, chọn kênh từ danh sách) | Camera, `frmVmsProImport` | Sửa |
 | 6 | Thông báo | Email (SMTP / Office 365) · SMS (modem GSM, khung giờ, ARM/DISARM bằng tin nhắn) · Zalo OA · **Danh bạ người nhận** (mới — luật chọn người nhận, không gõ lại số ở từng đầu vào như bản cũ) | Tab Email & SMS, tab Zalo | Sửa, Gửi thử |
 | 7 | Người dùng | Người dùng · Vai trò, phạm vi theo khách hàng / địa điểm (cũ chỉ 2 cấp) · Máy trạm đang kết nối (mới) | Quản trị người sử dụng | Mọi thao tác ghi |
-| 8 | Hệ thống | Đơn vị sử dụng · **Khách hàng · Địa điểm · Khu vực · Vùng** (mỗi tab là danh sách có tìm / lọc + khung sửa bên phải + nhập / xuất Excel, cùng kiểu trang Thiết bị, không dùng cây để thêm; vùng có loại vùng + nhãn chu vi / bên trong — mục 6.1; khu vực có trễ vào / trễ ra, lịch hoạt động, chế độ thử — mục 6) · Mạng, cổng (vai trò bật / tắt) · CSDL, sao lưu (tự động, sao lưu ngay, khôi phục) · Dọn dữ liệu (giữ N ngày, ngưỡng ổ đĩa, kèm ảnh / video) · Phiên đăng nhập (tự đăng xuất) | Trạm (Station), tab Đơn vị sử dụng, Cơ sở dữ liệu, Dọn dẹp dữ liệu | Thêm / sửa / xoá; khôi phục CSDL xác nhận hai bước |
+| 8 | Hệ thống | *Đã thay (2026-12-05) bằng `Ke-hoach-he-thong.md`: Đơn vị sử dụng · Bảo mật · Cơ sở dữ liệu · Dọn dữ liệu (sau); khách hàng → vùng quản lý theo Site. Mô tả cũ giữ để đối chiếu:* Đơn vị sử dụng · **Khách hàng · Địa điểm · Khu vực · Vùng** (mỗi tab là danh sách có tìm / lọc + khung sửa bên phải + nhập / xuất Excel, cùng kiểu trang Thiết bị, không dùng cây để thêm; vùng có loại vùng + nhãn chu vi / bên trong — mục 6.1; khu vực có trễ vào / trễ ra, lịch hoạt động, chế độ thử — mục 6) · Mạng, cổng (vai trò bật / tắt) · CSDL, sao lưu (tự động, sao lưu ngay, khôi phục) · Dọn dữ liệu (giữ N ngày, ngưỡng ổ đĩa, kèm ảnh / video) · Phiên đăng nhập (tự đăng xuất) | Trạm (Station), tab Đơn vị sử dụng, Cơ sở dữ liệu, Dọn dẹp dữ liệu | Thêm / sửa / xoá; khôi phục CSDL xác nhận hai bước |
 | 9 | Bản quyền | Thông tin license (số thiết bị / kênh, hạn dùng) · Nhập license | Đăng ký | Nhập |
 | 10 | Nhật ký | Log chương trình trực tiếp (lọc mức, tìm, tạm dừng cuộn) · **Nhật ký thao tác** (ai đổi gì, lúc nào — theo `LogType` cũ: đăng nhập, đổi cấu hình, ARM / DISARM, tắt báo động / bật output thủ công…) · Xuất gói hỗ trợ (D8) | Nhật ký chương trình | Xuất gói |
 
@@ -344,8 +345,8 @@ cảnh báo trong chế độ Sửa, không lỗi khi xem.
 |---|---|---|
 | **GD-01 Khung** | Solution + 3 project; MainForm theo mục 4.1 (theme, drawer + icon, dải trạng thái có ô ARM, thanh trạng thái, khay, X → khay, thoát có xác nhận); `UiText` + đổi VI/EN lúc chạy; `PageForm`; đăng nhập + tự đăng xuất; 11 trang có tiêu đề; trang **Tổng quan** (8 thẻ) và **Nhật ký** đầy đủ với dữ liệu mẫu. **Spike bộ vẽ bản đồ** (mục 7.3, mã spike để ngoài sản phẩm) | Build; test: cặp khoá VI / EN khớp; mọi trang dựng được và sau khi đổi VI / EN không còn chữ là khoá thô; luật phiên + hết giờ; F5 xem ở 100 % và 150 %; số đo spike |
 | **GD-02 Thiết bị** | Mục 5: danh sách, thêm / nhân bản / thêm hàng loạt, sửa hàng loạt, nhập / xuất Excel có xem trước, xoá có ảnh hưởng, tab Kênh + walk test (dữ liệu mẫu đổi trạng thái) | Test: đọc tệp mẫu (VI / EN, thiếu cột, dòng trống, mã trùng trong tệp), áp dụng nguyên khối (một dòng lỗi → không lưu gì), sinh dải IP / mã; lưới 5 000 dòng cuộn không giật; F5 |
-| **GD-03 Khách hàng, địa điểm + Người dùng + ARM / DISARM, vùng, khu vực** | Bốn tab Khách hàng / Địa điểm / Khu vực / Vùng trong trang Hệ thống, danh sách cùng kiểu trang Thiết bị; người dùng / vai trò / phạm vi; mục 6: loại vùng, nút ARM / DISARM, hộp ARM (toàn phần / chu vi, thường / cưỡng bức), bỏ qua có thời hạn + thẻ Vùng đang bỏ qua, thẻ Sự cố, lịch hoạt động + sự kiện chưa ARM đúng giờ / DISARM ngoài giờ, chế độ thử + báo cáo walk test, nhật ký thao tác | Như trên + test trên nguồn mẫu: ARM thường bị từ chối khi còn vùng mở, ARM cưỡng bức bỏ qua rồi DISARM tự gỡ, bỏ qua hết hạn tự gỡ, chưa đăng nhập / thiếu quyền → từ chối |
-| **GD-04 Trang cấu hình còn lại** | Luật báo động, Thông báo, Hệ thống (các tab còn lại), Bản quyền (khung trang + tab con). Camera tách ra CAM-01…07 (`Ke-hoach-camera.md`) | Như trên |
+| **GD-03 Khách hàng, địa điểm + Người dùng + ARM / DISARM, vùng, khu vực** | Bốn tab Khách hàng / Địa điểm / Khu vực / Vùng trong trang Hệ thống (*đã thay: quản lý theo Site, GD-05a…k*), danh sách cùng kiểu trang Thiết bị; người dùng / vai trò / phạm vi; mục 6: loại vùng, nút ARM / DISARM, hộp ARM (toàn phần / chu vi, thường / cưỡng bức), bỏ qua có thời hạn + thẻ Vùng đang bỏ qua, thẻ Sự cố, lịch hoạt động + sự kiện chưa ARM đúng giờ / DISARM ngoài giờ, chế độ thử + báo cáo walk test, nhật ký thao tác | Như trên + test trên nguồn mẫu: ARM thường bị từ chối khi còn vùng mở, ARM cưỡng bức bỏ qua rồi DISARM tự gỡ, bỏ qua hết hạn tự gỡ, chưa đăng nhập / thiếu quyền → từ chối |
+| **GD-04 Trang cấu hình còn lại** | Luật báo động, Thông báo, Hệ thống (các tab còn lại — nay là phiếu HT-01…04, `Ke-hoach-he-thong.md`), Bản quyền (khung trang + tab con). Camera tách ra CAM-01…07 (`Ke-hoach-camera.md`) | Như trên |
 | **GD-05 Bản đồ, giám sát** | Mục 7: `CmsAlarmNext.MapView` theo phương án spike; xem (trạng thái trực tiếp, nhấp nháy, giữ hàng rào, tự chuyển bản đồ, bản đồ con) + sửa (đặt / kéo thả hàng loạt, hàng rào, đa giác khu vực, liên kết); danh sách khu vực + ARM / DISARM trên bản đồ | Test bộ vẽ không cần cửa sổ (bấm chọn, toạ độ khi phóng to, trạng thái → màu); F5 với bản đồ mẫu; 1 000 biểu tượng không giật |
 
 Sau mỗi đợt: chủ dự án F5 xem, góp ý → sửa → sang đợt sau. Hết GD-05: Codex review → sửa P0 / P1 → chủ dự án nghiệm thu.
@@ -363,7 +364,7 @@ Claude không commit; chủ dự án tự commit.
 - ReaLTaiizor: lỗi GDI+ khi drawer vẽ trước khi có HWND (VMS đã gặp); DPI cao lưới không giãn (VMS phải viết `DpiLayout`) → kiểm 150 % ngay GD-01.
 - Designer VS mở `MaterialForm` nằm trong thư viện — kiểm đầu GD-01; không được thì để MainForm ở exe.
 - `TreatWarningsAsErrors` + gói ReaLTaiizor / mã designer sinh cảnh báo phân tích → xử lý trong GD-01 (chỉ tắt đúng mã cảnh báo, ghi lý do).
-- Trang Hệ thống có 9 tab con: dùng thanh tab cuộn được; nếu chật thì nhóm thành "Dữ liệu" (khách hàng → vùng) và "Máy chủ" (mạng, CSDL, dọn dữ liệu, phiên) trong cùng trang.
+- ~~Trang Hệ thống có 9 tab con~~ — đã thay: còn 4 tab (`Ke-hoach-he-thong.md`, 2026-12-05).
 - Lưới hàng nghìn dòng trên DataGridView có theme tối: cần `VirtualMode` + double buffer, đo ở GD-02.
 - Bộ vẽ bản đồ dùng chung: Mapsui có thể không hợp (lớp ảnh không toạ độ, WinForms trên .NET 10) → phương án tự vẽ SkiaSharp tốn công hơn;
   đo ở spike GD-01 trước khi cam kết GD-05.

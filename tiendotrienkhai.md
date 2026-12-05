@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (sau DN-02 — commit `d22f038`)
+> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (kế hoạch module Hệ thống đã duyệt — `docs/Ke-hoach-he-thong.md`, phiếu HT-01…03)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -51,6 +51,7 @@ Mẫu khối:
 | Việc | Phiếu |
 |---|---|
 | Xem trên cửa sổ thật (F5) | DN-02, CAM-05, LCB-05, MAP-04b, MAP-05 |
+| Giao Codex "Làm theo docs/tasks/HT-01-khung-trang-he-thong.md" (kế hoạch đã duyệt 2026-12-05) | HT-01 |
 | Duyệt cách xử lý K1–K10 (thiết kế giao diện Luật của Codex) | LCB-05a |
 | Quyết M2 (bố cục cửa sổ chính) | `2026-11-25-mainform-layout.md` |
 | Chạy test tích hợp PostgreSQL (`cmsnext_test_a`, test xoá schema `public`) | DN-02, CAM-02, DB-02 |
@@ -84,10 +85,12 @@ thiết bị thì dùng nguồn mẫu / driver giả.
 1. ~~DN-02 — trang Người dùng~~ — xong mã 2026-12-05, commit `d22f038`; chờ chủ dự án xem (F5) + Codex review; phiếu `docs/tasks/DN-02-trang-nguoi-dung.md`.
 2. **Luồng sự kiện** — nguồn mẫu / driver giả → sự kiện → vụ báo động, ARM theo site tác động luật (G1-A2 → G1-A3 → G1-A4). Cần kế hoạch riêng.
    Hai việc ít chạm chung tệp (DN-02: trang Người dùng + Directory; luồng sự kiện: EventAlarm + vai trò Server) ⇒ có thể chia cho hai tài khoản khi đã duyệt.
+3. **Module Hệ thống** (chủ dự án yêu cầu 2026-12-05, giao Codex) — kế hoạch `docs/Ke-hoach-he-thong.md` **đã duyệt 2026-12-05** (Q1–Q7 theo đề xuất).
+   Phiếu làm **tuần tự** (cùng sửa `SystemPage.cs`, resx, `Core/Settings`): HT-01 (Codex) → HT-03 (Codex) → HT-02 (Claude). Claude review phiếu của Codex.
+   Khi Codex đang làm một phiếu: tài khoản Claude **không sửa** tệp trong mục "Được sửa" của phiếu đó. HT-04 (Dọn dữ liệu) sau G1-A2.
 
 Việc ứng viên khác (chưa chọn):
-- Giao diện Server — trang còn là "sẽ làm": **Hệ thống** (GD-03 / GD-04), **Bản quyền** (GD-04),
-  tab **Email / SMS / Zalo** của trang Thông báo (chỉ cấu hình, không gửi thật).
+- Giao diện Server — trang còn là "sẽ làm": **Bản quyền** (GD-04), tab **Email / SMS / Zalo** của trang Thông báo (chỉ cấu hình, không gửi thật).
 - Tính năng: hộp **Thử luật** (LCB-06); luồng sự kiện → vụ báo động với nguồn mẫu (G1-A2 → G1-A4; G1-A4 dựng `RuleContext` từ `IArmStateStore`
   để ARM theo site tác động luật); nguồn thật cho sự cố / máy trạm / dịch vụ (đang "—" khi chạy CSDL); test tự động cho `LocalSeed`.
 - Chất lượng: Codex review các nhóm ở mục 5 → sửa P0 / P1; G0-B `build.ps1` + `ArchitectureTests`.
