@@ -1,6 +1,6 @@
 # TB-14 — Nút Cài đặt và chọn màu nền (mặc định Navy) — 2026-12-05
 
-Trạng thái: Chờ kiểm tra (chưa commit — chờ chủ dự án xem F5 + Codex review). Chủ dự án duyệt 2026-12-05 theo đề xuất:
+Trạng thái: Chờ kiểm tra (commit `14b58fd` — chờ chủ dự án xem F5 + Codex review). Chủ dự án duyệt 2026-12-05 theo đề xuất:
 Q1 chuyển ngôn ngữ vào Cài đặt, Q2 chưa làm màu chủ đạo / cỡ chữ, Q3 xem trước + Hủy / Lưu.
 Loại: Tính năng (giao diện)
 Người triển khai: Claude
@@ -124,6 +124,7 @@ Khảo sát:
     `"backgroundTheme": "slate"`; mở lại app ⇒ Slate, hộp chọn sẵn Slate; chọn AMOLED rồi đóng bằng **X** ⇒ trả Slate, tệp không đổi.
     Mã thoát 0; log chỉ có cảnh báo dữ liệu giả như mong đợi. Màu trạng thái và chữ đọc rõ trên cả 5 nền (kể cả AMOLED).
   - `desktop.json` của chủ dự án sao lưu trước, trả lại nội dung cũ sau khi thử; `server-ui.json` không đổi.
+- Commit: `14b58fd` (nhánh `main`, chưa push).
 - Chưa kiểm / lý do:
   - Phím **Esc** (UI Automation không gửi phím; dùng `IsCancel` chuẩn của WPF — chủ dự án thử khi F5).
   - Ô nhập đang có tiêu điểm vẫn nền xám đậm (`TextControlBackgroundFocused` `#B31E1E1E` bán trong suốt của WPF-UI, không nằm trong bảng ánh xạ) — chấp nhận được,
