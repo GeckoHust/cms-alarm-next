@@ -41,7 +41,8 @@ public sealed class UsersPageTests : IDisposable
     {
         var (page, session) = CreatePage();
         Assert.True(page.IsLocked);
-        Assert.Equal(UiText.Get("Users_Locked"), page.LockedText);
+        // Chưa đăng nhập: không có chữ / nút đăng nhập trong trang (đăng nhập ở thanh tiêu đề)
+        Assert.Empty(page.LockedText);
         Assert.Empty(page.Users.VisibleUsers);
         Assert.Equal(0, page.Users.Grid.RowCount);
         Assert.Empty(page.Roles.VisibleRoles);

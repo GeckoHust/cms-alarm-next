@@ -8,6 +8,7 @@ using CmsAlarmNext.Infrastructure.Maps;
 using CmsAlarmNext.Infrastructure.Media;
 using CmsAlarmNext.Infrastructure.Notification;
 using CmsAlarmNext.Infrastructure.Security;
+using CmsAlarmNext.Infrastructure.Settings;
 using CmsAlarmNext.Server.Database;
 using CmsAlarmNext.Server.Demo;
 using CmsAlarmNext.Server.Devices;
@@ -93,6 +94,7 @@ internal static class Program
         Func<ISiteDirectory, DemoAuditFeed, DemoLogFeed, CameraCatalog>? cameraFactory = databaseOptions is not null && legacy is null
             ? (sites, audit, logs) => CreateCameras(databaseOptions, MediaPaths.Resolve(args, AppContext.BaseDirectory, startup.ConfigPath), sites, audit, logs)
             : null;
+        IUiErrorReporter? settingsErrors = null;
         using var demo = DemoEnvironment.Create(deviceCount: DemoDeviceCount(args), legacyDevices: legacy, databaseStatus: databaseStatus,
             identityFactory: identityFactory, databaseSetup: new DatabaseSetupService(startup.ConfigPath, startup.Source), deviceStore: deviceStore,
             cameraFactory: cameraFactory,
@@ -104,12 +106,16 @@ internal static class Program
             // DG-02: Device Gateway thật kết nối thiết bị trong CSDL (chỉ chế độ CSDL — chốt C1); --no-device-gateway tắt khi dev (C2)
             deviceGateway: !HasFlag(args, "--no-device-gateway"),
             // GD-05b: cùng điều kiện (khoá ngoại ARM → site). Không thì ARM nằm trong bộ nhớ
-            armStore: deviceStore is null ? null : new EfArmStateStore(databaseOptions!));
+            armStore: deviceStore is null ? null : new EfArmStateStore(databaseOptions!),
+            settingsStore: databaseOptions is null ? null : new EfSystemSettingsStore(databaseOptions,
+                (context, error) => settingsErrors?.Report(context, error)));
+        settingsErrors = demo.Errors;
         demo.DeviceCatalog.StartLoading();
         demo.DeviceGateway?.Start();
         demo.CameraCatalog.Start();
         demo.AlarmCatalogs.Start();
         demo.MapCatalogs.Start();
+        demo.SystemSettings.Start();
         if (startup.Error is not null)
         {
             demo.Errors.Report("Cấu hình CSDL", new InvalidOperationException(startup.Error));

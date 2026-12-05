@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (kế hoạch module Hệ thống đã duyệt — `docs/Ke-hoach-he-thong.md`, phiếu HT-01…03)
+> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (HT-01 xong — Codex làm, Claude review; việc tiếp: giao Codex HT-03)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -23,6 +23,8 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 
 - Nhánh `main`; **chưa push** — đi trước `origin/main` nhiều commit (chủ dự án tự push).
 - Tệp chưa commit: `src/Server/CmsAlarmNext.Server/Properties/launchSettings.json` — **chủ dự án đang sửa: không commit, không hoàn tác**.
+  Hồ sơ "Server (CSDL cmsnext)" đã thêm `--no-device-gateway` (chủ dự án chọn 2026-12-05: F5 không chạy Device Gateway, tránh treo dưới debugger — DG-02;
+  bật lại khi có thiết bị thật). Đổi mặc định trong `Program.cs` (phương án B): chủ dự án chưa chọn.
 - Worktree `.claude/worktrees/focused-chatelet-cfc8f9` (nhánh `claude/focused-chatelet-cfc8f9`, GD-05b) đã gộp vào `main` (`e3dc243`) — chỉ dọn khi chủ dự án đồng ý.
 - Tài liệu có nhắc nhưng **chưa có trong repo**: `build.ps1`, `tests/CmsAlarmNext.ArchitectureTests` (việc G0-B); `src/Clients/` (WPF — mã G1-B4 chỉ có ở
   backup `cms-alarm-next.bak-20261121`).
@@ -50,11 +52,11 @@ Mẫu khối:
 
 | Việc | Phiếu |
 |---|---|
-| Xem trên cửa sổ thật (F5) | DN-02, CAM-05, LCB-05, MAP-04b, MAP-05 |
-| Giao Codex "Làm theo docs/tasks/HT-01-khung-trang-he-thong.md" (kế hoạch đã duyệt 2026-12-05) | HT-01 |
+| Xem trên cửa sổ thật (F5) | DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05 |
+| Giao Codex "Làm theo docs/tasks/HT-03-csdl-sao-luu.md" (Claude chạy `codex exec` được nếu chủ dự án bảo) | HT-03 |
 | Duyệt cách xử lý K1–K10 (thiết kế giao diện Luật của Codex) | LCB-05a |
 | Quyết M2 (bố cục cửa sổ chính) | `2026-11-25-mainform-layout.md` |
-| Chạy test tích hợp PostgreSQL (`cmsnext_test_a`, test xoá schema `public`) | DN-02, CAM-02, DB-02 |
+| Chạy test tích hợp PostgreSQL (`cmsnext_test_a`, test xoá schema `public`) | DN-02, HT-01, CAM-02, DB-02 |
 | Xác nhận các mục [Cần hỏi] kịch bản bản cũ | G1-D |
 | Quyết định còn mở (cổng / HTTPS, bàn thử ADAM, SiteProcessor…) | `docs/Lo-trinh-trien-khai.md` mục 9 |
 | Push `main` | — |
@@ -86,11 +88,13 @@ thiết bị thì dùng nguồn mẫu / driver giả.
 2. **Luồng sự kiện** — nguồn mẫu / driver giả → sự kiện → vụ báo động, ARM theo site tác động luật (G1-A2 → G1-A3 → G1-A4). Cần kế hoạch riêng.
    Hai việc ít chạm chung tệp (DN-02: trang Người dùng + Directory; luồng sự kiện: EventAlarm + vai trò Server) ⇒ có thể chia cho hai tài khoản khi đã duyệt.
 3. **Module Hệ thống** (chủ dự án yêu cầu 2026-12-05, giao Codex) — kế hoạch `docs/Ke-hoach-he-thong.md` **đã duyệt 2026-12-05** (Q1–Q7 theo đề xuất).
-   Phiếu làm **tuần tự** (cùng sửa `SystemPage.cs`, resx, `Core/Settings`): HT-01 (Codex) → HT-03 (Codex) → HT-02 (Claude). Claude review phiếu của Codex.
+   Phiếu làm **tuần tự** (cùng sửa `SystemPage.cs`, resx, `Core/Settings`): ~~HT-01 (Codex)~~ xong, Claude đã review → **HT-03 (Codex)** → HT-02 (Claude).
+   Claude review phiếu của Codex. Codex chạy được từ phiên Claude: `codex.exe exec` trong thư mục cài Codex Desktop (không có trong PATH).
    Khi Codex đang làm một phiếu: tài khoản Claude **không sửa** tệp trong mục "Được sửa" của phiếu đó. HT-04 (Dọn dữ liệu) sau G1-A2.
 
 Việc ứng viên khác (chưa chọn):
 - Giao diện Server — trang còn là "sẽ làm": **Bản quyền** (GD-04), tab **Email / SMS / Zalo** của trang Thông báo (chỉ cấu hình, không gửi thật).
+- Giao diện: nút chính (`UiTheme.StylePrimary`) khi tắt vẫn nền xanh, trông như đang bật — review HT-01 S1.3, chủ dự án duyệt làm phiếu riêng.
 - Tính năng: hộp **Thử luật** (LCB-06); luồng sự kiện → vụ báo động với nguồn mẫu (G1-A2 → G1-A4; G1-A4 dựng `RuleContext` từ `IArmStateStore`
   để ARM theo site tác động luật); nguồn thật cho sự cố / máy trạm / dịch vụ (đang "—" khi chạy CSDL); test tự động cho `LocalSeed`.
 - Chất lượng: Codex review các nhóm ở mục 5 → sửa P0 / P1; G0-B `build.ps1` + `ArchitectureTests`.

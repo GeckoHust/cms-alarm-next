@@ -22,6 +22,7 @@ public sealed record UiServices(
     IArmControl Arms,
     IAdminAuthService Auth,
     IUserCatalog Users,
+    ISystemSettingsCatalog Settings,
     IUiPreferencesStore Preferences,
     IUiErrorReporter Errors,
     bool IsDemo,

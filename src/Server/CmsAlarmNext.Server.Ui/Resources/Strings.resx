@@ -237,9 +237,6 @@ Phiên bản {0}
   <data name="Planned_Users" xml:space="preserve">
     <value>Người dùng · Vai trò và phạm vi theo khách hàng / địa điểm · Máy trạm đang kết nối.</value>
   </data>
-  <data name="Planned_System" xml:space="preserve">
-    <value>Đơn vị sử dụng · Khách hàng · Địa điểm · Khu vực (trễ vào / ra, lịch hoạt động, chế độ thử) · Vùng (loại vùng, chu vi / bên trong) · Mạng, cổng · CSDL, sao lưu · Dọn dữ liệu · Phiên đăng nhập.</value>
-  </data>
   <data name="Planned_License" xml:space="preserve">
     <value>Thông tin license (số thiết bị / kênh, hạn dùng) · Nhập license.</value>
   </data>
@@ -3394,14 +3391,8 @@ Luật "Khi ARM" của site sẽ không báo khi đã DISARM.</value>
   <data name="Users_TabRoles" xml:space="preserve">
     <value>Vai trò</value>
   </data>
-  <data name="Users_Locked" xml:space="preserve">
-    <value>Đăng nhập bằng tài khoản có quyền Quản lý người dùng để xem và sửa người dùng, vai trò.</value>
-  </data>
   <data name="Users_Denied" xml:space="preserve">
     <value>{0} không có quyền Quản lý người dùng. Đăng xuất rồi đăng nhập bằng tài khoản khác để xem trang này.</value>
-  </data>
-  <data name="Users_LoginButton" xml:space="preserve">
-    <value>Đăng nhập</value>
   </data>
   <data name="Users_Add" xml:space="preserve">
     <value>Thêm người dùng</value>
@@ -3691,4 +3682,35 @@ Luật "Khi ARM" của site sẽ không báo khi đã DISARM.</value>
   <data name="Perm_server_exit" xml:space="preserve">
     <value>Thoát Server</value>
   </data>
+  <data name="Op_SystemSettings" xml:space="preserve"><value>Sửa cấu hình hệ thống</value></data>
+  <data name="System_TabOrganization" xml:space="preserve"><value>Đơn vị sử dụng</value></data>
+  <data name="System_TabSecurity" xml:space="preserve"><value>Bảo mật</value></data>
+  <data name="System_TabDatabase" xml:space="preserve"><value>Cơ sở dữ liệu</value></data>
+  <data name="System_TabCleanup" xml:space="preserve"><value>Dọn dữ liệu</value></data>
+  <data name="System_SecurityPlanned" xml:space="preserve"><value>Tự đăng xuất, khoá đăng nhập — HT-02</value></data>
+  <data name="System_DatabasePlanned" xml:space="preserve"><value>Kết nối, sao lưu — HT-03</value></data>
+  <data name="System_CleanupPlanned" xml:space="preserve"><value>Dọn dữ liệu theo hạn và dung lượng ổ — sau luồng sự kiện</value></data>
+  <data name="System_Denied" xml:space="preserve"><value>{0} không có quyền quản lý hệ thống.</value></data>
+  <data name="System_Save" xml:space="preserve"><value>Lưu</value></data>
+  <data name="System_Undo" xml:space="preserve"><value>Hoàn tác</value></data>
+  <data name="System_SavedAt" xml:space="preserve"><value>Đã lưu lúc {0}</value></data>
+  <data name="System_WriteFailed" xml:space="preserve"><value>Không xác nhận được việc lưu; đã đọc lại dữ liệu.</value></data>
+  <data name="System_WriteUnknown" xml:space="preserve"><value>Không xác định được kết quả lưu; chưa đọc lại được dữ liệu.</value></data>
+  <data name="Org_Section" xml:space="preserve"><value>Thông tin đơn vị</value></data>
+  <data name="Org_Name" xml:space="preserve"><value>Tên đơn vị</value></data>
+  <data name="Org_Address" xml:space="preserve"><value>Địa chỉ</value></data>
+  <data name="Org_Phone" xml:space="preserve"><value>Điện thoại</value></data>
+  <data name="Org_Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Org_Hint" xml:space="preserve"><value>Dùng cho tiêu đề báo cáo, thông báo và gói hỗ trợ ở các phần sau.</value></data>
+  <data name="Org_MissingName" xml:space="preserve"><value>Chưa nhập tên đơn vị</value></data>
+  <data name="SystemProblem_PermissionDenied" xml:space="preserve"><value>Không có quyền quản lý hệ thống.</value></data>
+  <data name="SystemProblem_SourceUnavailable" xml:space="preserve"><value>Chưa nạp được cấu hình hệ thống.</value></data>
+  <data name="SystemProblem_Conflict" xml:space="preserve"><value>Cấu hình đã đổi ở nơi khác; đã nạp lại giá trị mới.</value></data>
+  <data name="SystemProblem_OrganizationNameRequired" xml:space="preserve"><value>Vui lòng nhập tên đơn vị.</value></data>
+  <data name="SystemProblem_OrganizationNameTooLong" xml:space="preserve"><value>Tên đơn vị tối đa 200 ký tự.</value></data>
+  <data name="SystemProblem_AddressTooLong" xml:space="preserve"><value>Địa chỉ tối đa 300 ký tự.</value></data>
+  <data name="SystemProblem_PhoneTooLong" xml:space="preserve"><value>Điện thoại tối đa 30 ký tự.</value></data>
+  <data name="SystemProblem_PhoneInvalid" xml:space="preserve"><value>Điện thoại chỉ gồm chữ số, khoảng trắng và + - . ( ).</value></data>
+  <data name="SystemProblem_EmailTooLong" xml:space="preserve"><value>Email tối đa 100 ký tự.</value></data>
+  <data name="SystemProblem_EmailInvalid" xml:space="preserve"><value>Email không đúng định dạng (ví dụ a@b.c).</value></data>
 </root>

@@ -81,6 +81,10 @@ Sao lưu chỉ **đọc** CSDL (`pg_dump`) và ghi tệp; bản sao lưu chứa 
       nút **Sao lưu ngay** (`Gate.Require(…, UiOperation.DatabaseBackup)`; tắt khi đang chạy), **Mở thư mục** (`explorer.exe` qua `ArgumentList`, thư mục phải tồn tại);
       lưới tệp (Tên, Thời gian, Dung lượng) kiểu `UiGrid`.
     - `Backup == null` ⇒ thay hai phần sao lưu bằng dòng "Sao lưu chỉ có khi Server chạy với CSDL".
+17b. **Từ review HT-01 (S1.1, chủ dự án duyệt 2026-12-05):** xem được trang mà cấu hình hệ thống **chưa nạp được** (`!Settings.IsLoaded` — CSDL chưa sẵn sàng /
+    mất kết nối) ⇒ tab Đơn vị sử dụng và tab Cơ sở dữ liệu hiện dòng `SystemProblem_SourceUnavailable` (đã có khoá) thay vì form xám không lời giải thích;
+    nạp xong ⇒ dòng tự mất. Sửa `Pages/SystemOrganizationPanel.cs` (`UpdateStatus` / `Synchronize`) + test trong `SystemPageTests.cs`.
+    Khoá xem giữ như HT-01 sau S1.4: chưa đăng nhập ⇒ trang trống (không chữ / nút đăng nhập); thiếu quyền ⇒ chỉ dòng `System_Denied`.
 18. Resx VI + EN cho mọi chữ mới (`Op_DatabaseBackup`, `SystemDb_*`, `Backup_*`, `SystemProblem_*` mới); xoá khoá `System_DatabasePlanned` khi hết dùng.
 
 ### Kiểm thử
@@ -103,7 +107,8 @@ Sao lưu chỉ **đọc** CSDL (`pg_dump`) và ghi tệp; bản sao lưu chứa 
   test: `BackupScheduleTests.cs`, `PgDumpBackupRunnerTests.cs`, `BackupServiceTests.cs`, `SystemDatabasePanelTests.cs`.
 - Sửa (tệp HT-01): `Core/Settings/Model/SystemSettings.cs`, `Core/Settings/UseCases/SystemSettingsService.cs`, `Infrastructure/Settings/EfSystemSettingsStore.cs`,
   `Server/Settings/SystemSettingsCatalog.cs`, `Server/Settings/MemorySystemSettingsStore.cs`, `Server.Ui/Data/SystemSettings.cs`, `Server.Ui/Pages/SystemPage.cs`,
-  `Server.Ui/Localization/SystemFormat.cs`, test `SystemSettingsServiceTests.cs`, `SystemSettingsStoreTests.cs`.
+  `Server.Ui/Pages/SystemOrganizationPanel.cs` (mục 17b), `Server.Ui/Localization/SystemFormat.cs`, test `SystemSettingsServiceTests.cs`, `SystemSettingsStoreTests.cs`,
+  `SystemPageTests.cs` (mục 17b).
 - Sửa: `src/Server/CmsAlarmNext.Server/Demo/DemoEnvironment.cs`, `…/Demo/README.md`, `…/Program.cs`; `src/Server/CmsAlarmNext.Server.Ui/Data/UiServices.cs`,
   `…/Security/UiOperation.cs`, `…/Resources/Strings.resx`, `…/Resources/Strings.en-US.resx`.
 - `docs/tasks/HT-03-csdl-sao-luu.md` — chỉ ghi Trạng thái và Kết quả.

@@ -53,7 +53,7 @@ public static class PageCatalog
         new(Sites, "Page_Sites", IconChar.LocationDot, c => new SitesPage(c)),
         new(Notifications, "Page_Notifications", IconChar.Envelope, c => new NotificationsPage(c)),
         new(Users, "Page_Users", IconChar.Users, c => new UsersPage(c)),
-        new(System, "Page_System", IconChar.Gears, _ => new PlannedPage("Page_System", "Planned_System", "GD-03, GD-04", "4.2, 6")),
+        new(System, "Page_System", IconChar.Gears, c => new SystemPage(c)),
         new(License, "Page_License", IconChar.Certificate, _ => new PlannedPage("Page_License", "Planned_License", "GD-04", "4.2")),
         new(Log, "Page_Log", IconChar.FileLines, c => new LogPage(c)),
     ];

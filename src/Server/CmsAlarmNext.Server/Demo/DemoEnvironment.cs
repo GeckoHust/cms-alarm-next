@@ -2,11 +2,13 @@ using System.Reflection;
 using CmsAlarmNext.Core.EventAlarm.Ports;
 using CmsAlarmNext.Core.Media.Ports;
 using CmsAlarmNext.Core.Notification.Ports;
+using CmsAlarmNext.Core.Settings.Ports;
 using CmsAlarmNext.Server.DeviceGateway;
 using CmsAlarmNext.Server.EventAlarm;
 using CmsAlarmNext.Server.Maps;
 using CmsAlarmNext.Server.Media;
 using CmsAlarmNext.Server.Notification;
+using CmsAlarmNext.Server.Settings;
 using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Preferences;
 
@@ -29,9 +31,10 @@ internal sealed class DemoEnvironment : IDisposable
 
     private DemoEnvironment(
         DemoLogFeed logs, DemoDeviceCatalog devices, CameraCatalog cameras, AlarmCatalogs alarms, MapCatalogs maps, UiServices services,
-        DeviceGatewayRuntime? deviceGateway)
+        DeviceGatewayRuntime? deviceGateway, SystemSettingsCatalog settings)
     {
         _logs = logs;
+        SystemSettings = settings;
         DeviceGateway = deviceGateway;
         _devices = devices;
         _cameras = cameras;
@@ -41,6 +44,8 @@ internal sealed class DemoEnvironment : IDisposable
     }
 
     public UiServices Services { get; }
+
+    internal SystemSettingsCatalog SystemSettings { get; }
 
     public IUiErrorReporter Errors => _logs;
 
@@ -68,6 +73,7 @@ internal sealed class DemoEnvironment : IDisposable
     /// <param name="contactStore">Có ⇒ danh bạ lưu CSDL (LCB-03); null ⇒ bộ nhớ, có người nhận mẫu (trừ <paramref name="legacyDevices"/>).</param>
     /// <param name="mapStores">Có ⇒ bản đồ lưu CSDL (MAP-04); null ⇒ bộ nhớ, có bản đồ mẫu khi thiết bị cũng là mẫu.</param>
     /// <param name="armStore">Có ⇒ trạng thái ARM lưu CSDL (GD-05b); null ⇒ bộ nhớ, có trạng thái mẫu khi thiết bị cũng là mẫu (còn lại: mọi site chưa rõ).</param>
+    /// <param name="settingsStore">Có ⇒ cấu hình hệ thống lưu CSDL (HT-01); null ⇒ kho bộ nhớ.</param>
     /// <param name="deviceGateway">
     /// true + có <paramref name="deviceStore"/> ⇒ dựng Device Gateway thật (DG-02): kết nối thiết bị trong CSDL, trạng thái sống lên trang Thiết bị / Bản đồ.
     /// Không bao giờ chạy với dữ liệu mẫu hay <paramref name="legacyDevices"/> (thiết bị mẫu có IP thật; thiết bị CMS cũ đang được CMS cũ kết nối — chốt C1).
@@ -87,7 +93,8 @@ internal sealed class DemoEnvironment : IDisposable
         IContactStore? contactStore = null,
         MapStores? mapStores = null,
         bool deviceGateway = false,
-        IArmStateStore? armStore = null)
+        IArmStateStore? armStore = null,
+        ISystemSettingsStore? settingsStore = null)
     {
         time ??= TimeProvider.System;
         var runGateway = deviceGateway && deviceStore is not null && legacyDevices is null;
@@ -143,6 +150,8 @@ internal sealed class DemoEnvironment : IDisposable
             : deviceStore is not null || legacyDevices is not null ? () => HealthState.Off
             : null;
         var identity = identityFactory?.Invoke(audit, logs) ?? DemoIdentity.Create(audit, logs, time);
+        var settings = new SystemSettingsCatalog(settingsStore,
+            (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
         var services = new UiServices(
             Status: new DemoServerStatusSource(
                 time, legacyDevices is null ? devices.GetSummary : legacyDevices.GetSummary, databaseStatus, cameras.GetHealth, gatewayHealth,
@@ -158,6 +167,7 @@ internal sealed class DemoEnvironment : IDisposable
             Arms: new ArmControl(alarms.Arms),
             Auth: identity.Auth,
             Users: identity.Users,
+            Settings: settings,
             Preferences: new JsonUiPreferencesStore(preferencesPath ?? JsonUiPreferencesStore.DefaultFilePath),
             Errors: logs,
             IsDemo: true,
@@ -165,7 +175,7 @@ internal sealed class DemoEnvironment : IDisposable
             DeviceSourceName: legacyDevices?.DatabaseName ?? devices.StoreName,
             DatabaseSetup: databaseSetup,
             DeviceSourceWritable: legacyDevices is null && devices.StoreName is not null);
-        return new DemoEnvironment(logs, devices, cameras, alarms, maps, services, gateway);
+        return new DemoEnvironment(logs, devices, cameras, alarms, maps, services, gateway, settings);
     }
 
     public void Dispose()
@@ -191,6 +201,11 @@ internal sealed class DemoEnvironment : IDisposable
         if (!Task.Run(async () => await _maps.DisposeAsync().ConfigureAwait(false)).Wait(AlarmShutdownTimeout))
         {
             _logs.Report("Dừng nạp danh mục bản đồ", new TimeoutException("Chưa dừng xong sau 5 giây — bỏ qua"));
+        }
+
+        if (!Task.Run(async () => await SystemSettings.DisposeAsync().ConfigureAwait(false)).Wait(AlarmShutdownTimeout))
+        {
+            _logs.Report("Dừng nạp cấu hình hệ thống", new TimeoutException("Chưa dừng xong sau 5 giây — bỏ qua"));
         }
 
         _devices.Dispose();

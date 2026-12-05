@@ -117,6 +117,8 @@ public sealed class UiOperation
     /// <summary>Sửa cấu hình kết nối CSDL khi CSDL đang Tốt (DB-01). CSDL chưa dùng được thì hộp mở không cần đăng nhập, như VMS.Server.</summary>
     public static UiOperation DatabaseConfig { get; } = new("Op_DatabaseConfig", Permissions.SystemManage);
 
+    public static UiOperation SystemSettings { get; } = new("Op_SystemSettings", Permissions.SystemManage);
+
     public static IReadOnlyList<UiOperation> All { get; } =
     [
         Login, Exit, Arm, Disarm, ExportSupport,
@@ -126,7 +128,7 @@ public sealed class UiOperation
         RuleAdd, RuleEdit, RuleDelete, ContactAdd, ContactEdit, ContactDelete, ContactRestore,
         MapAdd, MapEdit, MapDelete, MapLayout, MapIcons,
         UserAdd, UserEdit, UserDelete, UserResetPassword, RoleManage,
-        DatabaseConfig,
+        DatabaseConfig, SystemSettings,
     ];
 
     public string TextKey { get; }

@@ -25,7 +25,6 @@ internal sealed class UsersPage : PageForm
     private readonly RoleListPanel _roles;
     private readonly Panel _lockedPanel = new() { Dock = DockStyle.Fill, BackColor = UiTheme.PageBackground };
     private readonly Label _lockedLabel = UiGrid.Label();
-    private readonly Button _loginButton = UiGrid.Primary();
     private long _version = -1;
     private bool? _canView;
     private int _tab;
@@ -49,7 +48,7 @@ internal sealed class UsersPage : PageForm
             tabs.Controls.Add(_tabs[i].Header);
         }
 
-        // Chưa được xem: một dòng hướng dẫn + nút đăng nhập, không có danh sách
+        // Chưa được xem: không có danh sách. Chưa đăng nhập ⇒ trang trống (đăng nhập ở thanh tiêu đề); đăng nhập thiếu quyền ⇒ một dòng báo
         var locked = new FlowLayoutPanel
         {
             Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false,
@@ -58,9 +57,7 @@ internal sealed class UsersPage : PageForm
         _lockedLabel.ForeColor = UiTheme.TextPrimary;
         _lockedLabel.Margin = new Padding(0, 0, 0, 10);
         _lockedLabel.MaximumSize = new Size(720, 0);
-        UiIcons.Set(_loginButton, IconChar.RightToBracket);
-        _loginButton.Click += (_, _) => _context.Gate.Require(FindForm(), UiOperation.UserEdit);
-        locked.Controls.AddRange([_lockedLabel, _loginButton]);
+        locked.Controls.Add(_lockedLabel);
         _lockedPanel.Controls.Add(locked);
 
         Controls.Add(_users);
@@ -190,7 +187,6 @@ internal sealed class UsersPage : PageForm
             header.Text = UiText.Get(key);
         }
 
-        _loginButton.Text = UiText.Get("Users_LoginButton");
         UpdateLockedText();
         _users.Localize();
         _roles.Localize();
@@ -222,8 +218,9 @@ internal sealed class UsersPage : PageForm
     private void UpdateLockedText()
     {
         var user = _context.Session.CurrentUser;
-        _lockedLabel.Text = user is null ? UiText.Get("Users_Locked") : UiText.Format("Users_Denied", user.DisplayName);
-        _loginButton.Visible = user is null;
+        // Chưa đăng nhập: không đặt chữ / nút đăng nhập trong trang (chủ dự án chốt 2026-12-05) — đăng nhập ở thanh tiêu đề
+        _lockedLabel.Text = user is null ? string.Empty : UiText.Format("Users_Denied", user.DisplayName);
+        _lockedLabel.Visible = user is not null;
     }
 }
 

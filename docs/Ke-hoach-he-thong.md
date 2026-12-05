@@ -78,6 +78,7 @@ Bảng `system_info` (khoá / giá trị, `value` ≤ 4000 ký tự) đã có. M
 
 - `Pages/SystemPage.cs` thay `PlannedPage`; tab kiểu `TabHeader` như `NotificationsPage`; **mỗi tab một panel một tệp** (giảm sửa chồng giữa các phiếu).
 - **Xem trang cần đăng nhập + `system.manage`** (như trang Người dùng): chưa đăng nhập / thiếu quyền ⇒ dòng hướng dẫn + nút đăng nhập, **không hiện dữ liệu**.
+  *Đổi 2026-12-05 (chủ dự án): chưa đăng nhập ⇒ trang trống, không chữ / nút đăng nhập trong trang (đăng nhập ở thanh tiêu đề); thiếu quyền ⇒ chỉ dòng "không có quyền".*
   Lý do: trang có thông tin kết nối CSDL, thư mục sao lưu, chính sách khoá.
 - Tab cấu hình là form trên trang (`FormGrid`), nút **Lưu** / **Hoàn tác** ở cuối. Lưu bật khi có thay đổi; lỗi lõi hiện dưới form, mỗi lỗi một dòng.
   Trang được giữ khi chuyển trang (MainForm không huỷ trang) ⇒ thay đổi chưa lưu còn nguyên khi quay lại.

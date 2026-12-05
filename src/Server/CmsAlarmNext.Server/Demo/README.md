@@ -77,3 +77,5 @@ trong bảng `users`, quyền theo vai trò, sai 5 lần khoá 15 phút, nhật 
 
 `dotnet run --project src\Server\CmsAlarmNext.Server -- --db="Host=localhost;Database=cmsnext;Username=postgres"` — kiểm mỗi 10 s
 (Tốt / Cảnh báo: còn migration / Lỗi / Chưa rõ). Mật khẩu qua pgpass / `PGPASSWORD`. Kế hoạch: `docs/Ke-hoach-csdl-nen.md`.
+
+- Cấu hình hệ thống ở chế độ mẫu dùng kho bộ nhớ, mất khi thoát; không truy cập CSDL.

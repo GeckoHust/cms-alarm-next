@@ -237,9 +237,6 @@ Version {0}
   <data name="Planned_Users" xml:space="preserve">
     <value>Users · Roles and scope by customer / site · Connected workstations.</value>
   </data>
-  <data name="Planned_System" xml:space="preserve">
-    <value>Organisation · Customers · Sites · Areas (entry / exit delay, opening hours, test mode) · Zones (zone type, perimeter / interior) · Network, ports · Database, backup · Data cleanup · Sign-in session.</value>
-  </data>
   <data name="Planned_License" xml:space="preserve">
     <value>License details (device / channel limits, expiry) · Import a license.</value>
   </data>
@@ -3394,14 +3391,8 @@ Version {0}
   <data name="Users_TabRoles" xml:space="preserve">
     <value>Roles</value>
   </data>
-  <data name="Users_Locked" xml:space="preserve">
-    <value>Sign in with an account that has the Manage users permission to view and edit users and roles.</value>
-  </data>
   <data name="Users_Denied" xml:space="preserve">
     <value>{0} does not have the Manage users permission. Sign out and sign in with another account to view this page.</value>
-  </data>
-  <data name="Users_LoginButton" xml:space="preserve">
-    <value>Sign in</value>
   </data>
   <data name="Users_Add" xml:space="preserve">
     <value>Add user</value>
@@ -3691,4 +3682,35 @@ Version {0}
   <data name="Perm_server_exit" xml:space="preserve">
     <value>Exit server</value>
   </data>
+  <data name="Op_SystemSettings" xml:space="preserve"><value>Edit system settings</value></data>
+  <data name="System_TabOrganization" xml:space="preserve"><value>Organization</value></data>
+  <data name="System_TabSecurity" xml:space="preserve"><value>Security</value></data>
+  <data name="System_TabDatabase" xml:space="preserve"><value>Database</value></data>
+  <data name="System_TabCleanup" xml:space="preserve"><value>Data cleanup</value></data>
+  <data name="System_SecurityPlanned" xml:space="preserve"><value>Automatic sign-out, login lockout — HT-02</value></data>
+  <data name="System_DatabasePlanned" xml:space="preserve"><value>Connection, backup — HT-03</value></data>
+  <data name="System_CleanupPlanned" xml:space="preserve"><value>Cleanup by retention and disk space — after event processing</value></data>
+  <data name="System_Denied" xml:space="preserve"><value>{0} does not have permission to manage the system.</value></data>
+  <data name="System_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="System_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="System_SavedAt" xml:space="preserve"><value>Saved at {0}</value></data>
+  <data name="System_WriteFailed" xml:space="preserve"><value>Could not confirm saving; settings have been reloaded.</value></data>
+  <data name="System_WriteUnknown" xml:space="preserve"><value>Save outcome is unknown; settings could not be reloaded.</value></data>
+  <data name="Org_Section" xml:space="preserve"><value>Organization information</value></data>
+  <data name="Org_Name" xml:space="preserve"><value>Organization name</value></data>
+  <data name="Org_Address" xml:space="preserve"><value>Address</value></data>
+  <data name="Org_Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Org_Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Org_Hint" xml:space="preserve"><value>Used for report headings, notifications and support packages in later features.</value></data>
+  <data name="Org_MissingName" xml:space="preserve"><value>Organization name has not been entered</value></data>
+  <data name="SystemProblem_PermissionDenied" xml:space="preserve"><value>Permission to manage the system is required.</value></data>
+  <data name="SystemProblem_SourceUnavailable" xml:space="preserve"><value>System settings have not been loaded.</value></data>
+  <data name="SystemProblem_Conflict" xml:space="preserve"><value>Settings changed elsewhere; the latest values have been loaded.</value></data>
+  <data name="SystemProblem_OrganizationNameRequired" xml:space="preserve"><value>Enter the organization name.</value></data>
+  <data name="SystemProblem_OrganizationNameTooLong" xml:space="preserve"><value>Organization name must not exceed 200 characters.</value></data>
+  <data name="SystemProblem_AddressTooLong" xml:space="preserve"><value>Address must not exceed 300 characters.</value></data>
+  <data name="SystemProblem_PhoneTooLong" xml:space="preserve"><value>Phone must not exceed 30 characters.</value></data>
+  <data name="SystemProblem_PhoneInvalid" xml:space="preserve"><value>Phone may contain only digits, spaces and + - . ( ).</value></data>
+  <data name="SystemProblem_EmailTooLong" xml:space="preserve"><value>Email must not exceed 100 characters.</value></data>
+  <data name="SystemProblem_EmailInvalid" xml:space="preserve"><value>Email format is invalid (for example a@b.c).</value></data>
 </root>

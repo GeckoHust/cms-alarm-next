@@ -29,6 +29,8 @@ Trang **Người dùng** vẫn là `PlannedPage` ⇒ chưa tạo được ngư�
 
 ### Luật
 1. Chỉ người có `users.manage` (Quản trị có sẵn) xem và sửa được trang. Chưa đăng nhập / thiếu quyền ⇒ trang hiện dòng hướng dẫn + nút đăng nhập, **không hiện danh sách**.
+   *Đổi 2026-12-05 (chủ dự án): chưa đăng nhập ⇒ trang trống, bỏ chữ + nút đăng nhập trong trang (đăng nhập ở thanh tiêu đề); thiếu quyền ⇒ chỉ dòng `Users_Denied`.
+   Sửa cùng đợt review HT-01 (`docs/reviews/2026-12-05-he-thong-ht01/ledger.md` S1.4).*
 2. Luôn còn ít nhất một người dùng **đang hoạt động** có vai trò Quản trị (vô hiệu, xoá, bỏ vai trò đều kiểm).
 3. Không tự vô hiệu / tự xoá chính mình; không tự bỏ quyền `users.manage` của mình (tránh tự khoá mình giữa phiên).
 4. Tên đăng nhập **không đổi** sau khi tạo (nhật ký lưu theo tên); tên hiển thị, vai trò đổi được.
