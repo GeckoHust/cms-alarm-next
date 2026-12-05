@@ -121,7 +121,7 @@ public sealed class MapCatalogService : CatalogService<MapCatalogState, MapChang
     private Applied Create(MapCatalogState state, MapDraft draft, MapImageChange change)
     {
         var problems = Check(state, draft, id: null, previous: null);
-        var image = PrepareImage(change, current: null, problems);
+        var image = PrepareImage(change, current: null, draft.Kind, problems);
         if (problems.Count > 0)
         {
             return Failed([.. problems.Select(p => (0, p))]);
@@ -147,7 +147,12 @@ public sealed class MapCatalogService : CatalogService<MapCatalogState, MapChang
 
         var before = row.Settings;
         var problems = Check(state, draft, id, before);
-        var image = PrepareImage(change, before.Image, problems);
+        if (before.Kind != draft.Kind)
+        {
+            problems.Add(new MapProblem(MapIssue.KindChangeNotAllowed, MapField.Kind));
+        }
+
+        var image = PrepareImage(change, before.Image, draft.Kind, problems);
         if (problems.Count > 0)
         {
             return Failed([.. problems.Select(p => (0, p))]);
@@ -320,8 +325,19 @@ public sealed class MapCatalogService : CatalogService<MapCatalogState, MapChang
     }
 
     /// <summary>Ảnh của bản sau khi lưu, và dữ liệu nếu là ảnh mới. Thay bằng đúng ảnh đang có thì coi như giữ.</summary>
-    private static (MapImageInfo? Info, MapImageContent? New) PrepareImage(MapImageChange change, MapImageInfo? current, List<MapProblem> problems)
+    private static (MapImageInfo? Info, MapImageContent? New) PrepareImage(MapImageChange change, MapImageInfo? current, MapKind kind, List<MapProblem> problems)
     {
+        if (kind == MapKind.Geo)
+        {
+            // Bản đồ GIS: nền là ô của Map Server, không có ảnh
+            if (change.Action == MapImageAction.Replace)
+            {
+                problems.Add(new MapProblem(MapIssue.GeoImageNotAllowed, MapField.Image));
+            }
+
+            return (null, null);
+        }
+
         switch (change.Action)
         {
             case MapImageAction.Keep:
@@ -410,6 +426,8 @@ public sealed class MapCatalogService : CatalogService<MapCatalogState, MapChang
         MapField.Site => "site",
         MapField.Parent => "bản đồ cha",
         MapField.Image => "ảnh nền",
+        MapField.View => "khung mặc định",
+        MapField.Kind => "loại bản đồ",
         _ => "ghi chú",
     };
 

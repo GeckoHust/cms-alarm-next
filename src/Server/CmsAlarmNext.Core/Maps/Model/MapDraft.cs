@@ -66,6 +66,16 @@ public sealed record MapDraft(string Name, Guid? SiteId, Guid? ParentId, int Sor
     public const int MaxItems = 2000;
 
     public static MapDraft Create(string name, Guid? siteId = null, Guid? parentId = null) => new(name, siteId, parentId, 0, string.Empty, null, []);
+
+    /// <summary>Bản đồ GIS mới, khung mặc định Việt Nam.</summary>
+    public static MapDraft CreateGeo(string name, Guid? siteId = null, Guid? parentId = null) =>
+        Create(name, siteId, parentId) with { Kind = MapKind.Geo, DefaultView = GeoView.Vietnam };
+
+    /// <summary>Loại bản đồ; không đổi được sau khi tạo (GIS-01).</summary>
+    public MapKind Kind { get; init; } = MapKind.Floor;
+
+    /// <summary>Khung mặc định — chỉ bản đồ GIS, bắt buộc với bản đồ GIS.</summary>
+    public GeoView? DefaultView { get; init; }
 }
 
 /// <summary>Bản đồ trong danh mục và nơi lưu. Xoá bản đồ là xoá hẳn (như CMS cũ).</summary>

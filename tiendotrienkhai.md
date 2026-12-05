@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (MAP-06 báo động trên trang Bản đồ — xong mã, **chưa commit**, chờ chủ dự án F5; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-05** · bởi: Claude (MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -26,12 +26,16 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
   bật lại khi có thiết bị thật). Đổi mặc định trong `Program.cs` (phương án B): chủ dự án chưa chọn.
 - Worktree `.claude/worktrees/focused-chatelet-cfc8f9` (nhánh `claude/focused-chatelet-cfc8f9`, GD-05b) đã gộp vào `main` (`e3dc243`) — chỉ dọn khi chủ dự án đồng ý.
 - Tài liệu có nhắc nhưng **chưa có trong repo**: `build.ps1`, `tests/CmsAlarmNext.ArchitectureTests` (việc G0-B). `src/Clients/` đã có lại (TB-01, `08b9360`).
-- 2026-12-05 tại `6fd9271`: `dotnet build CmsAlarmNext.sln` 0 cảnh báo; `dotnet test CmsAlarmNext.sln` đạt hết (MapView 78, Core 530, Infrastructure 277,
-  DeviceGateway 63, Server.Ui 707). Bin Debug / Release thường bị Server của chủ dự án khoá ⇒ dùng `--artifacts-path` (CLAUDE.md, Gotcha 5).
+- 2026-12-05 tại `99e92df`: `dotnet build CmsAlarmNext.sln` 0 cảnh báo; `dotnet test CmsAlarmNext.sln` đạt hết (MapView 78, Core 599, Infrastructure 285,
+  DeviceGateway 63, Desktop.Presentation 117, Server.Ui 741). Bin Debug / Release thường bị Server của chủ dự án khoá ⇒ dùng `--artifacts-path` (CLAUDE.md, Gotcha 5).
 
 ## 3. Đang làm dở
 
-(Không có việc đang dở.)
+### GIS-02 — lưu bản đồ GIS (migration `GeoMaps`, `map_settings`, nơi lưu)
+- Tài khoản / nhánh / bắt đầu: Claude · `main` · 2026-12-05
+- Phiếu / kế hoạch: `docs/tasks/GIS-02-luu-gis.md` (đang viết), `docs/Ke-hoach-ban-do-gis.md` 4.2
+- Tệp đang sửa: Infrastructure `Maps/`, `Migrations/`, Server `Maps/MemoryMapStore.cs`, Core `Maps/Ports` (+ test)
+- Bước tiếp theo: khảo sát EF / migration hiện có, viết phiếu, làm
 
 Mẫu khối:
 
@@ -50,7 +54,7 @@ Mẫu khối:
 
 | Việc | Phiếu |
 |---|---|
-| Xem trên cửa sổ thật (F5) | **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ) — sau đó yêu cầu commit; DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
+| Xem trên cửa sổ thật (F5) | **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
 | Duyệt phương án Q1–Q4 chế độ toàn màn hình (chưa sửa code) | TB-16 |
 | Quyết phiếu TB-17 (làm lại màn Đăng nhập — phiếu chưa commit; LOGIN-MODAL đã làm phần chính): giữ tham chiếu cho Q1 / Q2 (màu nhấn, banner DEMO toàn app) hay bỏ | TB-17 |
 | Trả lời câu hỏi mục 6 kế hoạch client trực ban (âm thanh, mã kết quả đóng vụ, ưu tiên, ARM…) | `Ke-hoach-client-truc-ban.md` |
@@ -74,7 +78,7 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 | Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 (+ bỏ chữ / nút đăng nhập trong trang ở `5b917a1`) | `d22f038` | chưa tạo |
 | Quản lý theo site (`Ke-hoach-quan-ly-site.md`) | GD-05a…h, GD-05j, GD-05k (GD-05i là công cụ dữ liệu thử, xong) | `922636d` … `7c56117` | chưa tạo |
 | Device Gateway (`Ke-hoach-device-gateway.md`) | DG-01, DG-02 — đã chạy thật ADAM 192.168.0.168 (chỉ đọc) | `f080609`, `c3648b7` | chưa tạo |
-| Bản đồ (`Ke-hoach-ban-do.md`) | MAP-01…05; MAP-06 (báo động, số mục ở hộp xoá) | `01ea9b6` … `a277d10`; MAP-06 **chưa commit** | MAP-06: `2026-12-05-map06/` (chưa có vòng Codex) |
+| Bản đồ (`Ke-hoach-ban-do.md`, `Ke-hoach-ban-do-gis.md`) | MAP-01…05; MAP-06 (báo động, số mục ở hộp xoá); GIS-01 (lõi GIS) | `01ea9b6` … `a277d10`, `99e92df`; GIS-01: commit "GIS-01: lõi bản đồ GIS" (hash ghi ở GIS-02) | MAP-06: `2026-12-05-map06/` (chưa có vòng Codex) |
 | Luật cảnh báo, danh bạ (`Ke-hoach-luat-canh-bao.md`) | LCB-01…05 | `7faf3ec` … `72f3799` | `2026-11-24-giao-dien-luat-canh-bao/` |
 | Camera (`Ke-hoach-camera.md`) | CAM-01…07 | `27d0b5c`, `90d84ba`, `47f86ff` | `2026-11-23-camera/` |
 | Giao diện Thiết bị, bố cục | GD-02b…g; `2026-11-25-devices-layout` D1 / D2 (phiếu ghi "chưa commit" — đã commit `29a48a0`); `mainform-layout` M1 | `fb97d12`, `1aa88fe`, `6cb85c0`, `3485ada`, `29a48a0` | `2026-11-21-gd02-thiet-bi/`, `2026-11-22-bo-ma-thiet-bi/` |
@@ -96,7 +100,7 @@ thiết bị thì dùng nguồn mẫu / driver giả.
    Claude review phiếu của Codex. Codex chạy được từ phiên Claude: `codex.exe exec` trong thư mục cài Codex Desktop (không có trong PATH).
    Khi Codex đang làm một phiếu: tài khoản Claude **không sửa** tệp trong mục "Được sửa" của phiếu đó. HT-04 (Dọn dữ liệu) sau G1-A2.
 4. **Bản đồ đợt 2 — mặt bằng + GIS** (chủ dự án yêu cầu và duyệt 2026-12-05, nền GIS dùng **GMap.NET**, tham khảo bản đồ VMSPro.Client) — kế hoạch
-   `docs/Ke-hoach-ban-do-gis.md`. Thứ tự: ~~MAP-06~~ (xong mã 2026-12-05, chưa commit, chờ F5) → GIS-01 → GIS-02 → GIS-03 → MAP-07 → GIS-04 → TB-09 → TB-10 → GIS-05 (Claude).
+   `docs/Ke-hoach-ban-do-gis.md`. Thứ tự: ~~MAP-06~~ (`99e92df`, chờ F5) → ~~GIS-01~~ → **GIS-02** → GIS-03 → MAP-07 → GIS-04 → TB-09 → TB-10 → GIS-05 (Claude).
    MAP-06 / GIS-03 / MAP-07 / GIS-04 sửa resx Server UI ⇒ không làm song song khi Codex đang làm HT-03.
 
 Việc ứng viên khác (chưa chọn):

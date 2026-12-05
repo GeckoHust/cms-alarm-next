@@ -63,6 +63,18 @@ public enum MapIssue
 
     /// <summary>Chưa đọc được danh mục — chưa cho ghi.</summary>
     SourceUnavailable,
+
+    /// <summary>Bản đồ GIS chưa có khung mặc định.</summary>
+    GeoViewRequired,
+
+    /// <summary>Tâm ngoài ±85,05° / ±180°, hoặc mức phóng ngoài 2…20, hoặc mức phóng khi mở lớn hơn mức tối đa.</summary>
+    GeoViewInvalid,
+
+    /// <summary>Bản đồ GIS không có ảnh nền.</summary>
+    GeoImageNotAllowed,
+
+    /// <summary>Không đổi loại bản đồ (mặt bằng ↔ GIS) sau khi tạo.</summary>
+    KindChangeNotAllowed,
 }
 
 /// <summary>Trường để báo lỗi đúng ô (chữ "MapField_&lt;tên&gt;").</summary>
@@ -75,6 +87,10 @@ public enum MapField
     Note,
     Image,
     Items,
+    Kind,
+
+    /// <summary>Khung mặc định của bản đồ GIS.</summary>
+    View,
 }
 
 /// <param name="Object">Mục bị lỗi; null khi lỗi của bản đồ.</param>

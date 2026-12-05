@@ -5,7 +5,10 @@ namespace CmsAlarmNext.Core.Maps.Model;
 /// <summary>Luật kiểm bản đồ (thuần, không đọc nơi lưu). Kiểm sau khi <see cref="Normalize"/>.</summary>
 public static class MapRules
 {
-    /// <summary>Cắt khoảng trắng, chuẩn hoá khoá icon; xếp mục theo thứ tự cố định (CSDL không giữ thứ tự — nếu không thì đọc lại đã thấy "khác").</summary>
+    /// <summary>
+    /// Cắt khoảng trắng, chuẩn hoá khoá icon; xếp mục theo thứ tự cố định (CSDL không giữ thứ tự — nếu không thì đọc lại đã thấy "khác").
+    /// Mặt bằng thì bỏ khung GIS (không dùng tới).
+    /// </summary>
     public static MapDraft Normalize(MapDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
@@ -14,6 +17,7 @@ public static class MapRules
             Name = draft.Name.Trim(),
             Note = draft.Note.Trim(),
             Items = Sort(draft.Items.Select(i => i with { IconKey = MapIconKeys.Normalize(i.IconKey) })),
+            DefaultView = draft.Kind == MapKind.Geo ? draft.DefaultView : null,
         };
     }
 
@@ -38,6 +42,14 @@ public static class MapRules
         Require(draft.SortOrder >= 0, MapIssue.OrderInvalid, MapField.SortOrder);
         Require(draft.SiteId != Guid.Empty, MapIssue.SiteNotFound, MapField.Site);
         Require(draft.ParentId != Guid.Empty, MapIssue.ParentNotFound, MapField.Parent);
+        var geo = draft.Kind == MapKind.Geo;
+        if (geo)
+        {
+            Require(draft.DefaultView is not null, MapIssue.GeoViewRequired, MapField.View);
+            Require(draft.DefaultView is null or { IsValid: true }, MapIssue.GeoViewInvalid, MapField.View);
+            Require(draft.Image is null, MapIssue.GeoImageNotAllowed, MapField.Image);
+        }
+
         if (draft.Items.Count > MapDraft.MaxItems)
         {
             problems.Add(new MapProblem(MapIssue.TooManyItems, MapField.Items));
@@ -55,6 +67,9 @@ public static class MapRules
                 MapIssue.IconInvalid, MapField.Items, target);
             Require(item.IconSize is >= MapItem.MinIconSize and <= MapItem.MaxIconSize, MapIssue.IconSizeInvalid, MapField.Items, target);
             Require(item.Label.IsValid, MapIssue.LabelInvalid, MapField.Items, target);
+
+            // GIS: độ lệch nhãn chuẩn hoá theo cả thế giới thì vô nghĩa khi phóng — nhãn luôn ở vị trí mặc định
+            Require(!geo || (item.Label.Offset is null && item.Fence?.LabelOffset is null), MapIssue.LabelInvalid, MapField.Items, target);
             if (item.Fence is not { } fence)
             {
                 continue;
@@ -115,6 +130,8 @@ public static class MapRules
             (MapField.SortOrder, before.SortOrder != after.SortOrder),
             (MapField.Note, before.Note != after.Note),
             (MapField.Image, before.Image != after.Image),
+            (MapField.Kind, before.Kind != after.Kind),
+            (MapField.View, before.DefaultView != after.DefaultView),
             (MapField.Items, !before.Items.Equals(after.Items)),
         };
         return [.. changes.Where(c => c.Changed).Select(c => c.Field)];
