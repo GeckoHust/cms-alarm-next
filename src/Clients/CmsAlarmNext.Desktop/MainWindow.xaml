@@ -20,7 +20,13 @@
     <Window.Resources>
         <!-- Trang chính theo kiểu ViewModel -->
         <DataTemplate DataType="{x:Type vm:LoginViewModel}">
-            <views:LoginView />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="48" Opacity="0.35" Margin="0,0,0,16" />
+                <TextBlock HorizontalAlignment="Center" Margin="0,0,0,20"
+                           Text="{Binding [Login_ShellHint], Source={StaticResource Loc}}" />
+                <ui:Button HorizontalAlignment="Center" MinWidth="160" Appearance="Primary" Click="OnOpenLogin"
+                           Content="{Binding [Login_Submit], Source={StaticResource Loc}}" />
+            </StackPanel>
         </DataTemplate>
         <DataTemplate DataType="{x:Type op:OperatorViewModel}">
             <opviews:OperatorView />
@@ -49,7 +55,8 @@
                     Message="{Binding [Shell_FakeBanner], Source={StaticResource Loc}}" />
 
         <!-- Thanh công cụ: trạng thái Server · phần đầu của trang · người dùng · Cài đặt -->
-        <DockPanel Grid.Row="2" Margin="12,0,12,8" LastChildFill="True">
+        <DockPanel Grid.Row="2" Margin="12,0,12,8" LastChildFill="True"
+                   Visibility="{Binding IsLoggedIn, Converter={StaticResource VisibleWhen}}">
             <Border DockPanel.Dock="Left" Padding="10,4" CornerRadius="12" VerticalAlignment="Center"
                     Background="{Binding ServerStatus.State, Converter={StaticResource StatusTintBrush}}">
                 <StackPanel Orientation="Horizontal">

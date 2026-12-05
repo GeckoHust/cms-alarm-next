@@ -21,9 +21,6 @@
   <data name="Login_ServerAddress" xml:space="preserve">
     <value>Server address</value>
   </data>
-  <data name="Login_ServerAddress_Hint" xml:space="preserve">
-    <value>Example: 192.168.1.10:5080</value>
-  </data>
   <data name="Login_UserName" xml:space="preserve">
     <value>User name</value>
   </data>
@@ -32,9 +29,6 @@
   </data>
   <data name="Login_Submit" xml:space="preserve">
     <value>Sign in</value>
-  </data>
-  <data name="Login_FakeApiNotice" xml:space="preserve">
-    <value>Test mode: FAKE sign-in, not connected to a real server. Any user name / password is accepted.</value>
   </data>
   <data name="Login_Error_ServerAddress" xml:space="preserve">
     <value>Invalid server address (http:// or https:// with a host name or IP).</value>
@@ -368,4 +362,13 @@
   <data name="Theme_Plum" xml:space="preserve">
     <value>Plum</value>
   </data>
+  <data name="Login_Subtitle" xml:space="preserve"><value>Sign in to the alarm monitoring system</value></data>
+  <data name="Login_Server" xml:space="preserve"><value>SERVER</value></data>
+  <data name="Login_Simulated" xml:space="preserve"><value>Simulated</value></data>
+  <data name="Login_Configure" xml:space="preserve"><value>Connection settings</value></data>
+  <data name="Login_AddressHint" xml:space="preserve"><value>The address is remembered only after a successful sign-in.</value></data>
+  <data name="Login_Reveal" xml:space="preserve"><value>Show / hide password</value></data>
+  <data name="Login_DemoHint" xml:space="preserve"><value>Demo: enter any user name and password.</value></data>
+  <data name="Login_DemoBanner" xml:space="preserve"><value>DEMO MODE — Simulated data, not for real monitoring.</value></data>
+  <data name="Login_ShellHint" xml:space="preserve"><value>Sign in to load data</value></data>
 </root>

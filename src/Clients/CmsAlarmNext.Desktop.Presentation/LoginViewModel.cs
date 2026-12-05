@@ -42,6 +42,22 @@ public sealed partial class LoginViewModel : ObservableObject, IDisposable
     /// <summary>Đang dùng dịch vụ giả (hiện cảnh báo trên màn hình).</summary>
     public bool IsFakeApi { get; }
 
+    /// <summary>Ngôn ngữ chọn ở hộp đăng nhập áp dụng và lưu ngay, không lưu thông tin xác thực.</summary>
+    public string Language
+    {
+        get => _localizer.Language;
+        set
+        {
+            if (value is not (Languages.Vietnamese or Languages.English) || value == _localizer.Language)
+            {
+                return;
+            }
+
+            _localizer.SetLanguage(value);
+            _preferences.Update(p => p with { Language = value });
+        }
+    }
+
     [ObservableProperty]
     public partial string ServerAddress { get; set; } = string.Empty;
 
@@ -105,8 +121,11 @@ public sealed partial class LoginViewModel : ObservableObject, IDisposable
 
     private bool CanLogin() => !IsBusy;
 
-    private void OnLocalizerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
+    private void OnLocalizerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
         OnPropertyChanged(nameof(ErrorText));
+        OnPropertyChanged(nameof(Language));
+    }
 
     private void SetError(string? key)
     {

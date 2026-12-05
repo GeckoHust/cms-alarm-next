@@ -141,4 +141,33 @@ public class LoginViewModelTests
     }
 
     private LoginViewModel Create(bool isFakeApi = false) => new(_auth, _localizer, isFakeApi, _endpoint, _preferences);
+
+    [Fact]
+    public void Language_selection_applies_and_saves_without_remembering_server()
+    {
+        using var vm = Create();
+        vm.ServerAddress = "http://other-server:5080/";
+        vm.Language = Languages.English;
+
+        Assert.Equal(Languages.English, _localizer.Language);
+        Assert.Equal(Languages.English, _preferences.Current.Language);
+        Assert.Null(_preferences.Current.ServerAddress);
+        Assert.Empty(_auth.Calls);
+        vm.Language = Languages.English;
+        Assert.Equal(1, _preferences.SaveCount);
+    }
+
+    [Fact]
+    public void Invalid_language_is_ignored_and_external_change_updates_binding()
+    {
+        using var vm = Create();
+        vm.Language = "unsupported";
+        Assert.Equal(Languages.Vietnamese, vm.Language);
+        Assert.Equal(0, _preferences.SaveCount);
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        _localizer.SetLanguage(Languages.English);
+        Assert.Equal(Languages.English, vm.Language);
+        Assert.Contains(nameof(LoginViewModel.Language), raised);
+    }
 }

@@ -21,9 +21,6 @@
   <data name="Login_ServerAddress" xml:space="preserve">
     <value>Địa chỉ Server</value>
   </data>
-  <data name="Login_ServerAddress_Hint" xml:space="preserve">
-    <value>Ví dụ: 192.168.1.10:5080</value>
-  </data>
   <data name="Login_UserName" xml:space="preserve">
     <value>Tên đăng nhập</value>
   </data>
@@ -32,9 +29,6 @@
   </data>
   <data name="Login_Submit" xml:space="preserve">
     <value>Đăng nhập</value>
-  </data>
-  <data name="Login_FakeApiNotice" xml:space="preserve">
-    <value>Chế độ thử: đăng nhập GIẢ, không kết nối Server thật. Mọi tên / mật khẩu đều vào được.</value>
   </data>
   <data name="Login_Error_ServerAddress" xml:space="preserve">
     <value>Địa chỉ Server không hợp lệ (http:// hoặc https://, có tên máy hoặc IP).</value>
@@ -368,4 +362,13 @@
   <data name="Theme_Plum" xml:space="preserve">
     <value>Plum</value>
   </data>
+  <data name="Login_Subtitle" xml:space="preserve"><value>Đăng nhập hệ thống giám sát báo động</value></data>
+  <data name="Login_Server" xml:space="preserve"><value>MÁY CHỦ</value></data>
+  <data name="Login_Simulated" xml:space="preserve"><value>Mô phỏng</value></data>
+  <data name="Login_Configure" xml:space="preserve"><value>Cấu hình kết nối</value></data>
+  <data name="Login_AddressHint" xml:space="preserve"><value>Địa chỉ chỉ được ghi nhớ sau khi đăng nhập thành công.</value></data>
+  <data name="Login_Reveal" xml:space="preserve"><value>Hiện / ẩn mật khẩu</value></data>
+  <data name="Login_DemoHint" xml:space="preserve"><value>Demo: nhập tài khoản và mật khẩu bất kỳ.</value></data>
+  <data name="Login_DemoBanner" xml:space="preserve"><value>CHẾ ĐỘ DEMO — Dữ liệu mô phỏng, không dùng để giám sát thực tế.</value></data>
+  <data name="Login_ShellHint" xml:space="preserve"><value>Đăng nhập để tải dữ liệu</value></data>
 </root>
