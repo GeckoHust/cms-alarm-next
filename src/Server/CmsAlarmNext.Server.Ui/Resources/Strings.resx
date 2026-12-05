@@ -3009,6 +3009,11 @@ Phiên bản {0}
   <data name="Map_NotLoaded" xml:space="preserve"><value>Chưa đọc được danh mục bản đồ (đang thử lại)</value></data>
   <data name="Map_NoMaps" xml:space="preserve"><value>Chưa có bản đồ nào. Bấm "Thêm bản đồ" (cần đăng nhập) để tạo.</value></data>
   <data name="Map_NoImage" xml:space="preserve"><value>Bản đồ này chưa có ảnh nền</value></data>
+  <data name="Map_GeoZoom" xml:space="preserve"><value>Mức {0:0.#}</value></data>
+  <data name="Map_GeoNoServer" xml:space="preserve"><value>Chưa cấu hình địa chỉ Map Server: bản đồ GIS chỉ hiện điểm, không có nền</value></data>
+  <data name="Map_GeoTilesFailed" xml:space="preserve"><value>Không tải được nền bản đồ từ {0} — điểm và báo động vẫn hiển thị</value></data>
+  <data name="Map_Cluster" xml:space="preserve"><value>{0} mục — bấm để xem</value></data>
+  <data name="Map_ClusterAlarm" xml:space="preserve"><value>{0} mục, {1} đang báo động — bấm để xem</value></data>
   <data name="Map_ObjectsNotLoaded" xml:space="preserve"><value>Chưa đọc được danh mục thiết bị / camera: các mục hiện "?"</value></data>
   <data name="Map_NoGateway" xml:space="preserve"><value>Đọc từ CSDL {0}. Chưa có Device Gateway nên mọi đầu vào / đầu ra hiện "Chưa rõ" (?)</value></data>
   <data name="Map_DeleteBlocked" xml:space="preserve"><value>Bản đồ "{0}" còn {1} bản đồ con. Chuyển hoặc xoá bản đồ con trước.</value></data>

@@ -9,7 +9,8 @@ namespace CmsAlarmNext.Server.Demo;
 
 /// <summary>
 /// Bản đồ mẫu cho <c>--no-db</c> (MAP-04), dựng trên thiết bị / camera mẫu: bản đồ tổng thể có liên kết, toà nhà hai tầng, kho chưa có ảnh. Có sẵn hàng rào, nhãn dời / ẩn, mục trỏ
-/// camera đã tháo, để thấy đủ các cách hiện. Ảnh nền vẽ bằng mã, nằm trong bộ nhớ.
+/// camera đã tháo, để thấy đủ các cách hiện. Ảnh nền vẽ bằng mã, nằm trong bộ nhớ. Bản đồ GIS "Toàn quốc" (GIS-03): liên kết ở Hà Nội / Đà Nẵng, mục ở TP.HCM, vài mục sát
+/// nhau để thấy gom cụm và xoè cụm; nền lấy từ Map Server của máy dev (<see cref="MapGeoSettings.SuggestedUrl"/>).
 /// </summary>
 internal static class DemoMaps
 {
@@ -29,6 +30,7 @@ internal static class DemoMaps
         var site = usable.Count > 0 ? usable[0].Settings.SiteId : null;
         var disabled = devices.GetDevices().FirstOrDefault(d => !d.Deleted && !d.Settings.Enabled)?.Id;
         var (campusId, buildingId, floor1Id, floor2Id, warehouseId) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var nationId = Guid.NewGuid();
 
         MapItem? Input(int device, int index, double x, double y, string icon = "", MapFence? fence = null) =>
             device < usable.Count ? Item(MapObject.Input(usable[device].Id, index), x, y, icon) with { Fence = fence } : null;
@@ -36,6 +38,8 @@ internal static class DemoMaps
             device < usable.Count ? Item(MapObject.Output(usable[device].Id, index), x, y, icon) : null;
         MapItem? Camera(string name, double x, double y) => cameraByName.TryGetValue(name, out var id) ? Item(MapObject.Camera(id), x, y) : null;
         MapItem Link(Guid map, double x, double y) => Item(MapObject.Map(map), x, y) with { IconSize = 36, Label = MapLabel.Default with { FontSize = 9 } };
+        MapItem? At(MapItem? item, double latitude, double longitude) =>
+            item is null ? null : item with { Position = WebMercator.ToPoint(latitude, longitude) };
 
         MapRow[] maps =
         [
@@ -77,8 +81,27 @@ internal static class DemoMaps
                 disabled is { } off ? Item(MapObject.Input(off, 0), 0.85, 0.80, "smoke") : null,
             ]),
             Map(warehouseId, "Kho (chưa có ảnh)", null, null, 1, null, [Input(4, 0, 0.30, 0.40, "door"), Input(5, 0, 0.60, 0.40, "door"), Camera("Kho — cửa 1", 0.45, 0.65)]),
+            new(nationId, 1, MapDraft.CreateGeo("Toàn quốc") with
+            {
+                SortOrder = 2,
+                Items = MapRules.Sort(new[]
+                {
+                    At(Link(campusId, 0, 0), 21.0285, 105.8542),
+                    At(Link(warehouseId, 0, 0), 16.0544, 108.2022),
+                    // Hà Nội: hai mục cách nhau vài trăm mét (gom ở zoom thấp, tách khi phóng), hai mục cách nhau ~7 m (xoè)
+                    At(Input(4, 1, 0, 0, "door"), 21.0368, 105.8342),
+                    At(Input(5, 1, 0, 0, "pir"), 21.0335, 105.8380),
+                    At(Input(4, 2, 0, 0, "magnetic"), 21.0245, 105.8412),
+                    At(Input(5, 2, 0, 0, "panic"), 21.02455, 105.84125),
+                    // TP.HCM
+                    At(Input(3, 1, 0, 0, "smoke"), 10.7769, 106.7009),
+                    At(Camera("Cổng chính", 0, 0), 10.7795, 106.6990),
+                    At(Output(3, 1, 0, 0, "siren"), 10.7740, 106.7040),
+                }.OfType<MapItem>()),
+            }),
         ];
-        var store = new MemoryMapStore(MapCatalogState.Create(maps, []), [Campus.Value, Floor1.Value, Floor2.Value]);
+        var geo = new MapGeoSettings(MapGeoSettings.SuggestedUrl, 1);
+        var store = new MemoryMapStore(MapCatalogState.Create(maps, []) with { Geo = geo }, [Campus.Value, Floor1.Value, Floor2.Value]);
         return new MapStores(store, store);
     }
 

@@ -129,7 +129,7 @@ public sealed class PainterTests
     [Fact]
     public void Every_builtin_icon_draws_and_unknown_icons_fall_back()
     {
-        Assert.Equal(15, IconShapes.Names.Count);
+        Assert.Equal(16, IconShapes.Names.Count);   // 15 icon + dấu cụm GIS
         Assert.All(IconShapes.Names, name =>
         {
             var canvas = new RecordingCanvas();

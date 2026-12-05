@@ -10,6 +10,9 @@ public static class IconShapes
     /// <summary>Đầu khoá icon PNG tự thêm — mặt vẽ giữ ảnh.</summary>
     public const string CustomPrefix = "custom:";
 
+    /// <summary>Hình của dấu cụm (GIS-03).</summary>
+    public const string ClusterIcon = "cluster";
+
     private static readonly Dictionary<string, Action<Pen>> Shapes = new(StringComparer.Ordinal)
     {
         ["sensor"] = Sensor,
@@ -27,6 +30,9 @@ public static class IconShapes
         ["relay"] = Relay,
         ["camera"] = Camera,
         ["map"] = Map,
+
+        // Dấu cụm trên bản đồ GIS (GIS-03) — không phải icon người dùng chọn được (danh sách chọn lấy từ lõi)
+        [ClusterIcon] = Cluster,
     };
 
     public static IReadOnlyCollection<string> Names => Shapes.Keys;
@@ -173,6 +179,13 @@ public static class IconShapes
         p.Line(6, false, (24, 34), (41, 26), (59, 34), (76, 26), (76, 66), (59, 74), (41, 66), (24, 74), (24, 34));
         p.Line(5, false, (41, 26), (41, 66));
         p.Line(5, false, (59, 34), (59, 74));
+    }
+
+    private static void Cluster(Pen p)
+    {
+        p.FillEllipse(22, 24, 24, 24);
+        p.FillEllipse(54, 24, 24, 24);
+        p.FillEllipse(38, 52, 24, 24);
     }
 
     /// <summary>Bút vẽ trong khung 100 × 100, co về khung thật.</summary>

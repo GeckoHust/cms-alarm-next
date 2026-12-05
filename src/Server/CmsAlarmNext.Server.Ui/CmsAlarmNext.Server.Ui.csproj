@@ -12,6 +12,8 @@
   <ItemGroup>
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="FontAwesome.Sharp" />
+    <PackageReference Include="GMap.NET.Core" />
+    <PackageReference Include="System.Data.SqlClient" />
     <PackageReference Include="ReaLTaiizor" />
   </ItemGroup>
 

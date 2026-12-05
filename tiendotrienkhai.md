@@ -35,7 +35,9 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 - Tài khoản / nhánh / bắt đầu: Claude · `main` · 2026-12-05
 - Phiếu / kế hoạch: `docs/tasks/GIS-03-server-ui-gis.md`, `docs/Ke-hoach-ban-do-gis.md` 4.1, 4.3, 4.5
 - Tệp đang sửa: Server UI `Maps/`, `Pages/Map*`, resx; `Directory.Packages.props`; csproj Server.Ui
-- Bước tiếp theo: khảo sát trang Bản đồ, viết phiếu, làm; dừng cho chủ dự án F5
+- Đã chốt: phương án B (giữ `MapCanvas`, nền ô qua `GMap.NET.Core`); tách 03a (xem) / 03b (sửa, cài đặt nền)
+- Đã xong: **03a đã commit** (commit "GIS-03a: …", hash ghi ở 03b) — chờ chủ dự án F5
+- Bước tiếp theo: 03b (thêm / sửa bản đồ GIS, sửa mục theo vĩ / kinh độ, cài đặt nền GIS)
 
 Mẫu khối:
 
@@ -54,7 +56,7 @@ Mẫu khối:
 
 | Việc | Phiếu |
 |---|---|
-| Xem trên cửa sổ thật (F5) | **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
+| Xem trên cửa sổ thật (F5) | **GIS-03a** (Server UI `--no-db`, bản đồ GIS "Toàn quốc": nền Map Server `localhost:15020`, gom / xoè cụm, nhảy báo động); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
 | Duyệt phương án Q1–Q4 chế độ toàn màn hình (chưa sửa code) | TB-16 |
 | Quyết phiếu TB-17 (làm lại màn Đăng nhập — phiếu chưa commit; LOGIN-MODAL đã làm phần chính): giữ tham chiếu cho Q1 / Q2 (màu nhấn, banner DEMO toàn app) hay bỏ | TB-17 |
 | Trả lời câu hỏi mục 6 kế hoạch client trực ban (âm thanh, mã kết quả đóng vụ, ưu tiên, ARM…) | `Ke-hoach-client-truc-ban.md` |
@@ -78,7 +80,7 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 | Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 (+ bỏ chữ / nút đăng nhập trong trang ở `5b917a1`) | `d22f038` | chưa tạo |
 | Quản lý theo site (`Ke-hoach-quan-ly-site.md`) | GD-05a…h, GD-05j, GD-05k (GD-05i là công cụ dữ liệu thử, xong) | `922636d` … `7c56117` | chưa tạo |
 | Device Gateway (`Ke-hoach-device-gateway.md`) | DG-01, DG-02 — đã chạy thật ADAM 192.168.0.168 (chỉ đọc) | `f080609`, `c3648b7` | chưa tạo |
-| Bản đồ (`Ke-hoach-ban-do.md`, `Ke-hoach-ban-do-gis.md`) | MAP-01…05; MAP-06 (báo động, số mục ở hộp xoá); GIS-01 (lõi GIS) | `01ea9b6` … `a277d10`, `99e92df`; GIS-01 `4889bd4`; GIS-02 commit "GIS-02: lưu bản đồ GIS…" (hash ghi ở GIS-03) | MAP-06: `2026-12-05-map06/` (chưa có vòng Codex) |
+| Bản đồ (`Ke-hoach-ban-do.md`, `Ke-hoach-ban-do-gis.md`) | MAP-01…05; MAP-06 (báo động, số mục ở hộp xoá); GIS-01 (lõi GIS) | `01ea9b6` … `a277d10`, `99e92df`; GIS-01 `4889bd4`; GIS-02 `a64dbff` | MAP-06: `2026-12-05-map06/` (chưa có vòng Codex) |
 | Luật cảnh báo, danh bạ (`Ke-hoach-luat-canh-bao.md`) | LCB-01…05 | `7faf3ec` … `72f3799` | `2026-11-24-giao-dien-luat-canh-bao/` |
 | Camera (`Ke-hoach-camera.md`) | CAM-01…07 | `27d0b5c`, `90d84ba`, `47f86ff` | `2026-11-23-camera/` |
 | Giao diện Thiết bị, bố cục | GD-02b…g; `2026-11-25-devices-layout` D1 / D2 (phiếu ghi "chưa commit" — đã commit `29a48a0`); `mainform-layout` M1 | `fb97d12`, `1aa88fe`, `6cb85c0`, `3485ada`, `29a48a0` | `2026-11-21-gd02-thiet-bi/`, `2026-11-22-bo-ma-thiet-bi/` |

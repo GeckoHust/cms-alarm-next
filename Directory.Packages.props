@@ -9,6 +9,9 @@
     <PackageVersion Include="ReaLTaiizor" Version="3.8.2.1" />
     <!-- Nhập / xuất Excel thiết bị (GD-02) -->
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
+    <!-- Nền bản đồ GIS (GIS-03): tải ô + bộ đệm. GMap.NET.Core kéo System.Data.SqlClient 4.8.3 có lỗ hổng (NU1903) → ghim trực tiếp 4.9.1 -->
+    <PackageVersion Include="GMap.NET.Core" Version="2.1.7" />
+    <PackageVersion Include="System.Data.SqlClient" Version="4.9.1" />
     <!-- Đọc bản sao CSDL CMS cũ cho trang Thiết bị (adapter tạm, chỉ ở exe) -->
     <PackageVersion Include="Npgsql" Version="10.0.3" />
     <!-- CSDL nền (G1-A1): EF Core + Npgsql -->

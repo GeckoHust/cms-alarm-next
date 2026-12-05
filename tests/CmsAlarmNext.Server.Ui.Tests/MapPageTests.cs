@@ -89,7 +89,7 @@ public sealed class MapPageTests : IDisposable
     public void Opens_the_first_shared_map_and_shows_tree_path_and_status() => WithPage(page =>
     {
         Assert.Equal(Id("Tổng thể"), page.CurrentMap);
-        Assert.Equal(5, page.TreePanel.VisibleMapCount);
+        Assert.Equal(6, page.TreePanel.VisibleMapCount);
         var groups = page.TreePanel.Tree.Nodes.Cast<TreeNode>().ToList();
         Assert.Equal(2, groups.Count);
         Assert.Equal("(Chung)", groups[0].Text);   // bản đồ chung đứng trước nhóm site
@@ -219,7 +219,7 @@ public sealed class MapPageTests : IDisposable
         page.Poll();
         Assert.NotNull(page.CurrentMap);
         Assert.True(Maps.State.Maps.ContainsKey(page.CurrentMap!.Value));
-        Assert.Equal(4, page.TreePanel.VisibleMapCount);
+        Assert.Equal(5, page.TreePanel.VisibleMapCount);
     });
 
     [Fact]
@@ -235,6 +235,54 @@ public sealed class MapPageTests : IDisposable
         catalog.MapsVersion++;
         fake.Poll();
         Assert.NotSame(node, fake.TreePanel.Tree.Nodes.Cast<TreeNode>().First());
+    });
+
+    // ───────────── Bản đồ GIS (GIS-03a)
+
+    [Fact]
+    public void Geo_map_opens_in_geo_mode_without_image_notes_and_is_view_only_for_now() => WithPage(page =>
+    {
+        page.OpenMap(Id("Toàn quốc"));
+        Assert.True(page.Canvas.IsGeo);
+        Assert.NotNull(page.Canvas.Tiles);
+        Assert.Empty(page.NoticeText);   // có địa chỉ Map Server mẫu, nền không lỗi
+        Assert.False(page.CanEdit);      // sửa bản đồ GIS ở GIS-03b
+
+        page.OpenMap(Id("Tổng thể"));
+        Assert.False(page.Canvas.IsGeo);
+        Assert.True(page.CanEdit);
+    });
+
+    [Fact]
+    public void Geo_map_notes_a_missing_address_and_a_failing_background() => Sta.Run(() =>
+    {
+        var unset = new FakeMaps(Maps) { StateOverride = Maps.State with { Geo = MapGeoSettings.Default } };
+        using (var page = new MapPage(Context(unset)))
+        {
+            page.Localize();
+            page.OpenMap(Id("Toàn quốc"));
+            Assert.Contains(UiText.Get("Map_GeoNoServer"), page.NoticeText);
+        }
+
+        using var failing = new MapPage(Context(), tileLoader: new FakeTileLoader { Fail = true }) { Size = new Size(1200, 800) };
+        failing.Localize();
+        _ = failing.Handle;
+        failing.OpenMap(Id("Toàn quốc"));
+        failing.PerformLayout();
+        using (var bitmap = new Bitmap(Math.Max(1, failing.Canvas.Width), Math.Max(1, failing.Canvas.Height)))
+        {
+            failing.Canvas.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));   // vẽ ⇒ tải ô ⇒ ô lỗi
+        }
+
+        var expected = UiText.Format("Map_GeoTilesFailed", MapGeoSettings.SuggestedUrl);
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (!failing.NoticeText.Contains(expected, StringComparison.Ordinal) && DateTime.UtcNow < until)
+        {
+            Application.DoEvents();
+            Thread.Sleep(10);
+        }
+
+        Assert.Contains(expected, failing.NoticeText);
     });
 
     // ───────────── Chữ giải thích

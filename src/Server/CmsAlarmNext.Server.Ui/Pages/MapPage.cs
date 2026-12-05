@@ -27,6 +27,9 @@ internal sealed class MapPage : PageForm
     // Ảnh đang mở và một ảnh gần nhất (quay lại bản đồ vừa xem không phải tải lại)
     private const int KeptBackgrounds = 2;
 
+    // Cảnh GIS: "ảnh" là cả thế giới Web Mercator một ô ở zoom 0
+    private static readonly SizeF GeoSceneSize = new((float)Viewport.TileSize, (float)Viewport.TileSize);
+
     private readonly PageContext _context;
     private readonly IMapCatalog _catalog;
     private readonly System.Windows.Forms.Timer _pollTimer = new() { Interval = 1000 };
@@ -62,6 +65,10 @@ internal sealed class MapPage : PageForm
     private readonly MapAlarmBar _alarmBar = new();
     private readonly ContextMenuStrip _itemMenu = new();
     private readonly ToolStripMenuItem _testAlarmItem = new();
+
+    // Nền ô của bản đồ GIS (GIS-03): một nguồn cho cả trang, đếm lỗi nền để báo trên dòng báo
+    private readonly TileHealth _tileHealth = new();
+    private readonly GeoTiles _geoTiles;
     private readonly Dictionary<Guid, MapBackground> _backgrounds = [];
     private readonly List<Guid> _recentImages = [];
     private HashSet<Guid> _iconIds = [];
@@ -71,6 +78,7 @@ internal sealed class MapPage : PageForm
     private Guid? _current;
     private Guid? _openedMap;
     private MapBackground? _openedBackground;
+    private bool _openedGeo;
     private Guid? _loadingImage;
     private Guid? _failedImage;
     private CancellationTokenSource? _imageLoad;
@@ -90,9 +98,12 @@ internal sealed class MapPage : PageForm
     private SceneKey? _menuItem;
 
     /// <param name="requireActor">Đăng nhập + quyền cho một thao tác; null = hỏi qua cửa đăng nhập của trang (test thay bằng hàm giả).</param>
-    public MapPage(PageContext context, Func<UiOperation, AdminUser?>? requireActor = null)
+    /// <param name="tileLoader">Tải ô nền GIS; null = GMap.NET (test thay bằng bộ tải giả, không gọi Map Server thật).</param>
+    public MapPage(PageContext context, Func<UiOperation, AdminUser?>? requireActor = null, IGeoTileLoader? tileLoader = null)
     {
         _context = context;
+        _geoTiles = new GeoTiles(_tileHealth, tileLoader);
+        _tileHealth.Changed += TileHealth_Changed;
         _requireActor = requireActor ?? (operation => context.Gate.Require(FindForm(), operation) ? context.Session.CurrentUser : null);
         _catalog = context.Services.Maps;
         _info = new MapInfoPanel(context);
@@ -417,6 +428,8 @@ internal sealed class MapPage : PageForm
             _canvasTip.Dispose();
             _itemMenu.Dispose();
             _canvas.Open(MapScene.Empty, null);
+            _tileHealth.Changed -= TileHealth_Changed;
+            _geoTiles.Dispose();
             foreach (var background in _backgrounds.Values)
             {
                 background.Dispose();
@@ -520,7 +533,8 @@ internal sealed class MapPage : PageForm
     {
         // Đang sửa: vẽ bản đang sửa (ảnh nền theo lúc bắt đầu sửa), không phải bản trong danh mục
         var row = EditingRow ?? (_current is { } id ? _state.Maps.GetValueOrDefault(id) : null);
-        var image = row?.Settings.Image;
+        var geo = row?.Settings is { Kind: MapKind.Geo, DefaultView: not null };
+        var image = geo ? null : row?.Settings.Image;
         MapBackground? background = null;
         var loading = false;
         if (image is not null && image.Id != _failedImage && !_backgrounds.TryGetValue(image.Id, out background))
@@ -535,11 +549,20 @@ internal sealed class MapPage : PageForm
         // Ảnh chưa tải xong: chưa đặt mục (vị trí tính theo kích thước ảnh đã xoay, chỉ biết khi giải mã xong)
         var scene = row is null || loading || _view is null
             ? MapScene.Empty
-            : MapSceneBuilder.Build(row.Settings, background?.Size ?? SizeF.Empty, _state, _view, _catalog.References);
-        if (_openedMap != _current || !ReferenceEquals(_openedBackground, background))
+            : MapSceneBuilder.Build(row.Settings, geo ? GeoSceneSize : background?.Size ?? SizeF.Empty, _state, _view, _catalog.References);
+        _geoTiles.SetSource(_state.Geo.TileBaseUrl, GeoTileStyle.Dark);
+        if (_openedMap != _current || !ReferenceEquals(_openedBackground, background) || _openedGeo != geo)
         {
-            _canvas.Open(scene, background);
-            (_openedMap, _openedBackground) = (_current, background);
+            if (geo)
+            {
+                _canvas.OpenGeo(scene, _geoTiles, row!.Settings.DefaultView!);
+            }
+            else
+            {
+                _canvas.Open(scene, background);
+            }
+
+            (_openedMap, _openedBackground, _openedGeo) = (_current, background, geo);
         }
         else
         {
@@ -644,7 +667,7 @@ internal sealed class MapPage : PageForm
                 {
                     // Khung vẽ còn dùng: thả khỏi khung trước khi giải phóng
                     _canvas.Open(MapScene.Empty, null);
-                    (_openedMap, _openedBackground) = (null, null);
+                    (_openedMap, _openedBackground, _openedGeo) = (null, null, false);
                 }
 
                 evicted.Dispose();
@@ -680,7 +703,27 @@ internal sealed class MapPage : PageForm
         _canvas.SetCustomIcons(icons);
     }
 
-    private void UpdateZoomText() => _zoomLabel.Text = UiFormat.Percent(_canvas.Viewport.Scale * 100);
+    // GIS: mức zoom (ô nền theo mức), mặt bằng: phần trăm
+    private void UpdateZoomText() =>
+        _zoomLabel.Text = _canvas.IsGeo ? UiText.Format("Map_GeoZoom", _canvas.Viewport.Zoom) : UiFormat.Percent(_canvas.Viewport.Scale * 100);
+
+    // Luồng nền (ô vừa tải lỗi / tải được): cập nhật dòng báo trên luồng giao diện
+    private void TileHealth_Changed()
+    {
+        if (!IsHandleCreated || IsDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            BeginInvoke(() => UpdateNotice(_current is { } id ? _state.Maps.GetValueOrDefault(id) : null));
+        }
+        catch (InvalidOperationException)
+        {
+            // Trang vừa đóng
+        }
+    }
 
     private void UpdatePath(MapRow? row)
     {
@@ -771,6 +814,18 @@ internal sealed class MapPage : PageForm
         {
             notes.Add(UiText.Get("Map_NoMaps"));
         }
+        else if (row?.Settings.Kind == MapKind.Geo)
+        {
+            // Lỗi nền không che điểm hay báo động — chỉ báo (kế hoạch GIS 4.3)
+            if (!_state.Geo.IsConfigured)
+            {
+                notes.Add(UiText.Get("Map_GeoNoServer"));
+            }
+            else if (_tileHealth.IsFailing)
+            {
+                notes.Add(UiText.Format("Map_GeoTilesFailed", _state.Geo.TileBaseUrl));
+            }
+        }
         else if (row is not null && row.Settings.Image is null)
         {
             notes.Add(UiText.Get("Map_NoImage"));
@@ -819,10 +874,12 @@ internal sealed class MapPage : PageForm
         }
 
         // Sửa mục cần ảnh nền đã giải mã (vị trí tính theo kích thước ảnh đã xoay); ảnh không mở được thì vẫn cho sửa trên nền trống
-        _layoutButton.Enabled = loaded && row is not null && (row.Settings.Image is null || row.Settings.Image.Id == _failedImage || _backgrounds.ContainsKey(row.Settings.Image.Id));
+        // GIS-03a chỉ xem bản đồ GIS: sửa bản đồ / bố trí mục GIS ở GIS-03b
+        var geo = row?.Settings.Kind == MapKind.Geo;
+        _layoutButton.Enabled = loaded && row is not null && !geo && (row.Settings.Image is null || row.Settings.Image.Id == _failedImage || _backgrounds.ContainsKey(row.Settings.Image.Id));
         _addButton.Enabled = loaded;
         _addChildButton.Enabled = loaded && row is not null;
-        _editButton.Enabled = loaded && row is not null;
+        _editButton.Enabled = loaded && row is not null && !geo;
         _deleteButton.Enabled = loaded && row is not null;
         var siblings = row is null ? [] : Siblings(row);
         var index = row is null ? -1 : siblings.FindIndex(s => s.Id == row.Id);
@@ -960,6 +1017,13 @@ internal sealed class MapPage : PageForm
 
     private string HoverText(SceneKey key)
     {
+        if (_canvas.ClusterOf(key) is { } cluster)
+        {
+            return cluster.AlarmCount > 0
+                ? UiText.Format("Map_ClusterAlarm", cluster.Members.Length, cluster.AlarmCount)
+                : UiText.Format("Map_Cluster", cluster.Members.Length);
+        }
+
         var item = MapSceneBuilder.ToObject(key);
         var name = MapSceneBuilder.NameOf(item, _state, _catalog.References);
         var visual = _view?.Of(item) ?? MapVisual.NotLoaded;

@@ -324,9 +324,9 @@ public sealed class MapCatalogsTests
         using var demo = DemoEnvironment.Create(preferencesPath: temp.File("prefs.json"), startBackgroundLog: false);
         var maps = demo.Services.Maps;
         Assert.Null(maps.SourceName);
-        Assert.Equal(5, maps.State.Maps.Count);
+        Assert.Equal(6, maps.State.Maps.Count);   // 5 mặt bằng + GIS "Toàn quốc" (GIS-03)
         var view = maps.CreateStateView();
-        Assert.Equal(new[] { "Tổng thể", "Toà A", "Kho (chưa có ảnh)" }.Order(), view.Tree.Roots.Select(m => m.Settings.Name).Order());
+        Assert.Equal(new[] { "Tổng thể", "Toà A", "Kho (chưa có ảnh)", "Toàn quốc" }.Order(), view.Tree.Roots.Select(m => m.Settings.Name).Order());
         Assert.Equal(["Tầng 1", "Tầng 2"], view.Tree.Children(maps.State.Maps.Values.Single(m => m.Settings.Name == "Toà A").Id).Select(m => m.Settings.Name));
         foreach (var map in maps.State.Maps.Values)
         {
@@ -348,6 +348,9 @@ public sealed class MapCatalogsTests
         Assert.Contains(items, i => i.Object.Kind == MapObjectKind.Map);
         Assert.Contains(items, i => view.Of(i.Object) == MapVisual.Disabled);
         Assert.Contains(maps.State.Maps.Values, m => m.Settings.Image is null);
+        var geo = Assert.Single(maps.State.Maps.Values, m => m.Settings.Kind == MapKind.Geo);
+        Assert.True(geo.Settings.Items.Count >= 6);
+        Assert.Equal(MapGeoSettings.SuggestedUrl, maps.State.Geo.TileBaseUrl);   // nền lấy từ Map Server của máy dev
     }
 
     [Fact]
@@ -356,7 +359,7 @@ public sealed class MapCatalogsTests
         using var temp = new TempDirectory();
         using var demo = DemoEnvironment.Create(preferencesPath: temp.File("prefs.json"), startBackgroundLog: false, deviceCount: 1);
         var maps = demo.Services.Maps;
-        Assert.Equal(5, maps.State.Maps.Count);
+        Assert.Equal(6, maps.State.Maps.Count);   // 5 mặt bằng + GIS "Toàn quốc" (GIS-03)
         Assert.All(maps.State.Maps.Values, m => Assert.DoesNotContain(maps.Review(m.Settings).Warnings, w => w.Kind == MapWarningKind.ObjectMissing));
     }
 
