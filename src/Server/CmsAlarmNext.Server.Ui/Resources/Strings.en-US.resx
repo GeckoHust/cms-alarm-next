@@ -3054,6 +3054,7 @@ Version {0}
   <data name="MapField_Items" xml:space="preserve"><value>Map items</value></data>
   <data name="MapField_Kind" xml:space="preserve"><value>Map type</value></data>
   <data name="MapField_View" xml:space="preserve"><value>Default view</value></data>
+  <data name="MapField_TileServer" xml:space="preserve"><value>Map Server address</value></data>
   <data name="MapIssue_NameRequired" xml:space="preserve"><value>Name is required</value></data>
   <data name="MapIssue_TextTooLong" xml:space="preserve"><value>Too long</value></data>
   <data name="MapIssue_NameDuplicate" xml:space="preserve"><value>A map with the same name already exists in this site under the same parent</value></data>
@@ -3086,6 +3087,7 @@ Version {0}
   <data name="MapIssue_GeoViewInvalid" xml:space="preserve"><value>Invalid default view: latitude within ±85.05°, longitude within ±180°, zoom 2–20 and not above the maximum zoom</value></data>
   <data name="MapIssue_GeoImageNotAllowed" xml:space="preserve"><value>A GIS map has no background image</value></data>
   <data name="MapIssue_KindChangeNotAllowed" xml:space="preserve"><value>The map type cannot be changed after creation</value></data>
+  <data name="MapIssue_TileUrlInvalid" xml:space="preserve"><value>The address must look like http://host:port or https://…, without credentials, ? or #</value></data>
   <data name="Op_MapLayout" xml:space="preserve"><value>Edit map</value></data>
   <data name="Op_MapIcons" xml:space="preserve"><value>Icon library</value></data>
   <data name="Map_Undo" xml:space="preserve"><value>Undo</value></data>

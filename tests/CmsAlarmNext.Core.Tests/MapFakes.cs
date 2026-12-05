@@ -10,7 +10,8 @@ internal sealed class FakeMapStore() : FakeCatalogStore<MapCatalogState, MapChan
     protected override MapCatalogState Apply(MapCatalogState state, MapChangeSet changes) => MapCatalogState.Create(
         state.Maps.RemoveRange(changes.MapsRemoved.Select(m => m.Id))
             .SetItems(changes.MapsAdded.Concat(changes.MapsChanged.Select(c => c.New)).Select(m => KeyValuePair.Create(m.Id, m))).Values,
-        state.Icons.RemoveRange(changes.IconsRemoved.Select(i => i.Id)).SetItems(changes.IconsAdded.Select(i => KeyValuePair.Create(i.Id, i))).Values);
+        state.Icons.RemoveRange(changes.IconsRemoved.Select(i => i.Id)).SetItems(changes.IconsAdded.Select(i => KeyValuePair.Create(i.Id, i))).Values)
+        with { Geo = changes.GeoChanged?.New ?? state.Geo };
 }
 
 /// <summary>Kênh, camera, site, luật, trạng thái sống giả. <see cref="Loaded"/> false = chưa nạp ⇒ "chưa rõ".</summary>

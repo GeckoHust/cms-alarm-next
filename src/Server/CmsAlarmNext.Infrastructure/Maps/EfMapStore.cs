@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CmsAlarmNext.Infrastructure.Maps;
 
 /// <summary>
-/// Lưu bản đồ vào PostgreSQL (MAP-02): <c>maps</c>, <c>map_items</c>, <c>map_images</c>, <c>map_icons</c> + dòng <c>audit_log</c> trong cùng giao dịch. Sửa / xoá chỉ khi bản đồ
+/// Lưu bản đồ vào PostgreSQL (MAP-02): <c>maps</c>, <c>map_items</c>, <c>map_images</c>, <c>map_icons</c>, <c>map_settings</c> (GIS-02) + dòng <c>audit_log</c> trong cùng giao dịch. Sửa / xoá chỉ khi bản đồ
 /// còn đúng phiên bản lúc đọc (0 dòng ⇒ nơi khác đã sửa ⇒ huỷ cả giao dịch). Vi phạm ràng buộc đổi sang lỗi nghiệp vụ. Nạp danh mục không đọc dữ liệu ảnh nền.
 /// </summary>
 public sealed class EfMapStore : IMapStore
@@ -31,16 +31,17 @@ public sealed class EfMapStore : IMapStore
     public async Task<MapCatalogState> LoadAsync(CancellationToken cancellationToken)
     {
         await using var db = new CmsDbContext(_contextOptions);
-        // Bốn bảng đọc trên cùng một ảnh chụp. Chỉ đọc ⇒ không cần commit
+        // Các bảng đọc trên cùng một ảnh chụp. Chỉ đọc ⇒ không cần commit
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken).ConfigureAwait(false);
         var maps = await db.Maps.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         var items = await db.MapItems.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         var icons = await db.MapIcons.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         var images = await ImageHeaders(db).ToDictionaryAsync(i => i.Id, cancellationToken).ConfigureAwait(false);
+        var settings = await db.MapSettings.AsNoTracking().SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         var itemsOf = items.ToLookup(i => i.MapId);
         return MapCatalogState.Create(
             maps.Select(m => ToRow(new MapRows(m, [.. itemsOf[m.Id]]), m.ImageId is { } image ? images[image] : null)),
-            icons.Select(ToIcon));
+            icons.Select(ToIcon)) with { Geo = ToGeoSettings(settings) };
     }
 
     public async Task<MapProblem?> SaveAsync(MapChangeSet changes, string actorLogin, IReadOnlyList<CatalogAuditEntry> audit, CancellationToken cancellationToken)
@@ -82,6 +83,11 @@ public sealed class EfMapStore : IMapStore
                 {
                     return new MapProblem(MapIssue.ModifiedElsewhere);
                 }
+            }
+
+            if (changes.GeoChanged is { } geo && await SaveGeoAsync(db, geo.Old, geo.New, now, cancellationToken).ConfigureAwait(false) == 0)
+            {
+                return new MapProblem(MapIssue.ModifiedElsewhere);
             }
 
             var rewritten = changes.MapsChanged.Where(c => !c.Old.Settings.Items.Equals(c.New.Settings.Items)).Select(c => c.New).ToList();
@@ -156,9 +162,17 @@ public sealed class EfMapStore : IMapStore
     {
         ArgumentNullException.ThrowIfNull(rows);
         var e = rows.Map;
-        MapCodes.RequireFloor(e.Kind);
+        var kind = MapCodes.ParseMapKind(e.Kind);
+        GeoView? view = kind == MapKind.Geo
+            ? new GeoView(
+                e.GeoLat ?? throw MissingView(e), e.GeoLon ?? throw MissingView(e), e.GeoZoom ?? throw MissingView(e), e.GeoMaxZoom ?? throw MissingView(e))
+            : null;
         // CSDL không giữ thứ tự mục: xếp lại như lúc lưu, nếu không thì đọc lại đã thấy "khác"
-        var draft = new MapDraft(e.Name, e.SiteId, e.ParentId, e.SortOrder, e.Note, image is null ? null : ToInfo(image), rows.Items.Select(ToItem).ToValueList());
+        var draft = new MapDraft(e.Name, e.SiteId, e.ParentId, e.SortOrder, e.Note, image is null ? null : ToInfo(image), rows.Items.Select(ToItem).ToValueList())
+        {
+            Kind = kind,
+            DefaultView = view,
+        };
         return new MapRow(e.Id, e.Revision, MapRules.Normalize(draft));
     }
 
@@ -170,6 +184,7 @@ public sealed class EfMapStore : IMapStore
             new MapEntity
             {
                 Id = row.Id,
+                Kind = MapCodes.Code(s.Kind),
                 SiteId = s.SiteId,
                 ParentId = s.ParentId,
                 Name = s.Name,
@@ -177,6 +192,10 @@ public sealed class EfMapStore : IMapStore
                 SortOrder = s.SortOrder,
                 Note = s.Note,
                 ImageId = s.Image?.Id,
+                GeoLat = s.DefaultView?.Latitude,
+                GeoLon = s.DefaultView?.Longitude,
+                GeoZoom = s.DefaultView?.Zoom,
+                GeoMaxZoom = s.DefaultView?.MaxZoom,
                 Revision = row.Revision,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -251,6 +270,28 @@ public sealed class EfMapStore : IMapStore
 
     private static MapOffset? ToOffset(double? dx, double? dy) => dx is { } x && dy is { } y ? new MapOffset(x, y) : null;
 
+    /// <summary>Chưa có dòng = chưa cấu hình (revision 0).</summary>
+    internal static MapGeoSettings ToGeoSettings(MapSettingsEntity? e) => e is null ? MapGeoSettings.Default : new MapGeoSettings(e.TileBaseUrl, e.Revision);
+
+    /// <summary>0 dòng = nơi khác đã sửa (revision khác, hoặc vừa thêm dòng).</summary>
+    private static async Task<int> SaveGeoAsync(CmsDbContext db, MapGeoSettings old, MapGeoSettings value, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (old.Revision == 0)
+        {
+            return await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO map_settings (id, tile_base_url, revision, updated_at) VALUES ({MapSettingsEntity.SingleId}, {value.TileBaseUrl}, {value.Revision}, {now}) ON CONFLICT (id) DO NOTHING",
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return await db.MapSettings.Where(e => e.Id == MapSettingsEntity.SingleId && e.Revision == old.Revision)
+            .ExecuteUpdateAsync(u => u
+                .SetProperty(e => e.TileBaseUrl, value.TileBaseUrl)
+                .SetProperty(e => e.Revision, value.Revision)
+                .SetProperty(e => e.UpdatedAt, now), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static InvalidOperationException MissingView(MapEntity e) => new($"Bản đồ GIS '{e.Name}' trong CSDL thiếu khung mặc định");
+
     private static Task<int> UpdateAsync(CmsDbContext db, MapRow old, MapRow map, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var v = ToRows(map, now).Map;
@@ -263,6 +304,10 @@ public sealed class EfMapStore : IMapStore
                 .SetProperty(e => e.SortOrder, v.SortOrder)
                 .SetProperty(e => e.Note, v.Note)
                 .SetProperty(e => e.ImageId, v.ImageId)
+                .SetProperty(e => e.GeoLat, v.GeoLat)
+                .SetProperty(e => e.GeoLon, v.GeoLon)
+                .SetProperty(e => e.GeoZoom, v.GeoZoom)
+                .SetProperty(e => e.GeoMaxZoom, v.GeoMaxZoom)
                 .SetProperty(e => e.Revision, v.Revision)
                 .SetProperty(e => e.UpdatedAt, now), cancellationToken);
     }

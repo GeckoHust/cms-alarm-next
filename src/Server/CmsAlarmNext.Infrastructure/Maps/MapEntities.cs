@@ -7,12 +7,14 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace CmsAlarmNext.Infrastructure.Maps;
 
 /// <summary>
-/// Bảng <c>maps</c> (MAP-02): bản đồ mặt bằng. Tên duy nhất trong cùng site + cha theo <see cref="NameNormalized"/>. Xoá hẳn, không có xoá mềm. <see cref="Kind"/> chừa chỗ cho
-/// bản đồ ngoài trời.
+/// Bảng <c>maps</c> (MAP-02): bản đồ mặt bằng hoặc GIS (<see cref="Kind"/>, GIS-02). Tên duy nhất trong cùng site + cha theo <see cref="NameNormalized"/>. Xoá hẳn, không có xoá mềm.
+/// Cột <c>geo_*</c> chỉ có ở bản đồ GIS (CHECK <c>ck_maps_geo</c>).
 /// </summary>
 public sealed class MapEntity
 {
     public const string Floor = "floor";
+
+    public const string Geo = "geo";
 
     public const string NameUniqueIndex = "ux_maps_name";
 
@@ -41,6 +43,15 @@ public sealed class MapEntity
     public required string Note { get; set; }
 
     public Guid? ImageId { get; set; }
+
+    /// <summary>Khung mặc định của bản đồ GIS (<see cref="GeoView"/>); NULL ở mặt bằng.</summary>
+    public double? GeoLat { get; set; }
+
+    public double? GeoLon { get; set; }
+
+    public double? GeoZoom { get; set; }
+
+    public int? GeoMaxZoom { get; set; }
 
     public long Revision { get; set; }
 
@@ -135,6 +146,20 @@ public sealed class MapItemEntity
     public double? FenceLabelDy { get; set; }
 }
 
+/// <summary>Bảng <c>map_settings</c> (GIS-02): đúng một dòng <c>id = 1</c> — địa chỉ Map Server mặc định. Chưa có dòng = chưa cấu hình.</summary>
+public sealed class MapSettingsEntity
+{
+    public const short SingleId = 1;
+
+    public short Id { get; set; } = SingleId;
+
+    public required string TileBaseUrl { get; set; }
+
+    public long Revision { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
 /// <summary>Bảng <c>map_icons</c>: icon PNG tự thêm, dùng chung mọi bản đồ. Không sửa, chỉ thêm và xoá.</summary>
 public sealed class MapIconEntity
 {
@@ -178,14 +203,16 @@ public static class MapCodes
     public static MapImageFormat ParseFormat(string code) =>
         Parse<MapImageFormat>(code, Code) ?? throw Unsupported("định dạng ảnh nền", code);
 
-    /// <exception cref="InvalidOperationException">Bản đồ không phải mặt bằng.</exception>
-    public static void RequireFloor(string code)
+    public static string Code(MapKind kind) => kind switch
     {
-        if (code != MapEntity.Floor)
-        {
-            throw Unsupported("loại bản đồ", code);
-        }
-    }
+        MapKind.Floor => MapEntity.Floor,
+        MapKind.Geo => MapEntity.Geo,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Loại bản đồ chưa có mã lưu CSDL"),
+    };
+
+    /// <exception cref="InvalidOperationException">Mã lạ.</exception>
+    public static MapKind ParseMapKind(string code) =>
+        Parse<MapKind>(code, Code) ?? throw Unsupported("loại bản đồ", code);
 
     private static T? Parse<T>(string code, Func<T, string> codeOf)
         where T : struct, Enum
@@ -211,7 +238,13 @@ internal sealed class MapEntityConfiguration : IEntityTypeConfiguration<MapEntit
     {
         entity.ToTable("maps", t =>
         {
-            t.HasCheckConstraint("ck_maps_kind", "kind = 'floor'");
+            t.HasCheckConstraint("ck_maps_kind", "kind IN ('floor', 'geo')");
+            // Viết rõ IS NULL / IS NOT NULL: một cột NULL làm biểu thức ra NULL và CHECK cho qua. BETWEEN chặn cả NaN (PostgreSQL xếp NaN lớn hơn mọi số)
+            t.HasCheckConstraint("ck_maps_geo",
+                "(kind = 'floor' AND geo_lat IS NULL AND geo_lon IS NULL AND geo_zoom IS NULL AND geo_max_zoom IS NULL)"
+                + " OR (kind = 'geo' AND image_id IS NULL AND geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND geo_zoom IS NOT NULL AND geo_max_zoom IS NOT NULL"
+                + " AND geo_lat BETWEEN -85.0511287798066 AND 85.0511287798066 AND geo_lon BETWEEN -180 AND 180"
+                + " AND geo_max_zoom BETWEEN 2 AND 20 AND geo_zoom BETWEEN 2 AND geo_max_zoom)");
             t.HasCheckConstraint("ck_maps_parent", "parent_id IS NULL OR parent_id <> id");
             t.HasCheckConstraint("ck_maps_sort_order", "sort_order >= 0");
         });
@@ -232,6 +265,10 @@ internal sealed class MapEntityConfiguration : IEntityTypeConfiguration<MapEntit
         entity.Property(e => e.ImageId).HasColumnName("image_id");
         entity.HasIndex(e => e.ImageId).IsUnique().HasDatabaseName(MapEntity.ImageUniqueIndex);
         entity.HasOne<MapImageEntity>().WithMany().HasForeignKey(e => e.ImageId).HasConstraintName("fk_maps_map_images").OnDelete(DeleteBehavior.Restrict);
+        entity.Property(e => e.GeoLat).HasColumnName("geo_lat");
+        entity.Property(e => e.GeoLon).HasColumnName("geo_lon");
+        entity.Property(e => e.GeoZoom).HasColumnName("geo_zoom");
+        entity.Property(e => e.GeoMaxZoom).HasColumnName("geo_max_zoom");
         entity.Property(e => e.Revision).HasColumnName("revision");
         entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz");
         entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamptz");
@@ -322,6 +359,23 @@ internal sealed class MapItemEntityConfiguration : IEntityTypeConfiguration<MapI
     // Hoặc không có cả hai, hoặc có cả hai trong −1…1 (viết rõ IS NOT NULL: một cột NULL làm biểu thức ra NULL và CHECK cho qua)
     private static string OffsetCheck(string dx, string dy) =>
         $"({dx} IS NULL AND {dy} IS NULL) OR ({dx} IS NOT NULL AND {dy} IS NOT NULL AND {dx} BETWEEN -1 AND 1 AND {dy} BETWEEN -1 AND 1)";
+}
+
+internal sealed class MapSettingsEntityConfiguration : IEntityTypeConfiguration<MapSettingsEntity>
+{
+    public void Configure(EntityTypeBuilder<MapSettingsEntity> entity)
+    {
+        entity.ToTable("map_settings", t =>
+        {
+            t.HasCheckConstraint("ck_map_settings_single", "id = 1");
+            t.HasCheckConstraint("ck_map_settings_revision", "revision >= 1");
+        });
+        entity.HasKey(e => e.Id).HasName("pk_map_settings");
+        entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+        entity.Property(e => e.TileBaseUrl).HasColumnName("tile_base_url").HasMaxLength(MapGeoSettings.MaxUrlLength);
+        entity.Property(e => e.Revision).HasColumnName("revision");
+        entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamptz");
+    }
 }
 
 internal sealed class MapIconEntityConfiguration : IEntityTypeConfiguration<MapIconEntity>

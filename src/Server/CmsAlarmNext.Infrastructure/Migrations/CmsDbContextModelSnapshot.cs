@@ -700,6 +700,22 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasColumnType("timestamptz")
                         .HasColumnName("created_at");
 
+                    b.Property<double?>("GeoLat")
+                        .HasColumnType("double precision")
+                        .HasColumnName("geo_lat");
+
+                    b.Property<double?>("GeoLon")
+                        .HasColumnType("double precision")
+                        .HasColumnName("geo_lon");
+
+                    b.Property<int?>("GeoMaxZoom")
+                        .HasColumnType("integer")
+                        .HasColumnName("geo_max_zoom");
+
+                    b.Property<double?>("GeoZoom")
+                        .HasColumnType("double precision")
+                        .HasColumnName("geo_zoom");
+
                     b.Property<Guid?>("ImageId")
                         .HasColumnType("uuid")
                         .HasColumnName("image_id");
@@ -766,7 +782,9 @@ namespace CmsAlarmNext.Infrastructure.Migrations
 
                     b.ToTable("maps", null, t =>
                         {
-                            t.HasCheckConstraint("ck_maps_kind", "kind = 'floor'");
+                            t.HasCheckConstraint("ck_maps_geo", "(kind = 'floor' AND geo_lat IS NULL AND geo_lon IS NULL AND geo_zoom IS NULL AND geo_max_zoom IS NULL) OR (kind = 'geo' AND image_id IS NULL AND geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND geo_zoom IS NOT NULL AND geo_max_zoom IS NOT NULL AND geo_lat BETWEEN -85.0511287798066 AND 85.0511287798066 AND geo_lon BETWEEN -180 AND 180 AND geo_max_zoom BETWEEN 2 AND 20 AND geo_zoom BETWEEN 2 AND geo_max_zoom)");
+
+                            t.HasCheckConstraint("ck_maps_kind", "kind IN ('floor', 'geo')");
 
                             t.HasCheckConstraint("ck_maps_parent", "parent_id IS NULL OR parent_id <> id");
 
@@ -979,6 +997,37 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_map_items_object", "(kind IN ('DI', 'DO') AND device_id IS NOT NULL AND channel_index IS NOT NULL AND camera_id IS NULL AND target_map_id IS NULL) OR (kind = 'CAM' AND camera_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND target_map_id IS NULL) OR (kind = 'MAP' AND target_map_id IS NOT NULL AND target_map_id <> map_id AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL)");
 
                             t.HasCheckConstraint("ck_map_items_position", "x BETWEEN 0 AND 1 AND y BETWEEN 0 AND 1");
+                        });
+                });
+
+            modelBuilder.Entity("CmsAlarmNext.Infrastructure.Maps.MapSettingsEntity", b =>
+                {
+                    b.Property<short>("Id")
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("TileBaseUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("tile_base_url");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_map_settings");
+
+                    b.ToTable("map_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_map_settings_revision", "revision >= 1");
+
+                            t.HasCheckConstraint("ck_map_settings_single", "id = 1");
                         });
                 });
 

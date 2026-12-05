@@ -31,11 +31,11 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 
 ## 3. Đang làm dở
 
-### GIS-02 — lưu bản đồ GIS (migration `GeoMaps`, `map_settings`, nơi lưu)
+### GIS-03 — Server UI: bản đồ GIS bằng GMap.NET
 - Tài khoản / nhánh / bắt đầu: Claude · `main` · 2026-12-05
-- Phiếu / kế hoạch: `docs/tasks/GIS-02-luu-gis.md` (đang viết), `docs/Ke-hoach-ban-do-gis.md` 4.2
-- Tệp đang sửa: Infrastructure `Maps/`, `Migrations/`, Server `Maps/MemoryMapStore.cs`, Core `Maps/Ports` (+ test)
-- Bước tiếp theo: khảo sát EF / migration hiện có, viết phiếu, làm
+- Phiếu / kế hoạch: `docs/tasks/GIS-03-server-ui-gis.md`, `docs/Ke-hoach-ban-do-gis.md` 4.1, 4.3, 4.5
+- Tệp đang sửa: Server UI `Maps/`, `Pages/Map*`, resx; `Directory.Packages.props`; csproj Server.Ui
+- Bước tiếp theo: khảo sát trang Bản đồ, viết phiếu, làm; dừng cho chủ dự án F5
 
 Mẫu khối:
 
@@ -61,7 +61,7 @@ Mẫu khối:
 | Giao Codex "Làm theo docs/tasks/HT-03-csdl-sao-luu.md" (Claude chạy `codex exec` được nếu chủ dự án bảo) | HT-03 |
 | Duyệt cách xử lý K1–K10 (thiết kế giao diện Luật của Codex) | LCB-05a |
 | Quyết M2 (bố cục cửa sổ chính) | `2026-11-25-mainform-layout.md` |
-| Chạy test tích hợp PostgreSQL (`cmsnext_test_a`, test xoá schema `public`) | DN-02, HT-01, CAM-02, DB-02 |
+| Chạy test tích hợp PostgreSQL (`cmsnext_test_a`, test xoá schema `public`) | DN-02, HT-01, CAM-02, DB-02, **GIS-02** (migration `GeoMaps`, cả Down) |
 | Xác nhận các mục [Cần hỏi] kịch bản bản cũ | G1-D |
 | Quyết định còn mở (cổng / HTTPS, bàn thử ADAM, SiteProcessor…) | `docs/Lo-trinh-trien-khai.md` mục 9 |
 | Push `main` | — |
@@ -78,7 +78,7 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 | Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 (+ bỏ chữ / nút đăng nhập trong trang ở `5b917a1`) | `d22f038` | chưa tạo |
 | Quản lý theo site (`Ke-hoach-quan-ly-site.md`) | GD-05a…h, GD-05j, GD-05k (GD-05i là công cụ dữ liệu thử, xong) | `922636d` … `7c56117` | chưa tạo |
 | Device Gateway (`Ke-hoach-device-gateway.md`) | DG-01, DG-02 — đã chạy thật ADAM 192.168.0.168 (chỉ đọc) | `f080609`, `c3648b7` | chưa tạo |
-| Bản đồ (`Ke-hoach-ban-do.md`, `Ke-hoach-ban-do-gis.md`) | MAP-01…05; MAP-06 (báo động, số mục ở hộp xoá); GIS-01 (lõi GIS) | `01ea9b6` … `a277d10`, `99e92df`; GIS-01: commit "GIS-01: lõi bản đồ GIS" (hash ghi ở GIS-02) | MAP-06: `2026-12-05-map06/` (chưa có vòng Codex) |
+| Bản đồ (`Ke-hoach-ban-do.md`, `Ke-hoach-ban-do-gis.md`) | MAP-01…05; MAP-06 (báo động, số mục ở hộp xoá); GIS-01 (lõi GIS) | `01ea9b6` … `a277d10`, `99e92df`; GIS-01 `4889bd4`; GIS-02 commit "GIS-02: lưu bản đồ GIS…" (hash ghi ở GIS-03) | MAP-06: `2026-12-05-map06/` (chưa có vòng Codex) |
 | Luật cảnh báo, danh bạ (`Ke-hoach-luat-canh-bao.md`) | LCB-01…05 | `7faf3ec` … `72f3799` | `2026-11-24-giao-dien-luat-canh-bao/` |
 | Camera (`Ke-hoach-camera.md`) | CAM-01…07 | `27d0b5c`, `90d84ba`, `47f86ff` | `2026-11-23-camera/` |
 | Giao diện Thiết bị, bố cục | GD-02b…g; `2026-11-25-devices-layout` D1 / D2 (phiếu ghi "chưa commit" — đã commit `29a48a0`); `mainform-layout` M1 | `fb97d12`, `1aa88fe`, `6cb85c0`, `3485ada`, `29a48a0` | `2026-11-21-gd02-thiet-bi/`, `2026-11-22-bo-ma-thiet-bi/` |
@@ -100,7 +100,7 @@ thiết bị thì dùng nguồn mẫu / driver giả.
    Claude review phiếu của Codex. Codex chạy được từ phiên Claude: `codex.exe exec` trong thư mục cài Codex Desktop (không có trong PATH).
    Khi Codex đang làm một phiếu: tài khoản Claude **không sửa** tệp trong mục "Được sửa" của phiếu đó. HT-04 (Dọn dữ liệu) sau G1-A2.
 4. **Bản đồ đợt 2 — mặt bằng + GIS** (chủ dự án yêu cầu và duyệt 2026-12-05, nền GIS dùng **GMap.NET**, tham khảo bản đồ VMSPro.Client) — kế hoạch
-   `docs/Ke-hoach-ban-do-gis.md`. Thứ tự: ~~MAP-06~~ (`99e92df`, chờ F5) → ~~GIS-01~~ → **GIS-02** → GIS-03 → MAP-07 → GIS-04 → TB-09 → TB-10 → GIS-05 (Claude).
+   `docs/Ke-hoach-ban-do-gis.md`. Thứ tự: ~~MAP-06~~ (`99e92df`, chờ F5) → ~~GIS-01~~ (`4889bd4`) → ~~GIS-02~~ → **GIS-03** → GIS-03 → MAP-07 → GIS-04 → TB-09 → TB-10 → GIS-05 (Claude).
    MAP-06 / GIS-03 / MAP-07 / GIS-04 sửa resx Server UI ⇒ không làm song song khi Codex đang làm HT-03.
 
 Việc ứng viên khác (chưa chọn):

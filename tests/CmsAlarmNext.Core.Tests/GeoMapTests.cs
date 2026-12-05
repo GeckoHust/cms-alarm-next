@@ -173,6 +173,60 @@ public sealed class GeoMapTests
         Assert.True((await service.SaveAsync(country, 1, Geo("Toàn quốc", link), MapImageChange.Keep, Editor, default)).Succeeded);
     }
 
+    // ───────────── Địa chỉ Map Server (GIS-02)
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("http://localhost:15020", true)]
+    [InlineData("https://map.cty.vn", true)]
+    [InlineData("http://10.0.0.5:15020/tiles", true)]
+    [InlineData("ftp://10.0.0.5", false)]
+    [InlineData("localhost:15020", false)]
+    [InlineData("10.0.0.5", false)]
+    [InlineData("http://admin:123@10.0.0.5", false)]   // không lưu mật khẩu trong CSDL
+    [InlineData("http://10.0.0.5?key=x", false)]
+    [InlineData("http://10.0.0.5#a", false)]
+    [InlineData("http://10.0.0.5 /x", false)]
+    [InlineData("/raster", false)]
+    public void Map_server_address_rules(string url, bool valid) => Assert.Equal(valid, MapGeoSettings.IsValidUrl(url));
+
+    [Fact]
+    public void Map_server_address_is_trimmed_and_limited()
+    {
+        Assert.Equal("http://a:1", MapGeoSettings.NormalizeUrl("  http://a:1// "));
+        var longest = "http://a.vn/" + new string('x', MapGeoSettings.MaxUrlLength - 12);
+        Assert.True(MapGeoSettings.IsValidUrl(longest));
+        Assert.False(MapGeoSettings.IsValidUrl(longest + "x"));
+        Assert.Equal((false, 0L), (MapGeoSettings.Default.IsConfigured, MapGeoSettings.Default.Revision));
+    }
+
+    [Fact]
+    public async Task Map_server_address_is_saved_with_a_revision_and_audited()
+    {
+        var audited = new List<CatalogAuditEntry>();
+        var service = new MapCatalogService(_store, _objects, _objects, (_, e) => audited.Add(e));
+        await service.ReloadAsync(default);
+
+        Assert.True((await service.SaveGeoSettingsAsync(0, " http://localhost:15020/ ", Editor, default)).Succeeded);
+        Assert.Equal(new MapGeoSettings("http://localhost:15020", 1), service.State.Geo);
+        Assert.Equal(new MapGeoSettings("http://localhost:15020", 1), Assert.Single(_store.Saved).Changes.GeoChanged!.Value.New);
+
+        // Không đổi gì: không ghi
+        Assert.True((await service.SaveGeoSettingsAsync(1, "http://localhost:15020", Editor, default)).Succeeded);
+        Assert.Single(_store.Saved);
+
+        Assert.Equal(new MapProblem(MapIssue.ModifiedElsewhere), Assert.Single((await service.SaveGeoSettingsAsync(0, "http://b", Editor, default)).Problems).Problem);
+        Assert.Equal(new MapProblem(MapIssue.TileUrlInvalid, MapField.TileServer),
+            Assert.Single((await service.SaveGeoSettingsAsync(1, "b:1", Editor, default)).Problems).Problem);
+        Assert.Equal(MapIssue.PermissionDenied,
+            Assert.Single((await service.SaveGeoSettingsAsync(1, "http://b", CatalogActors.With("kt", Permissions.RulesManage), default)).Problems).Problem.Issue);
+
+        Assert.True((await service.SaveGeoSettingsAsync(1, "", Editor, default)).Succeeded);
+        Assert.Equal(new MapGeoSettings("", 2), service.State.Geo);
+        Assert.Equal(["(chưa có) → http://localhost:15020", "http://localhost:15020 → (bỏ cấu hình)"], audited.Select(a => a.Detail));
+        Assert.All(audited, a => Assert.Equal("map_settings_updated", a.Code));
+    }
+
     private async Task<MapCatalogService> LoadedAsync()
     {
         var service = new MapCatalogService(_store, _objects, _objects, (_, _) => { });

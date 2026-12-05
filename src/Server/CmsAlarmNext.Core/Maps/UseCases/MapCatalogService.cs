@@ -109,6 +109,14 @@ public sealed class MapCatalogService : CatalogService<MapCatalogState, MapChang
     public Task<CatalogWriteResult<MapProblem>> DeleteIconAsync(Guid id, CatalogActor actor, CancellationToken cancellationToken) =>
         RunAsync(actor, state => DeleteIcon(state, id), cancellationToken);
 
+    /// <summary>Đặt địa chỉ Map Server mặc định (GIS-02); trống = bỏ cấu hình. <paramref name="expectedRevision"/> 0 = chưa lưu lần nào.</summary>
+    public Task<CatalogWriteResult<MapProblem>> SaveGeoSettingsAsync(long expectedRevision, string tileBaseUrl, CatalogActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tileBaseUrl);
+        var url = MapGeoSettings.NormalizeUrl(tileBaseUrl);
+        return RunAsync(actor, state => SaveGeoSettings(state, expectedRevision, url), cancellationToken);
+    }
+
     protected override MapChangeSet? Diff(MapCatalogState before, MapCatalogState after)
     {
         var image = _newImage;
@@ -267,6 +275,29 @@ public sealed class MapCatalogService : CatalogService<MapCatalogState, MapChang
         var detail = string.Create(CultureInfo.InvariantCulture, $"{icon.Name} · {state.CountIconUses(id)} mục về icon mặc định");
         return new Applied(state with { Maps = maps.ToImmutable(), Icons = state.Icons.Remove(id) }, [id],
             [new CatalogAuditEntry("map_icon_deleted", "Xoá icon bản đồ", detail)], []);
+    }
+
+    private static Applied SaveGeoSettings(MapCatalogState state, long expectedRevision, string url)
+    {
+        if (!MapGeoSettings.IsValidUrl(url))
+        {
+            return Failed(new MapProblem(MapIssue.TileUrlInvalid, MapField.TileServer));
+        }
+
+        var current = state.Geo;
+        if (current.Revision != expectedRevision)
+        {
+            return Failed(new MapProblem(MapIssue.ModifiedElsewhere));
+        }
+
+        if (current.TileBaseUrl == url)
+        {
+            return new Applied(state, [], [], []);
+        }
+
+        var detail = (current.IsConfigured ? current.TileBaseUrl : "(chưa có)") + " → " + (url.Length > 0 ? url : "(bỏ cấu hình)");
+        return new Applied(state with { Geo = new MapGeoSettings(url, checked(current.Revision + 1)) }, [],
+            [new CatalogAuditEntry("map_settings_updated", "Sửa địa chỉ Map Server", detail)], []);
     }
 
     /// <param name="previous">Bản đang lưu: mục đã có sẵn mà nay đối tượng đã xoá mềm thì giữ được (hiện "Cần xem lại"), chỉ chặn <b>thêm mới</b>.</param>

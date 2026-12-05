@@ -30,6 +30,48 @@ public sealed record GeoView(double Latitude, double Longitude, double Zoom, int
 }
 
 /// <summary>
+/// Cấu hình nền GIS dùng chung (bảng <c>map_settings</c>, GIS-02): địa chỉ Map Server mặc định. Máy trạm ghi đè được (GIS-05).
+/// </summary>
+/// <param name="TileBaseUrl">Trống = chưa cấu hình (giao diện báo, không tự dùng nguồn khác).</param>
+/// <param name="Revision">0 = chưa lưu lần nào.</param>
+public sealed record MapGeoSettings(string TileBaseUrl, long Revision)
+{
+    public const int MaxUrlLength = 500;
+
+    /// <summary>Gợi ý ở giao diện khi chưa cấu hình — Map Server cài cùng máy Server.</summary>
+    public const string SuggestedUrl = "http://localhost:15020";
+
+    public static MapGeoSettings Default { get; } = new(string.Empty, 0);
+
+    public bool IsConfigured => TileBaseUrl.Length > 0;
+
+    /// <summary>Cắt khoảng trắng và dấu <c>/</c> cuối.</summary>
+    public static string NormalizeUrl(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return url.Trim().TrimEnd('/');
+    }
+
+    /// <summary>Trống, hoặc URL tuyệt đối http / https không có tài khoản, query, fragment; kiểm sau <see cref="NormalizeUrl"/>.</summary>
+    public static bool IsValidUrl(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (url.Length == 0)
+        {
+            return true;
+        }
+
+        return url.Length <= MaxUrlLength
+            && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && uri.UserInfo.Length == 0
+            && uri.Query.Length == 0
+            && uri.Fragment.Length == 0
+            && !url.Any(char.IsWhiteSpace);
+    }
+}
+
+/// <summary>
 /// Web Mercator (EPSG:3857) chuẩn hoá về 0..1 — cùng phép chiếu với <c>MercatorProjection</c> của GMap.NET.
 /// <c>x</c> = 0 ở kinh tuyến −180°, <c>y</c> = 0 ở vĩ độ +85,0511° (trên cùng). Bản sao ở <c>CmsAlarmNext.MapView.WebMercator</c> (test đối chiếu).
 /// </summary>

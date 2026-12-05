@@ -3054,6 +3054,7 @@ Phiên bản {0}
   <data name="MapField_Items" xml:space="preserve"><value>Mục trên bản đồ</value></data>
   <data name="MapField_Kind" xml:space="preserve"><value>Loại bản đồ</value></data>
   <data name="MapField_View" xml:space="preserve"><value>Khung mặc định</value></data>
+  <data name="MapField_TileServer" xml:space="preserve"><value>Địa chỉ Map Server</value></data>
   <data name="MapIssue_NameRequired" xml:space="preserve"><value>Chưa nhập tên</value></data>
   <data name="MapIssue_TextTooLong" xml:space="preserve"><value>Quá dài</value></data>
   <data name="MapIssue_NameDuplicate" xml:space="preserve"><value>Đã có bản đồ cùng tên trong cùng site và cùng bản đồ cha</value></data>
@@ -3086,6 +3087,7 @@ Phiên bản {0}
   <data name="MapIssue_GeoViewInvalid" xml:space="preserve"><value>Khung mặc định không hợp lệ: vĩ độ trong ±85,05°, kinh độ trong ±180°, mức phóng 2–20 và không lớn hơn mức tối đa</value></data>
   <data name="MapIssue_GeoImageNotAllowed" xml:space="preserve"><value>Bản đồ GIS không dùng ảnh nền</value></data>
   <data name="MapIssue_KindChangeNotAllowed" xml:space="preserve"><value>Không đổi được loại bản đồ sau khi tạo</value></data>
+  <data name="MapIssue_TileUrlInvalid" xml:space="preserve"><value>Địa chỉ phải dạng http://máy:cổng hoặc https://…, không có tài khoản, dấu ? hay #</value></data>
   <data name="Op_MapLayout" xml:space="preserve"><value>Sửa bản đồ</value></data>
   <data name="Op_MapIcons" xml:space="preserve"><value>Thư viện icon</value></data>
   <data name="Map_Undo" xml:space="preserve"><value>Hoàn tác</value></data>

@@ -79,7 +79,8 @@ internal sealed class MemoryMapStore : IMapStore, IMapImageStore
         {
             // CSDL: UPDATE / DELETE … WHERE revision ra 0 dòng
             if (changes.MapsRemoved.Concat(changes.MapsChanged.Select(c => c.Old)).Any(old => _state.Maps.GetValueOrDefault(old.Id)?.Revision != old.Revision)
-                || changes.IconsRemoved.Any(i => !_state.Icons.ContainsKey(i.Id)))
+                || changes.IconsRemoved.Any(i => !_state.Icons.ContainsKey(i.Id))
+                || (changes.GeoChanged is { } geo && geo.Old.Revision != _state.Geo.Revision))
             {
                 return Task.FromResult<MapProblem?>(new MapProblem(MapIssue.ModifiedElsewhere));
             }
@@ -87,7 +88,10 @@ internal sealed class MemoryMapStore : IMapStore, IMapImageStore
             _state = new MapCatalogState(
                 _state.Maps.RemoveRange(changes.MapsRemoved.Select(m => m.Id))
                     .SetItems(changes.MapsAdded.Concat(changes.MapsChanged.Select(c => c.New)).Select(m => KeyValuePair.Create(m.Id, m))),
-                _state.Icons.RemoveRange(changes.IconsRemoved.Select(i => i.Id)).AddRange(changes.IconsAdded.Select(i => KeyValuePair.Create(i.Id, i))));
+                _state.Icons.RemoveRange(changes.IconsRemoved.Select(i => i.Id)).AddRange(changes.IconsAdded.Select(i => KeyValuePair.Create(i.Id, i))))
+            {
+                Geo = changes.GeoChanged?.New ?? _state.Geo,
+            };
             foreach (var image in changes.ImagesAdded)
             {
                 _images[image.Info.Id] = image;

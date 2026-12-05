@@ -68,8 +68,8 @@ public sealed class MapStoreTests
         Assert.Contains("webp", Assert.Throws<InvalidOperationException>(() => MapCodes.ParseFormat("webp")).Message, StringComparison.Ordinal);
 
         var outdoor = EfMapStore.ToRows(new MapRow(Guid.NewGuid(), 1, MapDraft.Create("Ngoài trời")), DateTimeOffset.UtcNow);
-        outdoor.Map.Kind = "geo";   // bản mới hơn ghi bản đồ ngoài trời: không được hiểu là mặt bằng
-        Assert.Contains("geo", Assert.Throws<InvalidOperationException>(() => EfMapStore.ToRow(outdoor, null)).Message, StringComparison.Ordinal);
+        outdoor.Map.Kind = "3d";   // bản mới hơn ghi loại bản đồ khác: không được hiểu là mặt bằng
+        Assert.Contains("3d", Assert.Throws<InvalidOperationException>(() => EfMapStore.ToRow(outdoor, null)).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -131,7 +131,57 @@ public sealed class MapStoreTests
         Assert.Equal($"format IN ({string.Join(", ", Enum.GetValues<MapImageFormat>().Select(f => $"'{MapCodes.Code(f)}'"))})", checks["ck_map_images_format"]);
         Assert.Equal($"octet_length(data) BETWEEN 1 AND {MapIconImage.MaxBytes}", checks["ck_map_icons_length"]);
         Assert.All(Enum.GetValues<MapObjectKind>(), k => Assert.Contains($"'{MapCodes.Code(k)}'", checks["ck_map_items_object"], StringComparison.Ordinal));
-        Assert.Equal($"kind = '{MapEntity.Floor}'", checks["ck_maps_kind"]);
+        Assert.Equal($"kind IN ({string.Join(", ", Enum.GetValues<MapKind>().Select(k => $"'{MapCodes.Code(k)}'"))})", checks["ck_maps_kind"]);
+        Assert.Contains($"geo_max_zoom BETWEEN {GeoView.MinZoom} AND {GeoView.MaxZoomLimit}", checks["ck_maps_geo"], StringComparison.Ordinal);
+        Assert.Contains($"geo_zoom BETWEEN {GeoView.MinZoom} AND geo_max_zoom", checks["ck_maps_geo"], StringComparison.Ordinal);
+        Assert.Contains("geo_lon BETWEEN -180 AND 180", checks["ck_maps_geo"], StringComparison.Ordinal);
+        // Giới hạn vĩ độ ở CSDL làm tròn lên: mọi giá trị lõi nhận thì CSDL cũng nhận
+        var latitude = double.Parse(checks["ck_maps_geo"]!.Split("geo_lat BETWEEN -")[1].Split(' ')[0], CultureInfo.InvariantCulture);
+        Assert.InRange(latitude - WebMercator.MaxLatitude, 0, 1e-12);
+        Assert.Contains("image_id IS NULL", checks["ck_maps_geo"], StringComparison.Ordinal);
+
+        var settings = model.FindEntityType(typeof(MapSettingsEntity))!;
+        Assert.Equal(MapGeoSettings.MaxUrlLength, settings.FindProperty(nameof(MapSettingsEntity.TileBaseUrl))!.GetMaxLength());
+        Assert.Equal(["id = 1", "revision >= 1"], settings.GetCheckConstraints().Select(c => c.Sql).Order());
+    }
+
+    // ───────────── Bản đồ GIS (GIS-02)
+
+    [Fact]
+    public void Geo_map_survives_the_round_trip_and_fills_the_view_columns()
+    {
+        var view = new GeoView(21.0285, 105.8542, 13.25, 19);
+        var row = new MapRow(Guid.NewGuid(), 4, MapRules.Normalize(MapDraft.CreateGeo("Toàn quốc") with
+        {
+            DefaultView = view,
+            Items = [MapSamples.Item(MapObject.Camera(Guid.NewGuid()), 0.79, 0.44), MapSamples.Item(MapObject.Input(Guid.NewGuid(), 3), 0.8, 0.45) with { Fence = MapSamples.Fence with { LabelOffset = null } }],
+        }));
+        var rows = EfMapStore.ToRows(row, DateTimeOffset.UtcNow);
+
+        Assert.Equal(("geo", 21.0285, 105.8542, 13.25, 19, null), (rows.Map.Kind, rows.Map.GeoLat, rows.Map.GeoLon, rows.Map.GeoZoom, rows.Map.GeoMaxZoom, rows.Map.ImageId));
+        Assert.Equal(row, EfMapStore.ToRow(rows, null));
+
+        var floor = EfMapStore.ToRows(new MapRow(Guid.NewGuid(), 1, MapDraft.Create("Tầng")), DateTimeOffset.UtcNow).Map;
+        Assert.Equal(("floor", null, null, null, null), (floor.Kind, floor.GeoLat, floor.GeoLon, floor.GeoZoom, (int?)floor.GeoMaxZoom));
+    }
+
+    [Fact]
+    public void A_geo_row_without_its_view_or_with_an_unknown_kind_is_reported()
+    {
+        var rows = EfMapStore.ToRows(new MapRow(Guid.NewGuid(), 1, MapDraft.CreateGeo("Toàn quốc")), DateTimeOffset.UtcNow);
+        rows.Map.GeoZoom = null;
+        Assert.Contains("khung mặc định", Assert.Throws<InvalidOperationException>(() => EfMapStore.ToRow(rows, null)).Message, StringComparison.Ordinal);
+
+        rows.Map.Kind = "3d";
+        Assert.Contains("'3d'", Assert.Throws<InvalidOperationException>(() => EfMapStore.ToRow(rows, null)).Message, StringComparison.Ordinal);
+        Assert.Equal((MapKind.Floor, MapKind.Geo), (MapCodes.ParseMapKind("floor"), MapCodes.ParseMapKind("geo")));
+    }
+
+    [Fact]
+    public void Missing_settings_row_means_not_configured()
+    {
+        Assert.Same(MapGeoSettings.Default, EfMapStore.ToGeoSettings(null));
+        Assert.Equal(new MapGeoSettings("http://a:1", 3), EfMapStore.ToGeoSettings(new MapSettingsEntity { TileBaseUrl = "http://a:1", Revision = 3 }));
     }
 
     [Fact]
@@ -514,6 +564,127 @@ public sealed class MapStoreIntegrationTests
         // Tên bảng, cột và giá trị là hằng của test, không phải dữ liệu ngoài
         Assert.Equal(PostgresErrorCodes.CheckViolation, (await Assert.ThrowsAsync<PostgresException>(
             () => ExecuteAsync(options, $"UPDATE {table} SET ({column}) = ROW({value})"))).SqlState);
+    }
+
+    [Fact]
+    public async Task Geo_maps_and_the_map_server_address_round_trip_with_audit()
+    {
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var seed = await SeedAsync(options);
+        var (a, b) = (await MapsAsync(options), await MapsAsync(options));
+        var country = Id(await a.SaveAsync(null, 0, MapDraft.CreateGeo("Toàn quốc") with
+        {
+            Items = [MapSamples.Item(MapObject.Camera(seed.Camera), 0.79, 0.44), MapSamples.Item(MapObject.Input(seed.Device, 0), 0.8, 0.45)],
+        }, MapImageChange.Keep, Editor, default));
+        var store = Id(await a.SaveAsync(null, 0, MapDraft.Create("Kho A") with { ParentId = country }, MapImageChange.Keep, Editor, default));
+        var view = new GeoView(21.0285, 105.8542, 12.5, 19);
+        Assert.True((await a.SaveAsync(country, 1, a.State.Maps[country].Settings with { DefaultView = view, Items = [MapSamples.Item(MapObject.Map(store), 0.79, 0.44)] },
+            MapImageChange.Keep, Editor, default)).Succeeded);
+        Assert.True((await a.SaveGeoSettingsAsync(0, "http://10.0.0.5:15020/", Editor, default)).Succeeded);
+
+        var fresh = await StateAsync(options);
+        Assert.Equal(a.State, fresh, StateComparer.Instance);
+        Assert.Equal((MapKind.Geo, view, 2L), (fresh.Maps[country].Settings.Kind, fresh.Maps[country].Settings.DefaultView, fresh.Maps[country].Revision));
+        Assert.Equal(new MapGeoSettings("http://10.0.0.5:15020", 1), fresh.Geo);
+
+        // B chưa thấy cấu hình A vừa lưu: CSDL chặn (thêm dòng lần đầu cũng vậy), B đọc lại rồi sửa được
+        Assert.Equal(new MapProblem(MapIssue.ModifiedElsewhere), Only(await b.SaveGeoSettingsAsync(0, "http://b", Editor, default)));
+        Assert.Equal(1, b.State.Geo.Revision);
+        Assert.True((await b.SaveGeoSettingsAsync(1, "https://b.vn", Editor, default)).Succeeded);
+        Assert.Equal(new MapProblem(MapIssue.ModifiedElsewhere), Only(await a.SaveGeoSettingsAsync(1, "http://c", Editor, default)));
+        Assert.Equal(new MapGeoSettings("https://b.vn", 2), (await StateAsync(options)).Geo);
+
+        // Đổi loại bản đồ: lõi chặn trước khi tới CSDL
+        Assert.Equal(MapIssue.KindChangeNotAllowed, Only(await a.SaveAsync(store, 1, MapDraft.CreateGeo("Kho A") with { ParentId = country }, MapImageChange.Keep, Editor, default)).Issue);
+        await using var db = NewContext(options);
+        var audit = await db.AuditLog.OrderBy(x => x.Id).Select(x => x.Action).ToListAsync();
+        Assert.Equal(["map_created", "map_created", "map_updated", "map_settings_updated", "map_settings_updated"], audit);
+    }
+
+    [Fact]
+    public async Task Migrating_down_removes_geo_maps_and_keeps_their_floor_children()
+    {
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var maps = await MapsAsync(options);
+        var country = Id(await maps.SaveAsync(null, 0, MapDraft.CreateGeo("Toàn quốc"), MapImageChange.Keep, Editor, default));
+        var region = Id(await maps.SaveAsync(null, 0, MapDraft.CreateGeo("Miền Bắc") with { ParentId = country }, MapImageChange.Keep, Editor, default));
+        var store = Id(await maps.SaveAsync(null, 0, MapDraft.Create("Kho A") with { ParentId = region }, MapImageChange.Keep, Editor, default));
+        var floor = Id(await maps.SaveAsync(null, 0, MapDraft.Create("Tầng 1") with { ParentId = store, Items = [MapSamples.Item(MapObject.Map(region))] },
+            MapImageChange.Keep, Editor, default));
+        Assert.True((await maps.SaveGeoSettingsAsync(0, "http://a:1", Editor, default)).Succeeded);
+
+        await using (var db = NewContext(options))
+        {
+            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("20261127075859_ArmStates");
+        }
+
+        // Bản cũ đọc lại được: chỉ còn mặt bằng, "Kho A" về gốc, liên kết tới bản đồ GIS mất theo
+        await using var check = new NpgsqlConnection(options.ConnectionString);
+        await check.OpenAsync();
+        await using var command = new NpgsqlCommand("SELECT id, parent_id, kind, (SELECT count(*) FROM map_items WHERE map_id = maps.id) FROM maps ORDER BY name", check);
+        await using var reader = await command.ExecuteReaderAsync();
+        var rows = new List<(Guid, Guid?, string, long)>();
+        while (await reader.ReadAsync())
+        {
+            rows.Add((reader.GetGuid(0), reader.IsDBNull(1) ? null : reader.GetGuid(1), reader.GetString(2), reader.GetInt64(3)));
+        }
+
+        Assert.Equal([(store, null, "floor", 0L), (floor, store, "floor", 0L)], rows);
+    }
+
+    [Theory]
+    [InlineData("kind", "'3d'")]
+    [InlineData("kind", "'floor'")]                                          // mặt bằng còn cột geo_*
+    [InlineData("geo_lat", "NULL")]
+    [InlineData("geo_lat", "85.06")]
+    [InlineData("geo_lat", "'NaN'")]
+    [InlineData("geo_lon", "-180.5")]
+    [InlineData("geo_zoom", "1.5")]
+    [InlineData("geo_zoom", "geo_max_zoom + 0.5")]
+    [InlineData("geo_max_zoom", "21")]
+    [InlineData("geo_max_zoom", "NULL")]
+    public async Task Database_refuses_geo_values_outside_the_limits(string column, string value)
+    {
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var maps = await MapsAsync(options);
+        Id(await maps.SaveAsync(null, 0, MapDraft.CreateGeo("Toàn quốc"), MapImageChange.Keep, Editor, default));
+
+        // Tên cột và giá trị là hằng của test, không phải dữ liệu ngoài
+        Assert.Equal(PostgresErrorCodes.CheckViolation, (await Assert.ThrowsAsync<PostgresException>(
+            () => ExecuteAsync(options, $"UPDATE maps SET ({column}) = ROW({value})"))).SqlState);
+    }
+
+    [Theory]
+    [InlineData("UPDATE maps SET geo_lat = 21 WHERE kind = 'floor'")]       // mặt bằng không có khung GIS
+    [InlineData("UPDATE maps SET image_id = (SELECT id FROM map_images) WHERE kind = 'geo'")]
+    [InlineData("INSERT INTO map_settings (id, tile_base_url, revision, updated_at) VALUES (2, '', 1, now())")]
+    [InlineData("INSERT INTO map_settings (id, tile_base_url, revision, updated_at) VALUES (1, '', 0, now())")]
+    public async Task Database_keeps_geo_maps_imageless_and_a_single_settings_row(string sql)
+    {
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var maps = await MapsAsync(options);
+        Id(await maps.SaveAsync(null, 0, MapDraft.CreateGeo("Toàn quốc"), MapImageChange.Keep, Editor, default));
+        Id(await maps.SaveAsync(null, 0, MapDraft.Create("Tầng 1"), MapImageChange.Replace(MapSamples.Png(4, 4)), Editor, default));
+
+        // UPDATE … map_images: ảnh đang thuộc bản đồ "Tầng 1" ⇒ có thể vấp unique trước CHECK; cả hai đều là từ chối
+        var error = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(options, sql));
+        Assert.Contains(error.SqlState, new[] { PostgresErrorCodes.CheckViolation, PostgresErrorCodes.UniqueViolation });
     }
 
     [Fact]

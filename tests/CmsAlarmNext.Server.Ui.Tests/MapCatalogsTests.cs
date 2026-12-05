@@ -195,6 +195,21 @@ public sealed class MapCatalogsTests
         Assert.Equal(["Thêm bản đồ", "Sửa bản đồ", "Xoá bản đồ"], _audit);
     }
 
+    [Fact]
+    public async Task Memory_store_keeps_the_map_server_address_and_checks_its_revision()
+    {
+        var store = new MemoryMapStore(MapCatalogState.Empty, []);
+        var first = MapCatalogState.Empty with { Geo = new MapGeoSettings("http://a:1", 1) };
+
+        Assert.Null(await store.SaveAsync(MapChangeSet.Diff(MapCatalogState.Empty, first, null), "admin", [], default));
+        Assert.Equal(new MapGeoSettings("http://a:1", 1), (await store.LoadAsync(default)).Geo);
+
+        // Nơi khác còn thấy bản chưa cấu hình: bị từ chối như CSDL
+        var stale = MapChangeSet.Diff(MapCatalogState.Empty, MapCatalogState.Empty with { Geo = new MapGeoSettings("http://b", 1) }, null);
+        Assert.Equal(new MapProblem(MapIssue.ModifiedElsewhere), await store.SaveAsync(stale, "admin", [], default));
+        Assert.Equal("http://a:1", (await store.LoadAsync(default)).Geo.TileBaseUrl);
+    }
+
     // ───────────── Danh mục của tiến trình
 
     [Fact]

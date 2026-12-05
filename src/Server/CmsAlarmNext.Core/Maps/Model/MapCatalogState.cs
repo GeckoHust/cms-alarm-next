@@ -10,6 +10,9 @@ public sealed record MapCatalogState(ImmutableDictionary<Guid, MapRow> Maps, Imm
     public static MapCatalogState Create(IEnumerable<MapRow> maps, IEnumerable<MapIconRow> icons) =>
         new(maps.ToImmutableDictionary(m => m.Id), icons.ToImmutableDictionary(i => i.Id));
 
+    /// <summary>Cấu hình nền GIS (GIS-02).</summary>
+    public MapGeoSettings Geo { get; init; } = MapGeoSettings.Default;
+
     public IEnumerable<MapRow> MapsWith(MapObject item) => Maps.Values.Where(m => m.Settings.Items.Any(i => i.Object == item));
 
     /// <summary>Số mục của các thiết bị này trên mọi bản đồ (hộp xoá thiết bị).</summary>
@@ -42,7 +45,10 @@ public sealed record MapChangeSet(
     IReadOnlyList<MapImageContent> ImagesAdded,
     IReadOnlyList<Guid> ImagesRemoved)
 {
-    public bool IsEmpty => MapsAdded.Count + MapsChanged.Count + MapsRemoved.Count + IconsAdded.Count + IconsRemoved.Count == 0;
+    /// <summary>Cấu hình nền GIS đổi: <c>Old</c> mang revision lúc đọc — nơi lưu chỉ ghi khi còn đúng revision đó.</summary>
+    public (MapGeoSettings Old, MapGeoSettings New)? GeoChanged { get; init; }
+
+    public bool IsEmpty => MapsAdded.Count + MapsChanged.Count + MapsRemoved.Count + IconsAdded.Count + IconsRemoved.Count == 0 && GeoChanged is null;
 
     /// <param name="newImage">Dữ liệu ảnh của thao tác đang chạy; null = không có ảnh mới.</param>
     public static MapChangeSet Diff(MapCatalogState before, MapCatalogState after, MapImageContent? newImage)
@@ -68,7 +74,10 @@ public sealed record MapChangeSet(
             [.. after.Icons.Values.Where(i => !before.Icons.ContainsKey(i.Id))],
             [.. before.Icons.Values.Where(i => !after.Icons.ContainsKey(i.Id))],
             added.Count == 0 ? [] : [newImage!],
-            [.. imagesBefore.Keys.Where(id => !imagesAfter.ContainsKey(id))]);
+            [.. imagesBefore.Keys.Where(id => !imagesAfter.ContainsKey(id))])
+        {
+            GeoChanged = before.Geo == after.Geo ? null : (before.Geo, after.Geo),
+        };
     }
 
     private static Dictionary<Guid, MapImageInfo> Images(MapCatalogState state) =>

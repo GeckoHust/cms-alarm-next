@@ -75,6 +75,9 @@ public enum MapIssue
 
     /// <summary>Không đổi loại bản đồ (mặt bằng ↔ GIS) sau khi tạo.</summary>
     KindChangeNotAllowed,
+
+    /// <summary>Địa chỉ Map Server không phải URL http / https hợp lệ (không tài khoản, query, fragment; ≤ 500 ký tự).</summary>
+    TileUrlInvalid,
 }
 
 /// <summary>Trường để báo lỗi đúng ô (chữ "MapField_&lt;tên&gt;").</summary>
@@ -91,6 +94,9 @@ public enum MapField
 
     /// <summary>Khung mặc định của bản đồ GIS.</summary>
     View,
+
+    /// <summary>Địa chỉ Map Server (cấu hình nền GIS).</summary>
+    TileServer,
 }
 
 /// <param name="Object">Mục bị lỗi; null khi lỗi của bản đồ.</param>

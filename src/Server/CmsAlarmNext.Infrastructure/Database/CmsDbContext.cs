@@ -76,6 +76,8 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
 
     public DbSet<MapIconEntity> MapIcons => Set<MapIconEntity>();
 
+    public DbSet<MapSettingsEntity> MapSettings => Set<MapSettingsEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new SiteEntityConfiguration());
@@ -93,6 +95,7 @@ public sealed class CmsDbContext(DbContextOptions<CmsDbContext> options) : DbCon
         modelBuilder.ApplyConfiguration(new MapImageEntityConfiguration());
         modelBuilder.ApplyConfiguration(new MapItemEntityConfiguration());
         modelBuilder.ApplyConfiguration(new MapIconEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new MapSettingsEntityConfiguration());
         modelBuilder.ApplyConfiguration(new UserEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RoleEntityConfiguration());
         modelBuilder.ApplyConfiguration(new RolePermissionEntityConfiguration());
