@@ -1,6 +1,6 @@
 # TB-15 — Thu gọn / mở rộng vùng Site và vùng Hàng đợi — 2026-12-05
 
-Trạng thái: Chờ kiểm tra (chưa commit — chờ chủ dự án xem F5 + Codex review). Chủ dự án duyệt 2026-12-05 theo đề xuất:
+Trạng thái: Chờ kiểm tra (commit `f6b4545` — chờ chủ dự án xem F5 + Codex review). Chủ dự án duyệt 2026-12-05 theo đề xuất:
 Q1 dải hẹp có bộ đếm, Q2 không nhớ trạng thái, Q3 không tự mở.
 Loại: Tính năng (giao diện)
 Người triển khai: Claude
@@ -85,6 +85,7 @@ Thu gọn thành **dải hẹp ~44 px** (kiểu cửa sổ công cụ Visual Stu
     dải Site hiện 5 (site có báo động) / 3 (site có sự cố), dải Hàng đợi 17 / 3; đổi Tiếng Việt + nền Slate khi đang thu gọn ⇒ chữ dọc "Site", "Hàng đợi",
     màu nền `#1B2130`; bấm dải ⇒ mở lại đúng bề rộng cũ (danh sách site 290 px, hàng đợi 390 px trước và sau);
     thu gọn Hàng đợi, đăng xuất rồi đăng nhập lại ⇒ cả hai vùng mở (Q2). Mã thoát 0; log chỉ có cảnh báo dữ liệu giả. `desktop.json` không đổi.
+- Commit: `f6b4545` (nhánh `main`, chưa push).
 - Chưa kiểm / lý do:
   - Mở lại sau khi **kéo** splitter tới bề rộng khác (UI Automation không kéo được splitter) — cùng cách nhớ bề rộng như hàng nhật ký; chủ dự án thử khi F5.
   - Dải nhấp nháy khi có báo động mới: chưa có luồng realtime (TB-05 / TB-07).
