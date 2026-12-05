@@ -1,6 +1,6 @@
 # LOGIN-MODAL — Hộp đăng nhập WPF — 2026-12-05
 
-Trạng thái: Chờ kiểm tra
+Trạng thái: Chờ kiểm tra (commit `26b4074`; Claude đã review + sửa P3, chủ dự án đã xem F5)
 Người triển khai: Codex
 Người kiểm tra: Claude
 
@@ -45,4 +45,4 @@ Người kiểm tra: Claude
   Esc chỉ đóng hộp khi danh sách ngôn ngữ không tự xử lý; hai ô nhập cùng một kiểu; xoá 2 khoá resx thừa, định dạng lại hai XAML; xoá tệp tạm build.
 - Sau sửa: build toàn solution 0 cảnh báo; test toàn solution đạt; harness Esc (có đối chứng cách cũ); app thật chế độ giả (UI Automation) đủ luồng
   mở / đóng / mở lại / đăng nhập / đăng xuất, mã thoát 0. Để sau: nút nền + banner DEMO đồng bộ toàn app (TB-17 Q1 / Q2), dịch vụ `ILoginDialog`.
-- Còn chờ: chủ dự án xem F5 (phím thật, IME, DPI) và yêu cầu commit.
+- Chủ dự án đã xem F5 và yêu cầu commit: `26b4074` (nhánh `main`, chưa push).
