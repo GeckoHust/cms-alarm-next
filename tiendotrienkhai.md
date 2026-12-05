@@ -67,7 +67,8 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 
 | Nhóm | Phiếu | Commit | Hồ sơ review |
 |---|---|---|---|
-| Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 | `d22f038` | chưa tạo |
+| Trang Hệ thống (`Ke-hoach-he-thong.md`) | HT-01 — Codex làm, **Claude đã review** (không cần vòng Codex) | `5b917a1` | `2026-12-05-he-thong-ht01/` |
+| Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 (+ bỏ chữ / nút đăng nhập trong trang ở `5b917a1`) | `d22f038` | chưa tạo |
 | Quản lý theo site (`Ke-hoach-quan-ly-site.md`) | GD-05a…h, GD-05j, GD-05k (GD-05i là công cụ dữ liệu thử, xong) | `922636d` … `7c56117` | chưa tạo |
 | Device Gateway (`Ke-hoach-device-gateway.md`) | DG-01, DG-02 — đã chạy thật ADAM 192.168.0.168 (chỉ đọc) | `f080609`, `c3648b7` | chưa tạo |
 | Bản đồ (`Ke-hoach-ban-do.md`) | MAP-01…05 | `01ea9b6` … `a277d10` | chưa tạo |
@@ -88,7 +89,7 @@ thiết bị thì dùng nguồn mẫu / driver giả.
 2. **Luồng sự kiện** — nguồn mẫu / driver giả → sự kiện → vụ báo động, ARM theo site tác động luật (G1-A2 → G1-A3 → G1-A4). Cần kế hoạch riêng.
    Hai việc ít chạm chung tệp (DN-02: trang Người dùng + Directory; luồng sự kiện: EventAlarm + vai trò Server) ⇒ có thể chia cho hai tài khoản khi đã duyệt.
 3. **Module Hệ thống** (chủ dự án yêu cầu 2026-12-05, giao Codex) — kế hoạch `docs/Ke-hoach-he-thong.md` **đã duyệt 2026-12-05** (Q1–Q7 theo đề xuất).
-   Phiếu làm **tuần tự** (cùng sửa `SystemPage.cs`, resx, `Core/Settings`): ~~HT-01 (Codex)~~ xong, Claude đã review → **HT-03 (Codex)** → HT-02 (Claude).
+   Phiếu làm **tuần tự** (cùng sửa `SystemPage.cs`, resx, `Core/Settings`): ~~HT-01 (Codex)~~ xong `5b917a1`, Claude đã review → **HT-03 (Codex)** → HT-02 (Claude).
    Claude review phiếu của Codex. Codex chạy được từ phiên Claude: `codex.exe exec` trong thư mục cài Codex Desktop (không có trong PATH).
    Khi Codex đang làm một phiếu: tài khoản Claude **không sửa** tệp trong mục "Được sửa" của phiếu đó. HT-04 (Dọn dữ liệu) sau G1-A2.
 

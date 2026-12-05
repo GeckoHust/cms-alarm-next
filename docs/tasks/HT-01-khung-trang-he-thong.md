@@ -234,3 +234,4 @@ Trong $work\preview (không chụp toàn màn hình):
 - Sửa thêm theo chủ dự án (S1.4, Claude sửa 2026-12-05): bỏ chữ + nút đăng nhập trong trang khi chưa đăng nhập (trang Hệ thống và trang Người dùng —
   ngoài danh sách tệp của phiếu: `UsersPage.cs`, `UsersPageTests.cs`); xoá khoá `System_Locked`, `System_Login`, `Users_Locked`, `Users_LoginButton`.
   Build 0 cảnh báo; Server.Ui 725 / 725 đạt; ảnh `ht01-system-*-locked.png`, `dn02-users-locked-*.png` — trang trống dưới tab.
+- Commit: `5b917a1` trên `main` (chủ dự án yêu cầu, 2026-12-05).
