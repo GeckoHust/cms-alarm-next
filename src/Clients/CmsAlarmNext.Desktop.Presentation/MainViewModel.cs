@@ -1,10 +1,12 @@
+using CmsAlarmNext.Desktop.Presentation.Appearance;
+using CmsAlarmNext.Desktop.Presentation.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CmsAlarmNext.Desktop.Presentation;
 
 /// <summary>
-/// ViewModel cửa sổ chính (shell): trang hiện tại, người dùng, trạng thái Server, đổi ngôn ngữ, đăng xuất.
+/// ViewModel cửa sổ chính (shell): trang hiện tại, người dùng, trạng thái Server, mở Cài đặt, đăng xuất.
 /// Bắt đầu ở trang Đăng nhập; đăng nhập xong sang trang do <c>createHomePage</c> tạo (màn trực ban).
 /// </summary>
 public sealed partial class MainViewModel : ObservableObject, IDisposable
@@ -13,6 +15,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly ILocalizer _localizer;
     private readonly ServerEndpoint _endpoint;
     private readonly IPreferences _preferences;
+    private readonly IThemeService _theme;
+    private readonly ISettingsDialog _settingsDialog;
     private readonly Func<UserSession, ObservableObject> _createHomePage;
 
     public MainViewModel(
@@ -22,6 +26,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ClientOptions options,
         ServerEndpoint endpoint,
         IPreferences preferences,
+        IThemeService theme,
+        ISettingsDialog settingsDialog,
         Func<UserSession, ObservableObject> createHomePage)
     {
         ArgumentNullException.ThrowIfNull(authentication);
@@ -30,11 +36,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(endpoint);
         ArgumentNullException.ThrowIfNull(preferences);
+        ArgumentNullException.ThrowIfNull(theme);
+        ArgumentNullException.ThrowIfNull(settingsDialog);
         ArgumentNullException.ThrowIfNull(createHomePage);
         _authentication = authentication;
         _localizer = localizer;
         _endpoint = endpoint;
         _preferences = preferences;
+        _theme = theme;
+        _settingsDialog = settingsDialog;
         _createHomePage = createHomePage;
         IsFakeApi = options.UseFakeApi;
         ServerStatus = serverStatus;
@@ -59,16 +69,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool IsLoggedIn => CurrentUser is not null;
 
+    /// <summary>Mở hộp Cài đặt (ngôn ngữ, bộ nền). Mở được cả ở màn Đăng nhập.</summary>
     [RelayCommand]
-    private void SwitchLanguage(string? language)
+    private void OpenSettings()
     {
-        if (language is not Languages.Vietnamese and not Languages.English)
+        using var settings = new SettingsViewModel(_localizer, _theme, _preferences);
+        if (!_settingsDialog.Show(settings))
         {
-            return;
+            // Đóng không qua Lưu (X / Esc / Hủy) — luôn trả lại giá trị lúc mở; gọi lại sau khi cửa sổ đã tự trả thì không làm gì.
+            settings.Cancel();
         }
-
-        _localizer.SetLanguage(language);
-        _preferences.Update(p => p with { Language = language });
     }
 
     [RelayCommand(CanExecute = nameof(IsLoggedIn))]

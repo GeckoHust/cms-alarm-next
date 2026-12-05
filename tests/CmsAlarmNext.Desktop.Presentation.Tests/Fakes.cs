@@ -3,6 +3,8 @@ using System.Runtime.CompilerServices;
 using CmsAlarmNext.Client.Sdk;
 using CmsAlarmNext.Client.Sdk.Contracts;
 using CmsAlarmNext.Client.Sdk.Fake;
+using CmsAlarmNext.Desktop.Presentation.Appearance;
+using CmsAlarmNext.Desktop.Presentation.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CmsAlarmNext.Desktop.Presentation.Tests;
@@ -69,6 +71,32 @@ internal sealed class FakePreferences : IPreferences
             Current = next;
             SaveCount++;
         }
+    }
+}
+
+/// <summary>Áp bộ nền giả: ghi lại từng lần áp.</summary>
+internal sealed class FakeThemeService : IThemeService
+{
+    public BackgroundTheme Current { get; private set; } = BackgroundThemes.Default;
+
+    public List<BackgroundTheme> Applied { get; } = [];
+
+    public void Apply(BackgroundTheme theme)
+    {
+        Current = theme;
+        Applied.Add(theme);
+    }
+}
+
+/// <summary>Hộp Cài đặt giả: chạy thao tác cho trước trên ViewModel (thay người dùng), trả kết quả như cửa sổ thật.</summary>
+internal sealed class FakeSettingsDialog(Func<SettingsViewModel, bool> interact) : ISettingsDialog
+{
+    public List<SettingsViewModel> Shown { get; } = [];
+
+    public bool Show(SettingsViewModel settings)
+    {
+        Shown.Add(settings);
+        return interact(settings);
     }
 }
 

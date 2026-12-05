@@ -149,6 +149,7 @@ tests/CmsAlarmNext.Desktop.Tests                net10.0-windows (từ TB-09: to�
 | TB-11 | Cửa sổ Tra cứu (lọc, phân trang con trỏ, huỷ tìm cũ, chi tiết chỉ đọc) | Bộ lọc fail-closed; huỷ; phân trang với giả |
 | TB-12 | Xuất Excel (ClosedXML theo mẫu `CameraWorkbook`), tiến độ + huỷ, trần 50 000 | Ghi rồi đọc lại tệp; tiêu đề VI và EN |
 | TB-13 | Soát VI/EN, định dạng ngày theo ngôn ngữ, DPI / hai màn hình, thứ tự Tab, log | Kiểm tay; cập nhật kế hoạch |
+| TB-14 | (chen thêm 2026-12-05) Nút Cài đặt như VMS Pro Client: ngôn ngữ + 5 bộ nền (Navy mặc định, Charcoal, AMOLED, Slate, Plum), xem trước, Hủy / Lưu | Danh mục, tuỳ chọn, `SettingsViewModel`; chụp 5 nền |
 
 TB-01 hoàn tất G1-B4; TB-06…08 là G1-B6 chạy trên API giả. Mỗi phiếu: build/test với `--artifacts-path`, 0 cảnh báo, CRLF, VI + EN,
 ghi Kết quả + `tiendotrienkhai.md`.

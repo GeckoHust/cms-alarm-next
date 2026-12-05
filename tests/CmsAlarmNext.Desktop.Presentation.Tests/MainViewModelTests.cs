@@ -1,3 +1,5 @@
+using CmsAlarmNext.Desktop.Presentation.Appearance;
+using CmsAlarmNext.Desktop.Presentation.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Time.Testing;
 
@@ -8,6 +10,8 @@ public class MainViewModelTests
     private readonly FakeLocalizer _localizer = new();
     private readonly FakeAuthentication _auth = new();
     private readonly FakePreferences _preferences = new();
+    private readonly FakeThemeService _theme = new();
+    private FakeSettingsDialog _dialog = new(_ => false);
     private readonly List<TestPage> _pages = [];
 
     [Fact]
@@ -55,26 +59,46 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void Switch_language_updates_localizer_and_remembers_choice()
+    public void Open_settings_save_keeps_choice_and_releases_localizer()
     {
-        using var vm = CreateShell();
+        var subscribersBefore = _localizer.SubscriberCount;
+        using var vm = CreateShell(settings =>
+        {
+            settings.SelectedTheme = settings.ThemeOptions.Single(o => o.Value == BackgroundThemes.Slate);
+            settings.SelectedLanguage = settings.LanguageOptions.Single(o => o.Value == Languages.English);
+            settings.SaveCommand.Execute(null);
+            return true;
+        });
+        var subscribersWithShell = _localizer.SubscriberCount;
 
-        vm.SwitchLanguageCommand.Execute(Languages.English);
+        vm.OpenSettingsCommand.Execute(null);
 
+        Assert.Single(_dialog.Shown);
+        Assert.Equal(BackgroundThemes.Slate, _theme.Current);
         Assert.Equal(Languages.English, _localizer.Language);
+        Assert.Equal("slate", _preferences.Current.BackgroundTheme);
         Assert.Equal(Languages.English, _preferences.Current.Language);
+        Assert.Equal(1, _preferences.SaveCount);
+        // Hộp Cài đặt huỷ đăng ký localizer khi đóng — không rò khi mở nhiều lần.
+        Assert.Equal(subscribersWithShell, _localizer.SubscriberCount);
+        Assert.True(subscribersWithShell > subscribersBefore);
     }
 
-    [Theory]
-    [InlineData("fr")]
-    [InlineData("")]
-    [InlineData(null)]
-    public void Unknown_language_is_ignored(string? language)
+    [Fact]
+    public void Closing_settings_without_save_restores_theme_and_language()
     {
-        using var vm = CreateShell();
+        // Đóng bằng X / Esc: cửa sổ trả false, ViewModel chưa tự Hủy ⇒ shell phải trả lại.
+        using var vm = CreateShell(settings =>
+        {
+            settings.SelectedTheme = settings.ThemeOptions.Single(o => o.Value == BackgroundThemes.Plum);
+            settings.SelectedLanguage = settings.LanguageOptions.Single(o => o.Value == Languages.English);
+            return false;
+        });
 
-        vm.SwitchLanguageCommand.Execute(language);
+        vm.OpenSettingsCommand.Execute(null);
 
+        Assert.Equal(BackgroundThemes.Default, _theme.Current);
+        Assert.Equal(new[] { BackgroundThemes.Plum, BackgroundThemes.Default }, _theme.Applied);
         Assert.Equal(Languages.Vietnamese, _localizer.Language);
         Assert.Equal(0, _preferences.SaveCount);
     }
@@ -82,7 +106,7 @@ public class MainViewModelTests
     [Fact]
     public void Fake_flag_comes_from_options()
     {
-        using var vm = CreateShell(new ClientOptions { UseFakeApi = true });
+        using var vm = CreateShell(options: new ClientOptions { UseFakeApi = true });
 
         Assert.True(vm.IsFakeApi);
         Assert.True(((LoginViewModel)vm.CurrentPage).IsFakeApi);
@@ -96,15 +120,20 @@ public class MainViewModelTests
         await login.LoginCommand.ExecuteAsync(null);
     }
 
-    private MainViewModel CreateShell(ClientOptions? options = null) =>
-        new(
+    private MainViewModel CreateShell(Func<SettingsViewModel, bool>? interactWithSettings = null, ClientOptions? options = null)
+    {
+        _dialog = new FakeSettingsDialog(interactWithSettings ?? (_ => false));
+        return new(
             _auth,
             _localizer,
             new ServerStatusViewModel(new FakeHealthProbe(), _localizer, new FakeTimeProvider()),
             options ?? new ClientOptions(),
             new ServerEndpoint(new Uri("http://localhost:5080/")),
             _preferences,
+            _theme,
+            _dialog,
             CreatePage);
+    }
 
     private ObservableObject CreatePage(UserSession session)
     {

@@ -54,6 +54,9 @@
   <data name="Shell_Logout" xml:space="preserve">
     <value>Đăng xuất</value>
   </data>
+  <data name="Shell_Settings" xml:space="preserve">
+    <value>Cài đặt</value>
+  </data>
   <data name="Shell_FakeBanner" xml:space="preserve">
     <value>DỮ LIỆU GIẢ — chế độ thử, không kết nối Server thật. Không dùng để trực ban.</value>
   </data>
@@ -307,5 +310,53 @@
   </data>
   <data name="Event_ByFormat" xml:space="preserve">
     <value>bởi {0}</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Cài đặt</value>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>Giao diện</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Ngôn ngữ</value>
+  </data>
+  <data name="Settings_Language_Hint" xml:space="preserve">
+    <value>Chọn ngôn ngữ hiển thị cho ứng dụng. Thay đổi có hiệu lực ngay.</value>
+  </data>
+  <data name="Settings_Background" xml:space="preserve">
+    <value>Giao diện nền</value>
+  </data>
+  <data name="Settings_Background_Hint" xml:space="preserve">
+    <value>Chọn tông màu nền cho giao diện. Thay đổi áp dụng ngay để xem trước.</value>
+  </data>
+  <data name="Settings_SaveHint" xml:space="preserve">
+    <value>Bấm Lưu để giữ lại, Hủy để trả về như cũ.</value>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>Lưu</value>
+  </data>
+  <data name="Settings_Cancel" xml:space="preserve">
+    <value>Hủy</value>
+  </data>
+  <data name="Language_Vietnamese" xml:space="preserve">
+    <value>Tiếng Việt</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Theme_Navy" xml:space="preserve">
+    <value>Navy</value>
+  </data>
+  <data name="Theme_Charcoal" xml:space="preserve">
+    <value>Charcoal</value>
+  </data>
+  <data name="Theme_Amoled" xml:space="preserve">
+    <value>AMOLED</value>
+  </data>
+  <data name="Theme_Slate" xml:space="preserve">
+    <value>Slate</value>
+  </data>
+  <data name="Theme_Plum" xml:space="preserve">
+    <value>Plum</value>
   </data>
 </root>

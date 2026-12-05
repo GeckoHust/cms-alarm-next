@@ -54,6 +54,9 @@
   <data name="Shell_Logout" xml:space="preserve">
     <value>Sign out</value>
   </data>
+  <data name="Shell_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
   <data name="Shell_FakeBanner" xml:space="preserve">
     <value>FAKE DATA — test mode, not connected to a real server. Do not use for monitoring.</value>
   </data>
@@ -307,5 +310,53 @@
   </data>
   <data name="Event_ByFormat" xml:space="preserve">
     <value>by {0}</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings_Tab_Appearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_Language_Hint" xml:space="preserve">
+    <value>Display language of the application. Takes effect immediately.</value>
+  </data>
+  <data name="Settings_Background" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="Settings_Background_Hint" xml:space="preserve">
+    <value>Background color scheme of the interface. Applied immediately for preview.</value>
+  </data>
+  <data name="Settings_SaveHint" xml:space="preserve">
+    <value>Click Save to keep the changes, Cancel to revert.</value>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Settings_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Language_Vietnamese" xml:space="preserve">
+    <value>Tiếng Việt</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Theme_Navy" xml:space="preserve">
+    <value>Navy</value>
+  </data>
+  <data name="Theme_Charcoal" xml:space="preserve">
+    <value>Charcoal</value>
+  </data>
+  <data name="Theme_Amoled" xml:space="preserve">
+    <value>AMOLED</value>
+  </data>
+  <data name="Theme_Slate" xml:space="preserve">
+    <value>Slate</value>
+  </data>
+  <data name="Theme_Plum" xml:space="preserve">
+    <value>Plum</value>
   </data>
 </root>

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CmsAlarmNext.Desktop.Presentation.Appearance;
 
 namespace CmsAlarmNext.Desktop.Presentation;
 
@@ -13,6 +14,9 @@ public sealed record ClientPreferences
 
     /// <summary>Địa chỉ Server người dùng đã nhập; null = dùng mặc định trong cấu hình.</summary>
     public string? ServerAddress { get; init; }
+
+    /// <summary>Khoá bộ nền (<see cref="BackgroundThemes"/>); tệp cũ chưa có trường này ⇒ Navy.</summary>
+    public string BackgroundTheme { get; init; } = BackgroundThemes.Default.Key;
 }
 
 /// <summary>Đọc / ghi tuỳ chọn máy trạm. Lỗi ghi không làm hỏng app (chỉ báo qua callback).</summary>
@@ -26,6 +30,7 @@ public interface IPreferences
 /// <summary>
 /// Tuỳ chọn lưu tệp JSON (mặc định <c>%LocalAppData%\CMSAlarmNext\desktop.json</c>). Ghi tệp tạm rồi thay → mất điện giữa chừng không để tệp dở.
 /// Tệp hỏng / không đọc được → dùng mặc định, báo qua <paramref name="onError"/>; không ném ra ngoài.
+/// Giá trị lạ (ngôn ngữ, bộ nền) → giá trị mặc định của trường đó, báo qua <paramref name="onError"/> (không kèm exception).
 /// </summary>
 public sealed class JsonPreferencesStore : IPreferences
 {
@@ -36,10 +41,10 @@ public sealed class JsonPreferencesStore : IPreferences
     };
 
     private readonly string _path;
-    private readonly Action<string, Exception>? _onError;
+    private readonly Action<string, Exception?>? _onError;
     private readonly Lock _lock = new();
 
-    public JsonPreferencesStore(string path, Action<string, Exception>? onError = null)
+    public JsonPreferencesStore(string path, Action<string, Exception?>? onError = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         _path = path;
@@ -104,6 +109,22 @@ public sealed class JsonPreferencesStore : IPreferences
         }
     }
 
-    private static ClientPreferences Normalize(ClientPreferences value) =>
-        value.Language is Languages.Vietnamese or Languages.English ? value : value with { Language = Languages.Vietnamese };
+    private ClientPreferences Normalize(ClientPreferences value)
+    {
+        if (value.Language is not Languages.Vietnamese and not Languages.English)
+        {
+            _onError?.Invoke($"Ngôn ngữ '{value.Language}' trong {_path} không hỗ trợ — dùng tiếng Việt", null);
+            value = value with { Language = Languages.Vietnamese };
+        }
+
+        var theme = BackgroundThemes.Find(value.BackgroundTheme);
+        if (theme is null)
+        {
+            _onError?.Invoke($"Bộ nền '{value.BackgroundTheme}' trong {_path} không có — dùng {BackgroundThemes.Default.Key}", null);
+            theme = BackgroundThemes.Default;
+        }
+
+        // Đưa về đúng khoá chuẩn (vd "NAVY" → "navy") để so sánh / ghi lại nhất quán.
+        return value.BackgroundTheme == theme.Key ? value : value with { BackgroundTheme = theme.Key };
+    }
 }

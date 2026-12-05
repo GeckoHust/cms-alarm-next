@@ -4,7 +4,9 @@ using System.Windows;
 using CmsAlarmNext.Client.Sdk;
 using CmsAlarmNext.Client.Sdk.Fake;
 using CmsAlarmNext.Desktop.Presentation;
+using CmsAlarmNext.Desktop.Presentation.Appearance;
 using CmsAlarmNext.Desktop.Presentation.Operator;
+using CmsAlarmNext.Desktop.Presentation.Settings;
 using CmsAlarmNext.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Configuration;
@@ -49,9 +51,12 @@ public partial class App : Application
                 _logger.LogWarning("Đang chạy với dữ liệu GIẢ (Client.Sdk.Fake) — không dùng để trực ban thật");
             }
 
-            // Ngôn ngữ đã nhớ phải áp trước khi tạo cửa sổ để chữ đầu tiên đã đúng.
+            // Ngôn ngữ và bộ nền đã nhớ phải áp trước khi tạo cửa sổ: chữ đầu tiên đã đúng, không nháy nền xám rồi mới sang Navy.
+            var preferences = _host.Services.GetRequiredService<IPreferences>().Current;
             var localizer = _host.Services.GetRequiredService<ILocalizer>();
-            localizer.SetLanguage(_host.Services.GetRequiredService<IPreferences>().Current.Language);
+            localizer.SetLanguage(preferences.Language);
+            _host.Services.GetRequiredService<IThemeService>().Apply(
+                BackgroundThemes.Find(preferences.BackgroundTheme) ?? BackgroundThemes.Default);
 
             // Binding chữ hiển thị: {Binding [Khoa], Source={StaticResource Loc}} — phải có trước khi tạo cửa sổ.
             Resources["Loc"] = localizer;
@@ -151,6 +156,8 @@ public partial class App : Application
                 services.AddSingleton(_ => new HttpClient { Timeout = TimeSpan.FromSeconds(3) });
                 services.AddSingleton<ServerHealthClient>();
 
+                services.AddSingleton<IThemeService, ThemeService>();
+                services.AddSingleton<ISettingsDialog, SettingsDialog>();
                 services.AddSingleton<ServerStatusViewModel>();
                 services.AddSingleton<Func<UserSession, ObservableObject>>(sp => session => new OperatorViewModel(
                     sp.GetRequiredService<IMonitorFeed>(),

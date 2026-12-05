@@ -48,7 +48,7 @@
                     Title="{Binding [Shell_Demo], Source={StaticResource Loc}}"
                     Message="{Binding [Shell_FakeBanner], Source={StaticResource Loc}}" />
 
-        <!-- Thanh công cụ: trạng thái Server · phần đầu của trang · ngôn ngữ · người dùng -->
+        <!-- Thanh công cụ: trạng thái Server · phần đầu của trang · người dùng · Cài đặt -->
         <DockPanel Grid.Row="2" Margin="12,0,12,8" LastChildFill="True">
             <Border DockPanel.Dock="Left" Padding="10,4" CornerRadius="12" VerticalAlignment="Center"
                     Background="{Binding ServerStatus.State, Converter={StaticResource StatusTintBrush}}">
@@ -66,15 +66,15 @@
                     <ui:SymbolIcon Symbol="Person24" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Text="{Binding CurrentUser.DisplayName}" />
                 </StackPanel>
-                <ui:Button Margin="0,0,12,0" Appearance="Secondary" Icon="{ui:SymbolIcon SignOut24}"
+                <ui:Button Margin="0,0,8,0" Appearance="Secondary" Icon="{ui:SymbolIcon SignOut24}"
                            Command="{Binding LogoutCommand}"
                            Visibility="{Binding IsLoggedIn, Converter={StaticResource VisibleWhen}}"
                            Content="{Binding [Shell_Logout], Source={StaticResource Loc}}" />
-                <ui:SymbolIcon Symbol="LocalLanguage24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <ui:Button Appearance="Transparent" Padding="8,4" MinWidth="36" Content="VI"
-                           Command="{Binding SwitchLanguageCommand}" CommandParameter="vi" />
-                <ui:Button Appearance="Transparent" Padding="8,4" MinWidth="36" Content="EN"
-                           Command="{Binding SwitchLanguageCommand}" CommandParameter="en" />
+                <!-- Cài đặt (ngôn ngữ, màu nền) — như VMS Pro Client; hiện cả ở màn Đăng nhập -->
+                <ui:Button Appearance="Transparent" Padding="8,6" Icon="{ui:SymbolIcon Settings24}"
+                           Command="{Binding OpenSettingsCommand}"
+                           AutomationProperties.Name="{Binding [Shell_Settings], Source={StaticResource Loc}}"
+                           ToolTip="{Binding [Shell_Settings], Source={StaticResource Loc}}" />
             </StackPanel>
 
             <!-- Phần đầu riêng của trang (vd. màn trực ban: bộ đếm báo động, tắt tiếng, tra cứu). Trang đăng nhập: trống. -->

@@ -90,6 +90,48 @@ public sealed class PreferencesStoreTests : IDisposable
     }
 
     [Fact]
+    public void Old_file_without_background_theme_gets_navy()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(PathOf, """{ "language": "en" }""");
+
+        var store = Create();
+
+        Assert.Equal("navy", store.Current.BackgroundTheme);
+        Assert.Equal(Languages.English, store.Current.Language);
+        Assert.Empty(_errors);
+    }
+
+    [Theory]
+    [InlineData("""{ "backgroundTheme": "pink" }""")]
+    [InlineData("""{ "backgroundTheme": "" }""")]
+    [InlineData("""{ "backgroundTheme": null }""")]
+    public void Unknown_background_theme_falls_back_to_navy_and_reports(string json)
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(PathOf, json);
+
+        var store = Create();
+
+        Assert.Equal("navy", store.Current.BackgroundTheme);
+        Assert.Single(_errors);
+    }
+
+    [Fact]
+    public void Background_theme_key_is_normalized_and_round_trips()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(PathOf, """{ "backgroundTheme": "SLATE" }""");
+        Assert.Equal("slate", Create().Current.BackgroundTheme);
+
+        Create().Update(p => p with { BackgroundTheme = "plum" });
+
+        Assert.Equal("plum", Create().Current.BackgroundTheme);
+        Assert.Contains("\"backgroundTheme\": \"plum\"", File.ReadAllText(PathOf), StringComparison.Ordinal);
+        Assert.Empty(_errors);
+    }
+
+    [Fact]
     public void Same_value_does_not_rewrite_file()
     {
         var store = Create();

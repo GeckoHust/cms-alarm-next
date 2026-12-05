@@ -1,4 +1,5 @@
 using CmsAlarmNext.Desktop.Presentation;
+using CmsAlarmNext.Desktop.Services;
 using Wpf.Ui.Controls;
 
 namespace CmsAlarmNext.Desktop;
@@ -10,5 +11,11 @@ public partial class MainWindow : FluentWindow
     {
         InitializeComponent();
         DataContext = viewModel;
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ThemeService.UseThemeBackground(this);
     }
 }
