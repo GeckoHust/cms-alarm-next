@@ -2,6 +2,7 @@ using CmsAlarmNext.Core.Common;
 using CmsAlarmNext.Core.Directory.Model;
 using CmsAlarmNext.Core.EventAlarm.Model;
 using CmsAlarmNext.Core.EventAlarm.Ports;
+using CmsAlarmNext.Core.Maps.Model;
 using CmsAlarmNext.Core.Notification.Model;
 using CmsAlarmNext.Core.Notification.Ports;
 using CmsAlarmNext.Server.Demo;
@@ -141,7 +142,7 @@ public sealed class AlarmCatalogsTests : IDisposable
         var kept = await AddRuleAsync(alarms, "AL_Khác", new InputRef(device, 2), outputs: [new OutputRef(device, 1)]);
         ChannelKey[] keys = [Di(device, 0), Do(device, 0), Di(device, 5)];
 
-        Assert.Equal(new ChannelDeleteImpact(3, 1, 1), devices.PreviewDeleteChannels(keys));   // luật mất theo kênh không tính lại ở "mất output"
+        Assert.Equal(new ChannelDeleteImpact(3, 1, 1, null), devices.PreviewDeleteChannels(keys));   // luật mất theo kênh không tính lại ở "mất output"; không có bản đồ ⇒ chưa rõ
         Assert.Equal(3, devices.PreviewDelete([device]).Rules);
         var mark = LastAudit();
         Assert.True((await devices.DeleteChannelsAsync(keys, Admin, default)).Succeeded);
@@ -203,7 +204,7 @@ public sealed class AlarmCatalogsTests : IDisposable
 
         Assert.Equal(version, alarms.Rules.Version);
         Assert.Single(alarms.Rules.State.Rules);
-        Assert.Equal((new ChannelDeleteImpact(1, 0, 0), 0), (devices.PreviewDeleteChannels([Di(device, 1)]), devices.PreviewDelete([]).Rules));
+        Assert.Equal((new ChannelDeleteImpact(1, 0, 0, null), 0), (devices.PreviewDeleteChannels([Di(device, 1)]), devices.PreviewDelete([]).Rules));
     }
 
     // ───────────── Xoá kênh — chế độ CSDL (nơi lưu giả)
@@ -214,7 +215,7 @@ public sealed class AlarmCatalogsTests : IDisposable
         var (devices, store, device) = await DatabaseAsync();
         await using var alarms = Create(devices, new FakeRules());   // chưa nạp
 
-        Assert.Equal(new ChannelDeleteImpact(1, null, null), devices.PreviewDeleteChannels([Di(device, 0)]));
+        Assert.Equal(new ChannelDeleteImpact(1, null, null, null), devices.PreviewDeleteChannels([Di(device, 0)]));
         Assert.Null(devices.PreviewDelete([device]).Rules);
         var saves = store.Saved.Count;
         Assert.Equal(DeviceIssue.RulesUnavailable, Assert.Single((await devices.DeleteChannelsAsync([Di(device, 0)], Admin, default)).Problems).Problem.Issue);
@@ -366,7 +367,7 @@ public sealed class AlarmCatalogsTests : IDisposable
         Assert.Equal(RuleIssue.CameraNotFound, Issue(await demo.AlarmCatalogs.Rules.SaveAsync(null, 0,
             Row("AL2", new InputRef(device, 0), cameras: [Guid.NewGuid()]).Settings, Manager, default)));
         Assert.Contains(demo.Services.Audit.GetSince(0), a => a.Action == "Thêm luật");
-        Assert.Equal(new ChannelDeleteImpact(1, 1, 0), demo.DeviceCatalog.PreviewDeleteChannels([Di(device, 0)]));
+        Assert.Equal(new ChannelDeleteImpact(1, 1, 0, demo.Services.Maps.CountItems([MapObject.Input(device, 0)])), demo.DeviceCatalog.PreviewDeleteChannels([Di(device, 0)]));
         Assert.True((await demo.DeviceCatalog.DeleteChannelsAsync([Di(device, 0)], Admin, default)).Succeeded);
         Assert.Empty(demo.AlarmCatalogs.Rules.State.Rules);
     }
@@ -391,10 +392,12 @@ public sealed class AlarmCatalogsTests : IDisposable
         Sta.Run(() =>
         {
             UiText.SetCulture(UiText.Vietnamese);
-            using var known = new DeleteChannelsDialog(new ChannelDeleteImpact(2, 6, 1), ["A"], ["L1", "L2", "L3", "L4", "L5", "L6"], _errors);
-            using var unknown = new DeleteChannelsDialog(new ChannelDeleteImpact(2, null, null), ["A"], [], _errors);
-            using var half = new DeleteChannelsDialog(new ChannelDeleteImpact(2, 0, null), ["A"], [], _errors);
+            using var known = new DeleteChannelsDialog(new ChannelDeleteImpact(2, 6, 1, 5), ["A"], ["L1", "L2", "L3", "L4", "L5", "L6"], _errors);
+            using var unknown = new DeleteChannelsDialog(new ChannelDeleteImpact(2, null, null, null), ["A"], [], _errors);
+            using var half = new DeleteChannelsDialog(new ChannelDeleteImpact(2, 0, null, 0), ["A"], [], _errors);
             using var devices = new DeleteDevicesDialog(new DeleteImpact(1, null, 4), ["A"], _errors);
+            using var unknownMap = new DeleteDevicesDialog(new DeleteImpact(1, 0, null), ["A"], _errors);
+            using var mapOnly = new DeleteChannelsDialog(new ChannelDeleteImpact(1, 0, 0, null), ["A"], [], _errors);
 
             Assert.Contains("6 luật cảnh báo của các kênh này bị xoá hẳn: L1, L2, L3, L4, L5 và 1 luật khác", known.ImpactText, StringComparison.Ordinal);
             Assert.Contains("1 luật cảnh báo khác mất output", known.ImpactText, StringComparison.Ordinal);
@@ -410,13 +413,23 @@ public sealed class AlarmCatalogsTests : IDisposable
             Assert.Contains("? luật", Texts(devices), StringComparison.Ordinal);
             Assert.Contains("4 biểu tượng", Texts(devices), StringComparison.Ordinal);
 
+            // Số mục bản đồ (MAP-06): chưa nạp ⇒ "?", không chặn xoá
+            Assert.Contains("5 mục trên bản đồ bị gỡ theo", known.ImpactText, StringComparison.Ordinal);
+            Assert.Contains("? mục trên bản đồ", unknown.ImpactText, StringComparison.Ordinal);
+            Assert.Contains("? biểu tượng", Texts(unknownMap), StringComparison.Ordinal);
+            Assert.Contains("? mục trên bản đồ", mapOnly.ImpactText, StringComparison.Ordinal);
+            Assert.True(mapOnly.CanDelete);
+
             // Xoá camera là xoá mềm, luật giữ nguyên: nêu số luật cần xem lại, không chặn
-            using var cameras = new DeleteCamerasDialog(["A"], 2, _errors);
-            using var unused = new DeleteCamerasDialog(["A"], 0, _errors);
-            using var unknownCameras = new DeleteCamerasDialog(["A"], null, _errors);
+            using var cameras = new DeleteCamerasDialog(["A"], 2, 3, _errors);
+            using var unused = new DeleteCamerasDialog(["A"], 0, 0, _errors);
+            using var unknownCameras = new DeleteCamerasDialog(["A"], null, null, _errors);
             Assert.Contains("2 luật cảnh báo đang dùng sẽ cần xem lại", cameras.NoteText, StringComparison.Ordinal);
+            Assert.Contains("3 biểu tượng trên bản đồ sẽ cần xem lại", cameras.NoteText, StringComparison.Ordinal);
             Assert.DoesNotContain("luật", unused.NoteText, StringComparison.Ordinal);
+            Assert.DoesNotContain("bản đồ", unused.NoteText, StringComparison.Ordinal);
             Assert.Contains("? luật", unknownCameras.NoteText, StringComparison.Ordinal);
+            Assert.Contains("? biểu tượng trên bản đồ", unknownCameras.NoteText, StringComparison.Ordinal);
         });
 
         static string Texts(Control control) =>

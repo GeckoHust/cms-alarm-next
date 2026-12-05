@@ -639,7 +639,7 @@ internal sealed class DeleteDevicesDialog : DeviceDialogBase
         _impactLabel.Text = string.Join(Environment.NewLine,
             // Chưa biết số luật (danh mục luật chưa nạp) ⇒ "?", không phải 0
             "•  " + UiText.Format("Delete_ImpactRules", (object?)_impact.Rules ?? "?"),
-            "•  " + UiText.Format("Delete_ImpactMap", _impact.MapItems));
+            "•  " + UiText.Format("Delete_ImpactMap", (object?)_impact.MapItems ?? "?"));
         _noteLabel.Text = UiText.Get("Delete_Note");
         OkButton.Text = UiText.Format("Delete_Confirm", _impact.Devices);
         _disableButton.Text = UiText.Get("Delete_DisableInstead");
@@ -1093,9 +1093,11 @@ internal sealed class DeleteChannelsDialog : DeviceDialogBase
             + (_names.Count > MaxNames ? " " + UiText.Format("ChanDel_AndMore", _names.Count - MaxNames) : string.Empty);
         _impactCaption.Text = UiText.Get("Delete_ImpactCaption");
         var rules = string.Join(", ", _rules.Take(MaxNames)) + (_rules.Count > MaxNames ? " " + UiText.Format("Rule_AndMore", _rules.Count - MaxNames) : string.Empty);
-        _impactLabel.Text = _impact is { RulesDeleted: { } deleted, RulesLosingOutputs: { } losing }
+        _impactLabel.Text = (_impact is { RulesDeleted: { } deleted, RulesLosingOutputs: { } losing }
             ? $"•  {UiText.Format("ChanDel_RulesDeleted", deleted)}{(rules.Length > 0 ? ": " + rules : string.Empty)}{Environment.NewLine}•  {UiText.Format("ChanDel_RulesLosingOutputs", losing)}"
-            : "•  " + UiText.Get("ChanDel_RulesUnknown");
+            : "•  " + UiText.Get("ChanDel_RulesUnknown"))
+            // Chưa biết số mục bản đồ ⇒ "?", không chặn xoá
+            + $"{Environment.NewLine}•  {UiText.Format("ChanDel_MapItems", (object?)_impact.MapItems ?? "?")}";
         _noteLabel.Text = UiText.Get("ChanDel_Note");
         OkButton.Text = UiText.Format("ChanDel_Confirm", _impact.Channels);
         CancelButtonControl.Text = UiText.Get("Common_Cancel");

@@ -60,6 +60,10 @@ cms-alarm-next/
 │  │  ├─ CmsAlarmNext.DeviceGateway.Drivers.Legacy/ net10.0-windows  Adapter IDeviceSource + DLL SilverSea (Adam, Korenix, Lilin…)
 │  │  └─ CmsAlarmNext.DeviceGateway.Drivers.<Hãng>/ net10.0    Driver chép từ repo cũ (Risco, Genio, Redscan…), mỗi họ một project
 │  │
+│  ├─ Shared/
+│  │  └─ CmsAlarmNext.MapView/                net10.0          Bản đồ dùng chung Server UI (WinForms) và Desktop (WPF): cảnh, kiểu trạng thái, bấm chọn,
+│  │                                                           công cụ sửa; mỗi bên chỉ cài IMapCanvas (Ke-hoach-ban-do.md)
+│  │
 │  ├─ Clients/
 │  │  ├─ CmsAlarmNext.Client.Sdk/             net10.0          Client .NET cho REST + SignalR (sinh từ OpenAPI + lớp bọc phiên, tự kết nối lại)
 │  │  ├─ CmsAlarmNext.Desktop.Presentation/   net10.0          ViewModel, service giao diện dạng interface — KHÔNG tham chiếu WPF
@@ -134,11 +138,11 @@ App Flutter: báo động tới qua **push (FCM/APNs)**, SignalR chỉ dùng khi
 
 | Vai trò | Module (thư mục trong `Core` / `Infrastructure`) |
 |---|---|
-| [1] Directory | Sites (khách hàng, địa điểm, khu vực, lịch, danh bạ), Devices (cấu hình kết nối/thiết bị/điểm, hồ sơ thiết bị, walk test), Zones, Identity, Licensing, Audit |
+| [1] Directory | Sites (khách hàng, địa điểm, khu vực, lịch, danh bạ), Devices (cấu hình kết nối/thiết bị/điểm, hồ sơ thiết bị, walk test), Zones, Identity, Licensing, Audit, Maps (sơ đồ ảnh, bản đồ địa lý, hàng rào — chuyển từ [5] Media: vai trò luôn bật, `Ke-hoach-ban-do.md` B1) |
 | [2] Device Gateway | Project `DeviceGateway.*` |
 | [3] Event & Alarm | Events, Alarms (rule engine, vòng đời, leo thang, kịch bản xử lý), Arming, Supervision, Reports |
 | [4] Notification & Integration | Notifications (outbox, SMS/Email/Zalo/push), Credentials (thẻ, đầu đọc), Integrations (MQTT ngoài, BDTT, REST tương thích bản cũ, bảng LED, điều khiển đèn) |
-| [5] Media | Video (camera, VMS Pro / VMS Core, clip báo động), Maps (sơ đồ ảnh, bản đồ địa lý, hàng rào) |
+| [5] Media | Video (camera, VMS Pro / VMS Core, clip báo động) |
 | [6] Client Gateway | Endpoints, Hubs, xác thực, phân quyền |
 | [7] Federation (tuỳ chọn, chưa triển khai) | Site từ xa: đồng bộ kéo, thao tác qua server onsite (ADR 0008) |
 

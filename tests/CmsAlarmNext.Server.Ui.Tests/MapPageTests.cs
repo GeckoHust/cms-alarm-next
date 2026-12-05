@@ -485,6 +485,18 @@ public sealed class MapPageTests : IDisposable
 
         public IMapAlarmSource Alarms => inner.Alarms;
 
+        public TimeSpan AlarmHold
+        {
+            get => inner.AlarmHold;
+            set => inner.AlarmHold = value;
+        }
+
+        public bool CanTestAlarm => Source is null && inner.CanTestAlarm;
+
+        public bool TestAlarm(MapObject input) => CanTestAlarm && inner.TestAlarm(input);
+
+        public int? CountItems(IReadOnlyCollection<MapObject> objects) => Loaded ? inner.CountItems(objects) : null;
+
         public MapReview Review(MapDraft map) => inner.Review(map);
 
         public MapStateView CreateStateView() => StateOverride is { } state ? new MapStateView(state, new NoLive(), []) : inner.CreateStateView();

@@ -7,7 +7,8 @@ using CmsAlarmNext.Server.Ui.Data;
 namespace CmsAlarmNext.Server.EventAlarm;
 
 /// <summary>Nối <see cref="IArmControl"/> của giao diện với lõi ARM (GD-05b). Không chứa luật — luật ở <see cref="ArmControlService"/>.</summary>
-internal sealed class ArmControl(ArmControlService arms) : IArmControl
+/// <param name="disarmed">Gọi sau khi DISARM đã lưu — bỏ giữ nhấp nháy bản đồ của luật Khi ARM thuộc nhóm (KB-51, MAP-06). Không được ném lỗi.</param>
+internal sealed class ArmControl(ArmControlService arms, Action<Guid?>? disarmed = null) : IArmControl
 {
     public ArmCatalogState States => arms.Snapshot;
 
@@ -18,7 +19,18 @@ internal sealed class ArmControl(ArmControlService arms) : IArmControl
     public Task<ArmProblem?> SetAsync(ArmGroup group, ArmState target, long expectedRevision, AdminUser actor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        return arms.SetAsync(group, target, expectedRevision, new CatalogActor(actor.Login, actor.Permissions), cancellationToken);
+        return SetCoreAsync(group, target, expectedRevision, new CatalogActor(actor.Login, actor.Permissions), cancellationToken);
+    }
+
+    private async Task<ArmProblem?> SetCoreAsync(ArmGroup group, ArmState target, long expectedRevision, CatalogActor actor, CancellationToken cancellationToken)
+    {
+        var problem = await arms.SetAsync(group, target, expectedRevision, actor, cancellationToken).ConfigureAwait(false);
+        if (problem is null && target == ArmState.Disarmed)
+        {
+            disarmed?.Invoke(group.SiteId);
+        }
+
+        return problem;
     }
 }
 

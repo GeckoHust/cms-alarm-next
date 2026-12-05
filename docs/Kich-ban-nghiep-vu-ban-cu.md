@@ -81,7 +81,7 @@ Cột **Bản mới**: **Giữ** (test phải cho cùng kết quả) · **Đổi
 
 | Mã | Hành động | Điều kiện / chi tiết bản cũ | Máy chạy | Nguồn | Bản mới |
 |---|---|---|---|---|---|
-| KB-31 | Nhảy tới sơ đồ / bản đồ Google có đầu vào | **Luôn** làm (cờ `GotoMap` của luật bị bỏ qua — điều kiện đã comment) | Server + Client | `MainForm:900-910` | [Cần hỏi] Q-D4 |
+| KB-31 | Nhảy tới sơ đồ / bản đồ Google có đầu vào | **Luôn** làm (cờ `GotoMap` của luật bị bỏ qua — điều kiện đã comment) | Server + Client | `MainForm:900-910` | Đổi (`Ke-hoach-ban-do.md` 3.5, duyệt 2026-11-25): chỉ luật có tích "Nhấp nháy và nhảy tới bản đồ"; chỉ báo động mới / vừa tăng ưu tiên; không nhảy khi đang sửa bản đồ; tuỳ chọn "Tự chuyển khi báo động" theo máy (MAP-06) |
 | KB-32 | Nhấp nháy sơ đồ | `mapFlashingTime` giây (mặc định 60) | Server + Client | `MainForm:896`, `Configuration.cs:230` | Giữ |
 | KB-33 | Phát âm thanh | Nếu `PlaySound`; thời lượng phát = `mapFlashTime` hiểu là **giây** trong khi biến tính theo 100 ms → âm thanh dài **gấp 10 lần** thời gian nhấp nháy (60 s → 600 s) | Server + Client | `MainForm:922-930`, `Configuration.cs:4543-4560` | [Cần hỏi] Q-D5 — nghi lỗi L-07 |
 | KB-34 | Gửi sự kiện tới hệ thống BDTT (SignalR) | Nếu bật BDTT | Server + Client | `MainForm:917-920` | Theo Q8 |
@@ -115,8 +115,8 @@ Cột **Bản mới**: **Giữ** (test phải cho cùng kết quả) · **Đổi
 
 | Mã | Cho trước | Khi | Thì (bản cũ) | Nguồn | Bản mới |
 |---|---|---|---|---|---|
-| KB-50 | Đầu vào có hàng rào, đang ARM, không tạm dừng | Đầu vào báo động (kể cả xung ngắn) | Giữ nhấp nháy đỏ `mapFlashingTime` giây dù đầu vào đã về bình thường | `MainForm:889`, `Device Properties/MapControl.Fence.cs` (CLAUDE.md bản cũ, gotcha 21) | Giữ |
-| KB-51 | Như KB-50 | DISARM (mọi đường) | Xoá giữ nhấp nháy | `MainForm:3027`, `3111` | Giữ |
+| KB-50 | Đầu vào có hàng rào, đang ARM, không tạm dừng | Đầu vào báo động (kể cả xung ngắn) | Giữ nhấp nháy đỏ `mapFlashingTime` giây dù đầu vào đã về bình thường | `MainForm:889`, `Device Properties/MapControl.Fence.cs` (CLAUDE.md bản cũ, gotcha 21) | Đổi (`Ke-hoach-ban-do.md` mục 6 B2, B3): chỉ nhấp nháy theo luật có tích nhấp nháy bản đồ (khi sửa bản đồ: hàng rào chưa có luật nào tích ⇒ "Cần xem lại"); giữ 60 s, chỉnh 5–3600 theo máy (MAP-06) |
+| KB-51 | Như KB-50 | DISARM (mọi đường) | Xoá giữ nhấp nháy | `MainForm:3027`, `3111` | Đổi (B2): DISARM một site xoá giữ của luật **Khi ARM** thuộc site đó; luật **Luôn báo** (nút khẩn) giữ tới hết giờ (MAP-06) |
 | KB-52 | Hàng rào | Thiết bị mất kết nối / tạm dừng / Deactive / bất thường | Màu: xám nét đứt / xám / đỏ (nhấp nháy khi ARM); báo động đang giữ ưu tiên hơn mất kết nối | `MapControl.Fence.cs` (`GetFenceState`) | Giữ (hiển thị WPF) |
 
 ### I. Sự kiện, xử lý sự kiện, máy Client
@@ -163,7 +163,7 @@ Cột **Bản mới**: **Giữ** (test phải cho cùng kết quả) · **Đổi
 | Q-D1 | ARM/DISARM tay có nên **tắt lịch ARM tới khi khởi động lại** như bản cũ, hay lịch tự chạy lại ở mốc giờ kế tiếp? | Lịch khu vực (G1-A5) |
 | Q-D2 | Khách dùng ARM/DISARM bằng SMS có hiểu là "bật/tắt cả kênh" (Deactive) không, hay chỉ cần ARM/DISARM? | KB-17, KB-18 |
 | Q-D3 | Lịch luật với bắt đầu = kết thúc (vd 00:00–00:00): "cả ngày" hay "không bao giờ"? | KB-29, Migrator |
-| Q-D4 | Có cần tuỳ chọn "không nhảy sơ đồ" cho từng luật (bản cũ có cờ nhưng không dùng)? | KB-31 |
+| ~~Q-D4~~ | ~~Có cần tuỳ chọn "không nhảy sơ đồ" cho từng luật (bản cũ có cờ nhưng không dùng)?~~ **Đã chốt** theo `Ke-hoach-ban-do.md` 3.5 (duyệt 2026-11-25): có — tích "Nhấp nháy và nhảy tới bản đồ" của từng luật | KB-31 |
 | Q-D5 | Thời lượng âm thanh báo động mong muốn: bằng thời gian nhấp nháy, tới khi trực ban nhận, hay cấu hình riêng? | KB-33 |
 | Q-D6 | "Giữ output tới khi hết tín hiệu đầu vào" có cần không (bản cũ chưa làm)? | KB-43 |
 | Q-D7 | Tự tắt còi theo khung giờ từng ngày trong tuần: khách có dùng? Ngoài khung thì còi kêu tới khi DISARM là đúng ý? | KB-45 |

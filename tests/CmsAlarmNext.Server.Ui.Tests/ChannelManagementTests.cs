@@ -78,7 +78,7 @@ public sealed class ChannelManagementTests : IDisposable
         var impact = _catalog.PreviewDeleteChannels(keys);
         var result = await _catalog.DeleteChannelsAsync(keys, Admin, default);
 
-        Assert.Equal(new ChannelDeleteImpact(2, 0, 0), impact);
+        Assert.Equal(new ChannelDeleteImpact(2, 0, 0, null), impact);   // không có danh mục bản đồ ⇒ số mục chưa rõ
         Assert.True(result.Succeeded);
         Assert.DoesNotContain(ChannelsOf(device), c => c.Kind == ChannelKind.DigitalInput && c.Index <= 1);
 

@@ -296,6 +296,9 @@ một khu vực quá giờ đóng chưa ARM; không gửi lệnh ra đâu. Luậ
 
 ## 7. Bản đồ, giám sát
 
+> **Nguồn hiện hành:** `Ke-hoach-ban-do.md` (mặt bằng, MAP-01…06, duyệt 2026-11-25) và `Ke-hoach-ban-do-gis.md` (GIS, duyệt 2026-12-05). Mục này giữ làm lịch sử;
+> đã chốt khác: bộ vẽ GDI+ tự viết qua `IMapCanvas` (không SkiaSharp / Mapsui — thay 7.3), Maps thuộc vai trò [1] Directory, dữ liệu theo `Ke-hoach-ban-do.md` (thay 7.2).
+
 ### 7.1 Tính năng
 
 | Phần | Bản cũ | Bản mới |
@@ -304,7 +307,7 @@ một khu vực quá giờ đóng chưa ARM; không gửi lệnh ra đâu. Luậ
 | Đặt biểu tượng | Từng cái | Khung **"Chưa đặt lên bản đồ"** (vùng / camera / thiết bị của địa điểm chưa có vị trí) → kéo thả, chọn nhiều đặt hàng loạt |
 | Hàng rào | Đường gấp khúc theo đầu vào, độ dày, giữ nhấp nháy, màu trạng thái | Giữ nguyên ý (KB-50…52) |
 | Khu vực | — (chỉ có ARM chung) | Vẽ **đa giác khu vực**, tô màu theo trạng thái khu vực (6.2); di chuột / bấm để ARM / DISARM, xem vùng đang mở, nhận báo động — như bản đồ của Genetec |
-| Bản đồ ngoài trời | GMap.NET + ảnh Google | OpenStreetMap hoặc **bản đồ offline (MBTiles)** — theo Q-UI11 (ảnh Google không giấy phép là vi phạm điều khoản; nhiều công trình không có internet) |
+| Bản đồ ngoài trời | GMap.NET + ảnh Google | Nền **ViewPro Map Server** của công ty, vẽ bằng GMap.NET — theo Q-UI11 (ảnh Google không giấy phép là vi phạm điều khoản; nhiều công trình không có internet; không dùng nền trực tuyến) |
 | Giám sát | Biểu tượng nhấp nháy, bấm camera xem | Màu trạng thái trực tiếp (bình thường / báo động / mất kết nối / bỏ qua / tắt); báo động → **tự chuyển tới bản đồ có vùng đó** (tắt được); bấm vùng → thông tin + thao tác; bấm camera → xem video (khi có vai trò Media); chuột phải khu vực → ARM / DISARM |
 | Sửa | Form riêng (`MapProperty`) | Chế độ **"Sửa bản đồ"** ngay trên bản đồ (cần đăng nhập quản trị): đổi ảnh nền, đặt / di chuyển / xoá biểu tượng, vẽ hàng rào, tạo liên kết bản đồ con; Lưu / Huỷ thay đổi |
 
@@ -390,7 +393,7 @@ Claude không commit; chủ dự án tự commit.
 | Q-UI8 | Giao diện Server có xử lý báo động (hàng đợi, âm thanh, nhận / xử lý / đóng, tạm dừng đầu vào) không | **Có**, dùng chung UseCase với WPF — thêm vào GD-05 hoặc đợt riêng |
 | Q-UI9 | ARM / DISARM tay khi khu vực có lịch (Q-D1) | Tay có hiệu lực tới mốc lịch kế tiếp, hiện "Thủ công đến …" (bản cũ: tắt lịch tới khi khởi động lại) |
 | ~~Q-UI10~~ | ~~Trễ vào / trễ ra theo khu vực~~ | **Đã chốt 2026-11-21:** có, qua loại vùng Trễ / Theo sau (mục 6.1); đề xuất mặc định 30 s |
-| Q-UI11 | Bản đồ ngoài trời | OpenStreetMap / offline MBTiles; Google chỉ khi khách có API key trả phí |
+| ~~Q-UI11~~ | ~~Bản đồ ngoài trời~~ | **Đã chốt:** ViewPro Map Server của công ty (`Ke-hoach-ban-do.md` B5, 2026-11-25); GMap.NET, không nền Google / OSM trực tuyến (`Ke-hoach-ban-do-gis.md` Q6, 2026-12-05) |
 
 ## 13. Không làm trong kế hoạch này
 

@@ -3713,4 +3713,21 @@ Luật "Khi ARM" của site sẽ không báo khi đã DISARM.</value>
   <data name="SystemProblem_PhoneInvalid" xml:space="preserve"><value>Điện thoại chỉ gồm chữ số, khoảng trắng và + - . ( ).</value></data>
   <data name="SystemProblem_EmailTooLong" xml:space="preserve"><value>Email tối đa 100 ký tự.</value></data>
   <data name="SystemProblem_EmailInvalid" xml:space="preserve"><value>Email không đúng định dạng (ví dụ a@b.c).</value></data>
+  <data name="Map_AlarmNone" xml:space="preserve"><value>Không có báo động</value></data>
+  <data name="Map_AlarmCount" xml:space="preserve"><value>{0} báo động:</value></data>
+  <data name="Map_AlarmEntry" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Map_AlarmNotOnMap" xml:space="preserve"><value>chưa có trên bản đồ</value></data>
+  <data name="Map_AlarmArmUnknown" xml:space="preserve"><value>ARM không rõ</value></data>
+  <data name="Map_AlarmMore" xml:space="preserve"><value>+{0} khác</value></data>
+  <data name="Map_AlarmTip" xml:space="preserve"><value>Ưu tiên {0} · báo lúc {1}</value></data>
+  <data name="Map_AlarmOpens" xml:space="preserve"><value>Bấm để mở: {0}</value></data>
+  <data name="Map_AutoJump" xml:space="preserve"><value>Tự chuyển khi báo động</value></data>
+  <data name="Map_AutoJumpTip" xml:space="preserve"><value>Mở bản đồ có báo động mới hoặc vừa tăng ưu tiên và đưa mục vào giữa khung. Không chuyển khi đang sửa bản đồ, không nhường cho báo động ưu tiên thấp hơn cái đang xem, chỉ tới bản đồ của site đang làm việc.</value></data>
+  <data name="Map_Hold" xml:space="preserve"><value>Giữ nhấp nháy</value></data>
+  <data name="Map_HoldUnit" xml:space="preserve"><value>giây</value></data>
+  <data name="Map_HoldTip" xml:space="preserve"><value>Giữ nhấp nháy bao lâu sau lần báo cuối, kể cả khi đầu vào đã về bình thường (5–3600 giây, áp cho cả máy).</value></data>
+  <data name="Map_TestAlarm" xml:space="preserve"><value>Thử báo động (dữ liệu mẫu)</value></data>
+  <data name="ChanDel_MapItems" xml:space="preserve"><value>{0} mục trên bản đồ bị gỡ theo</value></data>
+  <data name="Cam_DeleteMap" xml:space="preserve"><value>{0} biểu tượng trên bản đồ sẽ cần xem lại; biểu tượng được giữ nguyên.</value></data>
+  <data name="Cam_DeleteMapUnknown" xml:space="preserve"><value>? biểu tượng trên bản đồ (chưa đọc được danh mục bản đồ).</value></data>
 </root>

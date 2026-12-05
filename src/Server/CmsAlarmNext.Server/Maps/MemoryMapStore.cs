@@ -53,6 +53,25 @@ internal sealed class MemoryMapStore : IMapStore, IMapImageStore
         }
     }
 
+    /// <summary>
+    /// Đối tượng đã bị xoá hẳn (kênh): gỡ mục của chúng khỏi mọi bản đồ như khoá ngoại CASCADE ở CSDL — không tăng <c>revision</c> (CSDL cũng không), không ghi nhật ký.
+    /// </summary>
+    public void RemoveObjects(IReadOnlySet<MapObject> objects)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        lock (_gate)
+        {
+            var changed = _state.Maps.Values
+                .Where(m => m.Settings.Items.Any(i => objects.Contains(i.Object)))
+                .Select(m => KeyValuePair.Create(m.Id, m with { Settings = m.Settings with { Items = m.Settings.Items.Where(i => !objects.Contains(i.Object)).ToValueList() } }))
+                .ToList();
+            if (changed.Count > 0)
+            {
+                _state = _state with { Maps = _state.Maps.SetItems(changed) };
+            }
+        }
+    }
+
     public Task<MapProblem?> SaveAsync(MapChangeSet changes, string actorLogin, IReadOnlyList<CatalogAuditEntry> audit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(changes);

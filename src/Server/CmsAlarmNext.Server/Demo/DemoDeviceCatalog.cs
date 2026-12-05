@@ -143,6 +143,9 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     /// <summary>Luật cảnh báo dùng kênh (LCB-03): xoá kênh thì luật của kênh mất theo. null = không có danh mục luật.</summary>
     internal IDeviceRuleUsage? RuleUsage { get; set; }
 
+    /// <summary>Bản đồ dùng kênh (MAP-06): số mục ở hộp xoá; xoá kênh thì mục bản đồ mất theo. null = không có danh mục bản đồ (số mục chưa rõ).</summary>
+    internal IDeviceMapUsage? MapUsage { get; set; }
+
     /// <summary>
     /// Site vừa bị xoá hẳn (đã lưu xong, đã nhả khoá) — trạng thái ARM của site mất theo (GD-05b). Không được ném lỗi. null = không có trạng thái ARM.
     /// </summary>
@@ -297,10 +300,18 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         var result = _store is null
             ? ApplyInMemory(inMemory, removed)
             : await PersistAsync(actor, inMemory, removed, cancellationToken).ConfigureAwait(false);
-        if (removed.Count > 0 && RuleUsage is { } rules)
+        if (removed.Count > 0)
         {
             // Đã lưu xong và đã nhả khoá ghi. Không theo cancellationToken: kênh đã xoá rồi
-            await rules.OnChannelsDeletedAsync(removed).ConfigureAwait(false);
+            if (RuleUsage is { } rules)
+            {
+                await rules.OnChannelsDeletedAsync(removed).ConfigureAwait(false);
+            }
+
+            if (MapUsage is { } maps)
+            {
+                await maps.OnChannelsDeletedAsync(removed).ConfigureAwait(false);
+            }
         }
 
         return result;
@@ -311,7 +322,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
     {
         lock (_gate)
         {
-            var before = RuleUsage is null ? [] : _channels.Values.SelectMany(c => c.Select(ChannelKey.Of)).ToList();
+            var before = RuleUsage is null && MapUsage is null ? [] : _channels.Values.SelectMany(c => c.Select(ChannelKey.Of)).ToList();
 
             // Bước trong bộ nhớ chạy đồng bộ (Task đã xong)
             var result = inMemory().GetAwaiter().GetResult();
@@ -828,9 +839,10 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
         {
             var set = ids.ToHashSet();
             var targets = _devices.Where(d => set.Contains(d.Id) && !d.Deleted).ToList();
-            // Thiết bị xoá mềm: luật giữ nguyên, chỉ báo số luật bị ảnh hưởng (chưa biết ⇒ null). Mỗi thiết bị có site có một biểu tượng trên bản đồ
-            var rules = RuleUsage is null ? 0 : RuleUsage.CountRules([.. targets.Select(d => d.Id)]);
-            return new DeleteImpact(targets.Count, rules, targets.Count(d => d.Settings.SiteId is not null));
+            // Thiết bị xoá mềm: luật và mục bản đồ giữ nguyên, chỉ báo số bị ảnh hưởng (chưa biết ⇒ null, không phải 0)
+            List<Guid> targetIds = [.. targets.Select(d => d.Id)];
+            var rules = RuleUsage is null ? 0 : RuleUsage.CountRules(targetIds);
+            return new DeleteImpact(targets.Count, rules, MapUsage?.CountItemsOfDevices(targetIds));
         }
     }
 
@@ -1005,7 +1017,7 @@ internal sealed class DemoDeviceCatalog : IDeviceCatalog, IDisposable
                 .Select(ChannelKey.Of)
                 .ToList();
             var rules = FindRules(targets);
-            return new ChannelDeleteImpact(targets.Count, rules?.Count(r => r.Input is not null), rules?.Count(r => r.Input is null));
+            return new ChannelDeleteImpact(targets.Count, rules?.Count(r => r.Input is not null), rules?.Count(r => r.Input is null), MapUsage?.CountItems(targets));
         }
     }
 

@@ -528,8 +528,8 @@ public sealed class CamerasPageTests : IDisposable
                     NewEditor(), NewEditor(direct), NewEditor(VmsCamera(Guid.NewGuid())),
                     new AddVmsChannelsDialog([Server], null, [], null, (_, _, _) => null, _ => null, _errors),
                     new CameraBulkEditDialog(3, 2, [], _ => string.Empty, _ => null, _errors),
-                    new DeleteCamerasDialog(["A", "B", "C", "D", "E", "F"], 3, _errors),
-                    new DeleteCamerasDialog(["A"], null, _errors),
+                    new DeleteCamerasDialog(["A", "B", "C", "D", "E", "F"], 3, 12, _errors),
+                    new DeleteCamerasDialog(["A"], null, null, _errors),
                     new VmsServerDialog(null, (_, _) => null, (_, _, _) => null, _errors),
                     new VmsServerDialog(Server, (_, _) => null, (_, _, _) => null, _errors),
                 };

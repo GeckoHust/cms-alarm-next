@@ -3713,4 +3713,21 @@ Version {0}
   <data name="SystemProblem_PhoneInvalid" xml:space="preserve"><value>Phone may contain only digits, spaces and + - . ( ).</value></data>
   <data name="SystemProblem_EmailTooLong" xml:space="preserve"><value>Email must not exceed 100 characters.</value></data>
   <data name="SystemProblem_EmailInvalid" xml:space="preserve"><value>Email format is invalid (for example a@b.c).</value></data>
+  <data name="Map_AlarmNone" xml:space="preserve"><value>No alarms</value></data>
+  <data name="Map_AlarmCount" xml:space="preserve"><value>Alarms ({0}):</value></data>
+  <data name="Map_AlarmEntry" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Map_AlarmNotOnMap" xml:space="preserve"><value>not on any map</value></data>
+  <data name="Map_AlarmArmUnknown" xml:space="preserve"><value>ARM unknown</value></data>
+  <data name="Map_AlarmMore" xml:space="preserve"><value>+{0} more</value></data>
+  <data name="Map_AlarmTip" xml:space="preserve"><value>Priority {0} · raised at {1}</value></data>
+  <data name="Map_AlarmOpens" xml:space="preserve"><value>Click to open: {0}</value></data>
+  <data name="Map_AutoJump" xml:space="preserve"><value>Jump to alarms</value></data>
+  <data name="Map_AutoJumpTip" xml:space="preserve"><value>Opens the map of a new alarm (or one whose priority just rose) and centres the item. Never while editing a map, never for an alarm of lower priority than the one shown, and only to maps of the working site.</value></data>
+  <data name="Map_Hold" xml:space="preserve"><value>Keep blinking</value></data>
+  <data name="Map_HoldUnit" xml:space="preserve"><value>s</value></data>
+  <data name="Map_HoldTip" xml:space="preserve"><value>How long an alarm keeps blinking after it was last raised, even if the input is already back to normal (5–3600 seconds, for this whole computer).</value></data>
+  <data name="Map_TestAlarm" xml:space="preserve"><value>Test alarm (sample data)</value></data>
+  <data name="ChanDel_MapItems" xml:space="preserve"><value>{0} map items removed with them</value></data>
+  <data name="Cam_DeleteMap" xml:space="preserve"><value>Map icons of these cameras that will need review: {0}. The icons are kept.</value></data>
+  <data name="Cam_DeleteMapUnknown" xml:space="preserve"><value>? map icons show these cameras (the maps could not be read).</value></data>
 </root>

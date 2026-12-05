@@ -19,11 +19,15 @@ public sealed class MapStateView
         ArgumentNullException.ThrowIfNull(alarms);
         _state = state ?? throw new ArgumentNullException(nameof(state));
         _live = live ?? throw new ArgumentNullException(nameof(live));
-        _alarmed = [.. alarms.Select(a => a.Input)];
+        Alarms = [.. alarms];
+        _alarmed = [.. Alarms.Select(a => a.Input)];
         Tree = new MapTree(state);
     }
 
     public MapTree Tree { get; }
+
+    /// <summary>Báo động đang giữ của cùng ảnh chụp (dải báo động đọc ở đây, không hỏi lại nguồn — một lượt vẽ, một ảnh chụp). Giữ nguyên thứ tự nguồn đưa vào.</summary>
+    public IReadOnlyList<MapAlarm> Alarms { get; }
 
     public MapVisual Of(MapObject item)
     {

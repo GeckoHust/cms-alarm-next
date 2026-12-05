@@ -19,7 +19,8 @@ namespace CmsAlarmNext.Server.Ui.Pages;
 /// <summary>
 /// Trang Bản đồ, giám sát (MAP-04, kế hoạch bản đồ mục 3.6 phần Xem và Quản lý bản đồ): cây bản đồ, khung vẽ, đường dẫn, phóng, nhãn, dòng trạng thái, thông tin mục; thêm / sửa / xoá / đổi
 /// thứ tự bản đồ. Xem không cần đăng nhập; ghi cần <c>map.edit</c> và lõi kiểm lại. Trang không chứa luật trạng thái: mọi màu / chữ đến từ <see cref="IMapCatalog.CreateStateView"/>, một lượt
-/// làm mới dùng một ảnh chụp. Chế độ Sửa (MAP-05): đặt / dời / gỡ mục, thuộc tính, hàng rào, hoàn tác, lưu cả bản đồ theo <c>revision</c>. Dải báo động và tự chuyển (MAP-06) chưa có.
+/// làm mới dùng một ảnh chụp. Chế độ Sửa (MAP-05): đặt / dời / gỡ mục, thuộc tính, hàng rào, hoàn tác, lưu cả bản đồ theo <c>revision</c>. Báo động (MAP-06): dải báo động, tự chuyển
+/// theo <see cref="MapJump"/>, thời gian giữ nhấp nháy, lệnh thử báo động (chỉ dữ liệu mẫu).
 /// </summary>
 internal sealed class MapPage : PageForm
 {
@@ -58,6 +59,9 @@ internal sealed class MapPage : PageForm
     private readonly ToolTip _canvasTip = new();
     private readonly MapInfoPanel _info;
     private readonly Label _statusLabel = new();
+    private readonly MapAlarmBar _alarmBar = new();
+    private readonly ContextMenuStrip _itemMenu = new();
+    private readonly ToolStripMenuItem _testAlarmItem = new();
     private readonly Dictionary<Guid, MapBackground> _backgrounds = [];
     private readonly List<Guid> _recentImages = [];
     private HashSet<Guid> _iconIds = [];
@@ -78,6 +82,12 @@ internal sealed class MapPage : PageForm
     private HashSet<SceneKey> _placed = [];
     private bool _saving;
     private bool? _toolsEditing;
+    private IReadOnlyList<MapAlarm> _alarms = [];
+    private bool _alarmsSeen;
+    private MapObject? _showing;
+    private Guid? _showingMap;
+    private SceneKey? _pendingCenter;
+    private SceneKey? _menuItem;
 
     /// <param name="requireActor">Đăng nhập + quyền cho một thao tác; null = hỏi qua cửa đăng nhập của trang (test thay bằng hàm giả).</param>
     public MapPage(PageContext context, Func<UiOperation, AdminUser?>? requireActor = null)
@@ -87,6 +97,9 @@ internal sealed class MapPage : PageForm
         _catalog = context.Services.Maps;
         _info = new MapInfoPanel(context);
         _preferences = LoadPreferences();
+
+        // Thời gian giữ là một số cho cả máy (B3), lưu trong sở thích máy; bảng báo động tự kẹp 5–3600 giây
+        _catalog.AlarmHold = TimeSpan.FromSeconds(_preferences.HoldSeconds);
         _treePanel.Scope = context.Scope.Current;
         context.Scope.Changed += Scope_Changed;
         SuspendLayout();
@@ -151,6 +164,13 @@ internal sealed class MapPage : PageForm
         _noticeLabel.ForeColor = UiTheme.StatusTrouble;
         _noticeLabel.UseMnemonic = false;
 
+        // Dải báo động + tuỳ chọn tự chuyển / giữ nhấp nháy (MAP-06); chuột phải đầu vào: thử báo động (chỉ dữ liệu mẫu)
+        _alarmBar.AutoJump = _preferences.AutoJump;
+        _alarmBar.HoldSeconds = _preferences.HoldSeconds;
+        _itemMenu.Items.Add(_testAlarmItem);
+        UiMenus.ApplyDark(_itemMenu);
+        UiIcons.Set(_testAlarmItem, IconChar.Bell);
+
         _treePanel.Dock = DockStyle.Left;
         _treePanel.Width = 260;
         var splitter = new Splitter { Dock = DockStyle.Left, Width = 6, BackColor = UiTheme.PageBackground, MinSize = 160 };
@@ -208,6 +228,7 @@ internal sealed class MapPage : PageForm
         Controls.Add(_treePanel);
         Controls.Add(_statusLabel);
         Controls.Add(_noticeLabel);
+        Controls.Add(_alarmBar);
         Controls.Add(header);
 
         _treePanel.MapSelected += (_, id) => OpenMap(id);
@@ -235,6 +256,22 @@ internal sealed class MapPage : PageForm
             {
                 OpenMap(e.Key.Id);
             }
+        };
+        _canvas.ItemContext += (_, e) => ShowItemMenu(e);
+        _testAlarmItem.Click += (_, _) =>
+        {
+            if (_menuItem is { } key)
+            {
+                TestAlarm(key);
+            }
+        };
+        _alarmBar.AlarmClicked += (_, input) => OpenAlarm(input);
+        _alarmBar.AutoJumpChanged += (_, _) => SavePreferences(_preferences with { AutoJump = _alarmBar.AutoJump });
+        _alarmBar.HoldChanged += (_, _) =>
+        {
+            _catalog.AlarmHold = TimeSpan.FromSeconds(_alarmBar.HoldSeconds);
+            SavePreferences(_preferences with { HoldSeconds = _alarmBar.HoldSeconds });
+            Poll();
         };
         _info.OpenMapRequested += (_, id) => OpenMap(id);
         _info.Closed += (_, _) => _selectedItem = null;
@@ -319,6 +356,7 @@ internal sealed class MapPage : PageForm
             _treePanel.UpdateBadges(view.Summary);
         }
 
+        UpdateAlarms(view);
         RefreshMap();
     }
 
@@ -345,6 +383,7 @@ internal sealed class MapPage : PageForm
 
         _current = id;
         _failedImage = null;
+        _pendingCenter = null;
         HideInfo();
         _treePanel.Select(id);
         if (remember && id is { } mapId && _preferences.LastMap != mapId)
@@ -376,6 +415,7 @@ internal sealed class MapPage : PageForm
             _imageLoad?.Dispose();
             _imageLoad = null;
             _canvasTip.Dispose();
+            _itemMenu.Dispose();
             _canvas.Open(MapScene.Empty, null);
             foreach (var background in _backgrounds.Values)
             {
@@ -405,9 +445,12 @@ internal sealed class MapPage : PageForm
         _cancelEditButton.Text = UiText.Get("Common_Cancel");
         _undoButton.Text = UiText.Get("Map_Undo");
         _redoButton.Text = UiText.Get("Map_Redo");
+        _testAlarmItem.Text = UiText.Get("Map_TestAlarm");
         _editPanel.Localize();
         _treePanel.Localize();
         _info.Localize();
+        _alarmBar.Localize();
+        ShowAlarms();
         UpdateZoomText();
         RefreshMap();
     }
@@ -501,6 +544,12 @@ internal sealed class MapPage : PageForm
         else
         {
             _canvas.UpdateScene(scene);
+        }
+
+        // Vừa nhảy tới mà ảnh nền chưa tải xong (cảnh rỗng): đưa mục vào giữa khi đã có
+        if (_pendingCenter is { } pending && _canvas.CenterOn(pending))
+        {
+            _pendingCenter = null;
         }
 
         UpdatePath(row);
@@ -779,6 +828,132 @@ internal sealed class MapPage : PageForm
         var index = row is null ? -1 : siblings.FindIndex(s => s.Id == row.Id);
         _upButton.Enabled = loaded && index > 0;
         _downButton.Enabled = loaded && index >= 0 && index < siblings.Count - 1;
+    }
+
+    // ───────────────────────────── Báo động (MAP-06)
+
+    internal MapAlarmBar AlarmBar => _alarmBar;
+
+    /// <summary>Đã nhảy tới nhưng chưa đưa được mục vào giữa (ảnh nền đang tải).</summary>
+    internal bool CenterPending => _pendingCenter is not null;
+
+    /// <summary>Đầu vào màn hình đang theo (vừa tự chuyển hoặc bấm tới trên dải) khi người dùng chưa chuyển sang bản đồ khác; null = không có.</summary>
+    internal MapObject? ShowingAlarm => _showingMap == _current ? _showing : null;
+
+    /// <summary>"Thử báo động (dữ liệu mẫu)" cho một đầu vào trên bản đồ (chuột phải; test gọi thẳng). false = không thử được (có CSDL, không phải đầu vào, kênh không còn).</summary>
+    internal bool TestAlarm(SceneKey key)
+    {
+        if (!_catalog.TestAlarm(MapSceneBuilder.ToObject(key)))
+        {
+            return false;
+        }
+
+        Poll();
+        return true;
+    }
+
+    /// <summary>
+    /// Danh sách báo động có thể đã đổi: dựng lại dải, tự chuyển nếu được (kế hoạch bản đồ 3.5). Lần đọc đầu không chuyển: báo động có sẵn lúc mở trang chỉ hiện ở dải.
+    /// Đang sửa / tắt "Tự chuyển" thì báo động mới vẫn tính là đã thấy — thôi sửa không bị kéo đi.
+    /// </summary>
+    private void UpdateAlarms(MapStateView view)
+    {
+        if (_showingMap != _current)
+        {
+            (_showing, _showingMap) = (null, null);
+        }
+
+        var before = _alarms;
+        _alarms = view.Alarms;
+        var target = _alarmsSeen ? MapJump.Choose(before, _alarms, _showing, allowed: _alarmBar.AutoJump && _editor is null) : null;
+        _alarmsSeen = true;
+        ShowAlarms();
+        if (target is not null && AlarmMap(target.Input, view.Tree, anyScope: false) is { } map)
+        {
+            // Tự chuyển không ghi "bản đồ mở gần nhất" — không phải người dùng chọn
+            GoToAlarm(target.Input, map.Id, remember: false);
+        }
+    }
+
+    private void ShowAlarms()
+    {
+        var tree = _view?.Tree;
+        _alarmBar.Show([.. _alarms.Select(a => AlarmEntry(a, tree))]);
+    }
+
+    private MapAlarmEntry AlarmEntry(MapAlarm alarm, MapTree? tree)
+    {
+        var map = tree is null ? null : AlarmMap(alarm.Input, tree, anyScope: true);
+        var text = UiText.Format("Map_AlarmEntry", AlarmName(alarm.Input), alarm.Priority);
+        var tip = new List<string> { UiText.Format("Map_AlarmTip", alarm.Priority, UiFormat.Time(alarm.At)) };
+        if (alarm.ArmUnknown)
+        {
+            text += " · " + UiText.Get("Map_AlarmArmUnknown");
+            tip.Add(UiText.Get("Map_AlarmArmUnknown"));
+        }
+
+        if (tree is null || map is null)
+        {
+            // Không im lặng: báo động của đầu vào chưa đặt lên bản đồ nào vẫn hiện (kế hoạch 3.5)
+            text += " — " + UiText.Get("Map_AlarmNotOnMap");
+            tip.Add(UiText.Get("Map_AlarmNotOnMap"));
+        }
+        else
+        {
+            tip.Add(UiText.Format("Map_AlarmOpens", string.Join(" › ", tree.Path(map.Id).Select(m => m.Settings.Name))));
+        }
+
+        return new MapAlarmEntry(alarm.Input, text, string.Join(Environment.NewLine, tip), map is not null);
+    }
+
+    /// <summary>"Thiết bị / kênh"; kênh chưa nạp / không còn thì tên mặc định ("DI3").</summary>
+    private string AlarmName(MapObject input) => _catalog.References.Channel(input) is { State: LookupState.Found, Value: { } channel }
+        ? $"{channel.DeviceName} / {channel.ChannelName}"
+        : MapSceneBuilder.NameOf(input, _state, _catalog.References);
+
+    /// <summary>
+    /// Bản đồ để mở cho một báo động: sâu nhất có đầu vào trong các bản đồ hiện trên cây theo site đang làm việc (bản đồ chung luôn có); <paramref name="anyScope"/> ⇒ không có thì xét
+    /// mọi bản đồ (người dùng tự bấm). null = chưa đặt lên bản đồ nào.
+    /// </summary>
+    private MapRow? AlarmMap(MapObject input, MapTree tree, bool anyScope)
+    {
+        var scope = _context.Scope.Current;
+        return tree.FindDeepest(input, m => MapTreePanel.InScope(m, scope)) ?? (anyScope ? tree.FindDeepest(input) : null);
+    }
+
+    /// <summary>Bấm một báo động trên dải.</summary>
+    private void OpenAlarm(MapObject input)
+    {
+        if (_view is { } view && AlarmMap(input, view.Tree, anyScope: true) is { } map)
+        {
+            GoToAlarm(input, map.Id, remember: true);
+        }
+    }
+
+    /// <summary>Mở bản đồ, đưa đầu vào vào giữa khung (ảnh nền chưa tải xong ⇒ khi tải xong). Đang sửa thì hỏi như đổi bản đồ.</summary>
+    private void GoToAlarm(MapObject input, Guid mapId, bool remember)
+    {
+        OpenMap(mapId, remember);
+        if (_current != mapId)
+        {
+            // Người dùng ở lại sửa
+            return;
+        }
+
+        (_showing, _showingMap) = (input, mapId);
+        var key = MapSceneBuilder.ToKey(input);
+        _pendingCenter = _canvas.CenterOn(key) ? null : key;
+    }
+
+    private void ShowItemMenu(MapItemEventArgs e)
+    {
+        if (_editor is not null || !_catalog.CanTestAlarm || e.Key.Kind != SceneItemKind.Input)
+        {
+            return;
+        }
+
+        _menuItem = e.Key;
+        _itemMenu.Show(_canvas, e.Location);
     }
 
     // ───────────────────────────── Rê chuột, thông tin

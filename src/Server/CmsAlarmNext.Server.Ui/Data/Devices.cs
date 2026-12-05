@@ -211,7 +211,8 @@ public sealed record DevicePatch(SiteChange? Site = null, int? PollIntervalMs = 
 
 /// <summary>Ảnh hưởng khi xoá (kế hoạch mục 5.2) — hiện trong hộp xác nhận. GD-02g bỏ "số kênh gắn vùng" (kênh không còn vùng).</summary>
 /// <param name="Rules">Số luật có đầu vào hoặc output thuộc thiết bị; null = chưa biết (danh mục luật chưa nạp), không phải 0.</param>
-public sealed record DeleteImpact(int Devices, int? Rules, int MapItems);
+/// <param name="MapItems">Số mục trên bản đồ của các kênh thuộc thiết bị (MAP-06); null = chưa biết (danh mục bản đồ chưa nạp), không phải 0.</param>
+public sealed record DeleteImpact(int Devices, int? Rules, int? MapItems);
 
 /// <summary>Sửa kênh: trường null = giữ nguyên.</summary>
 public sealed record ChannelUpdate(Guid DeviceId, ChannelKind Kind, int Index, string? Name, ContactType? Contact);
@@ -228,9 +229,10 @@ public sealed record ChannelKey(Guid DeviceId, ChannelKind Kind, int Index)
 /// <summary>Ảnh hưởng khi xoá kênh — hiện trong hộp xác nhận.</summary>
 /// <param name="RulesDeleted">Số luật của các kênh vào này — bị xoá theo. null = chưa biết (danh mục luật chưa nạp), không phải 0.</param>
 /// <param name="RulesLosingOutputs">Số luật còn lại nhưng mất output. null = chưa biết.</param>
-public sealed record ChannelDeleteImpact(int Channels, int? RulesDeleted, int? RulesLosingOutputs)
+/// <param name="MapItems">Số mục trên bản đồ bị gỡ theo (MAP-06). null = chưa biết — vẫn cho xoá (mất biểu tượng không làm mất bảo vệ như mất luật).</param>
+public sealed record ChannelDeleteImpact(int Channels, int? RulesDeleted, int? RulesLosingOutputs, int? MapItems)
 {
-    /// <summary>Chưa biết luật nào bị ảnh hưởng ⇒ chưa cho xoá.</summary>
+    /// <summary>Chưa biết luật nào bị ảnh hưởng ⇒ chưa cho xoá. Số mục bản đồ chưa biết không chặn.</summary>
     public bool IsUnknown => RulesDeleted is null || RulesLosingOutputs is null;
 }
 

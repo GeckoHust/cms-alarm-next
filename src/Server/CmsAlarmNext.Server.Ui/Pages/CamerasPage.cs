@@ -1,3 +1,4 @@
+using CmsAlarmNext.Core.Maps.Model;
 using CmsAlarmNext.Core.Media.Model;
 using CmsAlarmNext.Server.Ui.Cameras;
 using CmsAlarmNext.Server.Ui.Controls;
@@ -1122,7 +1123,8 @@ internal sealed class CamerasPage : PageForm
         }
 
         bool disableInstead;
-        using (var dialog = new DeleteCamerasDialog([.. cameras.Select(c => c.Settings.Name)], CountRulesUsing(cameras), _context.Services.Errors))
+        using (var dialog = new DeleteCamerasDialog(
+            [.. cameras.Select(c => c.Settings.Name)], CountRulesUsing(cameras), _context.Services.Maps.CountItems([.. cameras.Select(c => MapObject.Camera(c.Id))]), _context.Services.Errors))
         {
             if (dialog.ShowDialog(FindForm()) != DialogResult.OK)
             {

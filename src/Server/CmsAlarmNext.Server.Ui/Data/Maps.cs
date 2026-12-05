@@ -29,6 +29,18 @@ public interface IMapCatalog
     /// <summary>Báo động đang giữ.</summary>
     IMapAlarmSource Alarms { get; }
 
+    /// <summary>Giữ nhấp nháy bao lâu sau lần báo cuối — một số cho cả tiến trình (B3). Ngoài 5–3600 giây thì kẹp.</summary>
+    TimeSpan AlarmHold { get; set; }
+
+    /// <summary>Có lệnh "Thử báo động" không: chỉ dữ liệu mẫu (nơi lưu trong bộ nhớ). Có CSDL thì không.</summary>
+    bool CanTestAlarm { get; }
+
+    /// <summary>Phát một báo động thử lên bản đồ cho đầu vào (MAP-06). false = không thử được (không phải dữ liệu mẫu, không phải đầu vào, kênh không còn).</summary>
+    bool TestAlarm(MapObject input);
+
+    /// <summary>Số mục trên mọi bản đồ trỏ tới các đối tượng này; null = danh mục bản đồ chưa nạp (không phải 0).</summary>
+    int? CountItems(IReadOnlyCollection<MapObject> objects);
+
     /// <summary>"Cần xem lại" của một bản đồ theo các danh mục hiện tại.</summary>
     MapReview Review(MapDraft map);
 

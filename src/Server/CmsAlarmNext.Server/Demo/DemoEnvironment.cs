@@ -136,6 +136,7 @@ internal sealed class DemoEnvironment : IDisposable
         var maps = new MapCatalogs(mapStores, deviceCatalog, DevicesLoaded, cameras, sites, alarms.Rules,
             (login, entry) => audit.Record(login, AuditSource.ServerConsole, entry.Text, entry.Detail), logs, time);
         devices.SiteInUseElsewhere = site => cameras.IsSiteInUse(site) || maps.IsSiteInUse(site);
+        devices.MapUsage = maps;
 
         DeviceGatewayRuntime? gateway = null;
         if (runGateway)
@@ -164,7 +165,7 @@ internal sealed class DemoEnvironment : IDisposable
             Contacts: new ContactCatalog(alarms),
             Rules: new RuleCatalog(alarms, deviceCatalog, DevicesLoaded, cameras),
             Maps: new MapCatalog(maps, alarms, deviceCatalog, DevicesLoaded, cameras),
-            Arms: new ArmControl(alarms.Arms),
+            Arms: new ArmControl(alarms.Arms, maps.Alarms.Disarm),
             Auth: identity.Auth,
             Users: identity.Users,
             Settings: settings,

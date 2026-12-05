@@ -63,8 +63,9 @@ public sealed class MapTree
     /// <summary>
     /// Bản đồ để nhảy tới khi đối tượng báo động: sâu nhất có đối tượng đó (gần chỗ xảy ra nhất), cùng mức thì theo tên. null = chưa đặt lên bản đồ nào.
     /// </summary>
-    public MapRow? FindDeepest(MapObject item) => _maps.Values
-        .Where(m => m.Settings.Items.Any(i => i.Object == item))
+    /// <param name="where">Chỉ xét các bản đồ này (vd thuộc site đang làm việc); null = mọi bản đồ.</param>
+    public MapRow? FindDeepest(MapObject item, Func<MapRow, bool>? where = null) => _maps.Values
+        .Where(m => m.Settings.Items.Any(i => i.Object == item) && (where is null || where(m)))
         .OrderByDescending(m => Depth(m.Id))
         .ThenBy(m => MapRules.NameKey(m.Settings.Name), StringComparer.Ordinal)
         .ThenBy(m => m.Id)

@@ -130,6 +130,21 @@ public sealed class MapStatesTests
     }
 
     [Fact]
+    public void View_keeps_the_alarm_list_it_was_built_from_in_order()
+    {
+        // MAP-06: dải báo động đọc từ cùng ảnh chụp với màu trên bản đồ — không hỏi lại nguồn (có thể đã đổi giữa hai lần đọc)
+        var live = new FakeMapObjects();
+        var (a, b) = (Live(live, Connected), MapObject.Input(Guid.NewGuid(), 1));
+        var source = new List<MapAlarm> { new(b, 4, false, default), new(a, 1, true, default) };
+        var view = new MapStateView(MapRulesTests.State(MapRulesTests.Row("Tổng thể", items: MapRulesTests.Item(a))), live, source);
+        source.Clear();
+
+        Assert.Equal([b, a], view.Alarms.Select(x => x.Input));
+        Assert.Equal(MapVisual.Alarm, view.Of(a));
+        Assert.Empty(new MapStateView(MapCatalogState.Empty, live, []).Alarms);
+    }
+
+    [Fact]
     public void Links_pointing_at_each_other_do_not_loop()
     {
         var live = new FakeMapObjects();

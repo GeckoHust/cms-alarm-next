@@ -22,6 +22,18 @@ internal sealed class MapCatalog(MapCatalogs maps, AlarmCatalogs alarms, IDevice
 
     public IMapAlarmSource Alarms => maps.Alarms;
 
+    public TimeSpan AlarmHold
+    {
+        get => maps.Alarms.Hold;
+        set => maps.Alarms.Hold = value;
+    }
+
+    public bool CanTestAlarm => maps.IsSample;
+
+    public bool TestAlarm(MapObject input) => maps.RaiseTest(input);
+
+    public int? CountItems(IReadOnlyCollection<MapObject> objects) => maps.Maps.CountItems(objects);
+
     public MapReview Review(MapDraft map) => maps.Maps.Review(map);
 
     public MapStateView CreateStateView() => new(maps.Maps.State, maps.Live.Current(), maps.Alarms.GetActive());

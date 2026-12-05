@@ -106,14 +106,14 @@ public sealed class DemoDeviceCatalogTests : IDisposable
     }
 
     [Fact]
-    public void Delete_impact_counts_devices_and_map_items_without_zones()
+    public void Delete_impact_counts_devices_and_leaves_map_items_unknown_without_a_map_catalog()
     {
-        // GD-02g: kênh không còn vùng ⇒ hộp xoá không còn dòng "kênh gắn vùng"; chưa có luật (GD-04) ⇒ 0
+        // GD-02g: kênh không còn vùng ⇒ hộp xoá không còn dòng "kênh gắn vùng"; chưa có luật (GD-04) ⇒ 0; không nối danh mục bản đồ ⇒ chưa rõ, không phải 0 (MAP-06)
         var device = Active().First(d => d.Settings.SiteId is not null);
 
         var impact = _catalog.PreviewDelete([device.Id]);
 
-        Assert.Equal(new DeleteImpact(1, 0, 1), impact);
+        Assert.Equal(new DeleteImpact(1, 0, null), impact);
     }
 
     [Fact]

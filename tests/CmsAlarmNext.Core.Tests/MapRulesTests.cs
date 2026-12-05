@@ -266,6 +266,12 @@ public sealed class MapRulesTests
         Assert.Equal("Tầng 1", new MapTree(State(root, floor)).FindDeepest(input)?.Settings.Name);
         Assert.Equal("Sân", new MapTree(State(root, floor, other)).FindDeepest(input)?.Settings.Name);
         Assert.Null(new MapTree(State(root)).FindDeepest(MapObject.Output(Device, 0)));
+
+        // Chỉ trong các bản đồ được phép (site đang làm việc — MAP-06): sâu nhất trong số đó, không có thì null
+        var tree = new MapTree(State(root, floor, other));
+        Assert.Equal("Tầng 1", tree.FindDeepest(input, m => m.Settings.Name != "Sân")?.Settings.Name);
+        Assert.Equal("Tổng thể", tree.FindDeepest(input, m => m.Id == root.Id)?.Settings.Name);
+        Assert.Null(tree.FindDeepest(input, _ => false));
     }
 
     // ───────────── Cần xem lại

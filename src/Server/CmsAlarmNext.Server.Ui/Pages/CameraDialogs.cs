@@ -337,17 +337,20 @@ internal sealed class DeleteCamerasDialog : CameraDialogBase
     private const int MaxNames = 5;
     private readonly IReadOnlyList<string> _names;
     private readonly int? _rules;
+    private readonly int? _mapItems;
     private readonly Label _questionLabel = HeaderLabel();
     private readonly Label _namesLabel = HeaderLabel();
     private readonly Label _noteLabel = HeaderLabel();
     private readonly Button _disableButton = UiGrid.Button();
 
     /// <param name="rules">Số luật cảnh báo đang dùng các camera này; null = chưa biết (danh mục luật chưa nạp), không phải 0. Luật giữ nguyên nên không chặn xoá.</param>
-    public DeleteCamerasDialog(IReadOnlyList<string> names, int? rules, IUiErrorReporter errors)
+    /// <param name="mapItems">Số biểu tượng trên bản đồ của các camera này (MAP-06); null = chưa biết. Biểu tượng giữ nguyên ("cần xem lại") nên không chặn xoá.</param>
+    public DeleteCamerasDialog(IReadOnlyList<string> names, int? rules, int? mapItems, IUiErrorReporter errors)
         : base(errors, new Size(520, 240))
     {
         _names = names;
         _rules = rules;
+        _mapItems = mapItems;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         UiIcons.Set(OkButton, IconChar.TrashCan);
         _questionLabel.Font = UiTheme.TitleFont;
@@ -388,7 +391,10 @@ internal sealed class DeleteCamerasDialog : CameraDialogBase
             + (_names.Count > MaxNames ? " " + UiText.Format("Cam_AndMore", _names.Count - MaxNames) : string.Empty);
         _noteLabel.Text = UiText.Get("Cam_DeleteNote") + (_rules == 0
             ? string.Empty
-            : Environment.NewLine + (_rules is { } rules ? UiText.Format("Cam_DeleteRules", rules) : UiText.Get("Cam_DeleteRulesUnknown")));
+            : Environment.NewLine + (_rules is { } rules ? UiText.Format("Cam_DeleteRules", rules) : UiText.Get("Cam_DeleteRulesUnknown")))
+            + (_mapItems == 0
+                ? string.Empty
+                : Environment.NewLine + (_mapItems is { } items ? UiText.Format("Cam_DeleteMap", items) : UiText.Get("Cam_DeleteMapUnknown")));
         OkButton.Text = UiText.Format("Cam_DeleteConfirm", _names.Count);
         _disableButton.Text = UiText.Get("Delete_DisableInstead");
         CancelButtonControl.Text = UiText.Get("Common_Cancel");

@@ -127,7 +127,7 @@ ARM theo site đã lưu nhưng chưa tác động luật — G1-A4 phải dựng
 - Thông báo qua outbox: SMS (modem GSM), Email, Zalo, có thử lại.
 - Media: VMS Pro / VMS Core, clip báo động, xem video trong WPF (mpv). **Cấu hình + trạng thái camera làm trước: CAM-01…07 (`Ke-hoach-camera.md`, duyệt 2026-11-24).**
 - Báo cáo, nhật ký kiểm toán, thống kê báo nhầm.
-- Sơ đồ ảnh, vị trí vùng, hàng rào (giao diện Server và WPF, bộ vẽ dùng chung — kế hoạch giao diện mục 7).
+- Sơ đồ ảnh, vị trí vùng, hàng rào, bản đồ GIS (giao diện Server và WPF, bộ vẽ dùng chung) — `Ke-hoach-ban-do.md` (MAP-01…06), `Ke-hoach-ban-do-gis.md` (GIS-01…05, MAP-07, TB-09 / TB-10).
 - Dọn dữ liệu, sao lưu, tự giám sát (sự kiện hệ thống).
 - Bộ cài Inno Setup: Server + PostgreSQL kèm theo + Desktop, nâng cấp có sao lưu trước.
 - Migrator từ CSDL CMS cũ (`monitoringdb` / `MONITORINGDB`, cần Q12) — thay adapter đọc tạm `Server/Legacy/`.

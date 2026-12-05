@@ -1,6 +1,6 @@
 # Kế hoạch — Module Bản đồ (sơ đồ mặt bằng: xem, sửa, trạng thái, báo động)
 
-> Ngày: 2026-11-25 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-25** (mục 6: B1–B5 theo đề xuất). MAP-01 commit `01ea9b6`, chờ kiểm tra; MAP-02 commit `a9354af`, chờ kiểm tra; MAP-03 commit `95034ed`, chờ kiểm tra; MAP-04 tách hai nửa: 04a (nối dữ liệu) commit `0ef96c9`, 04b (trang xem + quản lý bản đồ) commit `3491497`; MAP-05 (chế độ Sửa + thêm bản đồ con) commit `a277d10`; chờ chủ dự án F5. Chưa có Codex review.
+> Ngày: 2026-11-25 · Người lập: Claude · Trạng thái: **chủ dự án duyệt 2026-11-25** (mục 6: B1–B5 theo đề xuất). MAP-01 commit `01ea9b6`, chờ kiểm tra; MAP-02 commit `a9354af`, chờ kiểm tra; MAP-03 commit `95034ed`, chờ kiểm tra; MAP-04 tách hai nửa: 04a (nối dữ liệu) commit `0ef96c9`, 04b (trang xem + quản lý bản đồ) commit `3491497`; MAP-05 (chế độ Sửa + thêm bản đồ con) commit `a277d10`; chờ chủ dự án F5. MAP-06 (báo động, số mục ở hộp xoá) xong mã 2026-12-05, **chưa commit**, chờ chủ dự án F5. Chưa có Codex review.
 > Phiếu: `tasks/MAP-01…06` (viết khi bắt đầu từng phiếu). Thay mục 7 của `Ke-hoach-giao-dien-server.md` (đợt GD-05) ở chỗ khác nhau.
 > Căn cứ: CMS cũ `cms_alarm_x64` (commit `523de98`), VMSPro (`Ke-hoach-IO-tren-ban-do.md`), `Kich-ban-nghiep-vu-ban-cu.md` KB-31, 50, 51, 52, `Ke-hoach-luat-canh-bao.md`.
 
@@ -128,7 +128,7 @@ Ghi như Luật / Camera: trạng thái bất biến → áp luật → khác bi
 
 ```
  Bản đồ, giám sát                                                          [Tự chuyển khi báo động ✓]  [Sửa bản đồ]
- ▲ 2 báo động:  Kho 1 / DI0 · Cửa chính (3)    Cổng B / DI4 · Hàng rào 4 (2)                                       ← chỉ hiện khi có
+ ▲ 2 báo động:  Kho 1 / DI0 · Cửa chính (3)    Cổng B / DI4 · Hàng rào 4 (2)                                       ← MAP-06: luôn hiện (phiếu, yêu cầu 1)
  ┌ Tìm bản đồ… ──────┐ ┌ Toà A › Tầng 1 ──────────────────────────────── [−] 100% [+] [Vừa khung] [Nhãn ✓] ┐
  │ (Chung)           │ │                                                                                   │
  │   Tổng thể     ●2 │ │        ◉ Cửa chính          ┄┄┄┄ Hàng rào 4 ┄┄┄┄                                  │
