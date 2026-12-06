@@ -19,6 +19,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="WPF-UI" />
+    <!-- Bản đồ GIS (GIS-05). GMap.NET.Core kéo System.Data.SqlClient 4.8.3 có lỗ hổng (NU1903) → ghim trực tiếp 4.9.1 -->
+    <PackageReference Include="GMap.NET.WinPresentation" />
+    <PackageReference Include="System.Data.SqlClient" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CmsAlarmNext.Desktop.Presentation\CmsAlarmNext.Desktop.Presentation.csproj" />

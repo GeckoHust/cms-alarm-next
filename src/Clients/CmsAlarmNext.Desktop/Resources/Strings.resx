@@ -194,8 +194,11 @@
   <data name="Map_Empty" xml:space="preserve">
     <value>Chưa có bản đồ nào.</value>
   </data>
-  <data name="Map_GeoLater" xml:space="preserve">
-    <value>Bản đồ GIS chưa hiển thị được trên máy trạm ở phiên bản này.</value>
+  <data name="Map_GeoTilesFailed" xml:space="preserve">
+    <value>Không tải được nền bản đồ từ {0} — điểm và báo động vẫn hiển thị.</value>
+  </data>
+  <data name="Map_SiteNoFloor" xml:space="preserve">
+    <value>Site &quot;{0}&quot; chưa có bản đồ mặt bằng.</value>
   </data>
   <data name="Map_Error_Load" xml:space="preserve">
     <value>Không tải được bản đồ. Đang thử lại…</value>

@@ -91,7 +91,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
 
     public bool HasMap => Current is not null;
 
-    /// <summary>Bản đồ GIS: client vẽ ở GIS-05 — hiện lời báo.</summary>
+    /// <summary>Bản đồ GIS: nền ô từ Map Server (GIS-05), khung nhìn mặc định ở <see cref="MapDto.Geo"/>.</summary>
     public bool IsGeo => Current?.Kind == MapKind.Geo;
 
     public bool IsFloor => Current?.Kind == MapKind.Floor;
@@ -102,6 +102,17 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial MapScene Scene { get; private set; } = MapScene.Empty;
+
+    /// <summary>Nguồn nền GIS Server trả; null = Server chưa cấu hình (bản đồ GIS vẫn hiện điểm, không có nền).</summary>
+    [ObservableProperty]
+    public partial MapGeoSettingsDto? GeoSettings { get; private set; }
+
+    /// <summary>Thông báo ngắn sau một thao tác (vd site chưa có mặt bằng); xoá khi mở bản đồ khác.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    public partial string? Notice { get; private set; }
+
+    public bool HasNotice => Notice is not null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsImageLoading), nameof(HasImageError), nameof(ImageErrorText))]
@@ -239,12 +250,24 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     /// <summary>Mở bản đồ do người dùng chọn (ghi nhớ làm bản đồ mở gần nhất).</summary>
     public void Open(Guid mapId) => Open(mapId, remember: true);
 
-    /// <summary>Bấm đúp một mục: liên kết ⇒ mở bản đồ con.</summary>
+    /// <summary>Bấm đúp một mục: liên kết ⇒ mở bản đồ con; Site ⇒ mở mặt bằng gốc của site (chưa có thì báo).</summary>
     public void OpenItem(SceneKey key)
     {
         if (key.Kind == SceneItemKind.Link && _tree.Find(key.Id) is not null)
         {
             Open(key.Id, remember: true);
+        }
+        else if (key.Kind == SceneItemKind.Site)
+        {
+            if (_tree.SiteRootMap(key.Id) is { } root)
+            {
+                Open(root.Id, remember: true);
+            }
+            else
+            {
+                var name = Scene.Items.FirstOrDefault(i => i.Key == key)?.Label.Text ?? string.Empty;
+                Notice = DisplayFormat.Format(_localizer, "Map_SiteNoFloor", name);
+            }
         }
     }
 
@@ -366,6 +389,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     {
         _catalogVersion = catalog.Version;
         _tree = new MapCatalogTree(catalog.Maps);
+        GeoSettings = catalog.Geo;
         RebuildNodes();
         LoadMissingIcons(catalog);
         if (Current is { } current)
@@ -448,8 +472,8 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         }
     }
 
-    // GIS chưa vẽ được trên client (GIS-05) ⇒ chỉ xét mặt bằng
-    private MapDto? AlarmMap(MapObjectRef input) => _tree.FindDeepest(input, m => m.Kind == MapKind.Floor);
+    // Mặt bằng và GIS như nhau: bản đồ sâu nhất có đầu vào
+    private MapDto? AlarmMap(MapObjectRef input) => _tree.FindDeepest(input);
 
     private void GoToAlarm(MapObjectRef input, Guid mapId, bool remember)
     {
@@ -474,6 +498,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
             }
 
             _decodedSize = SizeF.Empty;
+            Notice = null;
             Current = map;
             if (_nodes.TryGetValue(map.Id, out var selected))
             {
@@ -492,7 +517,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     }
 
     private void RebuildScene() =>
-        Scene = Current is { Kind: MapKind.Floor } map ? ClientSceneBuilder.Build(map, _live, _decodedSize) : MapScene.Empty;
+        Scene = Current is { } map ? ClientSceneBuilder.Build(map, _live, map.Kind == MapKind.Floor ? _decodedSize : SizeF.Empty) : MapScene.Empty;
 
     private void RebuildNodes()
     {

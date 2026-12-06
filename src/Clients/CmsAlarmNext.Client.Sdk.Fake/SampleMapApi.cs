@@ -6,6 +6,7 @@ namespace CmsAlarmNext.Client.Sdk.Fake;
 /// <summary>
 /// Nguồn bản đồ giả (TB-10): <see cref="SampleMaps"/> sau một độ trễ nhỏ như gọi mạng; báo động bản đồ giữ <see cref="Hold"/> rồi tự hết;
 /// "Thử báo động" chỉ đổi dữ liệu trong bộ nhớ. Ảnh nền "Kho 2" lỗi mạng ở vài lần tải đầu để thấy client thử lại.
+/// Mục Site (GIS-05): trạng thái gộp từ mặt bằng của site + kết nối thiết bị, huy hiệu = số đầu vào của site đang báo động, ARM theo <see cref="SampleWorld"/>.
 /// </summary>
 public sealed class SampleMapApi : IMapApi
 {
@@ -15,20 +16,27 @@ public sealed class SampleMapApi : IMapApi
 
     private readonly TimeProvider _time;
     private readonly TimeSpan _latency;
-    private readonly MapCatalogDto _catalog = SampleMaps.Catalog();
+    private readonly MapCatalogDto _catalog;
     private readonly IReadOnlyDictionary<MapObjectRef, MapPointState> _base = SampleMaps.BaseStates();
+    private readonly Dictionary<Guid, SiteKey> _deviceSites;
+    private readonly Dictionary<SiteKey, SiteStatusDto> _siteStatus;
     private readonly ConcurrentDictionary<Guid, byte[]?> _images = new();
     private readonly Dictionary<MapObjectRef, (int Priority, DateTimeOffset At)> _alarms = [];
     private readonly Lock _lock = new();
     private int _flakyFailures;
 
     /// <param name="latency">null = <see cref="Latency"/>; test truyền <see cref="TimeSpan.Zero"/>.</param>
-    public SampleMapApi(TimeProvider time, TimeSpan? latency = null)
+    /// <param name="tileBaseUrl">Địa chỉ Map Server mẫu cho nền GIS; null = chưa cấu hình.</param>
+    public SampleMapApi(TimeProvider time, TimeSpan? latency = null, string? tileBaseUrl = null)
     {
         ArgumentNullException.ThrowIfNull(time);
         _time = time;
         _latency = latency ?? Latency;
+        _catalog = SampleMaps.Catalog(string.IsNullOrWhiteSpace(tileBaseUrl) ? null : tileBaseUrl);
         var now = time.GetUtcNow();
+        var world = SampleWorld.Create(now);
+        _deviceSites = world.Devices.ToDictionary(d => d.DeviceId, d => d.Site);
+        _siteStatus = world.Status.ToDictionary(s => s.Site);
         foreach (var (input, priority) in SampleMaps.InitialAlarms())
         {
             _alarms[input] = (priority, now);
@@ -68,6 +76,10 @@ public sealed class SampleMapApi : IMapApi
             if (target.Kind == MapObjectKind.Map)
             {
                 points.Add(new(target, summaries.GetValueOrDefault(target.Id).Worst));
+            }
+            else if (target.Kind == MapObjectKind.Site)
+            {
+                points.Add(Site(new SiteKey(target.Id), StateOf, alarms));
             }
             else if (alarms.ContainsKey(target) || _base.ContainsKey(target))
             {
@@ -115,6 +127,38 @@ public sealed class SampleMapApi : IMapApi
         }
     }
 
+    // Site: gộp mục trên mặt bằng của site + kết nối; site không có mặt bằng / không có thiết bị theo dõi ⇒ theo kết nối ("?" khi không rõ)
+    private MapPointStatusDto Site(
+        SiteKey site,
+        Func<MapObjectRef, MapPointState> stateOf,
+        Dictionary<MapObjectRef, (int Priority, DateTimeOffset At)> alarms)
+    {
+        var status = _siteStatus.GetValueOrDefault(site);
+        var states = _catalog.Maps.Where(m => m.Kind == MapKind.Floor && m.SiteId == site.Value)
+            .Select(m => Summary(m.Id, stateOf).Worst)
+            .Where(s => s != MapPointState.Empty)
+            .ToList();
+        states.Add(status?.Link switch
+        {
+            LinkHealth.Online => MapPointState.Normal,
+            LinkHealth.Degraded or LinkHealth.Offline => MapPointState.Disconnected,
+            _ => MapPointState.Unknown,
+        });
+        if (alarms.Keys.Any(a => _deviceSites.GetValueOrDefault(a.Id) == site))
+        {
+            states.Add(MapPointState.Alarm);
+        }
+
+        var badge = alarms.Keys.Count(a => a.Kind == MapObjectKind.Input && _deviceSites.GetValueOrDefault(a.Id) == site);
+        var arm = status?.Arm switch
+        {
+            ArmState.Armed => MapArmState.Armed,
+            ArmState.Disarmed => MapArmState.Disarmed,
+            _ => MapArmState.Unknown,
+        };
+        return new(MapObjectRef.Site(site.Value), Worst(states), badge, arm);
+    }
+
     // Đếm như Server: bản đồ + con cháu, mỗi đối tượng một lần, bỏ liên kết
     private (int Abnormal, MapPointState Worst) Summary(Guid mapId, Func<MapObjectRef, MapPointState> stateOf)
     {
@@ -136,9 +180,13 @@ public sealed class SampleMapApi : IMapApi
             .Select(stateOf)
             .ToList();
         var abnormal = states.Count(s => s is MapPointState.Alarm or MapPointState.Active);
+        return (abnormal, Worst(states));
+    }
+
+    private static MapPointState Worst(IReadOnlyCollection<MapPointState> states)
+    {
         MapPointState[] order = [MapPointState.Alarm, MapPointState.Active, MapPointState.Disconnected, MapPointState.Unknown, MapPointState.Normal, MapPointState.Disabled];
-        var worst = states.Count == 0 ? MapPointState.Empty : order.FirstOrDefault(states.Contains, MapPointState.Normal);
-        return (abnormal, worst);
+        return states.Count == 0 ? MapPointState.Empty : order.FirstOrDefault(states.Contains, MapPointState.Normal);
     }
 
     private Task Delay(CancellationToken cancellationToken) =>

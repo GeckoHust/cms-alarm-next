@@ -4,20 +4,24 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CmsAlarmNext.Client.Sdk.Contracts;
 using CmsAlarmNext.Desktop.Maps;
 using CmsAlarmNext.Desktop.Presentation;
+using CmsAlarmNext.Desktop.Presentation.Operator;
 using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 using CmsAlarmNext.MapView;
 
 namespace CmsAlarmNext.Desktop.Views.Operator;
 
 /// <summary>
-/// Tab Bản đồ của màn trực ban (TB-10). Code-behind chỉ nối ViewModel với control vẽ <see cref="FloorMapView"/> (TB-09): giải mã ảnh nền / icon ở luồng nền,
-/// mở / cập nhật cảnh, đưa mục vào giữa khi nhảy, menu "Thử báo động". Luật (chọn bản đồ, tự chuyển, thử lại) ở ViewModel.
+/// Tab Bản đồ của màn trực ban (TB-10). Code-behind chỉ nối ViewModel với control vẽ: mặt bằng <see cref="FloorMapView"/> (TB-09), GIS <see cref="GeoMapView"/>
+/// (GIS-05) — giải mã ảnh nền / icon ở luồng nền, mở / cập nhật cảnh, đưa mục vào giữa khi nhảy, dải báo nền GIS lỗi, menu "Thử báo động".
+/// Luật (chọn bản đồ, tự chuyển, thử lại) ở ViewModel.
 /// </summary>
 public partial class OperatorMapView : UserControl
 {
     private readonly FloorMapView _map = new() { Focusable = true };
+    private readonly GeoMapView _geo = new();
     private OperatorMapViewModel? _viewModel;
     private Guid? _openedMap;
     private BitmapSource? _background;
@@ -28,10 +32,16 @@ public partial class OperatorMapView : UserControl
     {
         InitializeComponent();
         MapHost.Child = _map;
+        GeoHost.Child = _geo;
         _map.ItemDoubleClick += (_, e) => _viewModel?.OpenItem(e.Key);
         _map.ItemContext += OnItemContext;
-        _map.HoverChanged += (_, _) => _map.ToolTip = HoverText();
+        _map.HoverChanged += (_, _) => _map.ToolTip = HoverText(_map.HoveredItem, _map.Scene);
         _map.SizeChanged += (_, _) => TryCenterPending();
+        _geo.ItemDoubleClick += (_, e) => _viewModel?.OpenItem(e.Key);
+        _geo.ItemContext += OnItemContext;
+        _geo.HoverChanged += (_, _) => _geo.ToolTip = HoverText(_geo.HoveredItem, _geo.Scene);
+        _geo.SizeChanged += (_, _) => TryCenterPending();
+        _geo.TileHealthChanged += (_, _) => UpdateTileBanner();
         DataContextChanged += (_, e) => Attach(e.NewValue as OperatorMapViewModel);
         Loaded += (_, _) => Attach(DataContext as OperatorMapViewModel);
         Unloaded += (_, _) => Attach(null);
@@ -39,6 +49,9 @@ public partial class OperatorMapView : UserControl
 
     /// <summary>Control vẽ (test kiểm cảnh / ảnh đã đưa vào).</summary>
     internal FloorMapView Canvas => _map;
+
+    /// <summary>Control vẽ bản đồ GIS (test).</summary>
+    internal GeoMapView Geo => _geo;
 
     internal BitmapSource? BackgroundImage => _background;
 
@@ -49,6 +62,8 @@ public partial class OperatorMapView : UserControl
     internal bool CenterPending => _pendingCenter is not null;
 
     private ILocalizer? Localizer => TryFindResource("Loc") as ILocalizer;
+
+    private bool IsGeoOpen => _viewModel?.Current?.Kind == MapKind.Geo;
 
     private void Attach(OperatorMapViewModel? viewModel)
     {
@@ -73,6 +88,8 @@ public partial class OperatorMapView : UserControl
             _viewModel.PropertyChanged += OnViewModelChanged;
             _viewModel.CenterRequested += OnCenterRequested;
             _map.ShowLabels = _viewModel.ShowLabels;
+            _geo.ShowLabels = _viewModel.ShowLabels;
+            ApplyGeoSettings();
             ApplyIcons();
             ApplyImage();
             ApplyScene();
@@ -94,6 +111,10 @@ public partial class OperatorMapView : UserControl
                 break;
             case nameof(OperatorMapViewModel.ShowLabels):
                 _map.ShowLabels = _viewModel?.ShowLabels ?? true;
+                _geo.ShowLabels = _viewModel?.ShowLabels ?? true;
+                break;
+            case nameof(OperatorMapViewModel.GeoSettings):
+                ApplyGeoSettings();
                 break;
         }
     }
@@ -107,7 +128,20 @@ public partial class OperatorMapView : UserControl
         }
 
         var mapId = vm.Current?.Id;
-        if (mapId != _openedMap)
+        if (vm.Current is { Kind: MapKind.Geo } geo)
+        {
+            if (mapId != _openedMap)
+            {
+                _openedMap = mapId;
+                _background = null;
+                _geo.Open(vm.Scene, geo.Geo);
+            }
+            else
+            {
+                _geo.UpdateScene(vm.Scene);
+            }
+        }
+        else if (mapId != _openedMap)
         {
             _openedMap = mapId;
             _background = null;
@@ -118,6 +152,7 @@ public partial class OperatorMapView : UserControl
             _map.UpdateScene(vm.Scene);
         }
 
+        UpdateTileBanner();
         TryCenterPending();
     }
 
@@ -182,6 +217,24 @@ public partial class OperatorMapView : UserControl
         }
 
         _map.SetCustomIcons(icons);
+        _geo.SetCustomIcons(icons);
+    }
+
+    // Nền GIS: Server chưa cấu hình ⇒ không tải (vẫn hiện điểm). Ghi đè theo máy, kiểu sáng: GIS-05b
+    private void ApplyGeoSettings()
+    {
+        var settings = _viewModel?.GeoSettings;
+        _geo.SetTileSource(settings?.TileBaseUrl, GeoTileStyle.Dark, settings?.Attribution);
+        UpdateTileBanner();
+    }
+
+    private void UpdateTileBanner()
+    {
+        var failing = IsGeoOpen && _geo.IsTileFailing;
+        TileBanner.Visibility = failing ? Visibility.Visible : Visibility.Collapsed;
+        TileBannerText.Text = failing && Localizer is { } localizer
+            ? DisplayFormat.Format(localizer, "Map_GeoTilesFailed", _geo.TileBaseUrl)
+            : string.Empty;
     }
 
     private void OnCenterRequested(object? sender, SceneKey key)
@@ -193,14 +246,22 @@ public partial class OperatorMapView : UserControl
     // Chưa vẽ được (tab đang ẩn, ảnh nền đang tải) thì giữ lại, làm khi control có kích thước / có cảnh mới
     private void TryCenterPending()
     {
-        if (_pendingCenter is { } key && _map.ActualWidth > 0 && _map.ActualHeight > 0 && !IsDecoding && _map.CenterOn(key))
+        if (_pendingCenter is not { } key)
+        {
+            return;
+        }
+
+        var centered = IsGeoOpen
+            ? _geo.ActualWidth > 0 && _geo.ActualHeight > 0 && _geo.CenterOn(key)
+            : _map.ActualWidth > 0 && _map.ActualHeight > 0 && !IsDecoding && _map.CenterOn(key);
+        if (centered)
         {
             _pendingCenter = null;
         }
     }
 
-    private string? HoverText() =>
-        _map.HoveredItem is { } key && _map.Scene.Items.FirstOrDefault(i => i.Key == key) is { } item && item.Label.Text.Length > 0 ? item.Label.Text : null;
+    private static string? HoverText(SceneKey? hovered, MapScene scene) =>
+        hovered is { } key && scene.Items.FirstOrDefault(i => i.Key == key) is { } item && item.Label.Text.Length > 0 ? item.Label.Text : null;
 
     private void OnItemContext(object? sender, MapItemEventArgs e)
     {
@@ -212,14 +273,44 @@ public partial class OperatorMapView : UserControl
         var key = e.Key;
         var test = new MenuItem { Header = Localizer?["Map_TestAlarm"] ?? "Map_TestAlarm" };
         test.Click += async (_, _) => await vm.TestAlarmAsync(key);
-        var menu = new ContextMenu { PlacementTarget = _map };
+        var menu = new ContextMenu { PlacementTarget = sender as UIElement ?? _map };
         menu.Items.Add(test);
         menu.IsOpen = true;
     }
 
-    private void OnZoomIn(object sender, RoutedEventArgs e) => _map.ZoomIn();
+    private void OnZoomIn(object sender, RoutedEventArgs e)
+    {
+        if (IsGeoOpen)
+        {
+            _geo.ZoomIn();
+        }
+        else
+        {
+            _map.ZoomIn();
+        }
+    }
 
-    private void OnZoomOut(object sender, RoutedEventArgs e) => _map.ZoomOut();
+    private void OnZoomOut(object sender, RoutedEventArgs e)
+    {
+        if (IsGeoOpen)
+        {
+            _geo.ZoomOut();
+        }
+        else
+        {
+            _map.ZoomOut();
+        }
+    }
 
-    private void OnFit(object sender, RoutedEventArgs e) => _map.FitToView();
+    private void OnFit(object sender, RoutedEventArgs e)
+    {
+        if (IsGeoOpen)
+        {
+            _geo.FitToView();
+        }
+        else
+        {
+            _map.FitToView();
+        }
+    }
 }

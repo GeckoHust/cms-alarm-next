@@ -106,6 +106,7 @@
 
             <Grid>
                 <Border x:Name="MapHost" ClipToBounds="True" Visibility="{Binding IsFloor, Converter={StaticResource VisibleWhen}}" />
+                <Border x:Name="GeoHost" ClipToBounds="True" Visibility="{Binding IsGeo, Converter={StaticResource VisibleWhen}}" />
 
                 <!-- Ảnh nền đang tải: góc trên, không che bản đồ -->
                 <Border Margin="8" Padding="10,4" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="4"
@@ -128,8 +129,24 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock Style="{StaticResource MapNotice}" Text="{Binding [Map_GeoLater], Source={StaticResource Loc}}"
-                           Visibility="{Binding IsGeo, Converter={StaticResource VisibleWhen}}" />
+                <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+                    <!-- Nền GIS lỗi (Map Server không tới được): không chặn trực ban — điểm và báo động vẫn hiện -->
+                    <Border x:Name="TileBanner" Padding="12,8" Margin="0,0,0,6" CornerRadius="4" Visibility="Collapsed"
+                            Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{StaticResource StatusFaultBrush}" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Warning24" FontSize="18" Margin="0,0,8,0" Foreground="{StaticResource StatusFaultBrush}" />
+                            <TextBlock x:Name="TileBannerText" MaxWidth="420" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <!-- Thông báo sau thao tác (vd site chưa có mặt bằng) -->
+                    <Border Padding="12,8" CornerRadius="4" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                            Visibility="{Binding HasNotice, Converter={StaticResource VisibleWhen}}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Info24" FontSize="18" Margin="0,0,8,0" />
+                            <TextBlock MaxWidth="420" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Notice}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
                 <TextBlock Style="{StaticResource MapNotice}" Text="{Binding [Map_Empty], Source={StaticResource Loc}}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource VisibleWhen}}" />
                 <TextBlock Style="{StaticResource MapNotice}" Foreground="{StaticResource StatusFaultBrush}" Text="{Binding ErrorText}"

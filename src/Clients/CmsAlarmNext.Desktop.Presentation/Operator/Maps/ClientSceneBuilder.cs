@@ -18,7 +18,7 @@ public static class ClientSceneBuilder
     public static MapScene Build(MapDto map, MapLiveDto? live, SizeF imageSize = default)
     {
         ArgumentNullException.ThrowIfNull(map);
-        var states = live?.Points.GroupBy(p => p.Object).ToDictionary(g => g.Key, g => g.Last().State) ?? [];
+        var states = live?.Points.GroupBy(p => p.Object).ToDictionary(g => g.Key, g => g.Last()) ?? [];
         var badges = live?.Summaries.GroupBy(s => s.MapId).ToDictionary(g => g.Key, g => g.Last().Abnormal) ?? [];
         if (imageSize.IsEmpty && map.ImageWidth > 0 && map.ImageHeight > 0)
         {
@@ -26,7 +26,7 @@ public static class ClientSceneBuilder
         }
 
         var items = map.Items
-            .Where(i => i.Object.Kind is not MapObjectKind.Site)   // Site chỉ có trên GIS (GIS-05)
+            .Where(i => i.Object.Kind is not MapObjectKind.Site || map.Kind == MapKind.Geo)   // Site chỉ có trên GIS
             .Select(i => Item(i, states, badges))
             .OrderBy(i => i.State == SceneState.Alarm);   // báo động nằm trên cùng: không bị che, bấm chỗ chồng nhau trúng nó
         return new MapScene(imageSize, [.. items]);
@@ -109,7 +109,15 @@ public static class ClientSceneBuilder
         };
     }
 
-    private static SceneItem Item(MapItemDto item, Dictionary<MapObjectRef, MapPointState> states, Dictionary<Guid, int> badges)
+    /// <summary>ARM của site ⇒ huy hiệu của bộ vẽ; giá trị lạ / thiếu ⇒ "?" (không bao giờ coi là DISARM).</summary>
+    public static SceneArm ToArm(MapArmState? arm) => arm switch
+    {
+        MapArmState.Armed => SceneArm.Armed,
+        MapArmState.Disarmed => SceneArm.Disarmed,
+        _ => SceneArm.Unknown,
+    };
+
+    private static SceneItem Item(MapItemDto item, Dictionary<MapObjectRef, MapPointStatusDto> states, Dictionary<Guid, int> badges)
     {
         var fence = item.Fence is { Points.Count: >= MapLimits.MinFencePoints } f
             ? new SceneFence(
@@ -117,7 +125,14 @@ public static class ClientSceneBuilder
                 Math.Clamp(f.Width, MapLimits.MinFenceWidth, MapLimits.MaxFenceWidth),
                 ToVec(f.LabelOffset))
             : null;
-        var badge = item.Object.Kind == MapObjectKind.Map ? Math.Max(0, badges.GetValueOrDefault(item.Object.Id)) : 0;
+        var status = states.GetValueOrDefault(item.Object);
+        // Liên kết: số mục bất thường của bản đồ con; Site: số đầu vào đang báo động của site
+        var badge = item.Object.Kind switch
+        {
+            MapObjectKind.Map => Math.Max(0, badges.GetValueOrDefault(item.Object.Id)),
+            MapObjectKind.Site => Math.Max(0, status?.Badge ?? 0),
+            _ => 0,
+        };
         var cone = item.Object.Kind == MapObjectKind.Camera && item.CameraView is { } view
             ? new SceneCone(SceneCone.Normalize(view.Direction), Math.Clamp(view.ViewAngle, MapLimits.MinViewAngle, MapLimits.MaxViewAngle))
             : (SceneCone?)null;
@@ -130,12 +145,13 @@ public static class ClientSceneBuilder
                 label.Hidden,
                 double.IsFinite(label.FontSize) ? Math.Clamp(label.FontSize, MapLimits.MinFontSize, MapLimits.MaxFontSize) : MapLimits.DefaultFontSize,
                 ToVec(label.Offset)),
-            ToState(states.TryGetValue(item.Object, out var state) ? state : null),
+            ToState(status?.State),
             IconOf(item),
             Math.Clamp(item.IconSize, MapLimits.MinIconSize, MapLimits.MaxIconSize),
             fence,
             badge,
-            cone);
+            cone,
+            item.Object.Kind == MapObjectKind.Site ? ToArm(status?.Arm) : SceneArm.None);
     }
 
     private static MapVec ToVec(MapPointDto point) => new(Finite(point.X), Finite(point.Y));

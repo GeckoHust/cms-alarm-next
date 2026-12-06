@@ -145,7 +145,9 @@ public partial class App : Application
                 {
                     services.AddSingleton<IAuthenticationService, FakeAuthenticationService>();
                     services.AddSingleton<IMonitorFeed, SampleMonitorFeed>();
-                    services.AddSingleton<IMapApi, SampleMapApi>();
+                    // Nền GIS mẫu: Map Server của máy dev (chỉ đọc ô); trống trong cấu hình ⇒ mặc định cổng 15020
+                    var mapServerUrl = context.Configuration["Client:MapServerUrl"] is { Length: > 0 } configured ? configured : "http://localhost:15020";
+                    services.AddSingleton<IMapApi>(sp => new SampleMapApi(sp.GetRequiredService<TimeProvider>(), tileBaseUrl: mapServerUrl));
                     services.AddSingleton<IServerHealthProbe, FakeServerHealthProbe>();
                 }
                 else

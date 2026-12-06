@@ -8,7 +8,7 @@ public enum MapKind
     /// <summary>Mặt bằng: ảnh nền + mục đặt theo toạ độ chuẩn hoá.</summary>
     Floor,
 
-    /// <summary>Bản đồ GIS (client vẽ ở GIS-05).</summary>
+    /// <summary>Bản đồ GIS: nền ô từ Map Server (GIS-05).</summary>
     Geo,
 }
 
@@ -35,6 +35,8 @@ public readonly record struct MapObjectRef(MapObjectKind Kind, Guid Id, int Inde
     public static MapObjectRef Camera(Guid cameraId) => new(MapObjectKind.Camera, cameraId, 0);
 
     public static MapObjectRef Map(Guid mapId) => new(MapObjectKind.Map, mapId, 0);
+
+    public static MapObjectRef Site(Guid siteId) => new(MapObjectKind.Site, siteId, 0);
 }
 
 /// <summary>Vị trí / độ lệch chuẩn hoá theo ảnh nền.</summary>
@@ -68,6 +70,7 @@ public sealed record MapItemDto(
 /// <param name="SiteId">Site của bản đồ; null = bản đồ chung.</param>
 /// <param name="ImageId">Ảnh nền (<see cref="IMapApi.GetImageAsync"/>); null = không có ảnh.</param>
 /// <param name="ImageWidth">Kích thước ảnh <b>đã xoay theo EXIF</b> (px) — dựng cảnh được khi ảnh chưa tải xong; 0 = không rõ.</param>
+/// <param name="Geo">Khung nhìn mặc định của bản đồ GIS; null với mặt bằng. Vị trí mục GIS là toạ độ Web Mercator chuẩn hoá (0…1, cùng lõi).</param>
 public sealed record MapDto(
     Guid Id,
     Guid? ParentId,
@@ -78,10 +81,20 @@ public sealed record MapDto(
     Guid? ImageId,
     int ImageWidth,
     int ImageHeight,
-    IReadOnlyList<MapItemDto> Items);
+    IReadOnlyList<MapItemDto> Items,
+    MapGeoViewDto? Geo = null);
+
+/// <summary>Khung nhìn mặc định của bản đồ GIS: tâm (độ), mức zoom nguyên lúc mở, mức zoom tối đa cho phép.</summary>
+public sealed record MapGeoViewDto(double Latitude, double Longitude, int Zoom, int MaxZoom);
+
+/// <summary>Nguồn nền GIS (GIS-05): Map Server cấp ô <c>&lt;TileBaseUrl&gt;/raster/&lt;kiểu&gt;/{z}/{x}/{y}.png</c>.</summary>
+/// <param name="TileBaseUrl">Địa chỉ mặc định Server lưu; trống = chưa cấu hình (máy trạm ghi đè được — GIS-05b).</param>
+/// <param name="Attribution">Ghi công nguồn dữ liệu nền, vẽ ở góc bản đồ.</param>
+public sealed record MapGeoSettingsDto(string? TileBaseUrl, string Attribution);
 
 /// <param name="Version">Tăng khi danh mục đổi (Server sửa bản đồ) — client nạp lại.</param>
-public sealed record MapCatalogDto(long Version, IReadOnlyList<MapDto> Maps);
+/// <param name="Geo">Nguồn nền GIS; null = Server chưa cấu hình.</param>
+public sealed record MapCatalogDto(long Version, IReadOnlyList<MapDto> Maps, MapGeoSettingsDto? Geo = null);
 
 /// <summary>Trạng thái hiển thị của một điểm, Server đã tính. Giá trị client không biết ⇒ "?" (không bao giờ "bình thường").</summary>
 public enum MapPointState
@@ -100,7 +113,17 @@ public enum MapPointState
     Empty,
 }
 
-public sealed record MapPointStatusDto(MapObjectRef Object, MapPointState State);
+/// <summary>ARM của site (mục Site trên GIS). Giá trị client không biết ⇒ "?" (không bao giờ coi là DISARM).</summary>
+public enum MapArmState
+{
+    Unknown,
+    Armed,
+    Disarmed,
+}
+
+/// <param name="Badge">Mục Site: số đầu vào đang báo động của site (huy hiệu số); mục khác 0.</param>
+/// <param name="Arm">Mục Site: ARM của site; mục khác bỏ qua.</param>
+public sealed record MapPointStatusDto(MapObjectRef Object, MapPointState State, int Badge = 0, MapArmState Arm = MapArmState.Unknown);
 
 /// <summary>Số mục bất thường của một bản đồ (kể cả bản đồ con) — số trên biểu tượng liên kết.</summary>
 public sealed record MapSummaryDto(Guid MapId, int Abnormal);

@@ -1,6 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Threading;
+using CmsAlarmNext.Client.Sdk.Contracts;
 using CmsAlarmNext.Client.Sdk.Fake;
 using CmsAlarmNext.Desktop.Presentation;
 using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
@@ -51,8 +52,68 @@ public class OperatorMapViewTests
         });
     }
 
+    [Fact]
+    public void Geo_map_shows_sites_jumps_to_an_alarm_and_reports_a_failing_background()
+    {
+        AppThread.Run(() =>
+        {
+            using var vm = new OperatorMapViewModel(new SampleMapApi(TimeProvider.System, TimeSpan.Zero), new MemoryPreferences(), AppThread.Localizer, TimeProvider.System,
+                NullLogger<OperatorMapViewModel>.Instance);
+            AppThread.Wait(vm.RefreshAsync(CancellationToken.None));
+            var view = new OperatorMapView { DataContext = vm };
+            Layout(view);
+            vm.Open(SampleMaps.Nationwide);
+            Layout(view);
+
+            Assert.True(vm.IsGeo);
+            Assert.Equal(Visibility.Visible, view.GeoHost.Visibility);
+            Assert.Equal(Visibility.Collapsed, view.MapHost.Visibility);
+            Assert.Same(vm.Scene, view.Geo.Scene);
+            Assert.True(view.Geo.ActualWidth > 0);
+            Assert.NotEmpty(view.Geo.ClusterMarks);
+            Save(view, "gis05-nationwide");
+
+            // Đầu vào chỉ có trên GIS: báo động ⇒ phóng tới đó (≥ zoom 16), không còn trong cụm
+            var panic = ClientSceneBuilder.ToKey(SampleMaps.TellerPanic);
+            AppThread.Wait(vm.TestAlarmAsync(panic));
+            Layout(view);
+            Assert.Equal(SampleMaps.Nationwide, vm.Current?.Id);
+            Assert.False(view.CenterPending);
+            Assert.True(view.Geo.Viewport.Zoom >= Maps.GeoMapView.AlarmZoom);
+            Assert.Equal(SceneState.Alarm, view.Geo.Scene.Items.Single(i => i.Key == panic).State);
+            var at = view.Geo.SceneLayout.Find(panic)!.Center;
+            Assert.InRange(at.X, (view.Geo.ActualWidth / 2) - 40, (view.Geo.ActualWidth / 2) + 40);
+            Assert.InRange(at.Y, (view.Geo.ActualHeight / 2) - 40, (view.Geo.ActualHeight / 2) + 40);
+            Save(view, "gis05-jump");
+
+            // Map Server không tới được: dải báo, điểm vẫn hiện
+            view.Geo.SetTileSource("http://127.0.0.1:9", Maps.GeoTileStyle.Dark, SampleMaps.Attribution);
+            for (var i = 0; i < CmsAlarmNext.MapView.TileHealth.FailureThreshold; i++)
+            {
+                view.Geo.Health.ReportFailure();
+            }
+
+            AppThread.Until(() => view.TileBanner.Visibility == Visibility.Visible);
+            Assert.Contains("http://127.0.0.1:9", view.TileBannerText.Text, StringComparison.Ordinal);
+            Save(view, "gis05-tiles-failed");
+            view.Geo.SetTileSource(null, Maps.GeoTileStyle.Dark, null);
+            AppThread.Until(() => view.TileBanner.Visibility == Visibility.Collapsed);
+
+            // Bấm đúp mục Site: site có mặt bằng ⇒ mở; không có ⇒ báo
+            vm.OpenItem(ClientSceneBuilder.ToKey(MapObjectRef.Site(SampleWorld.MyDinh.Value)));
+            Assert.True(vm.HasNotice);
+            vm.OpenItem(ClientSceneBuilder.ToKey(MapObjectRef.Site(SampleWorld.LongBien.Value)));
+            Assert.Equal(SampleMaps.Overview, vm.Current?.Id);
+            Layout(view);
+            Assert.Equal(Visibility.Visible, view.MapHost.Visibility);
+        });
+    }
+
     private static void Layout(FrameworkElement view)
     {
+        // Cỡ cố định: không có cửa sổ cha, lần bố cục lại sau (vd GMap đổi zoom) sẽ co view về cỡ nội dung
+        view.Width = 1100;
+        view.Height = 650;
         view.Measure(new Size(1100, 650));
         view.Arrange(new Rect(0, 0, 1100, 650));
         view.UpdateLayout();
@@ -134,6 +195,8 @@ internal static class AppThread
         {
             try
             {
+                // Bộ đệm ô GIS của test: thư mục tạm (không đụng bộ đệm của app trên máy)
+                Maps.GeoMapView.CacheFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cms-alarm-next-tests", "MapCache");
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = Wpf.Ui.Appearance.ApplicationTheme.Dark });
                 app.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());

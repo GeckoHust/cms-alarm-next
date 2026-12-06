@@ -17,6 +17,31 @@ public static class SampleMaps
     public static readonly Guid Store2 = Id(0x3a90, 3);
     public static readonly Guid Office = Id(0x3a90, 4);
 
+    /// <summary>Bản đồ GIS "Toàn quốc" (GIS-05): mục Site các site mẫu — vài site Hà Nội sát nhau để thấy gom cụm.</summary>
+    public static readonly Guid Nationwide = Id(0x3a90, 5);
+
+    /// <summary>Đầu vào đặt thẳng trên GIS, sát site Thanh Xuân (chung cụm khi xa) — "Thử báo động" ⇒ tự chuyển sang GIS.</summary>
+    public static readonly MapObjectRef TellerPanic = MapObjectRef.Input(SampleWorld.DeviceId(12), 1);
+
+    /// <summary>Ghi công dữ liệu nền (OpenStreetMap) — Map Server dựng ô từ dữ liệu OSM.</summary>
+    public const string Attribution = "© OpenStreetMap contributors";
+
+    /// <summary>Vị trí (vĩ, kinh độ) của mục Site trên "Toàn quốc".</summary>
+    public static IReadOnlyList<(SiteKey Site, double Latitude, double Longitude)> SitePlaces { get; } =
+    [
+        (SampleWorld.LongBien, 21.0450, 105.8750),
+        (SampleWorld.CauGiay, 21.0075, 105.7990),
+        (SampleWorld.HoaSen, 21.0465, 105.8010),
+        (SampleWorld.DongDa, 21.0055, 105.8230),
+        (SampleWorld.ThanhXuan, 20.9945, 105.8090),
+        (SampleWorld.MyDinh, 21.0285, 105.7780),
+        (SampleWorld.QuangMinh, 21.1950, 105.7700),
+        (SampleWorld.BacNinh, 21.1430, 106.1560),
+        (SampleWorld.HungYen, 20.9300, 106.0550),
+        (SampleWorld.HaiPhong, 20.8440, 106.6880),
+        (SampleWorld.DaNang, 16.0590, 108.2100),
+    ];
+
     /// <summary>Ảnh nền của "Kho 2" — lỗi mạng ở <see cref="FlakyImageFailures"/> lần tải đầu.</summary>
     public static readonly Guid FlakyImage = Id(0x1a6e, 3);
 
@@ -34,7 +59,11 @@ public static class SampleMaps
     private static readonly Guid Device3 = SampleWorld.DeviceId(3);
     private static readonly Guid Device4 = SampleWorld.DeviceId(4);
 
-    public static MapCatalogDto Catalog() => new(CatalogVersion,
+    /// <param name="tileBaseUrl">Địa chỉ Map Server mẫu (<c>Client:MapServerUrl</c>); null = chưa cấu hình (client không tải nền).</param>
+    public static MapCatalogDto Catalog(string? tileBaseUrl = null)
+    {
+        var siteNames = SampleWorld.Create(DateTimeOffset.UnixEpoch).Sites.ToDictionary(s => s.Site, s => s.Name);
+        return new(CatalogVersion,
     [
         new(Overview, null, "Kho Long Biên — Tổng thể", 0, MapKind.Floor, SampleWorld.LongBien.Value, Id(0x1a6e, 1), 1600, 1000,
         [
@@ -73,7 +102,15 @@ public static class SampleMaps
             Item(LobbyMotion, "Hồng ngoại sảnh (DI3)", 0.40, 0.60),
             Item(MapObjectRef.Camera(Id(0xca3e, 4)), "Camera sảnh", 0.15, 0.80) with { CameraView = new(45, 90) },
         ]),
-    ]);
+        new(Nationwide, null, "Toàn quốc", 2, MapKind.Geo, null, null, 0, 0,
+        [
+            .. SitePlaces.Select(p => Geo(MapObjectRef.Site(p.Site.Value), siteNames.GetValueOrDefault(p.Site, string.Empty), p.Latitude, p.Longitude) with { IconSize = 32 }),
+            Geo(TellerPanic, "Nút khẩn quầy giao dịch (DI2)", 20.9949, 105.8097),
+            Geo(MapObjectRef.Camera(Id(0xca3e, 5)), "Camera ngã tư Mỹ Đình", 21.0300, 105.7760) with { CameraView = new(200, 80) },
+        ],
+        new MapGeoViewDto(18.5, 106.5, 6, 18)),
+    ], tileBaseUrl is null ? null : new MapGeoSettingsDto(tileBaseUrl, Attribution));
+    }
 
     /// <summary>Trạng thái nền (khi không báo động). Camera kho 2 cố ý vắng ⇒ client phải hiện "?".</summary>
     public static IReadOnlyDictionary<MapObjectRef, MapPointState> BaseStates() => new Dictionary<MapObjectRef, MapPointState>
@@ -92,6 +129,8 @@ public static class SampleMaps
         [MapObjectRef.Input(Device4, 1)] = MapPointState.Disabled,
         [LobbyMotion] = MapPointState.Normal,
         [MapObjectRef.Camera(Id(0xca3e, 4))] = MapPointState.Disconnected,
+        [TellerPanic] = MapPointState.Normal,
+        [MapObjectRef.Camera(Id(0xca3e, 5))] = MapPointState.Normal,
     };
 
     /// <summary>Báo động bản đồ có sẵn lúc mở (khớp các vụ của <see cref="SampleWorld"/>).</summary>
@@ -128,6 +167,15 @@ public static class SampleMaps
 
     private static MapItemDto Item(MapObjectRef target, string name, double x, double y) =>
         new(target, new(x, y), name, string.Empty, 24, new MapLabelDto(false, 6.75, null));
+
+    // Vị trí GIS: Web Mercator chuẩn hoá (cùng phép chiếu với lõi / GMap)
+    private static MapItemDto Geo(MapObjectRef target, string name, double latitude, double longitude)
+    {
+        var lat = latitude * Math.PI / 180;
+        var x = (longitude + 180) / 360;
+        var y = (1 - (Math.Log(Math.Tan(lat) + (1 / Math.Cos(lat))) / Math.PI)) / 2;
+        return Item(target, name, x, y);
+    }
 
     private static MapItemDto Link(Guid mapId, string name, double x, double y) =>
         Item(MapObjectRef.Map(mapId), name, x, y) with { IconSize = 32 };
