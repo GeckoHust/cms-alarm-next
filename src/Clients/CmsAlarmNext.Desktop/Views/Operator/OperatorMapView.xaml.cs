@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -16,9 +17,9 @@ namespace CmsAlarmNext.Desktop.Views.Operator;
 
 /// <summary>
 /// Tab Bản đồ của màn trực ban (TB-10). Code-behind chỉ nối ViewModel với control vẽ: mặt bằng <see cref="FloorMapView"/> (TB-09), GIS <see cref="GeoMapView"/>
-/// (GIS-05) — giải mã ảnh nền / icon ở luồng nền, mở / cập nhật cảnh, đưa mục vào giữa khi nhảy / tìm, dải báo nền GIS lỗi, menu "Thử báo động",
-/// thanh vĩ / kinh độ dưới con trỏ (Ctrl + bấm để chép — GIS-05b).
-/// Luật (chọn bản đồ, tự chuyển, thử lại) ở ViewModel.
+/// (GIS-05) — giải mã ảnh nền / icon ở luồng nền, mở / cập nhật cảnh, bay tới mục khi nhảy / tìm / chọn dòng, dải báo nền GIS lỗi, menu "Thử báo động",
+/// thanh vĩ / kinh độ dưới con trỏ (Ctrl + bấm để chép — GIS-05b), cột nút nổi, mức phóng, gợi ý thao tác (bố cục theo VMSPro.Client — VMC-1).
+/// Luật (chọn bản đồ, tự chuyển, thử lại, kết quả chọn vùng) ở ViewModel.
 /// </summary>
 public partial class OperatorMapView : UserControl
 {
@@ -29,6 +30,9 @@ public partial class OperatorMapView : UserControl
     private BitmapSource? _background;
     private byte[]? _decoding;
     private SceneKey? _pendingCenter;
+
+    /// <summary>Gợi ý thao tác hiện chừng này rồi mờ dần (mỗi lần mở bản đồ GIS).</summary>
+    internal static readonly TimeSpan NavHintDuration = TimeSpan.FromSeconds(5);
 
     public OperatorMapView()
     {
@@ -45,7 +49,12 @@ public partial class OperatorMapView : UserControl
         _geo.SizeChanged += (_, _) => TryCenterPending();
         _geo.TileHealthChanged += (_, _) => UpdateTileBanner();
         _geo.MouseMove += (_, e) => ShowCursor(e.GetPosition(_geo));
-        _geo.PreviewMouseLeftButtonDown += OnGeoPreviewMouseDown;
+        _geo.CtrlClick += (_, e) => CopyLatLon(e.Location);
+        _geo.AreaSelected += (_, e) => _viewModel?.ShowSelection(e.Items);
+        _geo.LocationStateChanged += (_, _) => UpdateLocationButton();
+        _geo.ViewportChanged += (_, _) => UpdateZoomText();
+        _map.AreaSelected += (_, e) => _viewModel?.ShowSelection(e.Items);
+        _map.ViewportChanged += (_, _) => UpdateZoomText();
         DataContextChanged += (_, e) => Attach(e.NewValue as OperatorMapViewModel);
         Loaded += (_, _) => Attach(DataContext as OperatorMapViewModel);
         Unloaded += (_, _) => Attach(null);
@@ -96,6 +105,7 @@ public partial class OperatorMapView : UserControl
             _viewModel.CenterRequested += OnCenterRequested;
             _map.ShowLabels = _viewModel.ShowLabels;
             _geo.ShowLabels = _viewModel.ShowLabels;
+            _map.Stretch = _viewModel.FloorStretch;
             ApplyGeoSettings();
             ApplyIcons();
             ApplyImage();
@@ -119,6 +129,9 @@ public partial class OperatorMapView : UserControl
             case nameof(OperatorMapViewModel.ShowLabels):
                 _map.ShowLabels = _viewModel?.ShowLabels ?? true;
                 _geo.ShowLabels = _viewModel?.ShowLabels ?? true;
+                break;
+            case nameof(OperatorMapViewModel.FloorStretch):
+                _map.Stretch = _viewModel?.FloorStretch ?? false;
                 break;
             case nameof(OperatorMapViewModel.GeoSettings):
             case nameof(OperatorMapViewModel.TileBaseUrl):
@@ -144,6 +157,7 @@ public partial class OperatorMapView : UserControl
                 _openedMap = mapId;
                 _background = null;
                 _geo.Open(vm.Scene, geo.Geo);
+                ShowNavHint();
             }
             else
             {
@@ -154,6 +168,7 @@ public partial class OperatorMapView : UserControl
         {
             _openedMap = mapId;
             _background = null;
+            HideNavHint();
             _map.Open(vm.Scene, null);
         }
         else
@@ -162,6 +177,8 @@ public partial class OperatorMapView : UserControl
         }
 
         UpdateTileBanner();
+        UpdateLocationButton();
+        UpdateZoomText();
         TryCenterPending();
     }
 
@@ -261,11 +278,84 @@ public partial class OperatorMapView : UserControl
         }
     }
 
-    private void OnGeoPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    /// <summary>Mức phóng ở cột nút: GIS "Zoom: 12.5", mặt bằng phần trăm so với vừa khung.</summary>
+    private void UpdateZoomText()
     {
-        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        if (IsGeoOpen)
         {
-            CopyLatLon(e.GetPosition(_geo));
+            var zoom = _geo.Viewport.Zoom.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            ZoomText.Text = Localizer is { } localizer ? DisplayFormat.Format(localizer, "Map_ZoomLevel", zoom) : zoom;
+        }
+        else
+        {
+            var viewport = _map.Viewport;
+            ZoomText.Text = $"{Math.Round(viewport.Scale / viewport.FitScale * 100):0}%";
+        }
+    }
+
+    /// <summary>Nút vị trí GIS: biểu tượng / gợi ý theo việc lần bấm tới sẽ làm (như VMSPro).</summary>
+    private void UpdateLocationButton()
+    {
+        var fitNext = _geo.LocationState == GeoLocationState.Home && _geo.Scene.Items.Length > 0;
+        LocationButton.Icon = new Wpf.Ui.Controls.SymbolIcon { Symbol = fitNext ? Wpf.Ui.Controls.SymbolRegular.ZoomFit24 : Wpf.Ui.Controls.SymbolRegular.MyLocation24 };
+        var tip = Localizer?[fitNext ? "Map_LocationFit" : "Map_LocationHome"];
+        LocationButton.ToolTip = tip;
+        AutomationProperties.SetName(LocationButton, tip ?? string.Empty);
+    }
+
+    /// <summary>Gợi ý thao tác ở đáy bản đồ: hiện ngay, mờ dần sau <see cref="NavHintDuration"/>.</summary>
+    private void ShowNavHint()
+    {
+        NavHint.Visibility = Visibility.Visible;
+        // Hiện ngay, giữ nguyên NavHintDuration rồi mờ dần 0,8 s (giá trị gốc Opacity = 0 ⇒ không dùng BeginTime, phải có khung hình giữ)
+        var fade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames();
+        fade.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(NavHintDuration)));
+        fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromTimeSpan(NavHintDuration + TimeSpan.FromMilliseconds(800))));
+        fade.Completed += (_, _) =>
+        {
+            if (NavHint.Opacity == 0)
+            {
+                NavHint.Visibility = Visibility.Collapsed;
+            }
+        };
+        NavHint.BeginAnimation(OpacityProperty, fade);
+    }
+
+    // Gợi ý chỉ cho GIS (có chép toạ độ): mở mặt bằng thì tắt ngay
+    private void HideNavHint()
+    {
+        NavHint.BeginAnimation(OpacityProperty, null);
+        NavHint.Opacity = 0;
+        NavHint.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnLocation(object sender, RoutedEventArgs e) => _geo.ToggleLocation();
+
+    // Dòng kết quả chọn vùng: bấm / Enter ⇒ bay tới mục
+    private void OnSelectionRowClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is ListBoxItem { DataContext: MapItemRow row })
+        {
+            _viewModel?.GoToItemCommand.Execute(row);
+        }
+    }
+
+    private void OnSelectionRowKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && sender is ListBoxItem { DataContext: MapItemRow row })
+        {
+            _viewModel?.GoToItemCommand.Execute(row);
+            e.Handled = true;
+        }
+    }
+
+    // Bản đồ con chưa đặt: bấm đúp để mở
+    private void OnUnplacedMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: MapDto map })
+        {
+            _viewModel?.OpenMapCommand.Execute(map.Id);
             e.Handled = true;
         }
     }

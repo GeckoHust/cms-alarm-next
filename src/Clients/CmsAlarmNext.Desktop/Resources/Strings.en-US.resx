@@ -488,4 +488,14 @@
   <data name="Login_DemoHint" xml:space="preserve"><value>Demo: enter any user name and password.</value></data>
   <data name="Login_DemoBanner" xml:space="preserve"><value>DEMO MODE — Simulated data, not for real monitoring.</value></data>
   <data name="Login_ShellHint" xml:space="preserve"><value>Sign in to load data</value></data>
+  <data name="Map_CameraCount" xml:space="preserve"><value>{0} cameras</value></data>
+  <data name="Map_SelectionTitle" xml:space="preserve"><value>{0} items in selection</value></data>
+  <data name="Map_SelectionNone" xml:space="preserve"><value>No items in the selected area.</value></data>
+  <data name="Map_LocationHome" xml:space="preserve"><value>Go to the map's default view</value></data>
+  <data name="Map_LocationFit" xml:space="preserve"><value>Fit all items</value></data>
+  <data name="Map_Stretch" xml:space="preserve"><value>Stretch image to fill</value></data>
+  <data name="Map_ZoomLevel" xml:space="preserve"><value>Zoom: {0}</value></data>
+  <data name="Map_NavHint" xml:space="preserve"><value>Drag to pan · Scroll to zoom · Ctrl + drag: select area · Ctrl + click: copy coordinates</value></data>
+  <data name="Map_Unplaced" xml:space="preserve"><value>Unplaced child maps</value></data>
+  <data name="Map_UnplacedTip" xml:space="preserve"><value>Double-click to open</value></data>
 </root>

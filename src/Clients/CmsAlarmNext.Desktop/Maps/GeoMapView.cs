@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -21,9 +22,11 @@ namespace CmsAlarmNext.Desktop.Maps;
 /// <summary>
 /// Control xem bản đồ GIS của client WPF (GIS-05): lớp con <see cref="GMapControl"/> — GMap vẽ ô nền (Map Server, bộ đệm đĩa); mục vẽ đè bằng bộ vẽ dùng chung
 /// (<see cref="MapPainter"/> qua <see cref="WpfMapCanvas"/>) trong <see cref="OnRender"/>. Chuột / phím do control tự xử lý (tắt kéo / lăn / chọn vùng của GMap):
-/// kéo trái = dời, lăn / ± = một mức zoom (zoom nguyên ⇒ ô nét), tâm giữ trong vùng Việt Nam nới theo tâm mặc định, gom cụm như Server UI (GIS-03).
+/// kéo trái = dời, lăn / ± = nửa mức zoom quanh con trỏ (như VMSPro, VMC-1), nhảy tới mục = bay mượt + vòng đỏ, Ctrl + kéo = chọn vùng,
+/// tâm giữ trong vùng Việt Nam nới theo tâm mặc định, gom cụm như Server UI (GIS-03).
 /// <para>
-/// Khung nhìn của bộ vẽ (<see cref="Viewport"/>) bám đúng điểm ảnh của GMap: GMap làm tròn vị trí tâm về điểm ảnh nguyên ở mức zoom hiện tại, bộ vẽ dùng cùng phép làm tròn.
+/// Khung nhìn của bộ vẽ (<see cref="Viewport"/>) bám đúng điểm ảnh của GMap: GMap tải ô ở mức zoom nguyên phần dưới, làm tròn tâm về điểm ảnh nguyên ở mức đó
+/// rồi phóng phần lẻ quanh giữa khung (<see cref="ScaleModes.ScaleUp"/>); bộ vẽ dùng cùng phép tính.
 /// </para>
 /// </summary>
 internal sealed class GeoMapView : GMapControl
@@ -33,8 +36,24 @@ internal sealed class GeoMapView : GMapControl
     internal const int DefaultMaxZoom = 18;
     internal const int MaxZoomLimit = 20;
 
-    /// <summary>Nhảy báo động trên GIS phóng ít nhất tới mức này (kế hoạch GIS 4.4, như Server UI).</summary>
-    internal const int AlarmZoom = 16;
+    /// <summary>Một nấc lăn / một lần bấm ± (như VMSPro).</summary>
+    internal const double ZoomStep = 0.5;
+
+    /// <summary>Nhảy tới mục / báo động trên GIS phóng ít nhất tới mức này (như <c>FocusCamera</c> của VMSPro).</summary>
+    internal const int AlarmZoom = 17;
+
+    /// <summary>"Vừa mọi mục" khi bản đồ chỉ có một mục.</summary>
+    internal const int SingleItemZoom = 15;
+
+    /// <summary>Đường kính vòng đỏ đánh dấu mục vừa nhảy tới (DIP).</summary>
+    internal const double FocusRingSize = 46;
+
+    internal const int FocusPulseCount = 3;
+
+    /// <summary>Thời gian bay tới mục mặc định cho control mới (bộ test đặt 0 = nhảy thẳng).</summary>
+    internal static TimeSpan DefaultFlyDuration { get; set; } = TimeSpan.FromMilliseconds(1200);
+
+    internal static readonly TimeSpan FocusPulse = TimeSpan.FromMilliseconds(650);
 
     /// <summary>Nền đang lỗi: cứ chừng này tải lại ô hỏng một lần (Map Server bật lại thì nền tự về).</summary>
     internal static readonly TimeSpan TileRetryInterval = TimeSpan.FromSeconds(15);
@@ -47,6 +66,7 @@ internal sealed class GeoMapView : GMapControl
     private const double KeyPanFraction = 0.1;
     private const int ClusterIconSize = 30;
     private const double SpreadSpacing = 36;
+    private const double FitMargin = 40;
 
     // Vùng tâm được dời tới (kế hoạch GIS 4.3: 102–118°E, 6–24°N)
     private const double BoundsWest = 102;
@@ -83,6 +103,12 @@ internal sealed class GeoMapView : GMapControl
     private Point _panFrom;
     private bool _panning;
     private SceneKey? _hover;
+    private Fly? _fly;
+    private SceneKey? _focus;
+    private long _focusSince;
+    private bool _animating;
+    private GeoLocationState _location = GeoLocationState.Home;
+    private readonly MapSelection _selection = new();
 
     public GeoMapView()
     {
@@ -103,6 +129,8 @@ internal sealed class GeoMapView : GMapControl
         EmptyTileText = new FormattedText(string.Empty, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 1, Brushes.Transparent, 1);
         MinZoom = MinZoomLevel;
         MaxZoom = DefaultMaxZoom;
+        // Zoom lẻ: GMap tải ô ở mức nguyên phần dưới rồi phóng to phần lẻ (luôn đủ ô phủ khung; PixelAligned tính cùng cách)
+        ScaleMode = ScaleModes.ScaleUp;
         MapProvider = EmptyProvider.Instance;
         Focusable = true;
         ClipToBounds = true;
@@ -132,6 +160,15 @@ internal sealed class GeoMapView : GMapControl
 
     /// <summary>Nền đổi tình trạng (lỗi / hết lỗi) — luồng giao diện.</summary>
     public event EventHandler? TileHealthChanged;
+
+    /// <summary>Ctrl + kéo xong một vùng: các mục trong vùng (kể cả mục đang gom cụm).</summary>
+    public event EventHandler<MapSelectionEventArgs>? AreaSelected;
+
+    /// <summary>Ctrl + bấm (kéo dưới ngưỡng) tại một điểm — chép vĩ / kinh độ.</summary>
+    public event EventHandler<MapPointEventArgs>? CtrlClick;
+
+    /// <summary>Nút vị trí đổi trạng thái (đổi biểu tượng / gợi ý).</summary>
+    public event EventHandler? LocationStateChanged;
 
     /// <summary>Thư mục bộ đệm ô trên đĩa (test đặt thư mục tạm trước khi tạo control).</summary>
     internal static string CacheFolder { get; set; } = VmsTileProvider.DefaultCacheFolder;
@@ -169,6 +206,16 @@ internal sealed class GeoMapView : GMapControl
     /// <summary>Bố cục đang vẽ (đã gom cụm) — bấm chọn luôn đúng chỗ.</summary>
     internal MapLayout SceneLayout => _layout ??= CreateLayout();
 
+    /// <summary>Bố cục chưa gom cụm (vị trí thật của mọi mục — chọn vùng, test).</summary>
+    internal MapLayout BaseLayout
+    {
+        get
+        {
+            _ = SceneLayout;
+            return _baseLayout!;
+        }
+    }
+
     /// <summary>Mục đang xoè ra khỏi cụm (test).</summary>
     internal IReadOnlySet<SceneKey>? SpreadItems => _spread;
 
@@ -181,6 +228,21 @@ internal sealed class GeoMapView : GMapControl
             return _clusterMarks;
         }
     }
+
+    /// <summary>Nút vị trí: đang ở khung mặc định / đang vừa mọi mục / người dùng tự dời.</summary>
+    public GeoLocationState LocationState => _location;
+
+    /// <summary>Mục đang có vòng đỏ (vừa nhảy tới); null = không có.</summary>
+    public SceneKey? FocusedItem => _focus;
+
+    /// <summary>Thời gian bay tới mục (≤ 0 = nhảy thẳng).</summary>
+    internal TimeSpan FlyDuration { get; set; } = DefaultFlyDuration;
+
+    /// <summary>Đang bay tới một mục.</summary>
+    public bool IsFlying => _fly is not null;
+
+    /// <summary>Vòng đỏ còn đang nháy (3 nhịp đầu).</summary>
+    internal bool IsFocusPulsing => _focus is not null && Stopwatch.GetElapsedTime(_focusSince) < FocusPulse * FocusPulseCount;
 
     internal bool IsBlinking => _blinkTimer.IsEnabled;
 
@@ -196,8 +258,12 @@ internal sealed class GeoMapView : GMapControl
         _home = home ?? Vietnam;
         MaxZoom = MaxGeoZoom;
         _spread = null;
+        StopFly();
+        ClearFocus();
+        CancelSelection();
         SetHover(null);
         SetViewport(DefaultViewport(), force: true);
+        SetLocation(GeoLocationState.Home);
     }
 
     /// <summary>Thay cảnh (trạng thái, mục) của bản đồ đang mở, giữ khung nhìn.</summary>
@@ -240,20 +306,69 @@ internal sealed class GeoMapView : GMapControl
         Redraw();
     }
 
-    public void ZoomIn() => ZoomByUser(1, null);
+    public void ZoomIn() => ZoomByUser(ZoomStep, null);
 
-    public void ZoomOut() => ZoomByUser(-1, null);
+    public void ZoomOut() => ZoomByUser(-ZoomStep, null);
 
     /// <summary>"Vừa khung" của GIS = khung mặc định của bản đồ.</summary>
     public void FitToView()
     {
+        StopFly();
         _spread = null;
         SetViewport(DefaultViewport());
+        SetLocation(GeoLocationState.Home);
     }
 
     /// <summary>
-    /// Đưa một mục vào giữa khung (nhảy theo báo động). false = mục không có trên bản đồ. Phóng ít nhất tới zoom <see cref="AlarmZoom"/> hoặc tới mức mục tách khỏi cụm
-    /// (không quá zoom tối đa); ở zoom tối đa vẫn chung cụm thì xoè cụm đó — như <c>MapCanvas.CenterOnGeo</c> của Server UI.
+    /// Nút vị trí hai trạng thái (như VMSPro): đang ở khung mặc định ⇒ vừa mọi mục; còn lại (đã vừa mục / tự dời) ⇒ về khung mặc định.
+    /// Bản đồ không có mục thì luôn về khung mặc định.
+    /// </summary>
+    public void ToggleLocation()
+    {
+        if (_location == GeoLocationState.Home && _scene.Items.Length > 0)
+        {
+            FitItems();
+        }
+        else
+        {
+            FitToView();
+        }
+    }
+
+    /// <summary>Vừa mọi mục: lề <see cref="FitMargin"/> DIP; một mục ⇒ zoom <see cref="SingleItemZoom"/>; không mục ⇒ Việt Nam.</summary>
+    public void FitItems()
+    {
+        StopFly();
+        _spread = null;
+        var points = _scene.Items.Select(i => i.Position).ToList();
+        if (points.Count == 0)
+        {
+            SetViewport(Viewport.Geo(Vietnam.Latitude, Vietnam.Longitude, Vietnam.Zoom, ViewSize));
+            SetLocation(GeoLocationState.Manual);
+            return;
+        }
+
+        var (minX, maxX) = (points.Min(p => p.X), points.Max(p => p.X));
+        var (minY, maxY) = (points.Min(p => p.Y), points.Max(p => p.Y));
+        var center = new MapVec((minX + maxX) / 2, (minY + maxY) / 2);
+        double zoom = SingleItemZoom;
+        if (maxX - minX > 1e-12 || maxY - minY > 1e-12)
+        {
+            // Toạ độ thế giới 0…1 = TileSize·2^zoom điểm ảnh
+            var width = Math.Max(1, ActualWidth - (2 * FitMargin));
+            var height = Math.Max(1, ActualHeight - (2 * FitMargin));
+            var scale = Math.Min(maxX - minX > 1e-12 ? width / (maxX - minX) : double.MaxValue, maxY - minY > 1e-12 ? height / (maxY - minY) : double.MaxValue);
+            zoom = Math.Min(Math.Floor(Math.Log2(scale / Viewport.TileSize) / ZoomStep) * ZoomStep, SingleItemZoom);
+        }
+
+        SetViewport(Viewport.Geo(center, zoom, ViewSize));
+        SetLocation(GeoLocationState.FitItems);
+    }
+
+    /// <summary>
+    /// Bay mượt tới một mục rồi đánh dấu vòng đỏ (nhảy theo báo động, tìm mục, chọn vùng — như <c>FocusCamera</c> của VMSPro). false = mục không có trên bản đồ.
+    /// Phóng ít nhất tới zoom <see cref="AlarmZoom"/> hoặc tới mức mục tách khỏi cụm (không quá zoom tối đa); tới nơi mà vẫn chung cụm (zoom tối đa) thì xoè cụm đó —
+    /// như <c>MapCanvas.CenterOnGeo</c> của Server UI. Bay lần mới thì thôi lần cũ.
     /// </summary>
     public bool CenterOn(SceneKey key)
     {
@@ -264,7 +379,7 @@ internal sealed class GeoMapView : GMapControl
         }
 
         var target = item.HasFence ? _render.ToMap(item.Center) : item.Item.Position;
-        double zoom = Math.Max(Math.Round(_viewport.Zoom), AlarmZoom);
+        var zoom = Math.Max(_viewport.Zoom, AlarmZoom);
         if (!item.HasFence)
         {
             var others = _baseLayout.Items.Where(i => !i.HasFence && i.Item.Key != key).Select(i => i.Item.Position);
@@ -272,16 +387,67 @@ internal sealed class GeoMapView : GMapControl
             zoom = Math.Max(zoom, double.IsFinite(separation) ? Math.Ceiling(separation) : MaxGeoZoom);
         }
 
+        StopFly();
+        ClearFocus();
         _spread = null;
-        SetViewport(Viewport.Geo(target, Math.Min(zoom, MaxGeoZoom), ViewSize));
-        if (_clusterMarks.Values.FirstOrDefault(c => c.Contains(key)) is { } cluster)
+        _fly = new Fly(_viewport.Center, _viewport.Zoom, target, Math.Min(zoom, MaxGeoZoom), key, Stopwatch.GetTimestamp());
+        if (FlyDuration <= TimeSpan.Zero)
         {
-            // Ở zoom tối đa vẫn chung cụm: xoè cụm đó để thấy mục
+            AdvanceFly(1);
+        }
+        else
+        {
+            UpdateAnimation();
+        }
+
+        return true;
+    }
+
+    /// <summary>Thôi vòng đỏ (bấm chỗ trống, đổi bản đồ).</summary>
+    public void ClearFocus()
+    {
+        if (_focus is not null)
+        {
+            _focus = null;
+            Redraw();
+        }
+    }
+
+    /// <summary>
+    /// Đưa chuyến bay tới tiến độ <paramref name="progress"/> (0…1, đã qua ease-in-out cubic như VMSPro): tâm (toạ độ thế giới) và zoom nội suy cùng nhịp.
+    /// Tới 1 thì hạ cánh: xoè cụm nếu cần, bật vòng đỏ. Bộ hẹn giờ khung hình gọi; test gọi trực tiếp.
+    /// </summary>
+    internal void AdvanceFly(double progress)
+    {
+        if (_fly is not { } fly)
+        {
+            return;
+        }
+
+        var t = Math.Clamp(progress, 0, 1);
+        var eased = MapEasing.InOutCubic(t);
+        var center = new MapVec(fly.FromCenter.X + ((fly.ToCenter.X - fly.FromCenter.X) * eased), fly.FromCenter.Y + ((fly.ToCenter.Y - fly.FromCenter.Y) * eased));
+        var zoom = fly.FromZoom + ((fly.ToZoom - fly.FromZoom) * eased);
+        if (t < 1)
+        {
+            SetViewport(Viewport.Geo(center, zoom, ViewSize));
+            return;
+        }
+
+        _fly = null;
+        SetViewport(Viewport.Geo(fly.ToCenter, fly.ToZoom, ViewSize));
+        if (_clusterMarks.Values.FirstOrDefault(c => c.Contains(fly.Key)) is { } cluster)
+        {
+            // Tới nơi (zoom tối đa) vẫn chung cụm: xoè cụm đó để thấy mục
             _spread = [.. cluster.Members.Select(m => m.Item.Key)];
             ResetLayout();
         }
 
-        return true;
+        _focus = fly.Key;
+        _focusSince = Stopwatch.GetTimestamp();
+        SetLocation(GeoLocationState.Manual);
+        UpdateAnimation();
+        Redraw();
     }
 
     /// <summary>Vĩ / kinh độ tại một điểm trong control.</summary>
@@ -309,8 +475,9 @@ internal sealed class GeoMapView : GMapControl
         }
 
         var center = new MapVec(cluster.Members.Average(m => m.Item.Position.X), cluster.Members.Average(m => m.Item.Position.Y));
+        StopFly();
         SetViewport(Viewport.Geo(center, Math.Ceiling(expansion.Zoom), ViewSize));
-        UserMoved?.Invoke(this, EventArgs.Empty);
+        MovedByUser();
     }
 
     protected override void OnRender(DrawingContext drawingContext)
@@ -321,7 +488,25 @@ internal sealed class GeoMapView : GMapControl
         drawingContext.DrawRectangle(Brushes.Transparent, null, bounds);
         var layout = SceneLayout;
         MapPainter.Paint(new WpfMapCanvas(drawingContext, _cache), layout, [new DRectangleF(0, 0, (float)bounds.Width, (float)bounds.Height)], new PaintOptions(_blinkOn));
+        DrawFocus(drawingContext);
+        _selection.Draw(drawingContext);
         DrawAttribution(drawingContext, bounds);
+    }
+
+    /// <summary>Tâm vòng đỏ: mục đang hiện, hoặc dấu cụm đang chứa mục (người dùng thu nhỏ lại sau khi nhảy tới).</summary>
+    internal Point? FocusCenter
+    {
+        get
+        {
+            if (_focus is not { } focus)
+            {
+                return null;
+            }
+
+            var layout = SceneLayout;
+            var placed = layout.Find(focus) ?? (_clusterMarks.FirstOrDefault(c => c.Value.Contains(focus)) is { Value: not null } mark ? layout.Find(mark.Key) : null);
+            return placed is null ? null : new Point(placed.Center.X, placed.Center.Y);
+        }
     }
 
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
@@ -362,6 +547,16 @@ internal sealed class GeoMapView : GMapControl
             return;
         }
 
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            // Ctrl + kéo = chọn vùng (Ctrl + bấm = chép toạ độ, báo lúc nhả)
+            _pressed = null;
+            _selection.Begin(at);
+            CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+
         (_pressed, _panFrom, _panning) = (at, at, false);
         CaptureMouse();
         e.Handled = true;
@@ -370,6 +565,17 @@ internal sealed class GeoMapView : GMapControl
     protected override void OnMouseMove(MouseEventArgs e)
     {
         var at = e.GetPosition(this);
+        if (_selection.IsActive)
+        {
+            if (e.LeftButton == MouseButtonState.Pressed)
+            {
+                _selection.Move(at);
+                Redraw();
+            }
+
+            return;
+        }
+
         if (_pressed is { } pressed && e.LeftButton == MouseButtonState.Pressed)
         {
             if (!_panning && (Math.Abs(at.X - pressed.X) > DragThreshold || Math.Abs(at.Y - pressed.Y) > DragThreshold))
@@ -380,9 +586,10 @@ internal sealed class GeoMapView : GMapControl
 
             if (_panning)
             {
+                StopFly();
                 SetViewport(_viewport.Pan(at.X - _panFrom.X, at.Y - _panFrom.Y));
                 _panFrom = at;
-                UserMoved?.Invoke(this, EventArgs.Empty);
+                MovedByUser();
             }
 
             return;
@@ -394,7 +601,23 @@ internal sealed class GeoMapView : GMapControl
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         var at = e.GetPosition(this);
-        if (e.ChangedButton == MouseButton.Left)
+        if (e.ChangedButton == MouseButton.Left && _selection.IsActive)
+        {
+            var area = _selection.End(at);
+            ReleaseMouseCapture();
+            Redraw();
+            if (area is { } rect)
+            {
+                AreaSelected?.Invoke(this, new MapSelectionEventArgs(ItemsIn(rect)));
+            }
+            else
+            {
+                CtrlClick?.Invoke(this, new MapPointEventArgs(at));
+            }
+
+            e.Handled = true;
+        }
+        else if (e.ChangedButton == MouseButton.Left)
         {
             var clicked = _pressed is not null && !_panning;
             (_pressed, _panning) = (null, false);
@@ -416,9 +639,10 @@ internal sealed class GeoMapView : GMapControl
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
-        // Mất chuột giữa chừng (hộp thoại bật lên): thôi kéo, không coi lần nhả sau là một cú bấm
+        // Mất chuột giữa chừng (hộp thoại bật lên): thôi kéo / chọn vùng, không coi lần nhả sau là một cú bấm
         _pressed = null;
         _panning = false;
+        CancelSelection();
     }
 
     protected override void OnMouseLeave(MouseEventArgs e)
@@ -430,7 +654,7 @@ internal sealed class GeoMapView : GMapControl
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
         var steps = e.Delta / WheelNotch;
-        ZoomByUser(steps != 0 ? steps : Math.Sign(e.Delta), e.GetPosition(this));
+        ZoomByUser((steps != 0 ? steps : Math.Sign(e.Delta)) * ZoomStep, e.GetPosition(this));
         e.Handled = true;
     }
 
@@ -484,19 +708,25 @@ internal sealed class GeoMapView : GMapControl
         {
             ItemClick?.Invoke(this, new MapItemEventArgs(key, at));
         }
-        else if (_spread is not null)
+        else
         {
-            // Bấm ra ngoài: thu cụm đang xoè lại
-            _spread = null;
-            ResetLayout();
+            // Bấm chỗ trống: thôi vòng đỏ, thu cụm đang xoè lại
+            ClearFocus();
+            if (_spread is not null)
+            {
+                _spread = null;
+                ResetLayout();
+            }
         }
     }
 
-    private void ZoomByUser(int steps, Point? anchor)
+    /// <summary>Phóng theo lưới nửa mức (<see cref="ZoomStep"/>) quanh <paramref name="anchor"/> (null = giữa khung).</summary>
+    private void ZoomByUser(double delta, Point? anchor)
     {
-        var zoom = Math.Round(_viewport.Zoom);
-        var target = Math.Clamp(zoom + steps, MinZoomLevel, MaxGeoZoom);
-        if (target == zoom)
+        StopFly();
+        var zoom = Math.Round(_viewport.Zoom / ZoomStep) * ZoomStep;
+        var target = Math.Clamp(zoom + delta, MinZoomLevel, MaxGeoZoom);
+        if (Math.Abs(target - _viewport.Zoom) < 1e-9)
         {
             return;
         }
@@ -505,21 +735,96 @@ internal sealed class GeoMapView : GMapControl
         var zoomed = _viewport.ZoomAt(new DPointF((float)at.X, (float)at.Y), Math.Pow(2, target - _viewport.Zoom));
         _spread = null;
         SetViewport(Viewport.Geo(zoomed.Center, target, ViewSize));
-        UserMoved?.Invoke(this, EventArgs.Empty);
+        MovedByUser();
     }
 
     private void PanByKey(int x, int y)
     {
+        StopFly();
         SetViewport(_viewport.Pan(x * ActualWidth * KeyPanFraction, y * ActualHeight * KeyPanFraction));
+        MovedByUser();
+    }
+
+    private void MovedByUser()
+    {
+        SetLocation(GeoLocationState.Manual);
         UserMoved?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SetLocation(GeoLocationState state)
+    {
+        if (_location != state)
+        {
+            _location = state;
+            LocationStateChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private Viewport DefaultViewport() => Viewport.Geo(_home.Latitude, _home.Longitude, _home.Zoom, ViewSize);
 
-    /// <summary>Zoom nguyên 2 … zoom tối đa; tâm trong vùng Việt Nam nới thêm tâm mặc định của bản đồ (bản đồ đặt ở nơi khác vẫn xem được).</summary>
+    /// <summary>Mục (của bố cục chưa gom cụm) có tâm trong vùng chọn — mục trong cụm vẫn được tính.</summary>
+    private IReadOnlyList<SceneKey> ItemsIn(Rect area)
+    {
+        return MapSelection.ItemsIn(BaseLayout, area);
+    }
+
+    private void CancelSelection()
+    {
+        if (_selection.IsActive)
+        {
+            _selection.Cancel();
+            Redraw();
+        }
+    }
+
+    private void StopFly() => _fly = null;
+
+    private void DrawFocus(DrawingContext context)
+    {
+        if (FocusCenter is { } center)
+        {
+            FocusRing.Draw(context, center, FocusRingSize, Stopwatch.GetElapsedTime(_focusSince));
+        }
+    }
+
+    // Một bộ hẹn giờ khung hình (CompositionTarget.Rendering, như AnimateTo của VMSPro) cho cả chuyến bay lẫn nhịp nháy vòng đỏ
+    private void UpdateAnimation()
+    {
+        var needed = _fly is not null || IsFocusPulsing;
+        if (needed == _animating)
+        {
+            return;
+        }
+
+        _animating = needed;
+        if (needed)
+        {
+            CompositionTarget.Rendering += OnAnimationFrame;
+        }
+        else
+        {
+            CompositionTarget.Rendering -= OnAnimationFrame;
+        }
+    }
+
+    private void OnAnimationFrame(object? sender, EventArgs e)
+    {
+        if (_fly is { } fly)
+        {
+            AdvanceFly(FlyDuration <= TimeSpan.Zero ? 1 : Stopwatch.GetElapsedTime(fly.Started) / FlyDuration);
+        }
+        else if (_focus is not null)
+        {
+            Redraw();
+        }
+
+        UpdateAnimation();
+    }
+
+    /// <summary>Zoom 2 … zoom tối đa (lẻ được); tâm trong vùng Việt Nam nới thêm tâm mặc định của bản đồ (bản đồ đặt ở nơi khác vẫn xem được).</summary>
     internal Viewport Constrain(Viewport viewport)
     {
-        var zoom = Math.Clamp(Math.Round(viewport.Zoom), MinZoomLevel, MaxGeoZoom);
+        var zoom = Math.Clamp(viewport.Zoom, MinZoomLevel, MaxGeoZoom);
         var center = viewport.Center;
         var home = WebMercator.ToVec(_home.Latitude, _home.Longitude);
         var northWest = WebMercator.ToVec(BoundsNorth, BoundsWest);
@@ -532,12 +837,19 @@ internal sealed class GeoMapView : GMapControl
     }
 
     /// <summary>
-    /// Khung nhìn bộ vẽ trùng điểm ảnh với GMap: GMap lấy tâm theo điểm ảnh nguyên ở mức zoom (<c>FromLatLngToPixel</c>), lệch nửa khung theo số nguyên
-    /// (<c>RenderOffset = Width / 2 − tâm</c>).
+    /// Khung nhìn bộ vẽ trùng điểm ảnh với GMap: GMap lấy tâm theo điểm ảnh nguyên ở mức zoom nguyên phần dưới (<c>FromLatLngToPixel</c>), lệch nửa khung theo
+    /// số nguyên (<c>RenderOffset = Width / 2 − tâm</c>); zoom lẻ thì phóng thêm 2^lẻ quanh giữa khung (<c>MapScaleTransform</c>, <see cref="ScaleModes.ScaleUp"/>).
     /// </summary>
     internal static Viewport PixelAligned(Viewport viewport)
     {
-        var zoom = (int)Math.Round(viewport.Zoom);
+        var fraction = viewport.Zoom % 1;
+        var whole = PixelAligned(viewport, (int)(viewport.Zoom - fraction));
+        // Phóng quanh giữa khung giữ nguyên điểm ở giữa ⇒ cùng tâm, zoom lẻ
+        return fraction == 0 ? whole : Viewport.Geo(whole.Center, viewport.Zoom, viewport.View);
+    }
+
+    private static Viewport PixelAligned(Viewport viewport, int zoom)
+    {
         var (latitude, longitude) = WebMercator.ToLatLon(viewport.Center);
         var pixel = MercatorProjection.Instance.FromLatLngToPixel(latitude, longitude, zoom);
         var size = Viewport.TileSize * Math.Pow(2, zoom);
@@ -559,10 +871,10 @@ internal sealed class GeoMapView : GMapControl
         _viewport = viewport;
         _render = PixelAligned(viewport);
         var (latitude, longitude) = WebMercator.ToLatLon(viewport.Center);
-        var zoom = (int)Math.Round(viewport.Zoom);
-        if ((int)Math.Round(Zoom) != zoom)
+        // Cùng một số double với bộ vẽ ⇒ GMap tách phần nguyên / lẻ y như PixelAligned
+        if (Zoom != viewport.Zoom)
         {
-            Zoom = zoom;
+            Zoom = viewport.Zoom;
         }
 
         Position = new PointLatLng(latitude, longitude);
@@ -727,6 +1039,9 @@ internal sealed class GeoMapView : GMapControl
         GMaps.Instance.MemoryCache.Clear();
         return ((PureImageCache)disk).DeleteOlderThan(DateTime.Now.AddDays(1), null);
     }
+
+    /// <summary>Chuyến bay tới mục: từ khung hiện tại tới tâm / zoom đích, bắt đầu lúc <paramref name="Started"/> (Stopwatch).</summary>
+    private sealed record Fly(MapVec FromCenter, double FromZoom, MapVec ToCenter, double ToZoom, SceneKey Key, long Started);
 
     private static T Frozen<T>(T freezable)
         where T : Freezable

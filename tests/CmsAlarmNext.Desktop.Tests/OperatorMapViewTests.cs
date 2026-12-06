@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using CmsAlarmNext.Client.Sdk.Contracts;
 using CmsAlarmNext.Client.Sdk.Fake;
 using CmsAlarmNext.Desktop.Presentation;
+using CmsAlarmNext.Desktop.Presentation.Operator;
 using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 using CmsAlarmNext.Desktop.Views.Operator;
 using CmsAlarmNext.MapView;
@@ -106,6 +107,62 @@ public class OperatorMapViewTests
             Assert.Equal(SampleMaps.Overview, vm.Current?.Id);
             Layout(view);
             Assert.Equal(Visibility.Visible, view.MapHost.Visibility);
+        });
+    }
+
+    [Fact]
+    public void Floating_layout_follows_vmspro_breadcrumb_buttons_zoom_label_hint_and_selection()
+    {
+        AppThread.Run(() =>
+        {
+            var preferences = new MemoryPreferences();
+            using var vm = new OperatorMapViewModel(new SampleMapApi(TimeProvider.System, TimeSpan.Zero), preferences, AppThread.Localizer, TimeProvider.System,
+                NullLogger<OperatorMapViewModel>.Instance);
+            AppThread.Wait(vm.RefreshAsync(CancellationToken.None));
+            var view = new OperatorMapView { DataContext = vm };
+            Layout(view);
+
+            // GIS: gợi ý thao tác hiện khi mở, mức phóng "Zoom: 6", nút vị trí sẽ "vừa mọi mục"
+            vm.Open(SampleMaps.Nationwide);
+            Layout(view);
+            Assert.Equal(Visibility.Visible, view.NavHint.Visibility);
+            Assert.Equal(1, view.NavHint.Opacity, 3);   // hiện ngay, chưa mờ
+            Assert.Equal(Visibility.Visible, view.LocationButton.Visibility);
+            Assert.Equal(Visibility.Collapsed, view.StretchButton.Visibility);
+            Assert.Equal(DisplayFormat.Format(AppThread.Localizer, "Map_ZoomLevel", "6"), view.ZoomText.Text);
+            Assert.Equal(AppThread.Localizer["Map_LocationFit"], view.LocationButton.ToolTip);
+            view.Geo.ZoomIn();
+            Assert.Equal(DisplayFormat.Format(AppThread.Localizer, "Map_ZoomLevel", "6.5"), view.ZoomText.Text);
+            view.Geo.FitToView();
+            view.Geo.ToggleLocation();
+            Assert.Equal(AppThread.Localizer["Map_LocationHome"], view.LocationButton.ToolTip);
+
+            // Ctrl + kéo chọn vùng cả khung: ô kết quả hiện, bấm dòng ⇒ bay tới (vòng đỏ)
+            vm.ShowSelection(Maps.MapSelection.ItemsIn(view.Geo.BaseLayout, new Rect(0, 0, view.Geo.ActualWidth, view.Geo.ActualHeight)));
+            Layout(view);
+            Assert.Equal(Visibility.Visible, view.SelectionPanel.Visibility);
+            Save(view, "vmc1-gis-selection");
+            vm.GoToItemCommand.Execute(vm.SelectedItems[0]);
+            Layout(view);
+            Assert.Equal(vm.SelectedItems[0].Key, view.Geo.FocusedItem);
+            vm.CloseSelectionCommand.Execute(null);
+            Save(view, "vmc1-gis-focus");
+
+            // Mặt bằng con: đường dẫn có bản đồ cha bấm được; nút kéo giãn nhớ theo máy; mức phóng theo phần trăm
+            vm.Open(SampleMaps.Store1);
+            AppThread.Until(() => !view.IsDecoding && vm.ImageStatus == MapImageStatus.Ready && view.BackgroundImage is not null);
+            Layout(view);
+            Assert.True(vm.Breadcrumb.Count >= 2);
+            Assert.Equal(vm.Breadcrumb.Count, view.Crumbs.Items.Count);
+            Assert.Equal(Visibility.Visible, view.StretchButton.Visibility);
+            Assert.Equal(Visibility.Collapsed, view.NavHint.Visibility);
+            Assert.Equal("100%", view.ZoomText.Text);
+            Save(view, "vmc1-floor");
+            vm.FloorStretch = true;
+            Layout(view);
+            Assert.True(view.Canvas.Stretch);
+            Assert.True(preferences.Current.MapFloorStretch);
+            Save(view, "vmc1-floor-stretch");
         });
     }
 
@@ -341,6 +398,9 @@ internal static class AppThread
             {
                 // Bộ đệm ô GIS của test: thư mục tạm (không đụng bộ đệm của app trên máy)
                 Maps.GeoMapView.CacheFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cms-alarm-next-tests", "MapCache");
+                // Bay tới mục: nhảy thẳng (test bước bay tự đặt thời gian riêng cho control của nó)
+                Maps.GeoMapView.DefaultFlyDuration = TimeSpan.Zero;
+                Maps.FloorMapView.DefaultFlyDuration = TimeSpan.Zero;
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = Wpf.Ui.Appearance.ApplicationTheme.Dark });
                 app.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());

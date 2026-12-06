@@ -488,4 +488,14 @@
   <data name="Login_DemoHint" xml:space="preserve"><value>Demo: nhập tài khoản và mật khẩu bất kỳ.</value></data>
   <data name="Login_DemoBanner" xml:space="preserve"><value>CHẾ ĐỘ DEMO — Dữ liệu mô phỏng, không dùng để giám sát thực tế.</value></data>
   <data name="Login_ShellHint" xml:space="preserve"><value>Đăng nhập để tải dữ liệu</value></data>
+  <data name="Map_CameraCount" xml:space="preserve"><value>{0} camera</value></data>
+  <data name="Map_SelectionTitle" xml:space="preserve"><value>{0} mục trong vùng chọn</value></data>
+  <data name="Map_SelectionNone" xml:space="preserve"><value>Không có mục nào trong vùng đã chọn.</value></data>
+  <data name="Map_LocationHome" xml:space="preserve"><value>Về khung mặc định của bản đồ</value></data>
+  <data name="Map_LocationFit" xml:space="preserve"><value>Vừa khung mọi mục</value></data>
+  <data name="Map_Stretch" xml:space="preserve"><value>Kéo giãn ảnh đầy khung</value></data>
+  <data name="Map_ZoomLevel" xml:space="preserve"><value>Zoom: {0}</value></data>
+  <data name="Map_NavHint" xml:space="preserve"><value>Kéo để dời · Lăn để phóng · Ctrl + kéo: chọn vùng · Ctrl + bấm: chép toạ độ</value></data>
+  <data name="Map_Unplaced" xml:space="preserve"><value>Bản đồ con chưa đặt</value></data>
+  <data name="Map_UnplacedTip" xml:space="preserve"><value>Bấm đúp để mở</value></data>
 </root>

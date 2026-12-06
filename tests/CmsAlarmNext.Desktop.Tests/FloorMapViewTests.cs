@@ -92,6 +92,90 @@ public sealed class FloorMapViewTests
     });
 
     [Fact]
+    public void Wheel_step_is_fifteen_percent_and_jumping_slides_then_rings_the_item() => WithView((view, window) =>
+    {
+        var door = Input(1, 0.1, 0.2, SceneState.Normal, "Cửa chính");
+        var store = Input(2, 0.8, 0.8, SceneState.Normal, "Kho");
+        view.Open(Scene(door, store), null);
+        Sta.DoEvents();
+        var fit = view.Viewport.Scale;
+
+        // VMC-1: một nấc = 15 % (như VMSPro)
+        view.ZoomIn();
+        Assert.Equal(fit * FloorMapView.WheelFactor, view.Viewport.Scale, 9);
+        view.FitToView();
+
+        view.FlyDuration = TimeSpan.FromSeconds(1);
+        Assert.True(view.CenterOn(door.Key));
+        Assert.True(view.IsFlying);
+        var start = view.Viewport.Center;
+        view.AdvanceFly(0.5);
+        var half = view.Viewport.Center;
+        view.AdvanceFly(1);
+        var end = view.Viewport.Center;
+        Assert.False(view.IsFlying);
+        Assert.Equal(start.X + ((end.X - start.X) * 0.5), half.X, 6);   // ease-in-out: nửa thời gian = nửa quãng
+        Assert.Equal(door.Key, view.FocusedItem);
+        var ring = view.FocusCenter!.Value;
+        var at = view.SceneLayout.Find(door.Key)!.Center;
+        Assert.Equal(at.X, ring.X, 3);
+
+        // Vòng đỏ vẽ trên cùng (đang nháy: tới 1,6 lần đường kính)
+        view.Settle();
+        Sta.DoEvents();
+        var pixels = Pixels.Render(view, 400, 300);
+        Assert.True(pixels.Count(new Int32Rect((int)ring.X - 40, (int)ring.Y - 40, 80, 80), Red, 40) > 20);
+
+        // Bấm chỗ trống thôi vòng; đổi bản đồ cũng thôi
+        view.ClearFocus();
+        Assert.Null(view.FocusedItem);
+        view.FlyDuration = TimeSpan.Zero;
+        view.CenterOn(store.Key);
+        Assert.Equal(store.Key, view.FocusedItem);
+        view.Open(Scene(door, store), null);
+        Assert.Null(view.FocusedItem);
+    });
+
+    [Fact]
+    public void Stretch_fills_the_whole_view_and_items_stay_on_the_image() => WithView((view, window) =>
+    {
+        var corner = Input(1, 1, 1, SceneState.Normal, "Góc");
+        view.Open(Scene(corner), Background(Colors.SteelBlue));
+        Sta.DoEvents();
+        // 800×600 trong 400×300 vừa khít; dùng khung khác tỉ lệ để thấy khác biệt
+        window.Width = 500;
+        Sta.DoEvents();
+        Assert.True(view.Viewport.ImageBounds.Width < view.ActualWidth - 1);
+
+        view.Stretch = true;
+        Sta.DoEvents();
+        var bounds = view.Viewport.ImageBounds;
+        Assert.Equal(view.ActualWidth, bounds.Width, 1);
+        Assert.Equal(view.ActualHeight, bounds.Height, 1);
+        var at = view.SceneLayout.Find(corner.Key)!.Center;
+        Assert.Equal(bounds.Right, at.X, 1);   // mục ở góc ảnh vẫn ở góc ảnh đã giãn
+        Assert.Equal(bounds.Bottom, at.Y, 1);
+
+        view.Stretch = false;
+        Assert.True(view.Viewport.ImageBounds.Width < view.ActualWidth - 1);
+    });
+
+    [Fact]
+    public void Ctrl_drag_selection_reports_the_items_inside_the_box() => WithView((view, window) =>
+    {
+        var door = Input(1, 0.1, 0.2, SceneState.Normal, "Cửa chính");
+        var store = Input(2, 0.8, 0.8, SceneState.Normal, "Kho");
+        view.Open(Scene(door, store), null);
+        Sta.DoEvents();
+        var at = view.SceneLayout.Find(door.Key)!.Center;
+
+        var inside = MapSelection.ItemsIn(view.SceneLayout, new Rect(at.X - 10, at.Y - 10, 20, 20));
+
+        Assert.Equal([door.Key], inside);
+        Assert.Equal(2, MapSelection.ItemsIn(view.SceneLayout, new Rect(0, 0, 400, 300)).Count);
+    });
+
+    [Fact]
     public void Harness_draws_every_state_like_the_server_ui() => WithView((view, window) =>
     {
         // Ảnh so với Server UI (MapView PainterTests / harness map07): cùng bộ vẽ, khác mặt vẽ

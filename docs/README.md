@@ -17,6 +17,7 @@ Tài khoản Claude mới / người mới: đọc theo thứ tự **1 → 1b �
 | — | `Ke-hoach-client-truc-ban.md` | Client WPF trực ban: tư vấn giao diện, cách client lấy dữ liệu qua Server, chia giai đoạn C1–C3, phiếu TB-01…13 — duyệt 2026-12-05 |
 | — | `Ke-hoach-ban-do.md` | Bản đồ mặt bằng trên Server UI: lõi, CSDL, bộ vẽ `MapView`, trang xem / sửa, báo động trên bản đồ (MAP-01…06) — duyệt 2026-11-25 |
 | — | `Ke-hoach-ban-do-gis.md` | Bản đồ đợt 2: hoàn thiện mặt bằng (MAP-06, client TB-09 / TB-10) + bản đồ GIS nền ViewPro Map Server (GIS-01…05), đối chiếu bản đồ VMSPro.Client, nền GIS GMap.NET — duyệt 2026-12-05 |
+| — | `Ke-hoach-ban-do-client-vmspro.md` | Bản đồ client WPF theo VMSPro.Client: bố cục nút nổi, thao tác, nền Google / OSM / Map Server, tải trước / offline, lưu khung, Ctrl + kéo chọn vùng — duyệt 2026-12-06 |
 | — | `adr/` | Quyết định kiến trúc đã chốt |
 | — | `tasks/` | Phiếu việc (mẫu: `tasks/README.md`) |
 | — | `reviews/` | Review Claude ↔ Codex (quy trình: `reviews/README.md`) |

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -19,21 +20,28 @@ internal sealed class MapItemEventArgs(SceneKey key, Point location) : EventArgs
 }
 
 /// <summary>
-/// Control xem mặt bằng của client WPF (TB-09): ảnh nền + cảnh vẽ bằng bộ vẽ dùng chung (<see cref="MapPainter"/> qua <see cref="WpfMapCanvas"/>), lăn để phóng,
-/// kéo để dời, bấm / bấm đúp / chuột phải trên mục. Chỉ xem — không sửa, chưa có GIS (GIS-05).
+/// Control xem mặt bằng của client WPF (TB-09): ảnh nền + cảnh vẽ bằng bộ vẽ dùng chung (<see cref="MapPainter"/> qua <see cref="WpfMapCanvas"/>), lăn để phóng
+/// (15 % một nấc, như VMSPro — VMC-1), kéo để dời, bấm / bấm đúp / chuột phải trên mục, Ctrl + kéo chọn vùng, nhảy tới mục = trượt mượt + vòng đỏ,
+/// kéo giãn ảnh đầy khung (<see cref="Stretch"/>). Chỉ xem — không sửa.
 /// <para>
 /// Nhấp nháy hai lớp: cảnh được ghi sẵn hai bản (pha sáng, pha tối) vào hai lớp; mỗi nhịp chỉ đổi lớp hiện, không ghi lại. Đang kéo / lăn thì biến đổi bản ghi cũ,
-/// dừng tay một lúc mới ghi lại theo khung nhìn mới (như "settle" của Server UI).
+/// dừng tay một lúc mới ghi lại theo khung nhìn mới (như "settle" của Server UI). Vòng đỏ và khung chọn vẽ ở lớp trên cùng, vẽ lại mỗi khung hình khi đang nháy.
 /// </para>
 /// </summary>
 internal sealed class FloorMapView : FrameworkElement
 {
     internal const int BlinkMilliseconds = 500;
     internal const int SettleMilliseconds = 150;
+
+    /// <summary>Một nấc lăn / một lần bấm ± (như <c>ZoomFactor</c> của VMSPro).</summary>
+    internal const double WheelFactor = 1.15;
+
     private const double DragThreshold = 4;
     private const int WheelNotch = 120;
-    private const double WheelFactor = 1.2;
     private const double KeyPanFraction = 0.1;
+
+    /// <summary>Thời gian trượt tới mục mặc định cho control mới (bộ test đặt 0 = nhảy thẳng).</summary>
+    internal static TimeSpan DefaultFlyDuration { get; set; } = TimeSpan.FromMilliseconds(1000);
 
     private static readonly SolidColorBrush EmptyBrush = Frozen(new SolidColorBrush(Color.FromRgb(
         MapStyle.EmptyBackground.R, MapStyle.EmptyBackground.G, MapStyle.EmptyBackground.B)));
@@ -42,6 +50,8 @@ internal sealed class FloorMapView : FrameworkElement
     private readonly DrawingVisual _backgroundLayer = new();
     private readonly DrawingVisual _onLayer = new();
     private readonly DrawingVisual _offLayer = new();
+    private readonly DrawingVisual _overlayLayer = new();
+    private readonly MapSelection _selection = new();
     private readonly DispatcherTimer _blinkTimer;
     private readonly DispatcherTimer _settleTimer;
     private readonly WpfMapCache _cache = new();
@@ -57,10 +67,15 @@ internal sealed class FloorMapView : FrameworkElement
     private Point _panFrom;
     private bool _panning;
     private SceneKey? _hover;
+    private bool _stretch;
+    private Fly? _fly;
+    private SceneKey? _focus;
+    private long _focusSince;
+    private bool _animating;
 
     public FloorMapView()
     {
-        _layers = new VisualCollection(this) { _backgroundLayer, _offLayer, _onLayer };
+        _layers = new VisualCollection(this) { _backgroundLayer, _offLayer, _onLayer, _overlayLayer };
         RenderOptions.SetBitmapScalingMode(_backgroundLayer, BitmapScalingMode.HighQuality);
         _viewport = Viewport.Fit(_scene.ImageSize, new DSizeF(1, 1));
         _blinkTimer = new DispatcherTimer(DispatcherPriority.Render, Dispatcher) { Interval = TimeSpan.FromMilliseconds(BlinkMilliseconds) };
@@ -87,7 +102,38 @@ internal sealed class FloorMapView : FrameworkElement
     /// <summary>Mục dưới con trỏ đổi; <see cref="HoveredItem"/> null = không có.</summary>
     public event EventHandler? HoverChanged;
 
+    /// <summary>Ctrl + kéo xong một vùng: các mục có tâm trong vùng.</summary>
+    public event EventHandler<MapSelectionEventArgs>? AreaSelected;
+
     public SceneKey? HoveredItem => _hover;
+
+    /// <summary>Kéo giãn ảnh nền đầy khung (không giữ tỉ lệ ảnh; mục vẫn đúng chỗ trên ảnh). false = vừa khung giữ tỉ lệ.</summary>
+    public bool Stretch
+    {
+        get => _stretch;
+        set
+        {
+            if (_stretch != value)
+            {
+                _stretch = value;
+                StopFly();
+                SetViewport(Viewport.Fit(ImageFor(ViewSize), ViewSize), moving: false, force: true);
+            }
+        }
+    }
+
+    /// <summary>Thời gian trượt tới mục (≤ 0 = nhảy thẳng).</summary>
+    internal TimeSpan FlyDuration { get; set; } = DefaultFlyDuration;
+
+    /// <summary>Mục đang có vòng đỏ (vừa nhảy tới); null = không có.</summary>
+    public SceneKey? FocusedItem => _focus;
+
+    public bool IsFlying => _fly is not null;
+
+    /// <summary>Tâm vòng đỏ (DIP); null = không có hoặc mục không còn trên bản đồ.</summary>
+    internal Point? FocusCenter => _focus is { } focus && SceneLayout.Find(focus) is { } item ? new Point(item.Center.X, item.Center.Y) : null;
+
+    internal bool IsFocusPulsing => _focus is not null && Stopwatch.GetElapsedTime(_focusSince) < GeoMapView.FocusPulse * GeoMapView.FocusPulseCount;
 
     public Viewport Viewport => _viewport;
 
@@ -129,8 +175,11 @@ internal sealed class FloorMapView : FrameworkElement
         ArgumentNullException.ThrowIfNull(scene);
         _scene = scene;
         _background = background;
+        StopFly();
+        _focus = null;
+        _selection.Cancel();
         SetHover(null);
-        SetViewport(Viewport.Fit(scene.ImageSize, ViewSize), moving: false, force: true);
+        SetViewport(Viewport.Fit(ImageFor(ViewSize), ViewSize), moving: false, force: true);
     }
 
     /// <summary>Thay cảnh (trạng thái, mục) của bản đồ đang mở, giữ khung nhìn. Ảnh đổi kích thước thì về vừa khung.</summary>
@@ -162,9 +211,15 @@ internal sealed class FloorMapView : FrameworkElement
 
     public void ZoomOut() => ZoomByUser(1 / WheelFactor, null);
 
-    public void FitToView() => SetViewport(_viewport.FitToView(), moving: false);
+    public void FitToView()
+    {
+        StopFly();
+        SetViewport(_viewport.FitToView(), moving: false);
+    }
 
-    /// <summary>Đưa một mục vào giữa khung (nhảy theo báo động). false = mục không có trên bản đồ đang mở.</summary>
+    /// <summary>
+    /// Trượt mượt tới một mục (ít nhất vừa khung) rồi đánh dấu vòng đỏ — nhảy theo báo động, tìm mục, chọn vùng (như VMSPro: 1 s). false = mục không có trên bản đồ đang mở.
+    /// </summary>
     public bool CenterOn(SceneKey key)
     {
         if (SceneLayout.Find(key) is not { } item)
@@ -173,8 +228,55 @@ internal sealed class FloorMapView : FrameworkElement
         }
 
         var target = item.HasFence ? _viewport.ToMap(item.Center) : item.Item.Position;
-        SetViewport(_viewport.CenterOn(target, _viewport.FitScale), moving: false);
+        var to = _viewport.CenterOn(target, _viewport.FitScale);
+        StopFly();
+        ClearFocus();
+        _fly = new Fly(_viewport.Center, _viewport.Scale, to.Center, to.Scale, key, Stopwatch.GetTimestamp());
+        if (FlyDuration <= TimeSpan.Zero)
+        {
+            AdvanceFly(1);
+        }
+        else
+        {
+            UpdateAnimation();
+        }
+
         return true;
+    }
+
+    /// <summary>Thôi vòng đỏ (bấm chỗ trống).</summary>
+    public void ClearFocus()
+    {
+        if (_focus is not null)
+        {
+            _focus = null;
+            DrawOverlay();
+        }
+    }
+
+    /// <summary>Đưa chuyến trượt tới tiến độ <paramref name="progress"/> (0…1, ease-in-out cubic). Tới 1 thì bật vòng đỏ. Bộ hẹn giờ khung hình gọi; test gọi trực tiếp.</summary>
+    internal void AdvanceFly(double progress)
+    {
+        if (_fly is not { } fly)
+        {
+            return;
+        }
+
+        var eased = MapEasing.InOutCubic(progress);
+        var center = new MapVec(fly.FromCenter.X + ((fly.ToCenter.X - fly.FromCenter.X) * eased), fly.FromCenter.Y + ((fly.ToCenter.Y - fly.FromCenter.Y) * eased));
+        var scale = fly.FromScale + ((fly.ToScale - fly.FromScale) * eased);
+        if (progress < 1)
+        {
+            SetViewport(_viewport.ZoomTo(scale).CenterOn(center), moving: true);
+            return;
+        }
+
+        _fly = null;
+        SetViewport(_viewport.ZoomTo(fly.ToScale).CenterOn(fly.ToCenter), moving: false);
+        _focus = fly.Key;
+        _focusSince = Stopwatch.GetTimestamp();
+        UpdateAnimation();
+        DrawOverlay();
     }
 
     /// <summary>Một nhịp nháy (bộ hẹn giờ gọi; test gọi trực tiếp): chỉ đổi lớp hiện.</summary>
@@ -207,7 +309,9 @@ internal sealed class FloorMapView : FrameworkElement
         base.OnRenderSizeChanged(sizeInfo);
         if (sizeInfo.NewSize is { Width: > 0, Height: > 0 })
         {
-            SetViewport(_recorded is null ? Viewport.Fit(_scene.ImageSize, ViewSize) : _viewport.Resize(ViewSize), moving: _recorded is not null, force: _recorded is null);
+            // Kéo giãn: tỉ lệ ảnh theo khung ⇒ đổi cỡ thì vừa khung lại
+            var refit = _recorded is null || _stretch;
+            SetViewport(refit ? Viewport.Fit(ImageFor(ViewSize), ViewSize) : _viewport.Resize(ViewSize), moving: !refit, force: refit);
         }
     }
 
@@ -235,6 +339,16 @@ internal sealed class FloorMapView : FrameworkElement
             return;
         }
 
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            // Ctrl + kéo = chọn vùng
+            _pressed = null;
+            _selection.Begin(at);
+            CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+
         (_pressed, _panFrom, _panning) = (at, at, false);
         CaptureMouse();
         e.Handled = true;
@@ -244,6 +358,17 @@ internal sealed class FloorMapView : FrameworkElement
     {
         base.OnMouseMove(e);
         var at = e.GetPosition(this);
+        if (_selection.IsActive)
+        {
+            if (e.LeftButton == MouseButtonState.Pressed)
+            {
+                _selection.Move(at);
+                DrawOverlay();
+            }
+
+            return;
+        }
+
         if (_pressed is { } pressed && e.LeftButton == MouseButtonState.Pressed)
         {
             if (!_panning && (Math.Abs(at.X - pressed.X) > DragThreshold || Math.Abs(at.Y - pressed.Y) > DragThreshold))
@@ -254,6 +379,7 @@ internal sealed class FloorMapView : FrameworkElement
 
             if (_panning)
             {
+                StopFly();
                 SetViewport(_viewport.Pan(at.X - _panFrom.X, at.Y - _panFrom.Y), moving: true);
                 _panFrom = at;
                 UserMoved?.Invoke(this, EventArgs.Empty);
@@ -269,12 +395,31 @@ internal sealed class FloorMapView : FrameworkElement
     {
         base.OnMouseLeftButtonUp(e);
         var at = e.GetPosition(this);
+        if (_selection.IsActive)
+        {
+            var area = _selection.End(at);
+            ReleaseMouseCapture();
+            DrawOverlay();
+            if (area is { } rect)
+            {
+                AreaSelected?.Invoke(this, new MapSelectionEventArgs(MapSelection.ItemsIn(SceneLayout, rect)));
+            }
+
+            e.Handled = true;
+            return;
+        }
+
         var clicked = _pressed is not null && !_panning;
         (_pressed, _panning) = (null, false);
         ReleaseMouseCapture();
         if (clicked && ItemAt(at) is { } key)
         {
             ItemClick?.Invoke(this, new MapItemEventArgs(key, at));
+        }
+        else if (clicked)
+        {
+            // Bấm chỗ trống: thôi vòng đỏ
+            ClearFocus();
         }
 
         e.Handled = true;
@@ -288,6 +433,19 @@ internal sealed class FloorMapView : FrameworkElement
         {
             ItemContext?.Invoke(this, new MapItemEventArgs(key, at));
             e.Handled = true;
+        }
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        // Mất chuột giữa chừng (hộp thoại bật lên): thôi kéo / chọn vùng
+        _pressed = null;
+        _panning = false;
+        if (_selection.IsActive)
+        {
+            _selection.Cancel();
+            DrawOverlay();
         }
     }
 
@@ -344,6 +502,7 @@ internal sealed class FloorMapView : FrameworkElement
 
     private void ZoomByUser(double factor, Point? anchor)
     {
+        StopFly();
         var at = anchor ?? new Point(ActualWidth / 2, ActualHeight / 2);
         SetViewport(_viewport.ZoomAt(new DPointF((float)at.X, (float)at.Y), factor), moving: true);
         UserMoved?.Invoke(this, EventArgs.Empty);
@@ -351,6 +510,7 @@ internal sealed class FloorMapView : FrameworkElement
 
     private void PanByKey(int x, int y)
     {
+        StopFly();
         SetViewport(_viewport.Pan(x * ActualWidth * KeyPanFraction, y * ActualHeight * KeyPanFraction), moving: true);
         UserMoved?.Invoke(this, EventArgs.Empty);
     }
@@ -378,7 +538,59 @@ internal sealed class FloorMapView : FrameworkElement
             Record();
         }
 
+        DrawOverlay();
         ViewportChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Kích thước ảnh cho khung nhìn: ảnh thật, hoặc (kéo giãn) cùng chiều rộng với tỉ lệ của khung.</summary>
+    private System.Drawing.SizeF ImageFor(DSizeF view) =>
+        _stretch ? new System.Drawing.SizeF(_scene.ImageSize.Width, _scene.ImageSize.Width * view.Height / view.Width) : _scene.ImageSize;
+
+    /// <summary>Lớp trên cùng: vòng đỏ + khung chọn vùng (nhẹ — vẽ lại mỗi lần khung nhìn đổi / mỗi khung hình khi nháy).</summary>
+    private void DrawOverlay()
+    {
+        using var context = _overlayLayer.RenderOpen();
+        if (FocusCenter is { } center)
+        {
+            FocusRing.Draw(context, center, GeoMapView.FocusRingSize, Stopwatch.GetElapsedTime(_focusSince));
+        }
+
+        _selection.Draw(context);
+    }
+
+    private void StopFly() => _fly = null;
+
+    private void UpdateAnimation()
+    {
+        var needed = _fly is not null || IsFocusPulsing;
+        if (needed == _animating)
+        {
+            return;
+        }
+
+        _animating = needed;
+        if (needed)
+        {
+            CompositionTarget.Rendering += OnAnimationFrame;
+        }
+        else
+        {
+            CompositionTarget.Rendering -= OnAnimationFrame;
+        }
+    }
+
+    private void OnAnimationFrame(object? sender, EventArgs e)
+    {
+        if (_fly is { } fly)
+        {
+            AdvanceFly(FlyDuration <= TimeSpan.Zero ? 1 : Math.Min(1, Stopwatch.GetElapsedTime(fly.Started) / FlyDuration));
+        }
+        else
+        {
+            DrawOverlay();
+        }
+
+        UpdateAnimation();
     }
 
     private void DrawBackground()
@@ -462,6 +674,8 @@ internal sealed class FloorMapView : FrameworkElement
             HoverChanged?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    private sealed record Fly(MapVec FromCenter, double FromScale, MapVec ToCenter, double ToScale, SceneKey Key, long Started);
 
     private static SolidColorBrush Frozen(SolidColorBrush brush)
     {

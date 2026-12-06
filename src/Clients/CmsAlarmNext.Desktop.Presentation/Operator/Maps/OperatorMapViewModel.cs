@@ -88,7 +88,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     public ObservableCollection<MapNodeViewModel> Nodes { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMap), nameof(IsGeo), nameof(IsFloor), nameof(PathText), nameof(CanGoUp))]
+    [NotifyPropertyChangedFor(nameof(HasMap), nameof(IsGeo), nameof(IsFloor), nameof(PathText), nameof(CanGoUp), nameof(Breadcrumb))]
     public partial MapDto? Current { get; private set; }
 
     public bool HasMap => Current is not null;
@@ -102,8 +102,59 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
 
     public bool CanGoUp => Current is { } map && _tree.Path(map.Id).Count > 1;
 
+    /// <summary>Đường dẫn từ gốc tới bản đồ đang xem — mỗi bản đồ cha bấm được (VMC-1, như VMSPro).</summary>
+    public IReadOnlyList<MapCrumb> Breadcrumb => Current is { } map && _tree.Path(map.Id) is { } path
+        ? [.. path.Select((m, i) => new MapCrumb(m.Id, m.Name, i == path.Count - 1))]
+        : [];
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnplacedChildren), nameof(HasUnplacedChildren), nameof(CameraCount), nameof(HasCameras), nameof(CameraText))]
     public partial MapScene Scene { get; private set; } = MapScene.Empty;
+
+    /// <summary>Bản đồ con của bản đồ đang xem chưa được đặt lên nó (không có mục liên kết) — vẫn mở được từ ô góc dưới (VMC-1).</summary>
+    public IReadOnlyList<MapDto> UnplacedChildren
+    {
+        get
+        {
+            if (Current is not { } map)
+            {
+                return [];
+            }
+
+            var placed = Scene.Items.Where(i => i.Key.Kind == SceneItemKind.Link).Select(i => i.Key.Id).ToHashSet();
+            return [.. _tree.Children(map.Id).Where(c => !placed.Contains(c.Id))];
+        }
+    }
+
+    public bool HasUnplacedChildren => UnplacedChildren.Count > 0;
+
+    /// <summary>Số camera trên bản đồ đang xem (huy hiệu cột nút).</summary>
+    public int CameraCount => Scene.Items.Count(i => i.Key.Kind == SceneItemKind.Camera);
+
+    public bool HasCameras => CameraCount > 0;
+
+    public string CameraText => DisplayFormat.Format(_localizer, "Map_CameraCount", CameraCount);
+
+    /// <summary>Kết quả Ctrl + kéo chọn vùng (VMC-1); rỗng = ẩn ô kết quả.</summary>
+    public ObservableCollection<MapItemRow> SelectedItems { get; } = [];
+
+    public bool HasSelection => SelectedItems.Count > 0;
+
+    public string SelectionTitle => DisplayFormat.Format(_localizer, "Map_SelectionTitle", SelectedItems.Count);
+
+    /// <summary>Mặt bằng: kéo giãn ảnh đầy khung thay vì vừa khung giữ tỉ lệ (nhớ theo máy).</summary>
+    public bool FloorStretch
+    {
+        get => _preferences.Current.MapFloorStretch;
+        set
+        {
+            if (value != FloorStretch)
+            {
+                _preferences.Update(p => p with { MapFloorStretch = value });
+                OnPropertyChanged();
+            }
+        }
+    }
 
     /// <summary>Nguồn nền GIS Server trả; null = Server chưa cấu hình (bản đồ GIS vẫn hiện điểm, không có nền).</summary>
     [ObservableProperty]
@@ -319,6 +370,55 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         return true;
     }
 
+    /// <summary>Ctrl + kéo chọn vùng xong: liệt kê mục trong vùng (theo thứ tự tên). Vùng trống ⇒ báo, không mở ô.</summary>
+    public void ShowSelection(IEnumerable<SceneKey> keys)
+    {
+        var wanted = keys.ToHashSet();
+        var rows = Scene.Items
+            .Where(i => wanted.Contains(i.Key))
+            .Select(i => new MapItemRow(i.Key, i.Label.Text))
+            .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        SelectedItems.Clear();
+        foreach (var row in rows)
+        {
+            SelectedItems.Add(row);
+        }
+
+        Notice = rows.Count == 0 ? _localizer["Map_SelectionNone"] : null;
+        OnSelectionChanged();
+    }
+
+    /// <summary>Bấm một dòng kết quả chọn vùng: bay tới mục đó.</summary>
+    [RelayCommand]
+    private void GoToItem(MapItemRow? row)
+    {
+        if (row is not null)
+        {
+            CenterRequested?.Invoke(this, row.Key);
+        }
+    }
+
+    [RelayCommand]
+    private void CloseSelection()
+    {
+        if (SelectedItems.Count > 0)
+        {
+            SelectedItems.Clear();
+            OnSelectionChanged();
+        }
+    }
+
+    /// <summary>Bấm một bản đồ trên đường dẫn / ô bản đồ con chưa đặt.</summary>
+    [RelayCommand]
+    private void OpenMap(Guid mapId) => Open(mapId, remember: true);
+
+    private void OnSelectionChanged()
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectionTitle));
+    }
+
     [RelayCommand]
     private void GoUp()
     {
@@ -470,6 +570,9 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(PathText));
         OnPropertyChanged(nameof(CanGoUp));
+        OnPropertyChanged(nameof(Breadcrumb));
+        OnPropertyChanged(nameof(UnplacedChildren));
+        OnPropertyChanged(nameof(HasUnplacedChildren));
     }
 
     private void ApplyLive(MapLiveDto live)
@@ -548,6 +651,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
 
             _decodedSize = SizeF.Empty;
             Notice = null;
+            CloseSelection();
             Current = map;
             if (_nodes.TryGetValue(map.Id, out var selected))
             {

@@ -33,6 +33,9 @@ public sealed record ClientPreferences
 
     /// <summary>Địa chỉ Map Server riêng của máy này; null = địa chỉ Server trả (GIS-05b).</summary>
     public string? MapServerUrl { get; init; }
+
+    /// <summary>Mặt bằng: kéo giãn ảnh đầy khung (VMC-1); mặc định vừa khung giữ tỉ lệ.</summary>
+    public bool MapFloorStretch { get; init; }
 }
 
 /// <summary>Đọc / ghi tuỳ chọn máy trạm. Lỗi ghi không làm hỏng app (chỉ báo qua callback).</summary>
