@@ -3141,6 +3141,11 @@ Version {0}
   <data name="Map_PropLabelHidden" xml:space="preserve"><value>Hide label</value></data>
   <data name="Map_PropResetLabel" xml:space="preserve"><value>Reset label position</value></data>
   <data name="Map_PropFenceWidth" xml:space="preserve"><value>Fence width</value></data>
+  <data name="MapIssue_CameraViewNotAllowed" xml:space="preserve"><value>Only cameras can have a view direction</value></data>
+  <data name="MapIssue_CameraViewInvalid" xml:space="preserve"><value>Direction must be 0–359°, view angle 10–180°</value></data>
+  <data name="Map_PropCameraView" xml:space="preserve"><value>Show view direction (camera)</value></data>
+  <data name="Map_PropDirection" xml:space="preserve"><value>Direction (°)</value></data>
+  <data name="Map_PropViewAngle" xml:space="preserve"><value>View angle (°)</value></data>
   <data name="Map_DrawFence" xml:space="preserve"><value>Draw fence</value></data>
   <data name="Map_RemoveFence" xml:space="preserve"><value>Remove fence</value></data>
   <data name="Map_PropAlign" xml:space="preserve"><value>Align (2+ icons) / distribute (3+)</value></data>

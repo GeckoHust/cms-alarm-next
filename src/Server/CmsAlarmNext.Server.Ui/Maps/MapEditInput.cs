@@ -29,6 +29,9 @@ internal sealed class MapEditInput(MapCanvas canvas, MapEditor editor)
         DragItems,
         DragLabel,
         DragVertex,
+
+        /// <summary>Kéo tay cầm xoay của camera (MAP-07).</summary>
+        Rotate,
         Band,
         Pan,
     }
@@ -46,7 +49,7 @@ internal sealed class MapEditInput(MapCanvas canvas, MapEditor editor)
         var viewport = canvas.Viewport;
         var draft = editor.DraftFence.Select(viewport.ToScreen).ToImmutableArray();
         var tool = draft.IsEmpty && Band is null ? null : new ToolOverlay(draft, editor.IsDrawingFence ? Cursor : null, Band);
-        return new PaintOptions(blinkOn, editor.Selection, editor.SelectedFence, tool);
+        return new PaintOptions(blinkOn, editor.Selection, editor.SelectedFence, tool, editor.SelectedCone);
     }
 
     public void MouseDown(MouseEventArgs e)
@@ -110,6 +113,9 @@ internal sealed class MapEditInput(MapCanvas canvas, MapEditor editor)
             case HitKind.Vertex:
                 Start(Pending.DragVertex, e.Location, hit);
                 break;
+            case HitKind.Rotate:
+                Start(Pending.Rotate, e.Location, hit);
+                break;
             case HitKind.Label:
                 editor.Select(hit.Key, toggle: ctrl);
                 // Bản đồ GIS: nhãn không có độ lệch (luật GIS) ⇒ kéo nhãn là kéo cả mục
@@ -165,6 +171,16 @@ internal sealed class MapEditInput(MapCanvas canvas, MapEditor editor)
 
                 editor.DragTo(canvas.Viewport.ToMap(e.Location) - canvas.Viewport.ToMap(_down));
                 break;
+            case Pending.Rotate:
+                if ((first && !editor.BeginRotate(_hit.Key)) || canvas.SceneLayout.Find(_hit.Key) is not { } camera)
+                {
+                    _pending = Pending.None;
+                    return;
+                }
+
+                // Làm tròn 1°, giữ Shift ⇒ bước 15°
+                editor.RotateTo(ConeGeometry.Rotation(camera.Center, e.Location, (Control.ModifierKeys & Keys.Shift) != 0));
+                break;
         }
     }
 
@@ -179,7 +195,7 @@ internal sealed class MapEditInput(MapCanvas canvas, MapEditor editor)
         _pending = Pending.None;
         switch (pending)
         {
-            case Pending.DragItems or Pending.DragLabel or Pending.DragVertex when moved:
+            case Pending.DragItems or Pending.DragLabel or Pending.DragVertex or Pending.Rotate when moved:
                 editor.EndDrag();
                 break;
             case Pending.Band when moved && Band is { } band:
@@ -198,7 +214,7 @@ internal sealed class MapEditInput(MapCanvas canvas, MapEditor editor)
     /// <summary>Mất chuột giữa chừng (hộp thoại bật lên): bỏ thao tác đang kéo, không coi là thả.</summary>
     public void CaptureLost()
     {
-        if (_pending is Pending.DragItems or Pending.DragLabel or Pending.DragVertex && _moved)
+        if (_pending is Pending.DragItems or Pending.DragLabel or Pending.DragVertex or Pending.Rotate && _moved)
         {
             editor.CancelDrag();
         }
@@ -273,7 +289,7 @@ internal sealed class MapEditInput(MapCanvas canvas, MapEditor editor)
         return editor.PlaceGrid(keys, center, MapEditBridge.GridStep(canvas.Viewport, canvas.DeviceDpi / 96.0));
     }
 
-    private MapHit Test(PointF point) => HitTester.Test(canvas.SceneLayout, point, editor.SelectedFence);
+    private MapHit Test(PointF point) => HitTester.Test(canvas.SceneLayout, point, editor.SelectedFence, editor.SelectedCone);
 
     private void Start(Pending pending, Point at, MapHit hit)
     {

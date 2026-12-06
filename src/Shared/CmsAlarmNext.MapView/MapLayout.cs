@@ -24,6 +24,46 @@ public sealed record ItemLayout(
     SceneItem Item, PointF Center, RectangleF Icon, RectangleF? Label, bool LabelFaded, PointF[] Fence, float FenceWidth, RectangleF Bounds)
 {
     public bool HasFence => Fence.Length > 0;
+
+    /// <summary>Bán kính nón góc nhìn (px màn hình); 0 = không có nón.</summary>
+    public float ConeRadius { get; init; }
+
+    /// <summary>Đầu nón (chỗ tay cầm xoay); null = không có nón.</summary>
+    public PointF? ConeTip => Item.Cone is { } cone && ConeRadius > 0 ? ConeGeometry.Tip(Center, ConeRadius, cone.Direction) : null;
+}
+
+/// <summary>Hình học nón góc nhìn: hướng 0 = lên, chiều kim đồng hồ (trục Y màn hình đi xuống).</summary>
+public static class ConeGeometry
+{
+    /// <summary>Điểm cách tâm <paramref name="radius"/> theo hướng.</summary>
+    public static PointF Tip(PointF center, float radius, int direction)
+    {
+        var radians = direction * Math.PI / 180;
+        return new PointF(center.X + (float)(radius * Math.Sin(radians)), center.Y - (float)(radius * Math.Cos(radians)));
+    }
+
+    /// <summary>Hướng từ tâm tới điểm (độ, 0–359 chưa làm tròn); điểm trùng tâm ⇒ 0.</summary>
+    public static double DirectionTo(PointF center, PointF point)
+    {
+        var (dx, dy) = (point.X - center.X, point.Y - center.Y);
+        if (dx == 0 && dy == 0)
+        {
+            return 0;
+        }
+
+        var degrees = Math.Atan2(dx, -dy) * 180 / Math.PI;
+        return degrees < 0 ? degrees + 360 : degrees;
+    }
+
+    /// <summary>Góc bắt đầu cho <see cref="IMapCanvas.FillPie"/> (0 = hướng phải, chiều kim đồng hồ).</summary>
+    public static float StartAngle(SceneCone cone) => cone.Direction - 90 - (cone.ViewAngle / 2f);
+
+    /// <summary>Hướng xoay khi kéo: làm tròn 1°, <paramref name="snap"/> (Shift) ⇒ bước 15°.</summary>
+    public static int Rotation(PointF center, PointF point, bool snap)
+    {
+        var degrees = DirectionTo(center, point);
+        return SceneCone.Normalize(snap ? Math.Round(degrees / 15) * 15 : degrees);
+    }
 }
 
 /// <summary>
@@ -101,7 +141,17 @@ public sealed class MapLayout
         var iconLabel = LabelSize(item.Label, text, options) is { } labelSize ? IconLabel(icon, labelSize, item.Label.Offset, viewport) : (RectangleF?)null;
         // Dấu, số đếm, vòng chọn nằm trong phần nới
         var pad = (side * 0.35f) + (6 * scale);
-        return new ItemLayout(item, center, icon, iconLabel, item.Label.Hidden, [], 0, Union(RectangleF.Inflate(icon, pad, pad), iconLabel));
+        var iconBounds = Union(RectangleF.Inflate(icon, pad, pad), iconLabel);
+        if (item.Cone is null || item.Key.Kind != SceneItemKind.Camera)
+        {
+            return new ItemLayout(item, center, icon, iconLabel, item.Label.Hidden, [], 0, iconBounds);
+        }
+
+        // Nón: cả hình tròn + tay cầm xoay ở đầu nón (vẽ lại khi nháy không để vệt)
+        var radius = side * MapLimits.ConeRadiusRatio;
+        var reach = radius + (8 * scale);
+        var cone = new RectangleF(center.X - reach, center.Y - reach, 2 * reach, 2 * reach);
+        return new ItemLayout(item, center, icon, iconLabel, item.Label.Hidden, [], 0, RectangleF.Union(iconBounds, cone)) { ConeRadius = radius };
     }
 
     private static SizeF? LabelSize(SceneLabel label, ITextMeasurer text, LayoutOptions options)

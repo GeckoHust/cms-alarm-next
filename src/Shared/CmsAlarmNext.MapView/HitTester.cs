@@ -11,6 +11,9 @@ public enum HitKind
     /// <summary>Đỉnh của hàng rào đang chọn.</summary>
     Vertex,
     Fence,
+
+    /// <summary>Tay cầm xoay ở đầu nón của camera đang chọn (MAP-07).</summary>
+    Rotate,
 }
 
 /// <param name="Index">Đỉnh (<see cref="HitKind.Vertex"/>) hoặc đoạn (<see cref="HitKind.Fence"/>); còn lại −1.</param>
@@ -21,18 +24,27 @@ public readonly record struct MapHit(HitKind Kind, SceneKey Key, int Index)
     public bool IsHit => Kind != HitKind.None;
 }
 
-/// <summary>Bấm trúng gì: nhãn, rồi biểu tượng, rồi đỉnh của hàng rào đang chọn, rồi đường hàng rào; cùng loại thì thứ nằm trên được trước.</summary>
+/// <summary>
+/// Bấm trúng gì: tay cầm xoay của camera đang chọn, rồi nhãn, rồi biểu tượng, rồi đỉnh của hàng rào đang chọn, rồi đường hàng rào; cùng loại thì thứ nằm trên được
+/// trước. Nón góc nhìn không nhận bấm.
+/// </summary>
 public static class HitTester
 {
     private const float VertexRadius = 7;
     private const float LineTolerance = 5;
 
     /// <param name="selectedFence">Hàng rào đang chọn để sửa đỉnh; null = không bắt đỉnh.</param>
-    public static MapHit Test(MapLayout layout, PointF point, SceneKey? selectedFence = null)
+    /// <param name="selectedCone">Camera đang chọn để xoay; null = không bắt tay cầm xoay.</param>
+    public static MapHit Test(MapLayout layout, PointF point, SceneKey? selectedFence = null, SceneKey? selectedCone = null)
     {
         ArgumentNullException.ThrowIfNull(layout);
         var items = layout.Items;
         var scale = (float)layout.Options.DpiScale;
+        if (selectedCone is { } rotating && layout.Find(rotating)?.ConeTip is { } tip && FenceGeometry.Distance(tip, point) <= VertexRadius * scale)
+        {
+            return new MapHit(HitKind.Rotate, rotating, -1);
+        }
+
         for (var i = items.Count - 1; i >= 0; i--)
         {
             if (items[i].Label is { } label && label.Contains(point))

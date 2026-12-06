@@ -43,6 +43,9 @@ internal sealed class MapEditPanel : Panel
     private readonly Button _drawFenceButton = UiGrid.Button();
     private readonly Button _removeFenceButton = UiGrid.Button();
     private readonly IntBox _fenceWidthBox = UiGrid.Number(MapLimits.MinFenceWidth, MapLimits.MaxFenceWidth, 80);
+    private readonly CheckBox _coneBox = UiGrid.Check();
+    private readonly IntBox _directionBox = UiGrid.Number(0, 359, 80);
+    private readonly IntBox _viewAngleBox = UiGrid.Number(MapLimits.MinViewAngle, MapLimits.MaxViewAngle, 80);
     private readonly TextBox _latLonBox = UiGrid.Input(200);
     private readonly Label _latLonLabel;
     private readonly Label _alignLabel = UiGrid.Label();
@@ -124,6 +127,11 @@ internal sealed class MapEditPanel : Panel
         AddWide(props, _resetLabelButton);
         AddRow(props, "Map_PropFenceWidth", _fenceWidthBox);
         AddWide(props, Flow(_drawFenceButton, _removeFenceButton));
+        // Hướng camera (MAP-07): chỉ camera; kéo tay cầm ở đầu nón trên bản đồ cũng đổi hướng
+        _coneBox.Margin = new Padding(0, 8, 0, 4);
+        AddWide(props, _coneBox);
+        AddRow(props, "Map_PropDirection", _directionBox);
+        AddRow(props, "Map_PropViewAngle", _viewAngleBox);
         _alignLabel.Margin = new Padding(0, 10, 0, 2);
         AddWide(props, _alignLabel);
         var align = new FlowLayoutPanel { AutoSize = true, WrapContents = true, MaximumSize = new Size(280, 0), BackColor = UiTheme.CardBackground, Margin = Padding.Empty };
@@ -165,6 +173,9 @@ internal sealed class MapEditPanel : Panel
         _fontBox.SelectedIndexChanged += (_, _) => Apply(e => _fontBox.SelectedIndex >= 0 && e.SetLabelFontSize(FontSizes[_fontBox.SelectedIndex]));
         _labelHiddenBox.CheckedChanged += (_, _) => Apply(e => e.SetLabelHidden(_labelHiddenBox.Checked));
         _fenceWidthBox.ValueChanged += (_, _) => Apply(e => _fenceWidthBox.IsTextAccepted && e.SetFenceWidth((int)_fenceWidthBox.Value));
+        _coneBox.CheckedChanged += (_, _) => Apply(e => e.SetCone(_coneBox.Checked));
+        _directionBox.ValueChanged += (_, _) => Apply(e => _directionBox.IsTextAccepted && e.SetConeDirection((int)_directionBox.Value));
+        _viewAngleBox.ValueChanged += (_, _) => Apply(e => _viewAngleBox.IsTextAccepted && e.SetConeViewAngle((int)_viewAngleBox.Value));
         _latLonBox.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter)
@@ -238,6 +249,12 @@ internal sealed class MapEditPanel : Panel
 
     internal Button DrawFenceButton => _drawFenceButton;
 
+    internal CheckBox ConeBox => _coneBox;
+
+    internal IntBox DirectionBox => _directionBox;
+
+    internal IntBox ViewAngleBox => _viewAngleBox;
+
     internal string SelectionText => _selectionLabel.Text;
 
     internal IReadOnlyList<string> ReviewLines => [.. _reviewList.Items.Cast<object>().Select(i => i.ToString() ?? string.Empty)];
@@ -288,6 +305,7 @@ internal sealed class MapEditPanel : Panel
         _placeButton.Text = UiText.Get("Map_PlaceSelected");
         _labelHiddenBox.Text = UiText.Get("Map_PropLabelHidden");
         _resetLabelButton.Text = UiText.Get("Map_PropResetLabel");
+        _coneBox.Text = UiText.Get("Map_PropCameraView");
         _drawFenceButton.Text = UiText.Get("Map_DrawFence");
         _removeFenceButton.Text = UiText.Get("Map_RemoveFence");
         _alignLabel.Text = UiText.Get("Map_PropAlign");
@@ -513,6 +531,17 @@ internal sealed class MapEditPanel : Panel
             _fenceWidthBox.Enabled = any && fences.Count > 0;
             _removeFenceButton.Enabled = any && fences.Count > 0;
             _drawFenceButton.Enabled = !editor.IsDrawingFence && selected.Count == 1 && selected[0].Key.Kind == SceneItemKind.Input;
+            var cameras = selected.Where(i => i.Key.Kind == SceneItemKind.Camera).ToList();
+            var cones = cameras.Where(i => i.Cone is not null).ToList();
+            _coneBox.Enabled = any && cameras.Count > 0;
+            _directionBox.Enabled = _viewAngleBox.Enabled = any && cones.Count > 0;
+            _coneBox.Checked = cameras.Count > 0 && cones.Count == cameras.Count;
+            if (cones.Count > 0)
+            {
+                _directionBox.Value = cones[0].Cone!.Value.Direction;
+                _viewAngleBox.Value = cones[0].Cone!.Value.ViewAngle;
+            }
+
             var icons = selected.Count(i => i.Fence is null);
             foreach (var (button, mode, _) in _alignButtons)
             {

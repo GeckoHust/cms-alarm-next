@@ -13,9 +13,11 @@ public sealed record ToolOverlay(ImmutableArray<PointF> DraftFence, PointF? Curs
 /// <param name="BlinkOn">Pha nháy của báo động.</param>
 /// <param name="Selection">Mục đang chọn (chỉ khi sửa).</param>
 /// <param name="SelectedFence">Hàng rào hiện đỉnh để sửa.</param>
-public sealed record PaintOptions(bool BlinkOn, IReadOnlySet<SceneKey>? Selection = null, SceneKey? SelectedFence = null, ToolOverlay? Tool = null);
+/// <param name="SelectedCone">Camera hiện tay cầm xoay (MAP-07).</param>
+public sealed record PaintOptions(
+    bool BlinkOn, IReadOnlySet<SceneKey>? Selection = null, SceneKey? SelectedFence = null, ToolOverlay? Tool = null, SceneKey? SelectedCone = null);
 
-/// <summary>Vẽ một bố cục lên mặt vẽ: hàng rào, biểu tượng, nhãn, rồi phần sửa. Ảnh nền do nơi dùng vẽ trước.</summary>
+/// <summary>Vẽ một bố cục lên mặt vẽ: nón góc nhìn, hàng rào, biểu tượng, nhãn, rồi phần sửa. Ảnh nền do nơi dùng vẽ trước.</summary>
 public static class MapPainter
 {
     private const double MinMarkFontSize = 3;
@@ -34,6 +36,11 @@ public static class MapPainter
         ArgumentNullException.ThrowIfNull(options);
         var scale = (float)layout.Options.DpiScale;
         var visible = layout.Items.Where(i => clip.Any(c => i.Bounds.IntersectsWith(c))).ToList();
+        foreach (var item in visible.Where(i => i.ConeRadius > 0))
+        {
+            PaintCone(canvas, item, options, scale);
+        }
+
         foreach (var item in visible.Where(i => i.HasFence))
         {
             PaintFence(canvas, item, options, scale);
@@ -50,6 +57,7 @@ public static class MapPainter
         }
 
         PaintSelectedFence(canvas, layout, options, scale);
+        PaintSelectedCone(canvas, layout, options, scale);
         PaintTool(canvas, options.Tool, scale);
     }
 
@@ -120,6 +128,34 @@ public static class MapPainter
         {
             canvas.DrawEllipse(RectangleF.Inflate(layout.Icon, 3 * scale, 3 * scale), MapStyle.Selection, 2 * scale, false);
         }
+    }
+
+    // Nằm dưới mọi biểu tượng, nửa trong suốt theo màu trạng thái, nháy cùng biểu tượng
+    private static void PaintCone(IMapCanvas canvas, ItemLayout layout, PaintOptions options, float scale)
+    {
+        var cone = layout.Item.Cone!.Value;
+        var color = MapStyle.Phase(MapStyle.Of(layout.Item.State), options.BlinkOn);
+        var r = layout.ConeRadius;
+        var circle = new RectangleF(layout.Center.X - r, layout.Center.Y - r, 2 * r, 2 * r);
+        var start = ConeGeometry.StartAngle(cone);
+        canvas.FillPie(circle, start, cone.ViewAngle, Color.FromArgb(color.A * 70 / 255, color));
+        canvas.DrawArc(circle, start, cone.ViewAngle, Color.FromArgb(color.A * 170 / 255, color), 1.2f * scale);
+        var left = ConeGeometry.Tip(layout.Center, r, cone.Direction - (cone.ViewAngle / 2));
+        var right = ConeGeometry.Tip(layout.Center, r, cone.Direction + (cone.ViewAngle / 2));
+        canvas.DrawLines([left, layout.Center, right], Color.FromArgb(color.A * 170 / 255, color), 1.2f * scale, false);
+    }
+
+    private static void PaintSelectedCone(IMapCanvas canvas, MapLayout layout, PaintOptions options, float scale)
+    {
+        if (options.SelectedCone is not { } key || layout.Find(key) is not { ConeTip: { } tip } cone)
+        {
+            return;
+        }
+
+        canvas.DrawLines([cone.Center, tip], MapStyle.Selection, 1.5f * scale, true);
+        var handle = new RectangleF(tip.X - (5 * scale), tip.Y - (5 * scale), 10 * scale, 10 * scale);
+        canvas.FillEllipse(handle, MapStyle.Selection);
+        canvas.DrawEllipse(handle, MapStyle.Outline, 1.5f * scale, false);
     }
 
     private static void PaintMark(IMapCanvas canvas, RectangleF circle, string mark, Color back)

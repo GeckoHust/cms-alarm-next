@@ -27,9 +27,12 @@ public sealed class MapEditBridgeTests
             new MapLabel(true, 9, new MapOffset(0.1, -0.2)),
             new MapFence([new MapPoint(0.1, 0.1), new MapPoint(0.5, 0.2), new MapPoint(0.9, 0.1)], 7, new MapOffset(-0.05, 0.05)));
         var plain = MapItem.Create(MapObject.Camera(Guid.NewGuid()), new MapPoint(0.5, 0.5));
+        var viewing = plain with { CameraView = new MapCameraView(300, 120) };   // MAP-07
 
         Assert.Equal(full, MapEditBridge.ToCore(MapEditBridge.ToEdit(full)));
         Assert.Equal(plain, MapEditBridge.ToCore(MapEditBridge.ToEdit(plain)));
+        Assert.Equal(viewing, MapEditBridge.ToCore(MapEditBridge.ToEdit(viewing)));
+        Assert.Equal(new SceneCone(300, 120), MapEditBridge.ToEdit(viewing).Cone);
         Assert.Equal(SceneItemKind.Input, MapEditBridge.ToEdit(full).Key.Kind);
     }
 

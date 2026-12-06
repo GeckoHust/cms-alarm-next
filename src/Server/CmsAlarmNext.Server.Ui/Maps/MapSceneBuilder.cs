@@ -104,8 +104,12 @@ internal static class MapSceneBuilder
             IconOf(item, state),
             item.IconSize,
             fence,
-            badge);
+            badge,
+            ToCone(item.CameraView));
     }
+
+    /// <summary>Hướng camera của lõi ⇒ nón góc nhìn của bộ vẽ (MAP-07).</summary>
+    public static SceneCone? ToCone(MapCameraView? view) => view is { } v ? new SceneCone(v.Direction, v.ViewAngle) : null;
 
     private static MapVec ToVec(MapPoint point) => new(point.X, point.Y);
 

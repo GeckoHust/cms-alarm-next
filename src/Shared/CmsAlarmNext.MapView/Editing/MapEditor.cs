@@ -10,6 +10,9 @@ public sealed record EditItem(
 {
     public static EditItem Create(SceneKey key, MapVec position) =>
         new(key, position.Inside(), string.Empty, MapLimits.DefaultIconSize, false, MapLimits.DefaultFontSize, null, null);
+
+    /// <summary>Nón góc nhìn — chỉ camera; null = không có (MAP-07).</summary>
+    public SceneCone? Cone { get; init; }
 }
 
 public enum AlignMode
@@ -53,6 +56,9 @@ public sealed class MapEditor
 
     /// <summary>Hàng rào hiện đỉnh để sửa: đang chọn đúng một mục có hàng rào.</summary>
     public SceneKey? SelectedFence => _selection.Count == 1 && _items.GetValueOrDefault(_selection.First())?.Fence is not null ? _selection.First() : null;
+
+    /// <summary>Camera hiện tay cầm xoay: đang chọn đúng một camera có nón.</summary>
+    public SceneKey? SelectedCone => _selection.Count == 1 && _items.GetValueOrDefault(_selection.First()) is { Cone: not null } item ? item.Key : null;
 
     /// <summary>Có thay đổi chưa lưu. Hoàn tác về đúng bản đã lưu thì hết.</summary>
     public bool IsDirty => !ReferenceEquals(_items, _saved);
@@ -178,6 +184,18 @@ public sealed class MapEditor
     /// <summary>Bỏ hàng rào của các mục đang chọn — biểu tượng hiện lại ở vị trí của mục.</summary>
     public bool RemoveFences() => Update(i => i with { Fence = null });
 
+    /// <summary>Bật / tắt nón góc nhìn cho các camera đang chọn (bật: hướng 0°, góc nhìn mặc định; đã có thì giữ).</summary>
+    public bool SetCone(bool on) => Update(i => i.Key.Kind != SceneItemKind.Camera
+        ? i
+        : i with { Cone = on ? i.Cone ?? new SceneCone(0, MapLimits.DefaultViewAngle) : null });
+
+    /// <summary>Đổi hướng các camera đang chọn có nón.</summary>
+    public bool SetConeDirection(int direction) => Update(i => i.Cone is { } cone ? i with { Cone = cone with { Direction = SceneCone.Normalize(direction) } } : i);
+
+    /// <summary>Đổi góc nhìn các camera đang chọn có nón (kẹp vào giới hạn).</summary>
+    public bool SetConeViewAngle(int angle) =>
+        Update(i => i.Cone is { } cone ? i with { Cone = cone with { ViewAngle = Math.Clamp(angle, MapLimits.MinViewAngle, MapLimits.MaxViewAngle) } } : i);
+
     /// <summary>Dời các mục đang chọn (phím mũi tên); cả nhóm dừng ở mép ảnh.</summary>
     public bool Nudge(MapVec delta) => !IsBusy && _selection.Count > 0 && Commit(Moved(_items, _selection, delta));
 
@@ -245,6 +263,28 @@ public sealed class MapEditor
             var points = before.Fence!.Points;
             return _drag.Before.SetItem(key, before with { Fence = before.Fence with { Points = points.SetItem(vertex, (points[vertex] + delta).Inside()) } });
         });
+
+    /// <summary>Kéo tay cầm xoay của một camera có nón: <see cref="RotateTo"/> nhiều lần → <see cref="EndDrag"/> (một bước hoàn tác).</summary>
+    public bool BeginRotate(SceneKey key)
+    {
+        if (_items.GetValueOrDefault(key)?.Cone is null || !Begin(_ => _drag!.Before))
+        {
+            return false;
+        }
+
+        _drag = _drag! with { Rotate = key };
+        return true;
+    }
+
+    public void RotateTo(int direction)
+    {
+        if (_drag is { Rotate: { } key } drag && drag.Before[key] is { Cone: { } cone } before)
+        {
+            var normalized = SceneCone.Normalize(direction);
+            _items = normalized == cone.Direction ? drag.Before : drag.Before.SetItem(key, before with { Cone = cone with { Direction = normalized } });
+            OnChanged();
+        }
+    }
 
     public void DragTo(MapVec delta)
     {
@@ -492,7 +532,8 @@ public sealed class MapEditor
         return new MapVec(middle.X, middle.Y);
     }
 
-    private sealed record Drag(ImmutableDictionary<SceneKey, EditItem> Before, Func<MapVec, ImmutableDictionary<SceneKey, EditItem>> Apply);
+    /// <param name="Rotate">Camera đang xoay (kéo tay cầm); null = kéo theo độ dời.</param>
+    private sealed record Drag(ImmutableDictionary<SceneKey, EditItem> Before, Func<MapVec, ImmutableDictionary<SceneKey, EditItem>> Apply, SceneKey? Rotate = null);
 
     private sealed record FenceDraft(SceneKey Key, int Width, ImmutableArray<MapVec> Points);
 }

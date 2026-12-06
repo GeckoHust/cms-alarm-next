@@ -29,6 +29,25 @@ public sealed record MapFence(ValueList<MapPoint> Points, int Width, MapOffset? 
     public const int MaxPoints = 200;
 }
 
+/// <summary>Hướng nhìn của camera trên bản đồ (MAP-07): vẽ thành nón góc nhìn.</summary>
+/// <param name="Direction">Độ, theo chiều kim đồng hồ, 0 = hướng lên (phía bắc trên GIS); 0–359.</param>
+/// <param name="ViewAngle">Góc nhìn (độ), 10–180.</param>
+public sealed record MapCameraView(int Direction, int ViewAngle)
+{
+    public const int DefaultViewAngle = 60;
+    public const int MinViewAngle = 10;
+    public const int MaxViewAngle = 180;
+
+    public bool IsValid => Direction is >= 0 and <= 359 && ViewAngle is >= MinViewAngle and <= MaxViewAngle;
+
+    /// <summary>Hướng bất kỳ (kể cả âm / ≥ 360) về 0–359.</summary>
+    public static int NormalizeDirection(double degrees)
+    {
+        var value = (int)Math.Round(degrees) % 360;
+        return value < 0 ? value + 360 : value;
+    }
+}
+
 /// <summary>Một mục trên bản đồ. Mỗi đối tượng tối đa một mục trên một bản đồ; được đặt trên nhiều bản đồ.</summary>
 /// <param name="Position"><b>Tâm</b> biểu tượng (CMS cũ lưu góc trên trái).</param>
 /// <param name="IconKey">Trống = icon mặc định theo loại; xem <see cref="MapIconKeys"/>.</param>
@@ -41,4 +60,7 @@ public sealed record MapItem(MapObject Object, MapPoint Position, string IconKey
     public const int MaxIconSize = 96;
 
     public static MapItem Create(MapObject item, MapPoint position) => new(item, position, string.Empty, DefaultIconSize, MapLabel.Default, null);
+
+    /// <summary>Chỉ camera; null = không vẽ nón góc nhìn (MAP-07).</summary>
+    public MapCameraView? CameraView { get; init; }
 }

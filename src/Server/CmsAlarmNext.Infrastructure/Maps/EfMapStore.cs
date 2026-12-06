@@ -237,7 +237,10 @@ public sealed class EfMapStore : IMapStore
         var fence = e.FencePoints is { } points
             ? new MapFence(points.Chunk(2).Select(p => new MapPoint(p[0], p[1])).ToValueList(), e.FenceWidth!.Value, ToOffset(e.FenceLabelDx, e.FenceLabelDy))
             : null;
-        return new MapItem(target, new MapPoint(e.X, e.Y), icon, e.IconSize, new MapLabel(e.LabelHidden, e.LabelFontSize, ToOffset(e.LabelDx, e.LabelDy)), fence);
+        return new MapItem(target, new MapPoint(e.X, e.Y), icon, e.IconSize, new MapLabel(e.LabelHidden, e.LabelFontSize, ToOffset(e.LabelDx, e.LabelDy)), fence)
+        {
+            CameraView = e.Direction is { } direction && e.ViewAngle is { } angle ? new MapCameraView(direction, angle) : null,
+        };
     }
 
     private static MapItemEntity ToEntity(Guid mapId, MapItem item)
@@ -265,6 +268,8 @@ public sealed class EfMapStore : IMapStore
             FenceWidth = item.Fence?.Width,
             FenceLabelDx = item.Fence?.LabelOffset?.Dx,
             FenceLabelDy = item.Fence?.LabelOffset?.Dy,
+            Direction = (short?)item.CameraView?.Direction,
+            ViewAngle = (short?)item.CameraView?.ViewAngle,
         };
     }
 

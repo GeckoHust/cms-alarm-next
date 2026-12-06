@@ -682,11 +682,42 @@ public sealed class MapCanvasTests
         Assert.Equal(1, clicks);
     });
 
+    [Fact]
+    public void Editing_rotate_handle_turns_the_selected_camera_in_one_undo_step() => Sta.Run(() =>
+    {
+        using var canvas = NewCanvas(400, 200);
+        var camera = new SceneKey(SceneItemKind.Camera, new Guid(7, 0, 0, new byte[8]), 0);
+        var editor = Editing(canvas, Icon(1, 0.25, 0.5, SceneState.Normal) with { Key = camera, Cone = new SceneCone(90, 60) });
+        var item = canvas.SceneLayout.Find(camera)!;
+        var tip = Point.Round(item.ConeTip!.Value);
+        var below = Point.Round(new PointF(item.Center.X, item.Center.Y + item.ConeRadius));
+
+        // Chưa chọn: nón không nhận bấm, kéo từ đầu nón là khung chọn
+        Mouse(canvas, WmLeftDown, tip.X, tip.Y, LeftButton);
+        Mouse(canvas, WmMouseMove, below.X, below.Y, LeftButton);
+        Mouse(canvas, WmLeftUp, below.X, below.Y);
+        Assert.Equal(90, editor.Items[camera].Cone!.Value.Direction);
+        Assert.False(editor.CanUndo);
+
+        editor.SelectOnly(camera);
+        Assert.Equal(camera, canvas.EditInput!.Paint(blinkOn: true).SelectedCone);
+        Mouse(canvas, WmLeftDown, tip.X, tip.Y, LeftButton);
+        Mouse(canvas, WmMouseMove, tip.X, tip.Y + 20, LeftButton);
+        Mouse(canvas, WmMouseMove, below.X, below.Y, LeftButton);
+        Assert.Equal(180, editor.Items[camera].Cone!.Value.Direction);
+        Mouse(canvas, WmLeftUp, below.X, below.Y);
+        Assert.Equal(new MapVec(0.25, 0.5), editor.Items[camera].Position);   // xoay không dời camera
+        Assert.True(editor.Undo());
+        Assert.Equal(90, editor.Items[camera].Cone!.Value.Direction);
+        Assert.False(editor.CanUndo);                                          // cả lần kéo là một bước
+    });
+
     /// <summary>Khung vẽ đang sửa các mục cho sẵn; cảnh vẽ lại theo bản đang sửa như trang làm.</summary>
     private static MapView.Editing.MapEditor Editing(MapCanvas canvas, params SceneItem[] items)
     {
-        var editor = new MapView.Editing.MapEditor(items.Select(i => MapView.Editing.EditItem.Create(i.Key, i.Position)));
-        SceneItem ToScene(MapView.Editing.EditItem e) => new(e.Key, e.Position, new SceneLabel("Mục", e.LabelHidden, e.LabelFontSize, e.LabelOffset), SceneState.Normal, "sensor", e.IconSize, e.Fence);
+        var editor = new MapView.Editing.MapEditor(items.Select(i => MapView.Editing.EditItem.Create(i.Key, i.Position) with { Cone = i.Cone }));
+        SceneItem ToScene(MapView.Editing.EditItem e) =>
+            new(e.Key, e.Position, new SceneLabel("Mục", e.LabelHidden, e.LabelFontSize, e.LabelOffset), SceneState.Normal, "sensor", e.IconSize, e.Fence, Cone: e.Cone);
         canvas.Open(Scene(new SizeF(400, 200), [.. editor.Items.Values.Select(ToScene)]), null);
         editor.Changed += (_, _) => canvas.UpdateScene(Scene(new SizeF(400, 200), [.. editor.Items.Values.Select(ToScene)]));
         canvas.SetEditor(editor);

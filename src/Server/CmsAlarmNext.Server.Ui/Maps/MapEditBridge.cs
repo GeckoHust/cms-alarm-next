@@ -32,7 +32,10 @@ internal static class MapEditBridge
             item.Label.Hidden,
             item.Label.FontSize,
             ToVec(item.Label.Offset),
-            item.Fence is { } f ? new SceneFence([.. f.Points.Select(ToVec)], f.Width, ToVec(f.LabelOffset)) : null);
+            item.Fence is { } f ? new SceneFence([.. f.Points.Select(ToVec)], f.Width, ToVec(f.LabelOffset)) : null)
+        {
+            Cone = MapSceneBuilder.ToCone(item.CameraView),
+        };
     }
 
     public static MapItem ToCore(EditItem item)
@@ -44,7 +47,10 @@ internal static class MapEditBridge
             item.Icon,
             item.IconSize,
             new MapLabel(item.LabelHidden, item.LabelFontSize, ToOffset(item.LabelOffset)),
-            item.Fence is { } f ? new MapFence([.. f.Points.Select(ToPoint)], f.Width, ToOffset(f.LabelOffset)) : null);
+            item.Fence is { } f ? new MapFence([.. f.Points.Select(ToPoint)], f.Width, ToOffset(f.LabelOffset)) : null)
+        {
+            CameraView = item.Cone is { } cone ? new MapCameraView(cone.Direction, cone.ViewAngle) : null,
+        };
     }
 
     public static IEnumerable<EditItem> ToEdit(MapDraft map)

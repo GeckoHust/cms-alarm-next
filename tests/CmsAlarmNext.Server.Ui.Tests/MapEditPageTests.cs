@@ -324,6 +324,40 @@ public sealed class MapEditPageTests : IDisposable
     });
 
     [Fact]
+    public void Camera_view_boxes_apply_to_selected_cameras_only() => WithFloor(page =>
+    {
+        Assert.True(page.EnterEdit());
+        var editor = page.Editor!;
+        var panel = page.EditPanel;
+        var camera = editor.Items.Keys.First(k => k.Kind == SceneItemKind.Camera);
+        var input = editor.Items.Keys.First(k => k.Kind == SceneItemKind.Input);
+
+        editor.SelectOnly(input);
+        Assert.False(panel.ConeBox.Enabled);
+        Assert.False(panel.DirectionBox.Enabled);
+
+        editor.SelectOnly(camera);
+        Assert.True(panel.ConeBox.Enabled);
+        panel.ConeBox.Checked = false;
+        Assert.Null(editor.Items[camera].Cone);
+        Assert.False(panel.DirectionBox.Enabled);
+        panel.ConeBox.Checked = true;
+        Assert.Equal(new SceneCone(0, MapLimits.DefaultViewAngle), editor.Items[camera].Cone);
+        Assert.True(panel.DirectionBox.Enabled && panel.ViewAngleBox.Enabled);
+        panel.DirectionBox.Value = 135;
+        panel.ViewAngleBox.Value = 90;
+        Assert.Equal(new SceneCone(135, 90), editor.Items[camera].Cone);
+        Assert.Contains(page.Canvas.Scene.Items, i => i.Key == camera && i.Cone == new SceneCone(135, 90));   // cảnh vẽ theo bản đang sửa
+
+        // Chọn cả đầu vào: ô hướng áp cho camera, đầu vào không có nón
+        editor.SelectMany([camera, input], add: false);
+        panel.DirectionBox.Value = 10;
+        Assert.Equal(10, editor.Items[camera].Cone!.Value.Direction);
+        Assert.Null(editor.Items[input].Cone);
+        Assert.True(page.CanSave);
+    });
+
+    [Fact]
     public void Fence_can_be_started_only_for_one_input() => WithFloor(page =>
     {
         Assert.True(page.EnterEdit());

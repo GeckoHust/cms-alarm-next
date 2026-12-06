@@ -76,6 +76,12 @@ public enum MapIssue
     /// <summary>Không đổi loại bản đồ (mặt bằng ↔ GIS) sau khi tạo.</summary>
     KindChangeNotAllowed,
 
+    /// <summary>Chỉ camera có hướng nhìn (MAP-07).</summary>
+    CameraViewNotAllowed,
+
+    /// <summary>Hướng ngoài 0–359° hoặc góc nhìn ngoài 10–180°.</summary>
+    CameraViewInvalid,
+
     /// <summary>Địa chỉ Map Server không phải URL http / https hợp lệ (không tài khoản, query, fragment; ≤ 500 ký tự).</summary>
     TileUrlInvalid,
 }

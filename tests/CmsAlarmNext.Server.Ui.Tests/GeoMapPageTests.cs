@@ -363,6 +363,59 @@ public sealed class GeoMapPageTests : IDisposable
         }
     });
 
+    [Theory]
+    [InlineData("vi")]
+    [InlineData("en")]
+    public void Camera_views_show_on_floor_and_geo_maps_and_the_selected_one_gets_a_rotate_handle(string language) => Sta.Run(() =>
+    {
+        // MAP-07, ảnh harness: đặt CMS_UI_PREVIEW_DIR. Dữ liệu mẫu có camera có hướng trên "Tầng 1" và "Toàn quốc"; nền GIS giả (không gọi Map Server)
+        UiText.SetCulture(UiText.FromLanguageCode(language));
+        // Trang là một Form: hiện riêng ngoài màn hình
+        using var page = new MapPage(Context(), _ => Editor, new FakeTileLoader { NotFound = true })
+        {
+            StartPosition = FormStartPosition.Manual, Location = new Point(-20000, -20000), ShowInTaskbar = false, ClientSize = new Size(1200, 760), Notify = _ => { },
+        };
+        var form = page;
+        try
+        {
+            form.Show();
+            page.Localize();
+            foreach (var name in new[] { "Tầng 1", "Toàn quốc" })
+            {
+                page.OpenMap(Id(name));
+                form.PerformLayout();
+                var tag = name == "Tầng 1" ? "floor" : "geo";
+                // Mặt bằng: chờ giải mã ảnh nền (sửa chỉ vào được khi đã có ảnh)
+                var until = DateTime.UtcNow.AddSeconds(15);
+                while (!page.EnterEdit() && DateTime.UtcNow < until)
+                {
+                    Application.DoEvents();
+                    Thread.Sleep(20);
+                }
+
+                Assert.NotNull(page.Editor);
+                page.CancelEdit();
+                Application.DoEvents();
+                Save(form, $"map07-{tag}-{language}");
+
+                Assert.True(page.EnterEdit());
+                var camera = page.Editor!.Items.Values.First(i => i.Cone is not null).Key;
+                page.Editor.SelectOnly(camera);
+                Application.DoEvents();
+                Assert.True(page.Canvas.SceneLayout.Find(camera)!.ConeRadius > 0);   // sửa không gom cụm: nón luôn hiện
+                Assert.Equal(camera, page.Canvas.EditInput!.Paint(blinkOn: true).SelectedCone);
+                Assert.True(page.EditPanel.ConeBox.Checked && page.EditPanel.DirectionBox.Enabled);
+                Save(form, $"map07-{tag}-edit-{language}");
+                page.CancelEdit();
+            }
+        }
+        finally
+        {
+            form.Close();
+            UiText.SetCulture(UiText.Vietnamese);
+        }
+    });
+
     // Đóng thật khi test xong (cửa sổ chính mặc định ẩn xuống khay)
     private sealed class PreviewMainForm(UiServices services) : MainForm(services)
     {

@@ -55,6 +55,7 @@ public sealed class MapStoreTests
         Assert.Equal([(null, icon), ("beam", null), ("relay", null), (null, null), (null, null)], items.Select(i => (i.BuiltinIcon, i.IconId)));
         Assert.Equal([0.1, 0.2, 0.3, 0.4, 1.0, 0.0], items[1].FencePoints!);
         Assert.All(items.Where((_, n) => n != 1), i => Assert.Equal((null, null, null, null), (i.FencePoints, i.FenceWidth, i.FenceLabelDx, i.FenceLabelDy)));
+        Assert.Equal([(null, null), (null, null), (null, null), ((short?)359, (short?)180), (null, null)], items.Select(i => (i.Direction, i.ViewAngle)));   // MAP-07
     }
 
     [Fact]
@@ -139,6 +140,9 @@ public sealed class MapStoreTests
         var latitude = double.Parse(checks["ck_maps_geo"]!.Split("geo_lat BETWEEN -")[1].Split(' ')[0], CultureInfo.InvariantCulture);
         Assert.InRange(latitude - WebMercator.MaxLatitude, 0, 1e-12);
         Assert.Contains("image_id IS NULL", checks["ck_maps_geo"], StringComparison.Ordinal);
+        Assert.Contains($"view_angle BETWEEN {MapCameraView.MinViewAngle} AND {MapCameraView.MaxViewAngle}", checks["ck_map_items_camera_view"], StringComparison.Ordinal);
+        Assert.Contains("direction BETWEEN 0 AND 359", checks["ck_map_items_camera_view"], StringComparison.Ordinal);
+        Assert.Contains($"kind = '{MapCodes.Code(MapObjectKind.Camera)}'", checks["ck_map_items_camera_view"], StringComparison.Ordinal);
 
         var settings = model.FindEntityType(typeof(MapSettingsEntity))!;
         Assert.Equal(MapGeoSettings.MaxUrlLength, settings.FindProperty(nameof(MapSettingsEntity.TileBaseUrl))!.GetMaxLength());
@@ -640,6 +644,65 @@ public sealed class MapStoreIntegrationTests
         Assert.Equal([(store, null, "floor", 0L), (floor, store, "floor", 0L)], rows);
     }
 
+    // ───────────── Hướng camera (MAP-07)
+
+    [Theory]
+    [InlineData("UPDATE map_items SET direction = 360 WHERE kind = 'CAM'")]
+    [InlineData("UPDATE map_items SET direction = -1 WHERE kind = 'CAM'")]
+    [InlineData("UPDATE map_items SET view_angle = 9 WHERE kind = 'CAM'")]
+    [InlineData("UPDATE map_items SET view_angle = 181 WHERE kind = 'CAM'")]
+    [InlineData("UPDATE map_items SET view_angle = NULL WHERE kind = 'CAM'")]                  // một cột NULL
+    [InlineData("UPDATE map_items SET direction = NULL WHERE kind = 'CAM'")]
+    [InlineData("UPDATE map_items SET direction = 0, view_angle = 60 WHERE kind = 'DO'")]     // chỉ camera
+    public async Task Database_refuses_camera_views_outside_the_limits(string sql)
+    {
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var seed = await SeedAsync(options);
+        var maps = await MapsAsync(options);
+        var camera = MapSamples.Item(MapObject.Camera(seed.Camera)) with { CameraView = new MapCameraView(90, 60) };
+        Id(await maps.SaveAsync(null, 0, MapDraft.Create("A") with { Items = [camera, MapSamples.Item(MapObject.Output(seed.Device, 2), 0.2)] },
+            MapImageChange.Keep, Editor, default));
+
+        // Câu lệnh là hằng của test, không phải dữ liệu ngoài
+        Assert.Equal(PostgresErrorCodes.CheckViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(options, sql))).SqlState);
+    }
+
+    [Fact]
+    public async Task Camera_view_is_saved_and_migrating_down_drops_it()
+    {
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var seed = await SeedAsync(options);
+        var maps = await MapsAsync(options);
+        var camera = MapSamples.Item(MapObject.Camera(seed.Camera)) with { CameraView = new MapCameraView(45, 80) };
+        var id = Id(await maps.SaveAsync(null, 0, MapDraft.Create("Tầng 1") with { Items = [camera] }, MapImageChange.Keep, Editor, default));
+        Assert.Equal(new MapCameraView(45, 80), Assert.Single((await StateAsync(options)).Maps[id].Settings.Items).CameraView);
+
+        await using (var db = NewContext(options))
+        {
+            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("20261205161737_GeoMaps");
+        }
+
+        await using (var check = new NpgsqlConnection(options.ConnectionString))
+        {
+            await check.OpenAsync();
+            await using var command = new NpgsqlCommand(
+                "SELECT count(*) FROM information_schema.columns WHERE table_name = 'map_items' AND column_name IN ('direction', 'view_angle')", check);
+            Assert.Equal(0L, await command.ExecuteScalarAsync());
+        }
+
+        // Lên lại: camera còn, không có hướng
+        await new DatabaseMigrator(options).MigrateAsync();
+        Assert.Null(Assert.Single((await StateAsync(options)).Maps[id].Settings.Items).CameraView);
+    }
+
     [Theory]
     [InlineData("kind", "'3d'")]
     [InlineData("kind", "'floor'")]                                          // mặt bằng còn cột geo_*
@@ -831,7 +894,7 @@ internal static class MapSamples
             Item(MapObject.Input(device, 0), 0, 1) with { IconKey = MapIconKeys.CustomKey(icon), IconSize = 12, Label = new MapLabel(true, 24, new MapOffset(0.125, -1)) },
             Item(MapObject.Input(device, 1), 1.0 / 3, 0.1) with { IconKey = "builtin:beam", Fence = Fence },
             Item(MapObject.Output(device, 2)) with { IconKey = "builtin:relay", Label = new MapLabel(false, 5, null) },
-            Item(MapObject.Camera(camera)),
+            Item(MapObject.Camera(camera)) with { CameraView = new MapCameraView(359, MapCameraView.MaxViewAngle) },
             Item(MapObject.Map(map), 1, 0),
         ],
     });

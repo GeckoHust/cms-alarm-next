@@ -3141,6 +3141,11 @@ Phiên bản {0}
   <data name="Map_PropLabelHidden" xml:space="preserve"><value>Ẩn nhãn</value></data>
   <data name="Map_PropResetLabel" xml:space="preserve"><value>Đặt lại vị trí nhãn</value></data>
   <data name="Map_PropFenceWidth" xml:space="preserve"><value>Độ dày hàng rào</value></data>
+  <data name="MapIssue_CameraViewNotAllowed" xml:space="preserve"><value>Chỉ camera có hướng nhìn</value></data>
+  <data name="MapIssue_CameraViewInvalid" xml:space="preserve"><value>Hướng phải từ 0 đến 359°, góc nhìn từ 10 đến 180°</value></data>
+  <data name="Map_PropCameraView" xml:space="preserve"><value>Vẽ hướng nhìn (camera)</value></data>
+  <data name="Map_PropDirection" xml:space="preserve"><value>Hướng (°)</value></data>
+  <data name="Map_PropViewAngle" xml:space="preserve"><value>Góc nhìn (°)</value></data>
   <data name="Map_DrawFence" xml:space="preserve"><value>Vẽ hàng rào</value></data>
   <data name="Map_RemoveFence" xml:space="preserve"><value>Bỏ hàng rào</value></data>
   <data name="Map_PropAlign" xml:space="preserve"><value>Căn (từ 2 biểu tượng) / giãn đều (từ 3)</value></data>

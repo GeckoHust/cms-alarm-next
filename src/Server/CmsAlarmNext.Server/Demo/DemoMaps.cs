@@ -36,7 +36,11 @@ internal static class DemoMaps
             device < usable.Count ? Item(MapObject.Input(usable[device].Id, index), x, y, icon) with { Fence = fence } : null;
         MapItem? Output(int device, int index, double x, double y, string icon) =>
             device < usable.Count ? Item(MapObject.Output(usable[device].Id, index), x, y, icon) : null;
-        MapItem? Camera(string name, double x, double y) => cameraByName.TryGetValue(name, out var id) ? Item(MapObject.Camera(id), x, y) : null;
+        // Hướng camera (MAP-07): độ, chiều kim đồng hồ, 0 = lên; null = không vẽ nón
+        MapItem? Camera(string name, double x, double y, int? direction = null, int angle = MapCameraView.DefaultViewAngle) =>
+            cameraByName.TryGetValue(name, out var id)
+                ? Item(MapObject.Camera(id), x, y) with { CameraView = direction is { } d ? new MapCameraView(d, angle) : null }
+                : null;
         MapItem Link(Guid map, double x, double y) => Item(MapObject.Map(map), x, y) with { IconSize = 36, Label = MapLabel.Default with { FontSize = 9 } };
         MapItem? At(MapItem? item, double latitude, double longitude) =>
             item is null ? null : item with { Position = WebMercator.ToPoint(latitude, longitude) };
@@ -47,9 +51,9 @@ internal static class DemoMaps
             [
                 Link(buildingId, 0.30, 0.42),
                 Link(warehouseId, 0.72, 0.40),
-                Camera("Cổng chính", 0.46, 0.90),
-                Camera("Sân sau", 0.52, 0.12),
-                Camera("Bãi xe", 0.84, 0.78),
+                Camera("Cổng chính", 0.46, 0.90, 0, 70),
+                Camera("Sân sau", 0.52, 0.12, 180),
+                Camera("Bãi xe", 0.84, 0.78, 300, 90),
                 // Hàng rào có luật tích nhấp nháy (DI0), hàng rào chưa có (DI2, nhãn đã dời)
                 Input(0, 0, 0.10, 0.50, "beam", Fence(5, null, (0.06, 0.92), (0.06, 0.30), (0.10, 0.08), (0.30, 0.06))),
                 Input(0, 2, 0.94, 0.50, "beam", Fence(MapFence.DefaultWidth, new MapOffset(-0.07, 0), (0.94, 0.92), (0.94, 0.45), (0.94, 0.08), (0.70, 0.06))),
@@ -66,7 +70,7 @@ internal static class DemoMaps
                 Input(1, 5, 0.80, 0.25, "magnetic"),
                 Output(1, 0, 0.50, 0.50, "siren"),
                 Output(1, 1, 0.54, 0.50, "strobe"),
-                Camera("Trụ sở — tầng 1", 0.15, 0.15),
+                Camera("Trụ sở — tầng 1", 0.15, 0.15, 135),
                 Camera("Trụ sở — tầng 5", 0.85, 0.15),
                 Camera("Camera đã tháo", 0.85, 0.60),
             ]),
@@ -95,7 +99,7 @@ internal static class DemoMaps
                     At(Input(5, 2, 0, 0, "panic"), 21.02455, 105.84125),
                     // TP.HCM
                     At(Input(3, 1, 0, 0, "smoke"), 10.7769, 106.7009),
-                    At(Camera("Cổng chính", 0, 0), 10.7795, 106.6990),
+                    At(Camera("Cổng chính", 0, 0, 45, 80), 10.7795, 106.6990),
                     At(Output(3, 1, 0, 0, "siren"), 10.7740, 106.7040),
                 }.OfType<MapItem>()),
             }),

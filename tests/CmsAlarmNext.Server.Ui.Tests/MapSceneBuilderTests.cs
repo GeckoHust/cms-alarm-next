@@ -92,8 +92,10 @@ public sealed class MapSceneBuilderTests
         var fence = new MapFence([new MapPoint(0.1, 0.2), new MapPoint(0.3, 0.4)], 7, new MapOffset(0.5, -0.5));
         var draft = Map(Guid.NewGuid(), "A",
             Item(MapObject.Input(Device, 0)) with { Position = new MapPoint(0.25, 0.75), IconSize = 48, Label = new MapLabel(true, 12, new MapOffset(0.1, -0.2)), Fence = fence },
-            Item(MapObject.Output(Device, 0))).Settings;
+            Item(MapObject.Output(Device, 0)),
+            Item(MapObject.Camera(Camera)) with { CameraView = new MapCameraView(200, 45) }).Settings;
         var scene = Build(draft);
+        Assert.Equal(new SceneCone(200, 45), scene.Items.Single(i => i.Key.Kind == SceneItemKind.Camera).Cone);   // MAP-07
         Assert.Equal((ImageSize, true), (scene.ImageSize, scene.HasImage));
         var input = scene.Items.Single(i => i.Key.Kind == SceneItemKind.Input);
         Assert.Equal((new MapVec(0.25, 0.75), 48, 0), (input.Position, input.IconSize, input.Badge));
@@ -101,7 +103,7 @@ public sealed class MapSceneBuilderTests
         Assert.Equal([new MapVec(0.1, 0.2), new MapVec(0.3, 0.4)], input.Fence!.Points.AsEnumerable());
         Assert.Equal((7, new MapVec(0.5, -0.5)), (input.Fence.Width, input.Fence.LabelOffset));
         var output = scene.Items.Single(i => i.Key.Kind == SceneItemKind.Output);
-        Assert.Equal((null, null, SceneState.Unknown), (output.Fence, output.Label.Offset, output.State));
+        Assert.Equal((null, null, SceneState.Unknown, (SceneCone?)null), (output.Fence, output.Label.Offset, output.State, output.Cone));
         Assert.False(Build(draft, SizeF.Empty).HasImage);
     }
 

@@ -144,6 +144,12 @@ public sealed class MapItemEntity
     public double? FenceLabelDx { get; set; }
 
     public double? FenceLabelDy { get; set; }
+
+    /// <summary>Hướng camera (độ, 0–359, MAP-07); NULL = không có nón góc nhìn — khi đó <see cref="ViewAngle"/> cũng NULL.</summary>
+    public short? Direction { get; set; }
+
+    /// <summary>Góc nhìn camera (độ, 10–180).</summary>
+    public short? ViewAngle { get; set; }
 }
 
 /// <summary>Bảng <c>map_settings</c> (GIS-02): đúng một dòng <c>id = 1</c> — địa chỉ Map Server mặc định. Chưa có dòng = chưa cấu hình.</summary>
@@ -319,6 +325,10 @@ internal sealed class MapItemEntityConfiguration : IEntityTypeConfiguration<MapI
                 + " AND cardinality(fence_points) BETWEEN 4 AND 400 AND cardinality(fence_points) % 2 = 0"
                 + " AND array_position(fence_points, NULL) IS NULL AND 0 <= ALL (fence_points) AND 1 >= ALL (fence_points))");
             t.HasCheckConstraint("ck_map_items_fence_label", OffsetCheck("fence_label_dx", "fence_label_dy"));
+            // NULL một cột làm BETWEEN ra NULL và CHECK cho qua ⇒ kiểm IS NOT NULL riêng
+            t.HasCheckConstraint("ck_map_items_camera_view",
+                "(direction IS NULL AND view_angle IS NULL)"
+                + " OR (kind = 'CAM' AND direction IS NOT NULL AND view_angle IS NOT NULL AND direction BETWEEN 0 AND 359 AND view_angle BETWEEN 10 AND 180)");
         });
         entity.HasKey(e => e.Id).HasName("pk_map_items");
         entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
@@ -354,6 +364,8 @@ internal sealed class MapItemEntityConfiguration : IEntityTypeConfiguration<MapI
         entity.Property(e => e.FenceWidth).HasColumnName("fence_width");
         entity.Property(e => e.FenceLabelDx).HasColumnName("fence_label_dx");
         entity.Property(e => e.FenceLabelDy).HasColumnName("fence_label_dy");
+        entity.Property(e => e.Direction).HasColumnName("direction");
+        entity.Property(e => e.ViewAngle).HasColumnName("view_angle");
     }
 
     // Hoặc không có cả hai, hoặc có cả hai trong −1…1 (viết rõ IS NOT NULL: một cột NULL làm biểu thức ra NULL và CHECK cho qua)

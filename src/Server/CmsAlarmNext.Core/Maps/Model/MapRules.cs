@@ -70,6 +70,12 @@ public static class MapRules
 
             // GIS: độ lệch nhãn chuẩn hoá theo cả thế giới thì vô nghĩa khi phóng — nhãn luôn ở vị trí mặc định
             Require(!geo || (item.Label.Offset is null && item.Fence?.LabelOffset is null), MapIssue.LabelInvalid, MapField.Items, target);
+            if (item.CameraView is { } view)
+            {
+                Require(target.Kind == MapObjectKind.Camera, MapIssue.CameraViewNotAllowed, MapField.Items, target);
+                Require(view.IsValid, MapIssue.CameraViewInvalid, MapField.Items, target);
+            }
+
             if (item.Fence is not { } fence)
             {
                 continue;

@@ -75,7 +75,7 @@ public sealed class CameraStoreTests
         using var context = new CmsDbContext(DatabaseServiceCollectionExtensions.CreateContextOptions(options, enableRetry: false));
 
         Assert.False(context.Database.HasPendingModelChanges());
-        Assert.EndsWith("_GeoMaps", context.Database.GetMigrations().Last(), StringComparison.Ordinal);
+        Assert.EndsWith("_CameraViews", context.Database.GetMigrations().Last(), StringComparison.Ordinal);
     }
 }
 

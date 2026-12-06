@@ -897,6 +897,10 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("device_id");
 
+                    b.Property<short?>("Direction")
+                        .HasColumnType("smallint")
+                        .HasColumnName("direction");
+
                     b.Property<double?>("FenceLabelDx")
                         .HasColumnType("double precision")
                         .HasColumnName("fence_label_dx");
@@ -951,6 +955,10 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("target_map_id");
 
+                    b.Property<short?>("ViewAngle")
+                        .HasColumnType("smallint")
+                        .HasColumnName("view_angle");
+
                     b.Property<double>("X")
                         .HasColumnType("double precision")
                         .HasColumnName("x");
@@ -982,6 +990,8 @@ namespace CmsAlarmNext.Infrastructure.Migrations
 
                     b.ToTable("map_items", null, t =>
                         {
+                            t.HasCheckConstraint("ck_map_items_camera_view", "(direction IS NULL AND view_angle IS NULL) OR (kind = 'CAM' AND direction IS NOT NULL AND view_angle IS NOT NULL AND direction BETWEEN 0 AND 359 AND view_angle BETWEEN 10 AND 180)");
+
                             t.HasCheckConstraint("ck_map_items_fence", "(fence_points IS NULL AND fence_width IS NULL AND fence_label_dx IS NULL AND fence_label_dy IS NULL) OR (kind = 'DI' AND fence_points IS NOT NULL AND fence_width IS NOT NULL AND fence_width BETWEEN 2 AND 12 AND cardinality(fence_points) BETWEEN 4 AND 400 AND cardinality(fence_points) % 2 = 0 AND array_position(fence_points, NULL) IS NULL AND 0 <= ALL (fence_points) AND 1 >= ALL (fence_points))");
 
                             t.HasCheckConstraint("ck_map_items_fence_label", "(fence_label_dx IS NULL AND fence_label_dy IS NULL) OR (fence_label_dx IS NOT NULL AND fence_label_dy IS NOT NULL AND fence_label_dx BETWEEN -1 AND 1 AND fence_label_dy BETWEEN -1 AND 1)");

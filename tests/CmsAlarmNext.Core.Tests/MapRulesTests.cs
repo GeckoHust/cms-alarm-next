@@ -333,6 +333,30 @@ public sealed class MapRulesTests
         Assert.True(Review(objects, draft) is { Complete: false, NeedsReview: false });
     }
 
+    [Theory]
+    [InlineData(0, 10, true)]
+    [InlineData(359, 180, true)]
+    [InlineData(-1, 60, false)]
+    [InlineData(360, 60, false)]
+    [InlineData(90, 9, false)]
+    [InlineData(90, 181, false)]
+    public void Camera_view_range_is_checked(int direction, int angle, bool valid)
+    {
+        var camera = Item(MapObject.Camera(Guid.NewGuid())) with { CameraView = new MapCameraView(direction, angle) };
+        AssertItem(camera, MapIssue.CameraViewInvalid, valid);
+    }
+
+    [Fact]
+    public void Only_cameras_have_a_view_direction_and_it_defaults_to_none()
+    {
+        Assert.Null(Item(MapObject.Camera(Guid.NewGuid())).CameraView);
+        AssertItem(Item() with { CameraView = new MapCameraView(0, 60) }, MapIssue.CameraViewNotAllowed, valid: false);
+        AssertItem(Item(MapObject.Map(Guid.NewGuid())) with { CameraView = new MapCameraView(0, 60) }, MapIssue.CameraViewNotAllowed, valid: false);
+        var camera = Item(MapObject.Camera(Guid.NewGuid()));
+        Assert.NotEqual(camera, camera with { CameraView = new MapCameraView(0, 60) });   // so sánh bằng tính cả hướng
+        Assert.Equal((359, 1, 0), (MapCameraView.NormalizeDirection(-1), MapCameraView.NormalizeDirection(361), MapCameraView.NormalizeDirection(359.6)));
+    }
+
     private static MapDraft WithImage(MapDraft draft) => draft with { Image = new MapImageInfo(Guid.NewGuid(), MapImageFormat.Png, 10, 10, 40, "x") };
 
     private static MapReview Review(FakeMapObjects objects, MapDraft draft, params MapRow[] maps) => MapWarnings.Review(draft, State(maps),

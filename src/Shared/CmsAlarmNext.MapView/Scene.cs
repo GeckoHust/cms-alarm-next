@@ -57,12 +57,26 @@ public sealed record SceneLabel(string Text, bool Hidden, double FontSize, MapVe
 /// <param name="LabelOffset">Lệch tâm nhãn so với điểm giữa đường; null = mặc định.</param>
 public sealed record SceneFence(ImmutableArray<MapVec> Points, int Width, MapVec? LabelOffset);
 
+/// <summary>Nón góc nhìn của camera (MAP-07).</summary>
+/// <param name="Direction">Độ, chiều kim đồng hồ, 0 = hướng lên (phía bắc trên GIS); 0–359.</param>
+/// <param name="ViewAngle">Góc nhìn (độ), <see cref="MapLimits.MinViewAngle"/>–<see cref="MapLimits.MaxViewAngle"/>.</param>
+public readonly record struct SceneCone(int Direction, int ViewAngle)
+{
+    /// <summary>Hướng bất kỳ về 0–359.</summary>
+    public static int Normalize(double degrees)
+    {
+        var value = (int)Math.Round(degrees) % 360;
+        return value < 0 ? value + 360 : value;
+    }
+}
+
 /// <param name="Position">Tâm biểu tượng.</param>
 /// <param name="Icon">Tên icon có sẵn (<see cref="IconShapes"/>) hoặc khoá icon tự thêm (<see cref="IconShapes.CustomPrefix"/>).</param>
 /// <param name="IconSize">Cạnh biểu tượng (px ở 96 DPI), không đổi khi phóng.</param>
 /// <param name="Badge">Số đếm hiện cạnh biểu tượng (liên kết: số mục bất thường); 0 = không hiện.</param>
+/// <param name="Cone">Nón góc nhìn — chỉ camera; null = không vẽ.</param>
 public sealed record SceneItem(
-    SceneKey Key, MapVec Position, SceneLabel Label, SceneState State, string Icon, int IconSize, SceneFence? Fence = null, int Badge = 0);
+    SceneKey Key, MapVec Position, SceneLabel Label, SceneState State, string Icon, int IconSize, SceneFence? Fence = null, int Badge = 0, SceneCone? Cone = null);
 
 /// <summary>Mọi thứ cần vẽ của một bản đồ (bất biến). Mục sau nằm trên mục trước.</summary>
 public sealed class MapScene
@@ -102,4 +116,10 @@ public static class MapLimits
     public const int MaxFenceWidth = 12;
     public const int DefaultFenceWidth = 4;
     public const int MaxItems = 2000;
+    public const int MinViewAngle = 10;
+    public const int MaxViewAngle = 180;
+    public const int DefaultViewAngle = 60;
+
+    /// <summary>Bán kính nón góc nhìn so với cạnh biểu tượng (px màn hình, không đổi khi phóng).</summary>
+    public const float ConeRadiusRatio = 3.5f;
 }
