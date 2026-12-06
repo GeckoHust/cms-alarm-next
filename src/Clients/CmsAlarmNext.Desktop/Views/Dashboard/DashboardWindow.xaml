@@ -1,0 +1,237 @@
+<ui:FluentWindow x:Class="CmsAlarmNext.Desktop.Views.Dashboard.DashboardWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:dash="clr-namespace:CmsAlarmNext.Desktop.Presentation.Dashboard;assembly=CmsAlarmNext.Desktop.Presentation"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance Type=dash:DashboardViewModel}"
+                 Title="{Binding [Dashboard_Title], Source={StaticResource Loc}}"
+                 Width="1280" Height="760" MinWidth="960" MinHeight="600"
+                 WindowStartupLocation="CenterOwner"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="None"
+                 WindowCornerPreference="Round"
+                 Background="{DynamicResource ApplicationBackgroundBrush}">
+    <!-- Cửa sổ Tổng quan (TQ-01): chỉ xem, không có nút thao tác. Màu luôn kèm chữ / icon. -->
+    <Window.Resources>
+        <!-- Ô số: dải màu trái theo sắc thái, số to, dòng chi tiết -->
+        <DataTemplate x:Key="TileTemplate" DataType="{x:Type dash:DashboardTileViewModel}">
+            <Border Style="{StaticResource PaneBorder}" Margin="0,0,8,0" ClipToBounds="True">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="4" Background="{Binding Tone, Converter={StaticResource StatusBrush}}" />
+                    <StackPanel Margin="12,10,10,10">
+                        <TextBlock Style="{StaticResource PaneTitle}" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip="{Binding Title}" />
+                        <TextBlock Margin="0,4,0,2" FontSize="28" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   Foreground="{Binding Tone, Converter={StaticResource StatusBrush}}" Text="{Binding Value}" />
+                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding Detail}" ToolTip="{Binding Detail}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- Thẻ site: dải màu trái theo mức xấu nhất, huy hiệu mức + ARM, số báo động / sự cố -->
+        <DataTemplate x:Key="SiteCardTemplate" DataType="{x:Type dash:DashboardSiteViewModel}">
+            <Border Width="226" Margin="0,0,8,8" CornerRadius="6" BorderThickness="1" ClipToBounds="True"
+                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="4" Background="{Binding Severity, Converter={StaticResource StatusBrush}}" />
+                    <StackPanel Margin="10,8,10,8">
+                        <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip="{Binding Name}" />
+                        <WrapPanel Margin="0,6,0,0">
+                            <Border Style="{StaticResource BadgeBorder}" Margin="0,0,6,2"
+                                    Background="{Binding Severity, Converter={StaticResource StatusTintBrush}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="{Binding SeverityText}"
+                                           Foreground="{Binding Severity, Converter={StaticResource StatusBrush}}" />
+                            </Border>
+                            <Border Style="{StaticResource BadgeBorder}" Margin="0,0,6,2"
+                                    Background="{Binding Arm, Converter={StaticResource StatusTintBrush}}">
+                                <TextBlock Style="{StaticResource BadgeText}" Text="{Binding ArmText}"
+                                           Foreground="{Binding Arm, Converter={StaticResource StatusBrush}}" />
+                            </Border>
+                            <Border Style="{StaticResource BadgeBorder}" Margin="0,0,6,2" Background="{StaticResource StatusAlarmBrush}"
+                                    ToolTip="{Binding [Incident_Kind_Alarm], Source={StaticResource Loc}}"
+                                    Visibility="{Binding OpenAlarms, Converter={StaticResource VisibleWhen}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="AlertOn24" FontSize="11" Filled="True" Foreground="White" />
+                                    <TextBlock Style="{StaticResource BadgeText}" Margin="3,0,0,0" Foreground="White" Text="{Binding OpenAlarms}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource BadgeBorder}" Margin="0,0,6,2" Background="{StaticResource StatusFaultBrush}"
+                                    ToolTip="{Binding [Incident_Kind_Fault], Source={StaticResource Loc}}"
+                                    Visibility="{Binding OpenFaults, Converter={StaticResource VisibleWhen}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Warning24" FontSize="11" Filled="True" Foreground="Black" />
+                                    <TextBlock Style="{StaticResource BadgeText}" Margin="3,0,0,0" Foreground="Black" Text="{Binding OpenFaults}" />
+                                </StackPanel>
+                            </Border>
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding Link, Converter={StaticResource StatusBrush}}" />
+                            <TextBlock Margin="6,0,0,0" Style="{StaticResource MutedText}" Text="{Binding LinkText}" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- Cột của bảng "vụ chờ lâu nhất" — dùng chung cho dòng tiêu đề và dòng dữ liệu -->
+        <Style x:Key="WaitingHeader" TargetType="TextBlock" BasedOn="{StaticResource PaneTitle}">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="200" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="{Binding [Dashboard_Title], Source={StaticResource Loc}}">
+            <ui:TitleBar.Icon>
+                <ui:SymbolIcon Symbol="DataBarVertical24" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <!-- Mốc cập nhật; chưa có dữ liệu thì báo lý do (đang tải / Server chưa hỗ trợ / lỗi), không hiện số 0 -->
+        <DockPanel Grid.Row="1" Margin="12,0,12,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:SymbolIcon Symbol="Clock24" FontSize="14" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <TextBlock Margin="6,0,0,0" Style="{StaticResource MutedText}" Text="{Binding UpdatedText}" />
+            </StackPanel>
+            <ui:InfoBar Margin="0,0,12,0" IsClosable="False" Severity="Warning"
+                        IsOpen="{Binding IsUnavailable, Mode=OneWay}" Message="{Binding StatusText}" />
+            <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="{Binding StatusText}"
+                       Visibility="{Binding IsUnavailable, Converter={StaticResource CollapsedWhen}}" />
+        </DockPanel>
+
+        <!-- Hàng ô số -->
+        <ItemsControl Grid.Row="2" Margin="12,0,4,8" Focusable="False"
+                      ItemsSource="{Binding Tiles, Mode=OneTime}" ItemTemplate="{StaticResource TileTemplate}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+
+        <Grid Grid.Row="3" Margin="12,0,12,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="2*" MinWidth="280" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Lưới site: xấu nhất trước -->
+            <Border Grid.Column="0" Style="{StaticResource PaneBorder}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="12,10,12,8">
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="{Binding SitesCountText}" />
+                        <CheckBox DockPanel.Dock="Right" Margin="0,0,16,0" MinWidth="0"
+                                  Content="{Binding [Dashboard_OnlyProblems], Source={StaticResource Loc}}"
+                                  IsChecked="{Binding OnlyProblems}" />
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="BuildingMultiple24" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Margin="6,0,0,0" Style="{StaticResource PaneTitle}" Text="{Binding [Dashboard_Sites], Source={StaticResource Loc}}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12,0,4,4">
+                            <ItemsControl ItemsSource="{Binding Sites}" ItemTemplate="{StaticResource SiteCardTemplate}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource MutedText}"
+                                   Text="{Binding [Dashboard_NoProblems], Source={StaticResource Loc}}"
+                                   Visibility="{Binding ShowNoProblems, Converter={StaticResource VisibleWhen}}" />
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Thống kê theo thời gian: Server chưa có API (TQ-02 / TQ-03) — báo rõ, không vẽ số 0 -->
+            <Border Grid.Column="2" Style="{StaticResource PaneBorder}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,10,12,8">
+                        <ui:SymbolIcon Symbol="DataBarVertical24" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Margin="6,0,0,0" Style="{StaticResource PaneTitle}" Text="{Binding [Dashboard_Stats], Source={StaticResource Loc}}" />
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16">
+                        <ui:SymbolIcon Symbol="DataBarVertical24" FontSize="40" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorDisabledBrush}" />
+                        <TextBlock Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{Binding [Dashboard_StatsUnsupported], Source={StaticResource Loc}}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Vụ chờ lâu nhất -->
+        <Border Grid.Row="4" Margin="12,0,12,12" Padding="12,10" Style="{StaticResource PaneBorder}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <ui:SymbolIcon Symbol="Clock24" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Margin="6,0,0,0" Style="{StaticResource PaneTitle}" Text="{Binding [Dashboard_Waiting], Source={StaticResource Loc}}" />
+                </StackPanel>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Style="{StaticResource WaitingHeader}" Text="{Binding [Dashboard_Col_Priority], Source={StaticResource Loc}}" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource WaitingHeader}" Text="{Binding [Dashboard_Col_Kind], Source={StaticResource Loc}}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource WaitingHeader}" Text="{Binding [Dashboard_Col_Site], Source={StaticResource Loc}}" />
+                    <TextBlock Grid.Column="3" Style="{StaticResource WaitingHeader}" Text="{Binding [Dashboard_Col_Source], Source={StaticResource Loc}}" />
+                    <TextBlock Grid.Column="4" Style="{StaticResource WaitingHeader}" Text="{Binding [Dashboard_Col_Waiting], Source={StaticResource Loc}}" />
+                    <TextBlock Grid.Column="5" Style="{StaticResource WaitingHeader}" Text="{Binding [Dashboard_Col_Owner], Source={StaticResource Loc}}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Waiting}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type dash:DashboardWaitingViewModel}">
+                            <Grid Margin="0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="56" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource BadgeBorder}" HorizontalAlignment="Left"
+                                        Background="{Binding Kind, Converter={StaticResource StatusTintBrush}}">
+                                    <TextBlock Style="{StaticResource BadgeText}" Text="{Binding PriorityText}"
+                                               Foreground="{Binding Kind, Converter={StaticResource StatusBrush}}" />
+                                </Border>
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Foreground="{Binding Kind, Converter={StaticResource StatusBrush}}" Text="{Binding KindText}" />
+                                <TextBlock Grid.Column="2" Margin="0,0,8,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Text="{Binding SiteName}" ToolTip="{Binding SiteName}" />
+                                <TextBlock Grid.Column="3" Margin="0,0,8,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Text="{Binding SourceName}" ToolTip="{Binding SourceName}" />
+                                <TextBlock Grid.Column="4" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding WaitText}" />
+                                <TextBlock Grid.Column="5" Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="{Binding OwnerText}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                           Text="{Binding [Dashboard_WaitingEmpty], Source={StaticResource Loc}}"
+                           Visibility="{Binding ShowNoWaiting, Converter={StaticResource VisibleWhen}}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</ui:FluentWindow>

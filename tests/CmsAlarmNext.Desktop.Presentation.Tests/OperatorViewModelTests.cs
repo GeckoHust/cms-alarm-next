@@ -360,7 +360,7 @@ public class OperatorViewModelTests
     public void Dispose_unsubscribes_from_localizer()
     {
         var vm = Create();
-        Assert.Equal(2, _localizer.SubscriberCount);   // màn trực ban + tab Bản đồ
+        Assert.Equal(3, _localizer.SubscriberCount);   // màn trực ban + tab Bản đồ + Tổng quan (TQ-01)
 
         vm.Dispose();
 

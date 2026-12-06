@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CmsAlarmNext.Desktop.Presentation.Appearance;
+using CmsAlarmNext.Desktop.Presentation.Dashboard;
 using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 
 namespace CmsAlarmNext.Desktop.Presentation;
@@ -36,6 +37,9 @@ public sealed record ClientPreferences
 
     /// <summary>Mặt bằng: kéo giãn ảnh đầy khung (VMC-1); mặc định vừa khung giữ tỉ lệ.</summary>
     public bool MapFloorStretch { get; init; }
+
+    /// <summary>Vị trí / cỡ cửa sổ Tổng quan lần đóng trước (TQ-01); null = giữa cửa sổ chính.</summary>
+    public WindowBounds? DashboardWindow { get; init; }
 }
 
 /// <summary>Đọc / ghi tuỳ chọn máy trạm. Lỗi ghi không làm hỏng app (chỉ báo qua callback).</summary>

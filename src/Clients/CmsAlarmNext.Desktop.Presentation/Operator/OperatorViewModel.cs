@@ -1,7 +1,9 @@
 using CmsAlarmNext.Client.Sdk;
 using CmsAlarmNext.Client.Sdk.Contracts;
+using CmsAlarmNext.Desktop.Presentation.Dashboard;
 using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 namespace CmsAlarmNext.Desktop.Presentation.Operator;
@@ -28,7 +30,18 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
     private Dictionary<SiteKey, SiteItemViewModel> _sitesByKey = new();
     private string? _loadErrorKey;
 
-    public OperatorViewModel(IMonitorFeed feed, ILocalizer localizer, UserSession session, OperatorMapViewModel map, ILogger<OperatorViewModel> logger)
+    private readonly IDashboardWindowService? _dashboardWindow;
+
+    /// <param name="dashboardWindow">Mở cửa sổ Tổng quan; null = không có nút Tổng quan (vd test không cần).</param>
+    /// <param name="time">Đồng hồ cho thời gian chờ trên Tổng quan; null = giờ hệ thống.</param>
+    public OperatorViewModel(
+        IMonitorFeed feed,
+        ILocalizer localizer,
+        UserSession session,
+        OperatorMapViewModel map,
+        ILogger<OperatorViewModel> logger,
+        IDashboardWindowService? dashboardWindow = null,
+        TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(feed);
         ArgumentNullException.ThrowIfNull(map);
@@ -43,6 +56,8 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
         Queue = new AlarmQueueViewModel(localizer);
         Log = new EventLogViewModel();
         Map = map;
+        _dashboardWindow = dashboardWindow;
+        Dashboard = new DashboardViewModel(localizer, time ?? TimeProvider.System);
         Map.AutoJumped += OnMapAutoJumped;
         Sites.PropertyChanged += OnSitesChanged;
         Queue.PropertyChanged += OnQueueChanged;
@@ -58,6 +73,15 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
     public EventLogViewModel Log { get; }
 
     public OperatorMapViewModel Map { get; }
+
+    /// <summary>Số liệu cửa sổ Tổng quan — cùng ảnh chụp với hàng đợi (TQ-01).</summary>
+    public DashboardViewModel Dashboard { get; }
+
+    public bool CanOpenDashboard => _dashboardWindow is not null;
+
+    /// <summary>Nút "Tổng quan" trên thanh công cụ: mở cửa sổ (một bản), đã mở thì đưa lên trước.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenDashboard))]
+    private void OpenDashboard() => _dashboardWindow?.Show(Dashboard);
 
     /// <summary>Bản đồ đã tự chuyển tới báo động mới khi đang xem tab khác: dấu đỏ trên tab Bản đồ (không chiếm vùng giữa — chủ dự án chốt 2026-12-06).</summary>
     [ObservableProperty]
@@ -114,6 +138,7 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
         {
             _logger.LogWarning(ex, "Server chưa hỗ trợ API trực ban (người dùng {User})", Session.UserName);
             SetLoadError("Operator_Error_NotSupported");
+            Dashboard.SetUnavailable("Operator_Error_NotSupported");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -124,6 +149,7 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
             // Báo không có dữ liệu (không giả vờ đang sống); chi tiết vào log.
             _logger.LogError(ex, "Không tải được ảnh chụp trực ban (người dùng {User})", Session.UserName);
             SetLoadError("Operator_Error_Load");
+            Dashboard.SetUnavailable("Operator_Error_Load");
         }
         finally
         {
@@ -133,6 +159,9 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
 
     public void Dispose()
     {
+        // Đăng xuất: cửa sổ Tổng quan đóng theo phiên.
+        _dashboardWindow?.Close();
+        Dashboard.Dispose();
         Map.AutoJumped -= OnMapAutoJumped;
         Map.Dispose();
         Sites.PropertyChanged -= OnSitesChanged;
@@ -160,6 +189,7 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
         Sites.Load(_sitesByKey.Values);
         Queue.Load(open.Select(i => new IncidentItemViewModel(i, SiteName(i.Site), _localizer)));
         Log.Load(_eventLines);
+        Dashboard.Update(snapshot);
         Incident = null;
         SiteDetail = null;
         CenterTab = CenterTab.Map;

@@ -4,6 +4,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using CmsAlarmNext.Client.Sdk.Contracts;
 using CmsAlarmNext.Desktop.Presentation;
+using CmsAlarmNext.Desktop.Presentation.Dashboard;
 using CmsAlarmNext.Desktop.Presentation.Operator;
 
 namespace CmsAlarmNext.Desktop.Converters;
@@ -52,6 +53,15 @@ public sealed class StatusBrushConverter : IValueConverter
         EventSeverity.Fault => StatusTone.Fault,
         EventSeverity.Normal => StatusTone.Ok,
         EventSeverity.Info => StatusTone.Info,
+
+        // Tổng quan (TQ-01): mất kết nối hẳn đỏ như LinkHealth.Offline; không rõ / một phần cam; chưa có dữ liệu xám.
+        SiteSeverity.Alarm or SiteSeverity.Offline => StatusTone.Alarm,
+        SiteSeverity.Fault or SiteSeverity.Unknown or SiteSeverity.Degraded => StatusTone.Fault,
+        SiteSeverity.Normal => StatusTone.Ok,
+        DashboardTone.Critical => StatusTone.Alarm,
+        DashboardTone.Warning => StatusTone.Fault,
+        DashboardTone.Ok => StatusTone.Ok,
+        DashboardTone.Unknown => StatusTone.Off,
 
         ServerState.Online => StatusTone.Ok,
         ServerState.Offline => StatusTone.Alarm,

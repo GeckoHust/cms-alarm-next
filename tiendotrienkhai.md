@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-06** · bởi: Claude (VMC-1 bố cục / thao tác bản đồ client theo VMSPro.Client đã commit, chủ dự án đã xem F5, chờ Codex review; tiếp theo VMC-2; GIS-05b đã commit, chờ Codex review; GIS-05a chờ Codex review; TB-10 `b7992ff` chờ F5 + Codex review; TB-09 `8c41c2f` chờ Codex review; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-07** · bởi: Claude (TQ-01 cửa sổ Tổng quan client đã commit, chờ F5 + Codex review; tiếp theo TQ-02; VMC-1 bố cục / thao tác bản đồ client theo VMSPro.Client đã commit, chủ dự án đã xem F5, chờ Codex review; tiếp theo VMC-2; GIS-05b đã commit, chờ Codex review; GIS-05a chờ Codex review; TB-10 `b7992ff` chờ F5 + Codex review; TB-09 `8c41c2f` chờ Codex review; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -50,7 +50,7 @@ Mẫu khối:
 
 | Việc | Phiếu |
 |---|---|
-| Xem trên cửa sổ thật (F5) | **GIS-04** ("Toàn quốc": site có huy hiệu ARM, nhấp đúp mở mặt bằng); **MAP-07** (nón góc nhìn camera, tay cầm xoay khi sửa); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15, TB-10** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
+| Xem trên cửa sổ thật (F5) | **TQ-01** (nút Tổng quan, kéo sang màn thứ hai, đóng / mở lại đúng chỗ, đăng xuất đóng cửa sổ); **GIS-04** ("Toàn quốc": site có huy hiệu ARM, nhấp đúp mở mặt bằng); **MAP-07** (nón góc nhìn camera, tay cầm xoay khi sửa); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15, TB-10** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
 | Nói rõ "nút vị trí ba trạng thái" (kế hoạch GIS 4.5 — máy Server không có GPS) | GIS-03 |
 | Duyệt phương án Q1–Q4 chế độ toàn màn hình (chưa sửa code) | TB-16 |
 | Quyết phiếu TB-17 (làm lại màn Đăng nhập — phiếu chưa commit; LOGIN-MODAL đã làm phần chính): giữ tham chiếu cho Q1 / Q2 (màu nhấn, banner DEMO toàn app) hay bỏ | TB-17 |
@@ -69,6 +69,7 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 
 | Nhóm | Phiếu | Commit | Hồ sơ review |
 |---|---|---|---|
+| Dashboard client (`Ke-hoach-dashboard-client.md`) | TQ-01 cửa sổ Tổng quan, số liệu hiện tại — chưa F5 / hai màn hình / DPI 150 % | commit "TQ-01: …" | chưa tạo |
 | Client WPF trực ban (`Ke-hoach-client-truc-ban.md`) | TB-01, TB-02 — chưa kiểm 150 % DPI / hai màn hình (TB-13); TB-14 Cài đặt + màu nền; TB-15 thu gọn vùng; TB-09 mặt vẽ WPF + control xem mặt bằng; TB-10 bản đồ trực ban (commit "TB-10: …") | `d6523bf`, `08b9360`, `14b58fd`, `f6b4545`, `8c41c2f` | chưa tạo |
 | Trang Hệ thống (`Ke-hoach-he-thong.md`) | HT-01 — Codex làm, **Claude đã review** (không cần vòng Codex) | `5b917a1` | `2026-12-05-he-thong-ht01/` |
 | Hộp đăng nhập nổi (`docs/tasks/2026-12-05-login-modal.md`) | LOGIN-MODAL — Codex làm, **Claude đã review + sửa 4 P3** (không cần vòng Codex); chủ dự án đã xem F5 | `26b4074` | `2026-12-05-login-modal/` |

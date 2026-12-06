@@ -6,6 +6,7 @@ using CmsAlarmNext.Client.Sdk.Fake;
 using CmsAlarmNext.Desktop.Maps;
 using CmsAlarmNext.Desktop.Presentation;
 using CmsAlarmNext.Desktop.Presentation.Appearance;
+using CmsAlarmNext.Desktop.Presentation.Dashboard;
 using CmsAlarmNext.Desktop.Presentation.Operator;
 using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 using CmsAlarmNext.Desktop.Presentation.Settings;
@@ -165,6 +166,7 @@ public partial class App : Application
                 services.AddSingleton<IThemeService, ThemeService>();
                 services.AddSingleton<ISettingsDialog, SettingsDialog>();
                 services.AddSingleton<IMapTileCache, GeoTileCache>();
+                services.AddSingleton<IDashboardWindowService, DashboardWindowService>();
                 services.AddSingleton<ServerStatusViewModel>();
                 services.AddSingleton<Func<UserSession, ObservableObject>>(sp => session => new OperatorViewModel(
                     sp.GetRequiredService<IMonitorFeed>(),
@@ -176,7 +178,9 @@ public partial class App : Application
                         sp.GetRequiredService<ILocalizer>(),
                         sp.GetRequiredService<TimeProvider>(),
                         sp.GetRequiredService<ILogger<OperatorMapViewModel>>()),
-                    sp.GetRequiredService<ILogger<OperatorViewModel>>()));
+                    sp.GetRequiredService<ILogger<OperatorViewModel>>(),
+                    sp.GetRequiredService<IDashboardWindowService>(),
+                    sp.GetRequiredService<TimeProvider>()));
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<MainWindow>();
             })

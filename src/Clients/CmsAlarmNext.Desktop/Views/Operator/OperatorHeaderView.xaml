@@ -18,8 +18,13 @@
             </StackPanel>
         </Border>
 
+        <!-- TQ-01: mở cửa sổ Tổng quan (một bản; kéo sang màn hình thứ hai được) -->
+        <ui:Button Margin="12,0,0,0" Appearance="Secondary" Icon="{ui:SymbolIcon DataBarVertical24}"
+                   Command="{Binding OpenDashboardCommand}"
+                   Content="{Binding [Dashboard_Title], Source={StaticResource Loc}}" />
+
         <!-- TB-07 (âm thanh), TB-11 (tra cứu): hiện để xem bố cục, chưa dùng được -->
-        <ui:Button Margin="12,0,0,0" Appearance="Secondary" Icon="{ui:SymbolIcon SpeakerMute24}" IsEnabled="False"
+        <ui:Button Margin="8,0,0,0" Appearance="Secondary" Icon="{ui:SymbolIcon SpeakerMute24}" IsEnabled="False"
                    ToolTipService.ShowOnDisabled="True"
                    ToolTip="{Binding [Operator_ComingSoon], Source={StaticResource Loc}}"
                    Content="{Binding [Operator_Mute], Source={StaticResource Loc}}" />

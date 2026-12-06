@@ -498,4 +498,39 @@
   <data name="Map_NavHint" xml:space="preserve"><value>Drag to pan · Scroll to zoom · Ctrl + drag: select area · Ctrl + click: copy coordinates</value></data>
   <data name="Map_Unplaced" xml:space="preserve"><value>Unplaced child maps</value></data>
   <data name="Map_UnplacedTip" xml:space="preserve"><value>Double-click to open</value></data>
+  <data name="Dashboard_Title" xml:space="preserve"><value>Overview</value></data>
+  <data name="Dashboard_Loading" xml:space="preserve"><value>Loading data…</value></data>
+  <data name="Dashboard_Updated" xml:space="preserve"><value>Updated {0}</value></data>
+  <data name="Dashboard_Tile_Alarms" xml:space="preserve"><value>OPEN ALARMS</value></data>
+  <data name="Dashboard_Tile_Faults" xml:space="preserve"><value>OPEN FAULTS</value></data>
+  <data name="Dashboard_Tile_Arm" xml:space="preserve"><value>SITES ARMED</value></data>
+  <data name="Dashboard_Tile_Link" xml:space="preserve"><value>SITES WITH LINK ISSUES</value></data>
+  <data name="Dashboard_Tile_Devices" xml:space="preserve"><value>DEVICES ONLINE</value></data>
+  <data name="Dashboard_Tile_Waiting" xml:space="preserve"><value>LONGEST UNACKNOWLEDGED</value></data>
+  <data name="Dashboard_AlarmsDetail" xml:space="preserve"><value>{0} new · {1} acknowledged</value></data>
+  <data name="Dashboard_FaultsDetail" xml:space="preserve"><value>{0} new · {1} acknowledged</value></data>
+  <data name="Dashboard_ArmDetail" xml:space="preserve"><value>{0} disarmed · {1} unknown</value></data>
+  <data name="Dashboard_LinkDetail" xml:space="preserve"><value>{0} offline · {1} partial · {2} unknown</value></data>
+  <data name="Dashboard_DevicesDetail" xml:space="preserve"><value>{0} offline · {1} unknown</value></data>
+  <data name="Dashboard_WaitingNone" xml:space="preserve"><value>None</value></data>
+  <data name="Dashboard_DaysFormat" xml:space="preserve"><value>{0}d {1}</value></data>
+  <data name="Dashboard_Sites" xml:space="preserve"><value>SITE STATUS</value></data>
+  <data name="Dashboard_OnlyProblems" xml:space="preserve"><value>Only sites with issues</value></data>
+  <data name="Dashboard_NoProblems" xml:space="preserve"><value>All sites are normal</value></data>
+  <data name="Dashboard_Severity_Alarm" xml:space="preserve"><value>Alarm</value></data>
+  <data name="Dashboard_Severity_Fault" xml:space="preserve"><value>Fault</value></data>
+  <data name="Dashboard_Severity_Offline" xml:space="preserve"><value>Offline</value></data>
+  <data name="Dashboard_Severity_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Dashboard_Severity_Degraded" xml:space="preserve"><value>Partial</value></data>
+  <data name="Dashboard_Severity_Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Dashboard_Stats" xml:space="preserve"><value>STATISTICS OVER TIME</value></data>
+  <data name="Dashboard_StatsUnsupported" xml:space="preserve"><value>The server does not support statistics over time yet.</value></data>
+  <data name="Dashboard_Waiting" xml:space="preserve"><value>LONGEST WAITING INCIDENTS</value></data>
+  <data name="Dashboard_WaitingEmpty" xml:space="preserve"><value>No open incidents.</value></data>
+  <data name="Dashboard_Col_Priority" xml:space="preserve"><value>PRIORITY</value></data>
+  <data name="Dashboard_Col_Kind" xml:space="preserve"><value>TYPE</value></data>
+  <data name="Dashboard_Col_Site" xml:space="preserve"><value>SITE</value></data>
+  <data name="Dashboard_Col_Source" xml:space="preserve"><value>SOURCE</value></data>
+  <data name="Dashboard_Col_Waiting" xml:space="preserve"><value>WAITING</value></data>
+  <data name="Dashboard_Col_Owner" xml:space="preserve"><value>OWNER</value></data>
 </root>

@@ -498,4 +498,39 @@
   <data name="Map_NavHint" xml:space="preserve"><value>Kéo để dời · Lăn để phóng · Ctrl + kéo: chọn vùng · Ctrl + bấm: chép toạ độ</value></data>
   <data name="Map_Unplaced" xml:space="preserve"><value>Bản đồ con chưa đặt</value></data>
   <data name="Map_UnplacedTip" xml:space="preserve"><value>Bấm đúp để mở</value></data>
+  <data name="Dashboard_Title" xml:space="preserve"><value>Tổng quan</value></data>
+  <data name="Dashboard_Loading" xml:space="preserve"><value>Đang tải dữ liệu…</value></data>
+  <data name="Dashboard_Updated" xml:space="preserve"><value>Cập nhật {0}</value></data>
+  <data name="Dashboard_Tile_Alarms" xml:space="preserve"><value>BÁO ĐỘNG ĐANG MỞ</value></data>
+  <data name="Dashboard_Tile_Faults" xml:space="preserve"><value>SỰ CỐ ĐANG MỞ</value></data>
+  <data name="Dashboard_Tile_Arm" xml:space="preserve"><value>SITE ĐANG ARM</value></data>
+  <data name="Dashboard_Tile_Link" xml:space="preserve"><value>SITE LỖI KẾT NỐI</value></data>
+  <data name="Dashboard_Tile_Devices" xml:space="preserve"><value>THIẾT BỊ TRỰC TUYẾN</value></data>
+  <data name="Dashboard_Tile_Waiting" xml:space="preserve"><value>CHỜ NHẬN LÂU NHẤT</value></data>
+  <data name="Dashboard_AlarmsDetail" xml:space="preserve"><value>{0} mới · {1} đã nhận</value></data>
+  <data name="Dashboard_FaultsDetail" xml:space="preserve"><value>{0} mới · {1} đã nhận</value></data>
+  <data name="Dashboard_ArmDetail" xml:space="preserve"><value>{0} DISARM · {1} không rõ</value></data>
+  <data name="Dashboard_LinkDetail" xml:space="preserve"><value>{0} mất hẳn · {1} một phần · {2} không rõ</value></data>
+  <data name="Dashboard_DevicesDetail" xml:space="preserve"><value>{0} mất kết nối · {1} không rõ</value></data>
+  <data name="Dashboard_WaitingNone" xml:space="preserve"><value>Không có</value></data>
+  <data name="Dashboard_DaysFormat" xml:space="preserve"><value>{0} ngày {1}</value></data>
+  <data name="Dashboard_Sites" xml:space="preserve"><value>TRẠNG THÁI SITE</value></data>
+  <data name="Dashboard_OnlyProblems" xml:space="preserve"><value>Chỉ site có vấn đề</value></data>
+  <data name="Dashboard_NoProblems" xml:space="preserve"><value>Mọi site đều bình thường</value></data>
+  <data name="Dashboard_Severity_Alarm" xml:space="preserve"><value>Báo động</value></data>
+  <data name="Dashboard_Severity_Fault" xml:space="preserve"><value>Sự cố</value></data>
+  <data name="Dashboard_Severity_Offline" xml:space="preserve"><value>Mất kết nối</value></data>
+  <data name="Dashboard_Severity_Unknown" xml:space="preserve"><value>Không rõ</value></data>
+  <data name="Dashboard_Severity_Degraded" xml:space="preserve"><value>Mất một phần</value></data>
+  <data name="Dashboard_Severity_Normal" xml:space="preserve"><value>Bình thường</value></data>
+  <data name="Dashboard_Stats" xml:space="preserve"><value>THỐNG KÊ THEO THỜI GIAN</value></data>
+  <data name="Dashboard_StatsUnsupported" xml:space="preserve"><value>Server chưa hỗ trợ thống kê theo thời gian.</value></data>
+  <data name="Dashboard_Waiting" xml:space="preserve"><value>VỤ CHỜ LÂU NHẤT</value></data>
+  <data name="Dashboard_WaitingEmpty" xml:space="preserve"><value>Không có vụ đang mở.</value></data>
+  <data name="Dashboard_Col_Priority" xml:space="preserve"><value>ƯU TIÊN</value></data>
+  <data name="Dashboard_Col_Kind" xml:space="preserve"><value>LOẠI</value></data>
+  <data name="Dashboard_Col_Site" xml:space="preserve"><value>SITE</value></data>
+  <data name="Dashboard_Col_Source" xml:space="preserve"><value>NGUỒN</value></data>
+  <data name="Dashboard_Col_Waiting" xml:space="preserve"><value>ĐÃ CHỜ</value></data>
+  <data name="Dashboard_Col_Owner" xml:space="preserve"><value>NGƯỜI NHẬN</value></data>
 </root>
