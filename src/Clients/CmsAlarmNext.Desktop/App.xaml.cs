@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Windows;
 using CmsAlarmNext.Client.Sdk;
 using CmsAlarmNext.Client.Sdk.Fake;
+using CmsAlarmNext.Desktop.Maps;
 using CmsAlarmNext.Desktop.Presentation;
 using CmsAlarmNext.Desktop.Presentation.Appearance;
 using CmsAlarmNext.Desktop.Presentation.Operator;
@@ -163,6 +164,7 @@ public partial class App : Application
 
                 services.AddSingleton<IThemeService, ThemeService>();
                 services.AddSingleton<ISettingsDialog, SettingsDialog>();
+                services.AddSingleton<IMapTileCache, GeoTileCache>();
                 services.AddSingleton<ServerStatusViewModel>();
                 services.AddSingleton<Func<UserSession, ObservableObject>>(sp => session => new OperatorViewModel(
                     sp.GetRequiredService<IMonitorFeed>(),

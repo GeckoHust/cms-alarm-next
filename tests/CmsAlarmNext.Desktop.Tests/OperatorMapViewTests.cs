@@ -109,6 +109,150 @@ public class OperatorMapViewTests
         });
     }
 
+    [Fact]
+    public void Geo_map_cursor_bar_copies_coordinates_find_centers_items_and_machine_tile_settings_apply()
+    {
+        AppThread.Run(() =>
+        {
+            var preferences = new MemoryPreferences();
+            using var vm = new OperatorMapViewModel(new SampleMapApi(TimeProvider.System, TimeSpan.Zero, "http://server-says:15020"), preferences, AppThread.Localizer,
+                TimeProvider.System, NullLogger<OperatorMapViewModel>.Instance);
+            AppThread.Wait(vm.RefreshAsync(CancellationToken.None));
+            var view = new OperatorMapView { DataContext = vm };
+            Layout(view);
+            vm.Open(SampleMaps.Nationwide);
+            Layout(view);
+
+            // Nguồn nền: địa chỉ Server trả, nền tối; ghi đè của máy + nền sáng áp ngay (không gọi mạng: control không có cửa sổ, GMap không chạy)
+            Assert.Equal("http://server-says:15020", view.Geo.TileBaseUrl);
+            Assert.Equal(Maps.GeoTileStyle.Dark, Maps.VmsTileProvider.Source?.Style);
+            preferences.Update(p => p with { MapServerUrl = "http://my-machine:15020", MapBrightTiles = true });
+            Assert.Equal("http://my-machine:15020", view.Geo.TileBaseUrl);
+            Assert.Equal(Maps.GeoTileStyle.Bright, Maps.VmsTileProvider.Source?.Style);
+            preferences.Update(p => p with { MapServerUrl = null, MapBrightTiles = false });
+            Assert.Equal("http://server-says:15020", view.Geo.TileBaseUrl);
+            Assert.Equal(Maps.GeoTileStyle.Dark, Maps.VmsTileProvider.Source?.Style);
+
+            // Thanh toạ độ: điểm giữa khung = tâm bản đồ; Ctrl + bấm chép đúng chữ đó
+            var middle = new Point(view.Geo.ActualWidth / 2, view.Geo.ActualHeight / 2);
+            var (latitude, longitude) = WebMercator.ToLatLon(view.Geo.Viewport.Center);
+            view.ShowCursor(middle);
+            Assert.Equal(GeoText.Format(latitude, longitude), view.CursorText.Text);
+            var copied = new List<string>();
+            view.CopyText = copied.Add;
+            view.CopyLatLon(middle);
+            Assert.Equal([GeoText.Format(latitude, longitude)], copied);
+            Assert.Contains(copied[0], view.CursorText.Text, StringComparison.Ordinal);
+            Assert.NotEqual(copied[0], view.CursorText.Text);   // "Đã chép …"
+            view.CopyText = _ => throw new System.Runtime.InteropServices.ExternalException("clipboard bận");
+            view.CopyLatLon(middle);
+            Assert.Equal(AppThread.Localizer["Map_CopyFailed"], view.CursorText.Text);
+
+            // Tìm mục: "cau giay" (không dấu) ⇒ site Cầu Giấy vào giữa, ra khỏi cụm
+            vm.FindText = "cau giay";
+            vm.FindCommand.Execute(null);
+            Layout(view);
+            var site = ClientSceneBuilder.ToKey(MapObjectRef.Site(SampleWorld.CauGiay.Value));
+            var at = view.Geo.SceneLayout.Find(site)!.Center;
+            Assert.InRange(at.X, (view.Geo.ActualWidth / 2) - 40, (view.Geo.ActualWidth / 2) + 40);
+            Assert.InRange(at.Y, (view.Geo.ActualHeight / 2) - 40, (view.Geo.ActualHeight / 2) + 40);
+            Assert.DoesNotContain(view.Geo.ClusterMarks.Values, c => c.Contains(site));
+            view.ShowCursor(new Point(at.X + 60, at.Y + 40));
+            Save(view, "gis05b-find-cursor");
+
+            vm.FindText = "không có mục này";
+            vm.FindCommand.Execute(null);
+            Assert.True(vm.HasNotice);
+            Save(view, "gis05b-find-none");
+            view.Geo.SetTileSource(null, Maps.GeoTileStyle.Dark, null);
+        });
+    }
+
+    [Fact]
+    public void Clearing_the_tile_cache_only_touches_the_client_cache_folder()
+    {
+        AppThread.Run(() =>
+        {
+            _ = new Maps.GeoMapView();
+            var removed = Maps.GeoMapView.ClearTileCache();
+
+            Assert.True(removed >= 0);
+            var disk = Assert.IsType<GMap.NET.CacheProviders.SQLitePureImageCache>(GMap.NET.GMaps.Instance.PrimaryCache);
+            Assert.Equal(System.IO.Path.GetFullPath(Maps.GeoMapView.CacheFolder), System.IO.Path.GetFullPath(disk.CacheLocation), ignoreCase: true);
+            Assert.StartsWith(System.IO.Path.GetTempPath(), disk.CacheLocation, StringComparison.OrdinalIgnoreCase);   // test: thư mục tạm, không phải của máy
+        });
+    }
+
+    [Fact]
+    public void Settings_map_tab_harness()
+    {
+        AppThread.Run(() =>
+        {
+            var preferences = new MemoryPreferences();
+            preferences.Update(p => p with { MapBrightTiles = true });
+            using var settings = new Presentation.Settings.SettingsViewModel(AppThread.Localizer, new StillTheme(), preferences, new CountingCache());
+            var window = new Views.SettingsWindow(settings);
+            var content = (FrameworkElement)window.Content;
+            window.Content = null;
+            content.DataContext = settings;   // tách khỏi cửa sổ (không hiện cửa sổ) ⇒ đặt lại DataContext
+            var tabs = FindChild<System.Windows.Controls.TabControl>(content)!;
+            Layout(content);
+            tabs.SelectedIndex = 1;
+            settings.MapServerText = "192.168.1.10:15020";
+            settings.ClearTileCacheCommand.Execute(null);
+            Layout(content);
+
+            Assert.True(settings.HasMapServerError);
+            Assert.False(settings.SaveCommand.CanExecute(null));
+            var radios = FindAll<System.Windows.Controls.RadioButton>(content);
+            Assert.Equal([false, true], radios.Select(r => r.IsChecked == true));
+            radios[0].IsChecked = true;
+            Assert.False(settings.MapBrightTiles);
+            radios[1].IsChecked = true;
+            Assert.True(settings.MapBrightTiles);
+            Save(content, "gis05b-settings-map");
+            window.Close();
+        });
+    }
+
+    private static List<T> FindAll<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        var found = new List<T>();
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+            {
+                found.Add(match);
+            }
+
+            found.AddRange(FindAll<T>(child));
+        }
+
+        return found;
+    }
+
+    private static T? FindChild<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is T found)
+            {
+                return found;
+            }
+
+            if (FindChild<T>(child) is { } deeper)
+            {
+                return deeper;
+            }
+        }
+
+        return null;
+    }
+
     private static void Layout(FrameworkElement view)
     {
         // Cỡ cố định: không có cửa sổ cha, lần bố cục lại sau (vd GMap đổi zoom) sẽ co view về cỡ nội dung
@@ -231,7 +375,27 @@ internal static class AppThread
 /// <summary>Tuỳ chọn trong bộ nhớ (không đụng <c>desktop.json</c> của máy).</summary>
 internal sealed class MemoryPreferences : IPreferences
 {
+    public event EventHandler? Changed;
+
     public ClientPreferences Current { get; private set; } = ClientPreferences.Default;
 
-    public void Update(Func<ClientPreferences, ClientPreferences> change) => Current = change(Current);
+    public void Update(Func<ClientPreferences, ClientPreferences> change)
+    {
+        Current = change(Current);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+}
+
+/// <summary>Bộ nền giả cho hộp Cài đặt trong test (không đổi tài nguyên của app).</summary>
+internal sealed class StillTheme : Presentation.Appearance.IThemeService
+{
+    public Presentation.Appearance.BackgroundTheme Current { get; private set; } = Presentation.Appearance.BackgroundThemes.Default;
+
+    public void Apply(Presentation.Appearance.BackgroundTheme theme) => Current = theme;
+}
+
+/// <summary>Bộ đệm nền giả: không đụng tệp bộ đệm thật.</summary>
+internal sealed class CountingCache : Presentation.Settings.IMapTileCache
+{
+    public int Clear() => 128;
 }

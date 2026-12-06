@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using CmsAlarmNext.Client.Sdk.Contracts;
 using CmsAlarmNext.MapView;
 using GMap.NET;
+using GMap.NET.CacheProviders;
 using GMap.NET.MapProviders;
 using GMap.NET.Projections;
 using GMap.NET.WindowsPresentation;
@@ -702,10 +703,29 @@ internal sealed class GeoMapView : GMapControl
             }
 
             Directory.CreateDirectory(CacheFolder);
-            // GMaps.Instance dùng chung cả tiến trình: đặt một lần
+            // GMaps.Instance dùng chung cả tiến trình: đặt một lần. Bộ đệm đĩa đặt rõ thư mục của client — không để GMap tạo bộ đệm ở thư mục
+            // GMap.NET mặc định (chung với VMSPro), kể cả khi "Xoá bộ đệm nền" chạy trước khi mở bản đồ GIS nào
+            GMaps.Instance.PrimaryCache = new SQLitePureImageCache { CacheLocation = CacheFolder };
             GMaps.Instance.Mode = AccessMode.ServerAndCache;
             _initialized = true;
         }
+    }
+
+    /// <summary>
+    /// Xoá bộ đệm ô (RAM + tệp SQLite của client — hộp Cài đặt, GIS-05b); trả số ô đã xoá trên đĩa. Chỉ xoá khi bộ đệm chính đúng là bộ đệm của client
+    /// (<see cref="CacheFolder"/>) — không bao giờ xoá bộ đệm <c>GMap.NET</c> chung với VMSPro.
+    /// </summary>
+    internal static int ClearTileCache()
+    {
+        EnsureInitialized();
+        if (GMaps.Instance.PrimaryCache is not SQLitePureImageCache { } disk
+            || !string.Equals(Path.GetFullPath(disk.CacheLocation), Path.GetFullPath(CacheFolder), StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"Bộ đệm nền không phải thư mục của client ({CacheFolder}) — không xoá");
+        }
+
+        GMaps.Instance.MemoryCache.Clear();
+        return ((PureImageCache)disk).DeleteOlderThan(DateTime.Now.AddDays(1), null);
     }
 
     private static T Frozen<T>(T freezable)

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CmsAlarmNext.Client.Sdk.Contracts;
@@ -15,7 +16,8 @@ namespace CmsAlarmNext.Desktop.Views.Operator;
 
 /// <summary>
 /// Tab Bản đồ của màn trực ban (TB-10). Code-behind chỉ nối ViewModel với control vẽ: mặt bằng <see cref="FloorMapView"/> (TB-09), GIS <see cref="GeoMapView"/>
-/// (GIS-05) — giải mã ảnh nền / icon ở luồng nền, mở / cập nhật cảnh, đưa mục vào giữa khi nhảy, dải báo nền GIS lỗi, menu "Thử báo động".
+/// (GIS-05) — giải mã ảnh nền / icon ở luồng nền, mở / cập nhật cảnh, đưa mục vào giữa khi nhảy / tìm, dải báo nền GIS lỗi, menu "Thử báo động",
+/// thanh vĩ / kinh độ dưới con trỏ (Ctrl + bấm để chép — GIS-05b).
 /// Luật (chọn bản đồ, tự chuyển, thử lại) ở ViewModel.
 /// </summary>
 public partial class OperatorMapView : UserControl
@@ -42,6 +44,8 @@ public partial class OperatorMapView : UserControl
         _geo.HoverChanged += (_, _) => _geo.ToolTip = HoverText(_geo.HoveredItem, _geo.Scene);
         _geo.SizeChanged += (_, _) => TryCenterPending();
         _geo.TileHealthChanged += (_, _) => UpdateTileBanner();
+        _geo.MouseMove += (_, e) => ShowCursor(e.GetPosition(_geo));
+        _geo.PreviewMouseLeftButtonDown += OnGeoPreviewMouseDown;
         DataContextChanged += (_, e) => Attach(e.NewValue as OperatorMapViewModel);
         Loaded += (_, _) => Attach(DataContext as OperatorMapViewModel);
         Unloaded += (_, _) => Attach(null);
@@ -54,6 +58,9 @@ public partial class OperatorMapView : UserControl
     internal GeoMapView Geo => _geo;
 
     internal BitmapSource? BackgroundImage => _background;
+
+    /// <summary>Chép chữ vào clipboard (test thay bằng hàm giả).</summary>
+    internal Action<string> CopyText { get; set; } = Clipboard.SetText;
 
     /// <summary>Đang chờ giải mã ảnh nền.</summary>
     internal bool IsDecoding => _decoding is not null;
@@ -114,6 +121,8 @@ public partial class OperatorMapView : UserControl
                 _geo.ShowLabels = _viewModel?.ShowLabels ?? true;
                 break;
             case nameof(OperatorMapViewModel.GeoSettings):
+            case nameof(OperatorMapViewModel.TileBaseUrl):
+            case nameof(OperatorMapViewModel.BrightTiles):
                 ApplyGeoSettings();
                 break;
         }
@@ -220,12 +229,45 @@ public partial class OperatorMapView : UserControl
         _geo.SetCustomIcons(icons);
     }
 
-    // Nền GIS: Server chưa cấu hình ⇒ không tải (vẫn hiện điểm). Ghi đè theo máy, kiểu sáng: GIS-05b
+    // Nền GIS: địa chỉ ghi đè của máy → địa chỉ Server trả; không có ⇒ không tải (vẫn hiện điểm). Kiểu tối / sáng theo máy (GIS-05b)
     private void ApplyGeoSettings()
     {
-        var settings = _viewModel?.GeoSettings;
-        _geo.SetTileSource(settings?.TileBaseUrl, GeoTileStyle.Dark, settings?.Attribution);
+        var vm = _viewModel;
+        _geo.SetTileSource(vm?.TileBaseUrl, vm?.BrightTiles == true ? GeoTileStyle.Bright : GeoTileStyle.Dark, vm?.GeoSettings?.Attribution);
         UpdateTileBanner();
+    }
+
+    /// <summary>Thanh toạ độ: "vĩ độ, kinh độ" tại điểm con trỏ trên bản đồ GIS (test gọi thẳng).</summary>
+    internal void ShowCursor(Point at)
+    {
+        var (latitude, longitude) = _geo.GeoAt(at);
+        CursorText.Text = GeoText.Format(latitude, longitude);
+    }
+
+    /// <summary>Ctrl + bấm trên bản đồ GIS (test gọi thẳng): chép "vĩ độ, kinh độ" tại điểm đó — như Server UI. Không dời / chọn mục.</summary>
+    internal void CopyLatLon(Point at)
+    {
+        var (latitude, longitude) = _geo.GeoAt(at);
+        var text = GeoText.Format(latitude, longitude);
+        try
+        {
+            CopyText(text);
+            CursorText.Text = Localizer is { } localizer ? DisplayFormat.Format(localizer, "Map_Copied", text) : text;
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // Clipboard đang bị ứng dụng khác giữ: báo trên thanh, bấm lại là được
+            CursorText.Text = Localizer?["Map_CopyFailed"] ?? "Map_CopyFailed";
+        }
+    }
+
+    private void OnGeoPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            CopyLatLon(e.GetPosition(_geo));
+            e.Handled = true;
+        }
     }
 
     private void UpdateTileBanner()

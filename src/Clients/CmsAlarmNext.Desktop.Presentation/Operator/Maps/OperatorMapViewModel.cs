@@ -61,6 +61,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     private bool _disposed;
     private string? _errorKey;
     private string? _imageErrorKey;
+    private (string Text, Guid MapId, int Index)? _lastFind;
 
     public OperatorMapViewModel(IMapApi api, IPreferences preferences, ILocalizer localizer, TimeProvider time, ILogger<OperatorMapViewModel> logger)
     {
@@ -75,6 +76,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         _time = time;
         _logger = logger;
         _localizer.PropertyChanged += OnLocalizerChanged;
+        _preferences.Changed += OnPreferencesChanged;
     }
 
     /// <summary>Có báo động mới và đã tự chuyển bản đồ (màn trực ban gắn dấu khi đang xem tab khác).</summary>
@@ -105,7 +107,18 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
 
     /// <summary>Nguồn nền GIS Server trả; null = Server chưa cấu hình (bản đồ GIS vẫn hiện điểm, không có nền).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TileBaseUrl))]
     public partial MapGeoSettingsDto? GeoSettings { get; private set; }
+
+    /// <summary>Địa chỉ Map Server dùng thật (kế hoạch GIS 4.5): ghi đè của máy này → địa chỉ Server trả; null = không tải nền.</summary>
+    public string? TileBaseUrl => _preferences.Current.MapServerUrl ?? GeoSettings?.TileBaseUrl;
+
+    /// <summary>Nền GIS sáng (<c>vms-bright</c>) theo tuỳ chọn máy; mặc định tối.</summary>
+    public bool BrightTiles => _preferences.Current.MapBrightTiles;
+
+    /// <summary>Chữ trong ô tìm mục (Enter ⇒ <see cref="FindCommand"/>).</summary>
+    [ObservableProperty]
+    public partial string FindText { get; set; } = string.Empty;
 
     /// <summary>Thông báo ngắn sau một thao tác (vd site chưa có mặt bằng); xoá khi mở bản đồ khác.</summary>
     [ObservableProperty]
@@ -271,6 +284,41 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Tìm mục trên bản đồ đang xem (GIS-05b, như Server UI): mục đầu tiên có tên chứa chữ gõ (không phân biệt hoa thường / dấu) ⇒ đưa vào giữa;
+    /// tìm lại cùng chữ trên cùng bản đồ ⇒ mục khớp tiếp theo. false = không có mục nào khớp (kèm thông báo).
+    /// </summary>
+    [RelayCommand]
+    private void Find() => FindItem(FindText);
+
+    public bool FindItem(string? text)
+    {
+        var search = text?.Trim() ?? string.Empty;
+        if (search.Length == 0 || Current is not { } map)
+        {
+            return false;
+        }
+
+        var compare = CultureInfo.InvariantCulture.CompareInfo;
+        const CompareOptions options = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+        var matches = Scene.Items
+            .Where(i => i.Label.Text is { Length: > 0 } name && compare.IndexOf(name, search, options) >= 0)
+            .Select(i => i.Key)
+            .ToList();
+        if (matches.Count == 0)
+        {
+            _lastFind = null;
+            Notice = DisplayFormat.Format(_localizer, "Map_FindNone", search);
+            return false;
+        }
+
+        var index = _lastFind is { } last && last.Text == search && last.MapId == map.Id ? (last.Index + 1) % matches.Count : 0;
+        _lastFind = (search, map.Id, index);
+        Notice = null;
+        CenterRequested?.Invoke(this, matches[index]);
+        return true;
+    }
+
     [RelayCommand]
     private void GoUp()
     {
@@ -359,6 +407,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
 
         _disposed = true;
         _localizer.PropertyChanged -= OnLocalizerChanged;
+        _preferences.Changed -= OnPreferencesChanged;
         _lifetime.Cancel();
         _imageLoad?.Cancel();
         _imageLoad?.Dispose();
@@ -730,5 +779,14 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ErrorText));
         OnPropertyChanged(nameof(ImageErrorText));
         OnPropertyChanged(nameof(AlarmText));
+    }
+
+    // Hộp Cài đặt lưu kiểu nền / địa chỉ Map Server (hoặc tab khác đổi tuỳ chọn): tab Bản đồ áp ngay
+    private void OnPreferencesChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(TileBaseUrl));
+        OnPropertyChanged(nameof(BrightTiles));
+        OnPropertyChanged(nameof(AutoJump));
+        OnPropertyChanged(nameof(ShowLabels));
     }
 }

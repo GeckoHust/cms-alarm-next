@@ -184,6 +184,13 @@ public class GeoMapViewTests
             AppThread.Until(() => loaded, 30_000);
             Settle();
             Pixels.Render(view, 1100, 650).SaveIfRequested("gis05-tiles-jump");
+
+            // GIS-05b: nền sáng của cùng Map Server
+            loaded = false;
+            view.SetTileSource(url, GeoTileStyle.Bright, SampleMaps.Attribution);
+            AppThread.Until(() => loaded, 30_000);
+            Settle();
+            Pixels.Render(view, 1100, 650).SaveIfRequested("gis05b-tiles-bright");
             view.SetTileSource(null, GeoTileStyle.Dark, null);
         });
     }

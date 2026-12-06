@@ -66,7 +66,7 @@
 
         <!-- ===== Bản đồ đang mở ===== -->
         <DockPanel Grid.Column="2">
-            <!-- Thanh: lên cha, đường dẫn | số báo động, Tự chuyển, Nhãn, phóng -->
+            <!-- Thanh: lên cha, đường dẫn | số báo động, Tự chuyển, Nhãn, tìm mục, phóng -->
             <DockPanel DockPanel.Dock="Top" Margin="4,4,4,2" LastChildFill="True">
                 <ui:Button DockPanel.Dock="Left" Style="{StaticResource MapToolButton}" Command="{Binding GoUpCommand}" IsEnabled="{Binding CanGoUp}"
                            Icon="{ui:SymbolIcon ArrowUp24}"
@@ -84,6 +84,15 @@
                               Content="{Binding [Map_AutoJump], Source={StaticResource Loc}}" ToolTip="{Binding [Map_AutoJumpTip], Source={StaticResource Loc}}" />
                     <CheckBox Margin="8,0,4,0" VerticalAlignment="Center" IsChecked="{Binding ShowLabels}"
                               Content="{Binding [Map_Labels], Source={StaticResource Loc}}" />
+                    <!-- Tìm mục trên bản đồ đang xem: Enter ⇒ mục khớp tiếp theo vào giữa (GIS-05b) -->
+                    <ui:TextBox x:Name="FindBox" Width="190" Margin="4,0" VerticalAlignment="Center" Icon="{ui:SymbolIcon Search24}"
+                                PlaceholderText="{Binding [Map_FindItem], Source={StaticResource Loc}}"
+                                AutomationProperties.Name="{Binding [Map_FindItem], Source={StaticResource Loc}}"
+                                Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}">
+                        <ui:TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding FindCommand}" />
+                        </ui:TextBox.InputBindings>
+                    </ui:TextBox>
                     <ui:Button Style="{StaticResource MapToolButton}" Click="OnZoomOut" Icon="{ui:SymbolIcon ZoomOut24}"
                                ToolTip="{Binding [Map_ZoomOut], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Map_ZoomOut], Source={StaticResource Loc}}" />
                     <ui:Button Style="{StaticResource MapToolButton}" Click="OnZoomIn" Icon="{ui:SymbolIcon ZoomIn24}"
@@ -147,6 +156,17 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+                <!-- Thanh vĩ / kinh độ dưới con trỏ (GIS): Ctrl + bấm để chép -->
+                <Border Margin="8" Padding="10,4" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="4" IsHitTestVisible="False"
+                        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Opacity="0.9"
+                        Visibility="{Binding IsGeo, Converter={StaticResource VisibleWhen}}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Location24" FontSize="14" Margin="0,0,6,0" />
+                        <TextBlock x:Name="CursorText" MinWidth="150" VerticalAlignment="Center" FontFamily="Consolas" />
+                        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   Text="{Binding [Map_CursorHint], Source={StaticResource Loc}}" />
+                    </StackPanel>
+                </Border>
                 <TextBlock Style="{StaticResource MapNotice}" Text="{Binding [Map_Empty], Source={StaticResource Loc}}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource VisibleWhen}}" />
                 <TextBlock Style="{StaticResource MapNotice}" Foreground="{StaticResource StatusFaultBrush}" Text="{Binding ErrorText}"

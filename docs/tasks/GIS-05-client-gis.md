@@ -1,6 +1,6 @@
 # GIS-05 — Client WPF: bản đồ GIS trong tab Bản đồ trực ban
 
-Trạng thái: **05a đã commit** (chủ dự án xem F5 2026-12-06; chờ Codex review); 05b chưa làm
+Trạng thái: **05a đã commit** (chủ dự án xem F5 2026-12-06; chờ Codex review); **05b đã commit** (chờ Codex review)
 Loại: Client WPF + gói ngoài
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -46,6 +46,20 @@ Chủ dự án chốt 2026-12-06:
 Thanh vĩ / kinh độ dưới con trỏ (bấm để chép); ô tìm mục trên bản đồ đang xem; hộp Cài đặt (TB-14) thêm: kiểu nền tối / sáng, ghi đè địa chỉ Map Server của máy,
 "Xoá bộ đệm nền".
 
+Phương án (chép cách làm GIS-03b của Server UI):
+1. **Tuỳ chọn máy** (`ClientPreferences`): `MapBrightTiles` (mặc định tối), `MapServerUrl` (null = địa chỉ Server trả). Địa chỉ lạ trong tệp ⇒ bỏ, báo `onError`.
+   `IPreferences` thêm sự kiện `Changed` để tab Bản đồ áp ngay sau khi Lưu hộp Cài đặt.
+2. **Địa chỉ nền hiệu lực** (ViewModel bản đồ): ghi đè của máy → địa chỉ Server trả (kế hoạch GIS 4.5). Kiểu nền `vms-dark` / `vms-bright`.
+3. **Hộp Cài đặt**: thêm tab "Bản đồ" — kiểu nền Tối / Sáng; ô địa chỉ Map Server của máy (trống = theo Server; chỉ nhận `http(s)://…`, sai ⇒ báo dưới ô, nút Lưu tắt);
+   nút "Xoá bộ đệm nền" (RAM + tệp SQLite của client — đặt đúng thư mục `MapCache\Desktop` trước khi xoá, không bao giờ xoá bộ đệm `GMap.NET` chung) báo số ô đã xoá.
+   Kiểu / địa chỉ chỉ áp khi Lưu; xoá bộ đệm làm ngay.
+4. **Thanh toạ độ** (góc dưới trái bản đồ GIS): "vĩ độ, kinh độ" tại con trỏ (6 chữ số); **Ctrl + bấm** trên bản đồ chép vào clipboard (như Server UI), thanh báo "Đã chép …".
+5. **Ô tìm mục** trên thanh công cụ (cả mặt bằng và GIS): Enter ⇒ mục đầu tiên có tên chứa chữ gõ (không phân biệt hoa thường / dấu) vào giữa; Enter lại ⇒ mục khớp tiếp theo;
+   không có ⇒ thông báo `Map_FindNone`.
+
+Được sửa thêm (05b): `Desktop.Presentation/Preferences.cs`, `Settings/*`, `MainViewModel.cs`; `Desktop/Views/SettingsWindow.xaml(.cs)`, `App.xaml.cs`,
+`Desktop/Maps/*` (bộ đệm), `Views/Operator/OperatorMapView.xaml(.cs)`, resx; test hai project client.
+
 ## Không làm
 - Nút vị trí ba trạng thái (chờ nghiệp vụ). Sửa bản đồ trên client. Chuyển Server UI sang `GMapControl`.
 
@@ -90,5 +104,21 @@ Thanh vĩ / kinh độ dưới con trỏ (bấm để chép); ô tìm mục trê
 - Test: Presentation 156 (thêm 6 — `MapGeoTests`), Desktop 36 (thêm 7 — `GeoMapViewTests`, `OperatorMapViewTests` GIS). Khớp điểm ảnh GMap chạy GMap trong cửa sổ ẩn
   (`HwndSource` không `WS_VISIBLE`, nguồn ô trống — không gọi mạng). Ảnh harness có ô thật: đặt `CMS_GIS_TILE_URL=http://localhost:15020` + `CMS_UI_PREVIEW_DIR`.
 - Chưa kiểm: 150 % DPI / nhiều màn hình; Map Server ở máy khác; Server thật (chưa có API bản đồ — vẫn `UnsupportedMapApi`).
+
+**05b — 2026-12-06, Claude; commit "GIS-05b: …" trên `main` (chủ dự án cho commit trước đợt bản đồ client theo VMSPro.Client).**
+
+- Tuỳ chọn máy `MapBrightTiles`, `MapServerUrl` (`desktop.json`; địa chỉ lạ trong tệp ⇒ bỏ + log); `IPreferences.Changed` (tab Bản đồ áp ngay sau khi Lưu).
+  `MapServerAddress` (chỉ `http(s)://máy[:cổng][/đường]`, bỏ `/` cuối), `GeoText` (6 chữ số, dấu chấm — như Server UI).
+- ViewModel bản đồ: `TileBaseUrl` = ghi đè của máy → địa chỉ Server; `BrightTiles`; `FindText` / `FindCommand` (`FindItem`: không phân biệt hoa thường / dấu,
+  Enter lại ⇒ mục kế, đổi bản đồ ⇒ từ đầu; không có ⇒ `Map_FindNone`) — dùng cả mặt bằng và GIS.
+- Hộp Cài đặt: tab **Bản đồ** (kiểu nền Tối / Sáng, địa chỉ Map Server của máy — sai thì báo + tắt Lưu, "Xoá bộ đệm nền" làm ngay + báo số ô).
+  `IMapTileCache` (Presentation) ← `GeoTileCache` (Desktop) ← `GeoMapView.ClearTileCache()`: bộ đệm chính GMap giờ **đặt rõ** `SQLitePureImageCache` ở
+  `MapCache\Desktop` khi khởi tạo, và chỉ xoá khi đúng thư mục đó (xoá trước khi mở GIS nào cũng không chạm bộ đệm `GMap.NET` chung).
+- Tab Bản đồ: ô tìm trên thanh công cụ; thanh toạ độ góc dưới trái (GIS), **Ctrl + bấm** chép (clipboard bận ⇒ `Map_CopyFailed`).
+- Resx +18 khoá VI / EN (164 / 164).
+- Test: Presentation 173 (+17: `MapGeoSettingsTests`, tuỳ chọn tệp), Desktop 39 (+3: thanh toạ độ / chép / tìm / nguồn nền theo máy, xoá bộ đệm chỉ thư mục client,
+  tab Bản đồ của hộp Cài đặt). `dotnet build CmsAlarmNext.sln` 0 cảnh báo. Ảnh harness `gis05b-*` (có ô thật nền sáng từ Map Server `localhost:15020`, chỉ đọc).
+- Chưa kiểm: Ctrl + bấm bằng chuột thật và clipboard thật (test gọi thẳng `CopyLatLon`); xoá bộ đệm trên tệp bộ đệm đang có ô (test chạy thư mục tạm);
+  150 % DPI.
 
 ## Kiểm tra — người kiểm tra ghi

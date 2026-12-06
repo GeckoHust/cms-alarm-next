@@ -90,6 +90,30 @@ public sealed class PreferencesStoreTests : IDisposable
     }
 
     [Fact]
+    public void Map_settings_round_trip_and_a_bad_map_server_address_falls_back_to_the_server()
+    {
+        var store = Create();
+        var changes = 0;
+        store.Changed += (_, _) => changes++;
+        store.Update(p => p with { MapBrightTiles = true, MapServerUrl = "http://maps.local:15020" });
+        store.Update(p => p with { MapBrightTiles = true });   // không đổi ⇒ không báo
+
+        Assert.Equal(1, changes);
+        var reread = Create().Current;
+        Assert.True(reread.MapBrightTiles);
+        Assert.Equal("http://maps.local:15020", reread.MapServerUrl);
+        Assert.Empty(_errors);
+
+        File.WriteAllText(PathOf, """{ "mapServerUrl": "maps.local:15020" }""");
+        Assert.Null(Create().Current.MapServerUrl);
+        Assert.Single(_errors);
+
+        File.WriteAllText(PathOf, """{ "mapServerUrl": " http://maps.local/ " }""");
+        Assert.Equal("http://maps.local", Create().Current.MapServerUrl);
+        Assert.Single(_errors);   // chỉ chuẩn hoá, không báo lỗi
+    }
+
+    [Fact]
     public void Old_file_without_background_theme_gets_navy()
     {
         Directory.CreateDirectory(_directory);

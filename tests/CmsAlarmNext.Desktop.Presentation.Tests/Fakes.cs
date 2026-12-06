@@ -59,6 +59,8 @@ internal sealed class FakeHealthProbe : IServerHealthProbe
 /// <summary>Tuỳ chọn trong bộ nhớ; đếm số lần lưu.</summary>
 internal sealed class FakePreferences : IPreferences
 {
+    public event EventHandler? Changed;
+
     public ClientPreferences Current { get; private set; } = ClientPreferences.Default;
 
     public int SaveCount { get; private set; }
@@ -70,6 +72,7 @@ internal sealed class FakePreferences : IPreferences
         {
             Current = next;
             SaveCount++;
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 }

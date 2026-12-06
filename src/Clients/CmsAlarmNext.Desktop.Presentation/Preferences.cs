@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CmsAlarmNext.Desktop.Presentation.Appearance;
+using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 
 namespace CmsAlarmNext.Desktop.Presentation;
 
@@ -26,11 +27,20 @@ public sealed record ClientPreferences
 
     /// <summary>Bản đồ người dùng mở gần nhất; null = bản đồ đầu tiên trên cây.</summary>
     public Guid? LastMapId { get; init; }
+
+    /// <summary>Bản đồ GIS: nền sáng (<c>vms-bright</c>) thay nền tối mặc định (GIS-05b).</summary>
+    public bool MapBrightTiles { get; init; }
+
+    /// <summary>Địa chỉ Map Server riêng của máy này; null = địa chỉ Server trả (GIS-05b).</summary>
+    public string? MapServerUrl { get; init; }
 }
 
 /// <summary>Đọc / ghi tuỳ chọn máy trạm. Lỗi ghi không làm hỏng app (chỉ báo qua callback).</summary>
 public interface IPreferences
 {
+    /// <summary>Tuỳ chọn vừa đổi (sau <see cref="Update"/> có thay đổi).</summary>
+    event EventHandler? Changed;
+
     ClientPreferences Current { get; }
 
     void Update(Func<ClientPreferences, ClientPreferences> change);
@@ -61,6 +71,8 @@ public sealed class JsonPreferencesStore : IPreferences
         Current = Load();
     }
 
+    public event EventHandler? Changed;
+
     public ClientPreferences Current { get; private set; }
 
     public void Update(Func<ClientPreferences, ClientPreferences> change)
@@ -77,6 +89,8 @@ public sealed class JsonPreferencesStore : IPreferences
             Current = next;
             Save(next);
         }
+
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private ClientPreferences Load()
@@ -131,6 +145,16 @@ public sealed class JsonPreferencesStore : IPreferences
         {
             _onError?.Invoke($"Bộ nền '{value.BackgroundTheme}' trong {_path} không có — dùng {BackgroundThemes.Default.Key}", null);
             theme = BackgroundThemes.Default;
+        }
+
+        if (value.MapServerUrl is { } url && MapServerAddress.Normalize(url) is var normal && normal != url)
+        {
+            if (normal is null)
+            {
+                _onError?.Invoke($"Địa chỉ Map Server '{url}' trong {_path} không hợp lệ — dùng địa chỉ Server trả", null);
+            }
+
+            value = value with { MapServerUrl = normal };
         }
 
         // Đưa về đúng khoá chuẩn (vd "NAVY" → "navy") để so sánh / ghi lại nhất quán.
