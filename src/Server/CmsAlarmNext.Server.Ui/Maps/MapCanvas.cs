@@ -675,6 +675,25 @@ internal sealed class MapCanvas : Control
 
     private int MaxGeoZoom => _geoView?.MaxZoom ?? GeoView.DefaultMaxZoom;
 
+    /// <summary>Khung đang xem của bản đồ GIS (tâm, zoom, zoom tối đa của bản đồ) — nút "Lấy khung đang xem" (GIS-03b); null = không phải bản đồ GIS.</summary>
+    public GeoView? CurrentGeoView
+    {
+        get
+        {
+            if (!IsGeo)
+            {
+                return null;
+            }
+
+            var (latitude, longitude) = WebMercator.ToLatLon(_viewport.Center);
+            return new GeoView(latitude, longitude, _viewport.Zoom, MaxGeoZoom);
+        }
+    }
+
+    /// <summary>Vĩ / kinh độ tại một điểm trong control (bản đồ GIS); null = không phải bản đồ GIS.</summary>
+    public (double Latitude, double Longitude)? GeoAt(Point location) =>
+        IsGeo ? WebMercator.ToLatLon(_viewport.ToMap(location)) : null;
+
     private Viewport DefaultGeoViewport()
     {
         var view = _geoView ?? GeoView.Vietnam;

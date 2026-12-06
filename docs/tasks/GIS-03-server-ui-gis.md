@@ -1,6 +1,6 @@
 # GIS-03 — Server UI: xem bản đồ GIS (nền ô GMap.NET) — 2026-12-05
 
-Trạng thái: **GIS-03a xong mã 2026-12-05, đã commit** (mã commit ở tiendotrienkhai.md mục 5) — chờ chủ dự án xem F5 (`--no-db`, bản đồ "Toàn quốc"); **GIS-03b đang làm** (thêm / sửa bản đồ GIS, hộp "Cài đặt nền GIS") làm sau
+Trạng thái: **GIS-03a xong mã 2026-12-05, đã commit** (mã commit ở tiendotrienkhai.md mục 5) — chờ chủ dự án xem F5 (`--no-db`, bản đồ "Toàn quốc"); **GIS-03b đã commit 2026-12-06** (chủ dự án xem F5 rồi yêu cầu commit; mã commit ở tiendotrienkhai.md mục 5) — chờ Codex review
 Loại: Giao diện Server UI + gói ngoài
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -44,9 +44,27 @@ Hệ quả: dùng gói `GMap.NET.Core` thay `GMap.NET.WinForms`; tự làm giớ
    địa chỉ Map Server mẫu `http://localhost:15020`.
 6. Chữ hiển thị VI + EN.
 
-## GIS-03b (làm sau, phiếu này cập nhật khi tới)
-Thêm bản đồ chọn loại; hộp sửa bản đồ GIS (tên, site, cha, khung mặc định, zoom tối đa, "Lấy khung đang xem"); sửa mục trên GIS (ô Vĩ độ / Kinh độ, dán "21.0285, 105.8542");
-vĩ / kinh độ dưới con trỏ; nút vị trí; tìm cục bộ; hộp "Cài đặt nền GIS" (địa chỉ, Kiểm tra `/health`, kiểu sáng / tối theo máy, xoá bộ đệm nền); icon cây theo loại.
+## Yêu cầu / tiêu chí nghiệm thu — GIS-03b (sửa, cài đặt nền) — chủ dự án giao "Commit rồi làm 03b" 2026-12-06
+1. Thêm bản đồ / thêm bản đồ con: chọn loại (mặt bằng / GIS) qua menu của nút.
+2. Hộp thêm / sửa bản đồ GIS: tên, site, cha, ghi chú; **tâm** (một ô "vĩ độ, kinh độ", dán được "21.0285, 105.8542"), zoom mặc định, zoom tối đa
+   (2–20); không có phần ảnh nền; sửa bản đồ giữ nguyên loại và khung. "Lấy khung đang xem" khi đang xem đúng bản đồ đó. Lõi kiểm lại.
+3. Bố trí mục trên GIS (nút Bố trí mở cho GIS): không kéo được nhãn (luật GIS: nhãn không có độ lệch); khung Thuộc tính có ô "Vĩ độ, kinh độ" cho một mục biểu tượng
+   (Enter / rời ô ⇒ dời mục, hoàn tác được); thêm bản đồ con nhanh dưới GIS đặt liên kết gần tâm khung mặc định (không phải góc thế giới).
+4. Thanh xem GIS: vĩ / kinh độ dưới con trỏ, bấm để chép; ô tìm mục trên bản đồ đang xem (Enter ⇒ nhảy tới mục, mở thông tin).
+5. Hộp "Cài đặt nền GIS" (nút trên đầu trang, quyền `map.edit`): địa chỉ Map Server (trống ⇒ gợi ý `http://localhost:15020`), nút "Kiểm tra" (`/health`, `/vietnam.json`,
+   hết giờ 5 s, không chặn giao diện), kiểu nền tối / sáng (lưu theo máy, trong sở thích trang), "Xoá bộ đệm nền" (RAM + đĩa của CMS). Lưu địa chỉ qua lõi (`revision`, nhật ký).
+6. Cây bản đồ: bản đồ GIS có dấu riêng (quả cầu).
+7. Chữ VI + EN; test.
+- **Chưa làm, chờ chủ dự án nói rõ:** "nút vị trí ba trạng thái" (kế hoạch 4.5) — trên máy Server không có GPS; cần biết ba trạng thái là gì.
+
+## Được sửa — 03b
+- `src/Server/CmsAlarmNext.Server.Ui/`: `Pages/MapPage.cs`, `Pages/MapDialogs.cs`, `Pages/MapEditPanel.cs`, `Pages/MapTreePanel.cs`, `Pages/MapGeoSettingsDialog.cs` (mới),
+  `Maps/MapCanvas.cs`, `Maps/MapEditInput.cs`, `Maps/MapEditBridge.cs`, `Maps/GeoTiles.cs`, `Maps/GeoText.cs` (mới), `Data/Maps.cs`, `Preferences/UiPreferences.cs`,
+  `Security/UiOperation.cs`, resx (chỉ thêm khoá)
+- `src/Server/CmsAlarmNext.Server/Maps/MapCatalog.cs` (nối `SaveGeoSettingsAsync`)
+- Ngoài phạm vi ban đầu, chủ dự án duyệt 2026-12-06 ("Đồng ý, sửa luôn"): `src/Server/CmsAlarmNext.Core/Maps/Model/MapWarnings.cs` + `tests/CmsAlarmNext.Core.Tests/MapRulesTests.cs`
+- Test: `tests/CmsAlarmNext.Server.Ui.Tests/` các tệp Map*, `GeoMapCanvasTests.cs`, `GeoMapPageTests.cs` (mới)
+- `docs/tasks/GIS-03-server-ui-gis.md`, `tiendotrienkhai.md`
 
 ## Được sửa — CHỈ các tệp này (03a)
 - `Directory.Packages.props`; `src/Server/CmsAlarmNext.Server.Ui/CmsAlarmNext.Server.Ui.csproj`
@@ -59,7 +77,7 @@ vĩ / kinh độ dưới con trỏ; nút vị trí; tìm cục bộ; hộp "Cài
 - `docs/tasks/GIS-03-server-ui-gis.md`, `tiendotrienkhai.md`
 
 ## Không được
-- Đổi lõi / CSDL (GIS-01, GIS-02 đã xong); làm phần 03b; gọi Map Server thật trong test tự động; dùng thư mục bộ đệm `GMap.NET` chung; commit khi chưa được yêu cầu; push.
+- Đổi lõi / CSDL (GIS-01, GIS-02 đã xong); gọi Map Server thật trong test tự động; dùng thư mục bộ đệm `GMap.NET` chung; commit khi chưa được yêu cầu; push.
 - Sửa resx khi Codex đang làm HT-03 (hiện HT-03 chưa giao).
 
 ## Bẫy liên quan
@@ -100,5 +118,40 @@ Claude, 2026-12-05, nhánh `main`, chủ dự án yêu cầu commit 2026-12-06 (
   10–20 ms; dấu cụm hiện đúng; địa chỉ sai (`localhost:1`, vùng chưa đệm) ⇒ báo lỗi nền sau ~8 s; tiến trình thoát sạch mã 0; bộ đệm ghi vào `CMSAlarmNext\MapCache`,
   thư mục `GMap.NET` của VMSPro không bị ghi.
 - Chưa kiểm: cửa sổ thật (F5) — kéo / lăn chuột / nhấp nháy trên nền ô, 150 % DPI; kiểu nền sáng (03b mới chọn được).
+
+GIS-03a commit `d4ae072`. GIS-03b: Claude, 2026-12-06, nhánh `main`, commit "GIS-03b: …" theo yêu cầu chủ dự án 2026-12-06.
+
+- GIS-03b đã làm theo yêu cầu 1–7:
+  - Nút "Thêm bản đồ" / "Thêm bản đồ con" (và mục "Thêm bản đồ con" trên cây) mở menu chọn loại: "Bản đồ mặt bằng…" / "Bản đồ GIS…".
+  - `MapEditDialog` bản đồ GIS: phần "Khung mặc định" thay phần ảnh nền — tâm một ô "vĩ độ, kinh độ" (`Maps/GeoText.cs`: nhận "21.0285, 105.8542", "21,0285; 105,8542",
+    phân cách phẩy / chấm phẩy / khoảng trắng; ghi luôn bằng dấu chấm), "Mức zoom", "Zoom tối đa" (2–20), nút "Lấy khung đang xem" (chỉ khi sửa đúng bản đồ GIS đang mở;
+    zoom làm tròn). Tâm gõ sai ⇒ báo ngay, không gửi; zoom mặc định > tối đa ⇒ lõi báo. Sửa bản đồ (cả mặt bằng) nay giữ mọi trường hộp không hiện (`current with {…}`).
+  - Bố trí trên GIS: nút "Sửa bản đồ" / "Bố trí" mở cho GIS; kéo nhãn = kéo cả mục (luật GIS: nhãn không có độ lệch); khung Thuộc tính có ô "Vĩ độ, kinh độ" cho một biểu tượng
+    (Enter / rời ô ⇒ dời, hoàn tác được; gõ sai tô đỏ; chữ chưa sửa thì không dời — tránh rời ô sau Hoàn tác áp lại vị trí cũ); thêm bản đồ con nhanh dưới GIS đặt liên kết ở tâm
+    khung mặc định, mục sau cách ≈ 40 px ở zoom mặc định (`MapEditBridge.FreeSpot` thêm tâm / số vòng).
+  - Thanh xem GIS: nhãn vĩ / kinh độ dưới con trỏ, **Ctrl + bấm** (không kéo) trên bản đồ ⇒ chép "vĩ độ, kinh độ" (bấm thường đã dùng để chọn / dời nên không chép mọi lần bấm);
+    ô "Tìm mục trên bản đồ…" (Enter ⇒ mục đầu tiên có tên khớp, không phân biệt hoa thường / dấu, vào giữa + mở thông tin; Enter lại ⇒ mục khớp tiếp theo; không có ⇒ dòng trạng thái).
+  - Hộp "Cài đặt nền GIS" (`Pages/MapGeoSettingsDialog.cs`, nút "Nền GIS" trên đầu trang, thao tác `Op_MapGeoSettings` quyền `map.edit`): địa chỉ (trống ⇒ gợi ý
+    `http://localhost:15020`), "Kiểm tra" (`/health` rồi `/vietnam.json`, hết giờ 5 s, không chặn giao diện, bấm lại huỷ lần trước), kiểu nền Tối / Sáng (sở thích trang của máy,
+    `MapPagePreferences.BrightTiles`), "Xoá bộ đệm nền" (ô đã giải mã + RAM GMap + SQLite `MapCache`, báo số ô). Lưu địa chỉ qua lõi `IMapCatalog.SaveGeoSettingsAsync`
+    theo `revision` lúc mở hộp (nơi khác vừa đổi ⇒ báo, không ghi đè); địa chỉ không đổi ⇒ chỉ đóng hộp.
+  - Cây bản đồ: dấu loại — quả cầu (GIS), bản đồ (mặt bằng).
+  - Chữ VI + EN: `Op_MapGeoSettings`, `Map_GeoSettings`, `MapGeo_*` (15 khoá), `Map_KindFloor`, `Map_KindGeo`, `Map_SecGeoView`, `Map_GeoCenter`, `Map_GeoZoomDefault`,
+    `Map_GeoMaxZoom`, `Map_GeoUseCurrentView`, `Map_GeoCenterInvalid`, `Map_PropLatLon`, `Map_CursorHint`, `Map_Copied`, `Map_FindItem`, `Map_FindNone`.
+- Đã kiểm: `dotnet build CmsAlarmNext.sln --artifacts-path <tạm>` 0 cảnh báo; test MapView 107, Core 637, Infrastructure 304, DeviceGateway 63, Desktop.Presentation 117
+  đạt hết; Server.Ui 784 / 785 (+25 `GeoMapPageTests`, 1 test `MapPageTests` đổi theo 03b) — lỗi duy nhất `StatTileTests.Wide_row_keeps_captions_on_one_line…` (chiều cao
+  chữ 34 thay 17) **có sẵn ở `d4ae072`**: chạy lại trên worktree tạm tại HEAD cũng lỗi y hệt ⇒ do môi trường màn hình hiện tại, không do 03b (03a chạy đạt hôm trước).
+- Harness `DrawToBitmap`: hộp "Cài đặt nền GIS", hộp thêm bản đồ GIS (VI, EN, báo tâm sai) hiện đúng, không tràn chữ.
+- Chưa kiểm: cửa sổ thật (F5) — menu loại, bố trí kéo mục trên nền ô, ô vĩ / kinh độ, Ctrl + bấm chép, nút "Kiểm tra" với Map Server thật, kiểu nền sáng, 150 % DPI.
+  Không có test tự động cho "kéo nhãn = kéo mục" (cần giả lập chuột trúng nhãn).
+- Chưa làm (chờ chủ dự án): "nút vị trí ba trạng thái" (kế hoạch 4.5).
+- Sửa thêm sau F5 của chủ dự án (2026-12-06): "Cần xem lại" của bản đồ GIS báo "Bản đồ chưa có ảnh nền" — lỗi lõi `MapWarnings.Review` (viết từ MAP-01, GIS-01 bỏ sót):
+  nay chỉ báo thiếu ảnh với bản đồ mặt bằng; test `Geo_map_without_a_picture_is_not_a_warning`. Chạy lại: build 0 cảnh báo; Core 638, MapView 107, Infrastructure 304,
+  DeviceGateway 63, Desktop.Presentation 117, Server.Ui 785 — đạt hết (lần này `StatTileTests` cũng đạt).
+- Sửa bố cục sau review ảnh F5 (chủ dự án chọn phương án A, 2026-12-06): nút "Nền GIS" làm hàng nút đầu trang chiếm hết chỗ ⇒ tiêu đề bẻ dọc từng chữ, khung bản đồ bị ép.
+  Đầu trang: cột tiêu đề theo chữ (không xuống dòng), nút lấy phần còn lại và xuống hàng khi hẹp (bỏ hai nhóm nút lồng, ẩn / hiện từng nút khi vào / thoát sửa).
+  Thanh xem: ô tìm + nút phóng canh phải, hẹp thì xuống hàng, không đè tên bản đồ; vĩ / kinh độ con trỏ chuyển xuống góc phải dòng trạng thái; gợi ý đổi thành
+  "Ctrl + bấm trên bản đồ để chép vĩ độ, kinh độ". Test `Header_keeps_the_title_on_one_line_and_wraps_buttons_when_narrow` (VI / EN × 1 024 / 1 280 px). Chạy lại: build
+  0 cảnh báo; Server.Ui 789, các bộ khác như trên — đạt hết. Ảnh harness 1 024 / 1 280 VI / EN: tiêu đề một dòng, nút hàng hai khi hẹp.
 
 ## Kiểm tra — người kiểm tra ghi

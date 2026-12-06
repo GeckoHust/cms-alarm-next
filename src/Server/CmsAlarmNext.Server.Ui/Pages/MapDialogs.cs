@@ -10,7 +10,8 @@ using FontAwesome.Sharp;
 namespace CmsAlarmNext.Server.Ui.Pages;
 
 /// <summary>
-/// Thêm / sửa bản đồ (MAP-04): tên, site, bản đồ cha, ảnh nền, ghi chú. Mục trên bản đồ giữ nguyên (sửa mục ở MAP-05). Ảnh chọn được kiểm cỡ, định dạng, số điểm ảnh và giải mã thử
+/// Thêm / sửa bản đồ (MAP-04): tên, site, bản đồ cha, ảnh nền, ghi chú. Bản đồ GIS (GIS-03b): không có ảnh nền, thay bằng khung mặc định (tâm "vĩ độ, kinh độ", zoom mặc định,
+/// zoom tối đa); loại bản đồ lấy theo <c>defaults</c> khi thêm, không đổi khi sửa. Mục trên bản đồ giữ nguyên (sửa mục ở MAP-05). Ảnh chọn được kiểm cỡ, định dạng, số điểm ảnh và giải mã thử
 /// trước khi gửi; lõi vẫn kiểm lại. Hàm lưu trả null (huỷ đăng nhập khi phiên hết hạn) ⇒ hộp vẫn mở, giữ nguyên mọi thứ đã nhập.
 /// </summary>
 internal sealed class MapEditDialog : DeviceDialogBase
@@ -29,12 +30,19 @@ internal sealed class MapEditDialog : DeviceDialogBase
     private readonly Button _removeImageButton = UiGrid.Button();
     private readonly CheckBox _linkBox = UiGrid.Check();
     private readonly bool _offerLink;
+    private readonly bool _geo;
+    private readonly Func<GeoView?>? _currentView;
+    private readonly TextBox _centerBox = UiGrid.Input(300);
+    private readonly IntBox _zoomBox = UiGrid.Number(GeoView.MinZoom, GeoView.MaxZoomLimit, 80);
+    private readonly IntBox _maxZoomBox = UiGrid.Number(GeoView.MinZoom, GeoView.MaxZoomLimit, 80);
+    private readonly Button _useViewButton = UiGrid.Button();
     private MapImageChange _image = MapImageChange.Keep;
     private (int Width, int Height, MapImageFormat Format, long Bytes)? _newImage;
 
     /// <param name="defaults">Thêm mới: site và bản đồ cha gợi ý. Sửa: bỏ qua.</param>
     /// <param name="save">null = huỷ đăng nhập, hộp vẫn mở.</param>
     /// <param name="offerLink">Thêm bản đồ con nhanh: có ô "Đặt liên kết lên bản đồ cha" (mặc định bật).</param>
+    /// <param name="currentView">Bản đồ GIS đang xem trên trang: khung đang xem (nút "Lấy khung đang xem"); null = không có nút.</param>
     public MapEditDialog(
         MapRow? map,
         MapDraft defaults,
@@ -42,10 +50,13 @@ internal sealed class MapEditDialog : DeviceDialogBase
         IReadOnlyList<DeviceSite> sites,
         Func<MapDraft, MapImageChange, Task<CatalogWriteResult<MapProblem>>?> save,
         IUiErrorReporter errors,
-        bool offerLink = false)
+        bool offerLink = false,
+        Func<GeoView?>? currentView = null)
         : base(errors, new Size(560, 360), compact: true)
     {
         _map = map;
+        _geo = (map?.Settings ?? defaults).Kind == MapKind.Geo;
+        _currentView = _geo ? currentView : null;
         _offerLink = offerLink && map is null;
         _state = state;
         _save = save;
@@ -79,17 +90,25 @@ internal sealed class MapEditDialog : DeviceDialogBase
             _parentBox.SelectedIndexChanged += (_, _) => _linkBox.Enabled = SelectedParent is not null;
             _linkBox.Enabled = SelectedParent is not null;
         }
-        _form.Section("Map_SecImage");
-        _form.Row();
-        _imageLabel.MaximumSize = new Size(400, 0);
-        _form.Full(_imageLabel);
-        _form.Row();
-        var imageButtons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.CardBackground };
-        imageButtons.Controls.AddRange([_chooseImageButton, _removeImageButton]);
-        _form.Full(imageButtons);
-        _form.Row();
-        _imageWarning.MaximumSize = new Size(400, 0);
-        _form.Full(_imageWarning);
+        if (_geo)
+        {
+            AddGeoView(settings.DefaultView ?? GeoView.Vietnam);
+        }
+        else
+        {
+            _form.Section("Map_SecImage");
+            _form.Row();
+            _imageLabel.MaximumSize = new Size(400, 0);
+            _form.Full(_imageLabel);
+            _form.Row();
+            var imageButtons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.CardBackground };
+            imageButtons.Controls.AddRange([_chooseImageButton, _removeImageButton]);
+            _form.Full(imageButtons);
+            _form.Row();
+            _imageWarning.MaximumSize = new Size(400, 0);
+            _form.Full(_imageWarning);
+        }
+
         _form.Section("Dev_SecOther");
         _form.Row();
         _form.Field("MapField_Note", _noteBox, span: 3);
@@ -125,6 +144,14 @@ internal sealed class MapEditDialog : DeviceDialogBase
 
     internal TextBox NameBox => _nameBox;
 
+    internal TextBox CenterBox => _centerBox;
+
+    internal IntBox ZoomBox => _zoomBox;
+
+    internal IntBox MaxZoomBox => _maxZoomBox;
+
+    internal Button UseViewButton => _useViewButton;
+
     public override void Localize()
     {
         Text = _map is null ? UiText.Get(_offerLink ? "Map_AddChild" : "Op_MapAdd") : UiText.Format("Map_EditTitle", _map.Settings.Name);
@@ -132,6 +159,7 @@ internal sealed class MapEditDialog : DeviceDialogBase
         _chooseImageButton.Text = UiText.Get("Map_ChooseImage");
         _linkBox.Text = UiText.Get("Map_PlaceLink");
         _removeImageButton.Text = UiText.Get("Map_RemoveImage");
+        _useViewButton.Text = UiText.Get("Map_GeoUseCurrentView");
         if (_parentBox.Items.Count > 0 && _parentBox.Items[0] is SitePicker.Item { Id: null })
         {
             _parentBox.Items[0] = new SitePicker.Item(null, UiText.Get("Map_NoParent"));
@@ -187,18 +215,78 @@ internal sealed class MapEditDialog : DeviceDialogBase
         UpdateImageText();
     }
 
-    internal Task SaveAsync() => RunAsync(() => Track(_save(Read(), _image)), r => r.Succeeded, r =>
+    internal Task SaveAsync()
     {
-        ShowProblemLines(MapFormat.ProblemLines(r));
-        FitHeightToContent();
-    });
+        GeoView? view = null;
+        if (_geo && !TryReadView(out view))
+        {
+            // Tâm gõ sai: báo ngay, không gửi (lõi chỉ thấy số, không thấy chữ đã gõ)
+            ProblemLabel.Text = UiText.Get("Map_GeoCenterInvalid");
+            FitHeightToContent();
+            return Task.CompletedTask;
+        }
 
-    private MapDraft Read()
+        return RunAsync(() => Track(_save(Read(view), _geo ? MapImageChange.Keep : _image)), r => r.Succeeded, r =>
+        {
+            ShowProblemLines(MapFormat.ProblemLines(r));
+            FitHeightToContent();
+        });
+    }
+
+    /// <summary>Nút "Lấy khung đang xem" (test gọi thẳng): tâm + zoom (làm tròn — ô nền nét ở mức nguyên) của bản đồ GIS đang xem.</summary>
+    internal void UseCurrentView()
+    {
+        if (_currentView?.Invoke() is not { } view)
+        {
+            return;
+        }
+
+        _centerBox.Text = GeoText.Format(view.Latitude, view.Longitude);
+        _zoomBox.Value = Math.Clamp((int)Math.Round(view.Zoom), GeoView.MinZoom, GeoView.MaxZoomLimit);
+    }
+
+    private MapDraft Read(GeoView? view)
     {
         var parent = SelectedParent;
         SavedParent = parent;
-        var current = _map?.Settings;
-        return new MapDraft(_nameBox.Text, SitePicker.Selected(_siteBox), parent, current?.SortOrder ?? 0, _noteBox.Text, current?.Image, current?.Items ?? []);
+        // Sửa: giữ mọi thứ hộp không hiện (loại, mục, ảnh, thứ tự); thêm: bản nháp mới đúng loại
+        var current = _map?.Settings ?? (_geo ? MapDraft.CreateGeo(string.Empty) : MapDraft.Create(string.Empty));
+        var draft = current with { Name = _nameBox.Text, SiteId = SitePicker.Selected(_siteBox), ParentId = parent, Note = _noteBox.Text };
+        return view is null ? draft : draft with { DefaultView = view };
+    }
+
+    private void AddGeoView(GeoView view)
+    {
+        _form.Section("Map_SecGeoView");
+        _form.Row();
+        _form.Field("Map_GeoCenter", _centerBox, span: 3, required: true);
+        _form.Row();
+        _form.Field("Map_GeoZoomDefault", _zoomBox);
+        _form.Field("Map_GeoMaxZoom", _maxZoomBox, column: 2);
+        _centerBox.Text = GeoText.Format(view.Latitude, view.Longitude);
+        _zoomBox.Value = Math.Clamp((int)Math.Round(view.Zoom), GeoView.MinZoom, GeoView.MaxZoomLimit);
+        _maxZoomBox.Value = view.MaxZoom;
+        if (_currentView is not null)
+        {
+            _form.Row();
+            UiTheme.StyleSecondary(_useViewButton);
+            UiIcons.Set(_useViewButton, IconChar.Crosshairs);
+            _form.Full(_useViewButton);
+            _useViewButton.Click += (_, _) => UseCurrentView();
+        }
+    }
+
+    private bool TryReadView(out GeoView? view)
+    {
+        view = null;
+        if (!GeoText.TryParse(_centerBox.Text, out var latitude, out var longitude) || !_zoomBox.IsTextAccepted || !_maxZoomBox.IsTextAccepted)
+        {
+            return false;
+        }
+
+        // Zoom mặc định > zoom tối đa: để lõi báo (GeoViewInvalid), không tự sửa số người dùng gõ
+        view = new GeoView(latitude, longitude, (double)_zoomBox.Value, (int)_maxZoomBox.Value);
+        return true;
     }
 
     // Bản đồ cha: mọi bản đồ trừ chính nó và con cháu của nó (thành vòng — lõi cũng chặn)

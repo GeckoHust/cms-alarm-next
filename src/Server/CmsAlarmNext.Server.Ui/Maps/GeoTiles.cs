@@ -446,6 +446,17 @@ internal sealed class GmapTileLoader : IGeoTileLoader
         }
     }
 
+    /// <summary>
+    /// Xoá bộ đệm ô (RAM + tệp SQLite của CMS, hộp "Cài đặt nền GIS"). Đặt bộ đệm của CMS trước khi xoá — không bao giờ xoá bộ đệm <c>GMap.NET</c> chung với VMSPro.
+    /// </summary>
+    /// <returns>Số ô đã xoá trên đĩa.</returns>
+    public static int ClearCache()
+    {
+        EnsureInitialized();
+        GMaps.Instance.MemoryCache.Clear();
+        return GMaps.Instance.PrimaryCache.DeleteOlderThan(DateTime.Now.AddDays(1), null);
+    }
+
     /// <summary>Dừng ghi bộ đệm đĩa (luồng ghi của GMap) khi đóng trang.</summary>
     public static void CancelCaching()
     {

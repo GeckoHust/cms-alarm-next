@@ -112,7 +112,8 @@ internal sealed class MapEditInput(MapCanvas canvas, MapEditor editor)
                 break;
             case HitKind.Label:
                 editor.Select(hit.Key, toggle: ctrl);
-                Start(ctrl ? Pending.Click : Pending.DragLabel, e.Location, hit);
+                // Bản đồ GIS: nhãn không có độ lệch (luật GIS) ⇒ kéo nhãn là kéo cả mục
+                Start(ctrl ? Pending.Click : canvas.IsGeo ? Pending.DragItems : Pending.DragLabel, e.Location, hit);
                 break;
             case HitKind.Icon or HitKind.Fence:
                 editor.Select(hit.Key, toggle: ctrl);

@@ -240,17 +240,20 @@ public sealed class MapPageTests : IDisposable
     // ───────────── Bản đồ GIS (GIS-03a)
 
     [Fact]
-    public void Geo_map_opens_in_geo_mode_without_image_notes_and_is_view_only_for_now() => WithPage(page =>
+    public void Geo_map_opens_in_geo_mode_without_image_notes_and_can_be_edited() => WithPage(page =>
     {
         page.OpenMap(Id("Toàn quốc"));
         Assert.True(page.Canvas.IsGeo);
         Assert.NotNull(page.Canvas.Tiles);
         Assert.Empty(page.NoticeText);   // có địa chỉ Map Server mẫu, nền không lỗi
-        Assert.False(page.CanEdit);      // sửa bản đồ GIS ở GIS-03b
+        Assert.True(page.CanEdit);       // GIS-03b: sửa / bố trí bản đồ GIS
+        Assert.True(page.CanEnterLayout);
+        Assert.True(page.GeoToolsVisible);
 
         page.OpenMap(Id("Tổng thể"));
         Assert.False(page.Canvas.IsGeo);
         Assert.True(page.CanEdit);
+        Assert.False(page.GeoToolsVisible);
     });
 
     [Fact]
@@ -584,6 +587,9 @@ public sealed class MapPageTests : IDisposable
             inner.AddIconAsync(name, png, actor, cancellationToken);
 
         public Task<CatalogWriteResult<MapProblem>> DeleteIconAsync(Guid id, AdminUser actor, CancellationToken cancellationToken) => inner.DeleteIconAsync(id, actor, cancellationToken);
+
+        public Task<CatalogWriteResult<MapProblem>> SaveGeoSettingsAsync(long expectedRevision, string tileBaseUrl, AdminUser actor, CancellationToken cancellationToken) =>
+            inner.SaveGeoSettingsAsync(expectedRevision, tileBaseUrl, actor, cancellationToken);
     }
 
     internal sealed class NoLive : IMapLiveSource

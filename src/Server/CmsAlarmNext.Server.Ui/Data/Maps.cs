@@ -67,4 +67,7 @@ public interface IMapCatalog
 
     /// <summary>Xoá icon tự thêm; mục đang dùng về icon mặc định.</summary>
     Task<CatalogWriteResult<MapProblem>> DeleteIconAsync(Guid id, AdminUser actor, CancellationToken cancellationToken);
+
+    /// <summary>Lưu địa chỉ Map Server mặc định (GIS-03b) theo <see cref="MapGeoSettings.Revision"/>; trống = bỏ cấu hình.</summary>
+    Task<CatalogWriteResult<MapProblem>> SaveGeoSettingsAsync(long expectedRevision, string tileBaseUrl, AdminUser actor, CancellationToken cancellationToken);
 }

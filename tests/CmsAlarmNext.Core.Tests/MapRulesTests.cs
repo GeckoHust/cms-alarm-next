@@ -299,6 +299,16 @@ public sealed class MapRulesTests
     }
 
     [Fact]
+    public void Geo_map_without_a_picture_is_not_a_warning()
+    {
+        // Bản đồ GIS: nền là ô bản đồ, không có ảnh nền — không báo "chưa có ảnh nền" (mặt bằng thì vẫn báo)
+        var objects = new FakeMapObjects();
+        var geo = MapDraft.CreateGeo("GIS") with { Items = [Item(objects.AddInput())] };
+        Assert.True(Review(objects, geo) is { Complete: true, NeedsReview: false });
+        Assert.Equal([new MapWarning(MapWarningKind.ImageMissing)], Review(objects, Draft("A")).Warnings);
+    }
+
+    [Fact]
     public void Fence_without_a_flashing_rule_needs_review()
     {
         var objects = new FakeMapObjects();

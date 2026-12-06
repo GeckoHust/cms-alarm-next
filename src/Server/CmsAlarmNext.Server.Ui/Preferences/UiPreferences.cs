@@ -45,7 +45,9 @@ public sealed record RulesPagePreferences(
 /// <param name="LastMap">Bản đồ mở gần nhất; null = chưa mở.</param>
 /// <param name="AutoJump">Tự chuyển tới bản đồ có báo động.</param>
 /// <param name="HoldSeconds">Giữ nhấp nháy bao lâu (5–3600; ngoài khoảng thì bộ giữ báo động tự kẹp).</param>
-public sealed record MapPagePreferences(Guid? LastMap = null, bool AutoJump = true, bool ShowLabels = true, int HoldSeconds = MapPagePreferences.DefaultHoldSeconds)
+/// <param name="BrightTiles">Nền GIS kiểu sáng (<c>vms-bright</c>); mặc định tối — chọn theo máy (GIS-03b).</param>
+public sealed record MapPagePreferences(
+    Guid? LastMap = null, bool AutoJump = true, bool ShowLabels = true, int HoldSeconds = MapPagePreferences.DefaultHoldSeconds, bool BrightTiles = false)
 {
     public const int DefaultHoldSeconds = 60;
 }

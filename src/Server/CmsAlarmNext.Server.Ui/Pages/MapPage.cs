@@ -42,12 +42,18 @@ internal sealed class MapPage : PageForm
     private readonly Button _layoutButton = UiGrid.Primary();
     private readonly Button _addChildButton = UiGrid.Button();
     private readonly Button _iconsButton = UiGrid.Button();
+    private readonly Button _geoButton = UiGrid.Button();
+    private readonly ContextMenuStrip _kindMenu = new();
+    private readonly ToolStripMenuItem _kindFloorItem = new();
+    private readonly ToolStripMenuItem _kindGeoItem = new();
+    private readonly TextBox _findBox = UiGrid.Input(180);
+    private readonly Label _cursorLabel = UiGrid.Label();
     private readonly Button _saveButton = UiGrid.Primary();
     private readonly Button _cancelEditButton = UiGrid.Button();
     private readonly Button _undoButton = UiGrid.Button();
     private readonly Button _redoButton = UiGrid.Button();
-    private readonly FlowLayoutPanel _viewTools = new() { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
-    private readonly FlowLayoutPanel _editTools = new() { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty, Visible = false };
+    private readonly Button[] _viewTools;
+    private readonly Button[] _editTools;
     private readonly MapEditPanel _editPanel = new() { Dock = DockStyle.Right, Visible = false };
     private readonly Func<UiOperation, AdminUser?> _requireActor;
     private readonly Label _noticeLabel = new();
@@ -85,6 +91,10 @@ internal sealed class MapPage : PageForm
     private SceneKey? _selectedItem;
     private string? _pathKey;
     private MapPagePreferences _preferences;
+    private (string Text, int Index)? _lastFind;
+    private Guid? _kindParent;
+    private bool _geoTools;
+    private Point? _pressedAt;
     private MapEditor? _editor;
     private MapRow? _editingRow;
     private HashSet<SceneKey> _placed = [];
@@ -119,14 +129,15 @@ internal sealed class MapPage : PageForm
         Padding = new Padding(16, 10, 16, 8);
 
         // Đầu trang: tiêu đề + quản lý bản đồ
+        // Tiêu đề giữ một dòng (cột theo chữ); nút lấy phần còn lại và xuống hàng khi hẹp — trước đây hàng nút không xuống dòng nên ép tiêu đề bẻ dọc từng chữ
         var header = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _titleLabel.AutoSize = true;
         _titleLabel.Font = UiTheme.PageTitleFont;
         _titleLabel.ForeColor = UiTheme.Accent;
-        _titleLabel.Margin = new Padding(0, 4, 0, 6);
-        var tools = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
+        _titleLabel.Margin = new Padding(0, 4, 16, 6);
+        var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, BackColor = UiTheme.PageBackground, Margin = Padding.Empty };
         UiTheme.StyleSecondary(_editButton);
         UiTheme.StyleSecondary(_iconsButton);
         UiTheme.StyleSecondary(_layoutButton);
@@ -161,9 +172,22 @@ internal sealed class MapPage : PageForm
         UiIcons.Set(_deleteButton, IconChar.TrashCan);
         UiIcons.Set(_upButton, IconChar.ArrowUp);
         UiIcons.Set(_downButton, IconChar.ArrowDown);
-        _viewTools.Controls.AddRange([_layoutButton, _addButton, _addChildButton, _editButton, _deleteButton, _upButton, _downButton]);
-        _editTools.Controls.AddRange([_undoButton, _redoButton, _cancelEditButton, _saveButton]);
-        tools.Controls.AddRange([_viewTools, _editTools, _iconsButton]);
+        _viewTools = [_layoutButton, _addButton, _addChildButton, _editButton, _deleteButton, _upButton, _downButton];
+        _editTools = [_undoButton, _redoButton, _cancelEditButton, _saveButton];
+        foreach (var button in _editTools)
+        {
+            button.Visible = false;
+        }
+
+        UiTheme.StyleSecondary(_geoButton);
+        UiIcons.Set(_geoButton, IconChar.Globe);
+        tools.Controls.AddRange([.. _viewTools, .. _editTools, _iconsButton, _geoButton]);
+
+        // Nút Thêm / Thêm bản đồ con: chọn loại bản đồ (GIS-03b)
+        _kindMenu.Items.AddRange([_kindFloorItem, _kindGeoItem]);
+        UiMenus.ApplyDark(_kindMenu);
+        UiIcons.Set(_kindFloorItem, IconChar.Map);
+        UiIcons.Set(_kindGeoItem, IconChar.Globe);
         header.Controls.Add(_titleLabel, 0, 0);
         header.Controls.Add(tools, 1, 0);
 
@@ -187,15 +211,19 @@ internal sealed class MapPage : PageForm
         var splitter = new Splitter { Dock = DockStyle.Left, Width = 6, BackColor = UiTheme.PageBackground, MinSize = 160 };
 
         // Khung bản đồ: đường dẫn + phóng ở trên, khung vẽ, thông tin mục bên phải
+        // Đường dẫn giữ đủ chữ (cột theo nội dung); ô tìm + nút phóng canh phải, hẹp thì xuống hàng — không đè lên tên bản đồ
         var viewBar = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, BackColor = UiTheme.CardBackground, Padding = new Padding(8, 4, 8, 4) };
-        viewBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         viewBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        viewBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _pathBar.AutoSize = true;
         _pathBar.WrapContents = false;
         _pathBar.Dock = DockStyle.Fill;
         _pathBar.BackColor = UiTheme.CardBackground;
         _pathBar.Margin = Padding.Empty;
-        var zoom = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.CardBackground, Margin = Padding.Empty };
+        var zoom = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, FlowDirection = FlowDirection.RightToLeft, BackColor = UiTheme.CardBackground, Margin = Padding.Empty,
+        };
         UiTheme.StyleSecondary(_zoomOutButton);
         UiTheme.StyleSecondary(_zoomInButton);
         UiTheme.StyleSecondary(_fitButton);
@@ -213,7 +241,11 @@ internal sealed class MapPage : PageForm
         _zoomLabel.TextAlign = ContentAlignment.MiddleCenter;
         _labelsBox.Margin = new Padding(10, 7, 0, 0);
         _labelsBox.Checked = _preferences.ShowLabels;
-        zoom.Controls.AddRange([_zoomOutButton, _zoomLabel, _zoomInButton, _fitButton, _labelsBox]);
+        // Bản đồ GIS: tìm mục trên bản đồ đang xem (thanh xem); vĩ / kinh độ dưới con trỏ ở góc phải dòng trạng thái (Ctrl + bấm để chép)
+        _findBox.Margin = new Padding(0, 4, 8, 0);
+        _findBox.Visible = false;
+        // Xếp phải sang trái: thêm theo thứ tự ngược với thứ tự hiện
+        zoom.Controls.AddRange([_labelsBox, _fitButton, _zoomInButton, _zoomLabel, _zoomOutButton, _findBox]);
         viewBar.Controls.Add(_pathBar, 0, 0);
         viewBar.Controls.Add(zoom, 1, 0);
 
@@ -221,13 +253,22 @@ internal sealed class MapPage : PageForm
         _canvas.ShowLabels = _preferences.ShowLabels;
         _info.Dock = DockStyle.Right;
         _info.Visible = false;
-        _statusLabel.Dock = DockStyle.Bottom;
+        _statusLabel.Dock = DockStyle.Fill;
         _statusLabel.AutoSize = false;
         _statusLabel.AutoEllipsis = true;
         _statusLabel.Height = Font.Height + 10;
         _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
         _statusLabel.ForeColor = UiTheme.TextSecondary;
         _statusLabel.UseMnemonic = false;
+        _cursorLabel.Dock = DockStyle.Right;
+        _cursorLabel.AutoSize = true;
+        _cursorLabel.MinimumSize = new Size(170, 0);
+        _cursorLabel.TextAlign = ContentAlignment.MiddleRight;
+        _cursorLabel.UseMnemonic = false;
+        _cursorLabel.Visible = false;
+        var statusRow = new Panel { Dock = DockStyle.Bottom, Height = Font.Height + 10, BackColor = UiTheme.PageBackground };
+        statusRow.Controls.Add(_statusLabel);
+        statusRow.Controls.Add(_cursorLabel);
         var view = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.PageBackground };
         view.Controls.Add(_canvas);
         view.Controls.Add(_info);
@@ -237,15 +278,39 @@ internal sealed class MapPage : PageForm
         Controls.Add(view);
         Controls.Add(splitter);
         Controls.Add(_treePanel);
-        Controls.Add(_statusLabel);
+        Controls.Add(statusRow);
         Controls.Add(_noticeLabel);
         Controls.Add(_alarmBar);
         Controls.Add(header);
 
         _treePanel.MapSelected += (_, id) => OpenMap(id);
-        _addButton.Click += async (_, _) => await AddMapAsync();
-        _addChildButton.Click += async (_, _) => await AddChildAsync(_current);
-        _treePanel.AddChildRequested += async (_, id) => await AddChildAsync(id);
+        _addButton.Click += (_, _) => ShowKindMenu(_addButton, null);
+        _addChildButton.Click += (_, _) => ShowKindMenu(_addChildButton, _current);
+        _treePanel.AddChildRequested += (_, id) => ShowKindMenu(_treePanel, id);
+        _kindFloorItem.Click += async (_, _) => await AddOfKindAsync(MapKind.Floor);
+        _kindGeoItem.Click += async (_, _) => await AddOfKindAsync(MapKind.Geo);
+        _geoButton.Click += (_, _) => OpenGeoSettings();
+        _findBox.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                FindItem(_findBox.Text);
+            }
+        };
+        _canvas.MouseMove += (_, e) => ShowCursor(e.Location);
+        _canvas.MouseDown += (_, e) => _pressedAt = e.Button == MouseButtons.Left ? e.Location : null;
+        _canvas.MouseUp += (_, e) =>
+        {
+            // Ctrl + bấm (không kéo) trên bản đồ GIS: chép vĩ / kinh độ
+            if (_pressedAt is { } at && e.Button == MouseButtons.Left && (ModifierKeys & Keys.Control) != 0
+                && Math.Abs(e.X - at.X) <= SystemInformation.DragSize.Width / 2 && Math.Abs(e.Y - at.Y) <= SystemInformation.DragSize.Height / 2)
+            {
+                CopyLatLon(e.Location);
+            }
+
+            _pressedAt = null;
+        };
         _editButton.Click += async (_, _) => await EditMapAsync();
         _deleteButton.Click += async (_, _) => await DeleteMapAsync();
         _upButton.Click += async (_, _) => await MoveAsync(-1);
@@ -324,6 +389,28 @@ internal sealed class MapPage : PageForm
     internal Task? ImageLoad { get; private set; }
 
     internal bool CanEdit => _editButton.Enabled;
+
+    internal bool CanEnterLayout => _layoutButton.Enabled;
+
+    internal ContextMenuStrip KindMenu => _kindMenu;
+
+    internal TextBox FindBox => _findBox;
+
+    internal string CursorText => _cursorLabel.Text;
+
+    internal bool GeoToolsVisible => _geoTools;
+
+    /// <summary>Chép chữ vào clipboard (test thay bằng hàm giả — clipboard cần luồng STA, dùng chung với máy).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Action<string> CopyText { get; set; } = Clipboard.SetText;
+
+    /// <summary>Kiểm Map Server ở hộp "Cài đặt nền GIS" (test thay — không gọi mạng).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<string, CancellationToken, Task<string?>> ProbeMapServer { get; set; } = MapServerProbe.CheckAsync;
+
+    /// <summary>Xoá bộ đệm nền trên đĩa / RAM của GMap, trả số ô đã xoá (test thay — không chạm bộ đệm thật).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<int> ClearDiskTiles { get; set; } = GmapTileLoader.ClearCache;
 
     /// <summary>Đọc lại khi danh mục đổi (mỗi giây; test gọi trực tiếp). Phiên bản không đổi ⇒ không làm gì.</summary>
     internal void Poll()
@@ -427,6 +514,7 @@ internal sealed class MapPage : PageForm
             _imageLoad = null;
             _canvasTip.Dispose();
             _itemMenu.Dispose();
+            _kindMenu.Dispose();
             _canvas.Open(MapScene.Empty, null);
             _tileHealth.Changed -= TileHealth_Changed;
             _geoTiles.Dispose();
@@ -454,6 +542,11 @@ internal sealed class MapPage : PageForm
         _labelsBox.Text = UiText.Get("Map_Labels");
         _layoutButton.Text = UiText.Get("Op_MapLayout");
         _iconsButton.Text = UiText.Get("Op_MapIcons");
+        _geoButton.Text = UiText.Get("Map_GeoSettings");
+        _kindFloorItem.Text = UiText.Get("Map_KindFloor");
+        _kindGeoItem.Text = UiText.Get("Map_KindGeo");
+        _findBox.PlaceholderText = UiText.Get("Map_FindItem");
+        _canvasTip.SetToolTip(_cursorLabel, UiText.Get("Map_CursorHint"));
         _saveButton.Text = UiText.Get("Common_Save");
         _cancelEditButton.Text = UiText.Get("Common_Cancel");
         _undoButton.Text = UiText.Get("Map_Undo");
@@ -550,7 +643,13 @@ internal sealed class MapPage : PageForm
         var scene = row is null || loading || _view is null
             ? MapScene.Empty
             : MapSceneBuilder.Build(row.Settings, geo ? GeoSceneSize : background?.Size ?? SizeF.Empty, _state, _view, _catalog.References);
-        _geoTiles.SetSource(_state.Geo.TileBaseUrl, GeoTileStyle.Dark);
+        _geoTiles.SetSource(_state.Geo.TileBaseUrl, _preferences.BrightTiles ? GeoTileStyle.Bright : GeoTileStyle.Dark);
+        if (_geoTools != geo)
+        {
+            // Cờ riêng: Control.Visible đọc ra false khi trang chưa hiện
+            _geoTools = geo;
+            _cursorLabel.Visible = _findBox.Visible = geo;
+        }
         if (_openedMap != _current || !ReferenceEquals(_openedBackground, background) || _openedGeo != geo)
         {
             if (geo)
@@ -861,8 +960,15 @@ internal sealed class MapPage : PageForm
         {
             // Cờ riêng: Control.Visible đọc ra false khi trang chưa hiện, không dùng để so được
             _toolsEditing = editing;
-            _viewTools.Visible = !editing;
-            _editTools.Visible = editing;
+            foreach (var button in _viewTools)
+            {
+                button.Visible = !editing;
+            }
+
+            foreach (var button in _editTools)
+            {
+                button.Visible = editing;
+            }
         }
         if (_editor is { } editor)
         {
@@ -873,13 +979,13 @@ internal sealed class MapPage : PageForm
             return;
         }
 
-        // Sửa mục cần ảnh nền đã giải mã (vị trí tính theo kích thước ảnh đã xoay); ảnh không mở được thì vẫn cho sửa trên nền trống
-        // GIS-03a chỉ xem bản đồ GIS: sửa bản đồ / bố trí mục GIS ở GIS-03b
+        // Sửa mục cần ảnh nền đã giải mã (vị trí tính theo kích thước ảnh đã xoay); ảnh không mở được thì vẫn cho sửa trên nền trống. Bản đồ GIS không có ảnh nền
         var geo = row?.Settings.Kind == MapKind.Geo;
-        _layoutButton.Enabled = loaded && row is not null && !geo && (row.Settings.Image is null || row.Settings.Image.Id == _failedImage || _backgrounds.ContainsKey(row.Settings.Image.Id));
+        _layoutButton.Enabled = loaded && row is not null && (geo || row.Settings.Image is null || row.Settings.Image.Id == _failedImage || _backgrounds.ContainsKey(row.Settings.Image.Id));
         _addButton.Enabled = loaded;
         _addChildButton.Enabled = loaded && row is not null;
-        _editButton.Enabled = loaded && row is not null && !geo;
+        _editButton.Enabled = loaded && row is not null;
+        _geoButton.Enabled = loaded;
         _deleteButton.Enabled = loaded && row is not null;
         var siblings = row is null ? [] : Siblings(row);
         var index = row is null ? -1 : siblings.FindIndex(s => s.Id == row.Id);
@@ -1056,15 +1162,143 @@ internal sealed class MapPage : PageForm
         ? _context.Services.Rules.State.Rules.Values.Count(r => r.Settings.Input == new InputRef(item.Id, item.Index))
         : null;
 
+    // ───────────────────────────── Thanh xem GIS (GIS-03b)
+
+    private void ShowCursor(Point location)
+    {
+        if (_canvas.GeoAt(location) is { } at)
+        {
+            _cursorLabel.Text = GeoText.Format(at.Latitude, at.Longitude);
+        }
+    }
+
+    /// <summary>Ctrl + bấm trên bản đồ GIS (test gọi thẳng): chép "vĩ độ, kinh độ" tại điểm đó.</summary>
+    internal void CopyLatLon(Point location)
+    {
+        if (_canvas.GeoAt(location) is not { } at)
+        {
+            return;
+        }
+
+        var text = GeoText.Format(at.Latitude, at.Longitude);
+        try
+        {
+            CopyText(text);
+            _cursorLabel.Text = UiText.Format("Map_Copied", text);
+        }
+        catch (System.Runtime.InteropServices.ExternalException ex)
+        {
+            // Clipboard đang bị ứng dụng khác giữ
+            _context.Services.Errors.Report(UiText.Get("Map_CursorHint"), ex);
+        }
+    }
+
+    /// <summary>
+    /// Ô tìm mục trên bản đồ đang xem (Enter; test gọi thẳng): mục đầu tiên có tên chứa chữ gõ (không phân biệt hoa thường / dấu) ⇒ đưa vào giữa, mở thông tin.
+    /// Enter lại cùng chữ ⇒ mục khớp tiếp theo. false = không có mục nào khớp.
+    /// </summary>
+    internal bool FindItem(string text)
+    {
+        var search = text.Trim();
+        if (search.Length == 0 || _editor is not null || _current is not { } id || _state.Maps.GetValueOrDefault(id) is not { } row)
+        {
+            return false;
+        }
+
+        var compare = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        const System.Globalization.CompareOptions options = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        var matches = row.Settings.Items
+            .Where(i => compare.IndexOf(MapSceneBuilder.NameOf(i.Object, _state, _catalog.References), search, options) >= 0)
+            .Select(i => i.Object)
+            .ToList();
+        if (matches.Count == 0)
+        {
+            _lastFind = null;
+            _statusLabel.Text = UiText.Format("Map_FindNone", search);
+            return false;
+        }
+
+        var index = _lastFind is { } last && last.Text == search ? (last.Index + 1) % matches.Count : 0;
+        _lastFind = (search, index);
+        var key = MapSceneBuilder.ToKey(matches[index]);
+        _canvas.CenterOn(key);
+        ShowInfo(key);
+        return true;
+    }
+
+    /// <summary>Nút "Nền GIS": địa chỉ Map Server (lõi, theo <c>revision</c> lúc mở hộp), kiểu nền của máy, xoá bộ đệm.</summary>
+    private void OpenGeoSettings()
+    {
+        if (_editor is not null || RequireActor(UiOperation.MapGeoSettings) is null)
+        {
+            return;
+        }
+
+        // Giữ revision lúc mở: trang đọc lại danh mục khi hộp đang mở — lưu phải báo "nơi khác đã sửa", không ghi đè
+        var geo = _state.Geo;
+        using var dialog = new MapGeoSettingsDialog(geo, _preferences.BrightTiles,
+            url => RequireActor(UiOperation.MapGeoSettings) is { } actor ? _catalog.SaveGeoSettingsAsync(geo.Revision, url, actor, CancellationToken.None) : null,
+            ProbeMapServer, ClearTileCache, _context.Services.Errors);
+        if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
+        {
+            ApplyTileStyle(dialog.Bright);
+        }
+
+        Poll();
+    }
+
+    /// <summary>Kiểu nền tối / sáng của máy này (lưu trong sở thích trang; test gọi thẳng).</summary>
+    internal void ApplyTileStyle(bool bright)
+    {
+        if (bright == _preferences.BrightTiles)
+        {
+            return;
+        }
+
+        SavePreferences(_preferences with { BrightTiles = bright });
+        RefreshMap();
+    }
+
+    /// <summary>"Xoá bộ đệm nền": ô đã giải mã của trang + bộ đệm GMap (RAM + đĩa), vẽ lại từ Map Server.</summary>
+    internal int ClearTileCache()
+    {
+        var removed = ClearDiskTiles();
+        _geoTiles.Clear();
+        _canvas.Invalidate();
+        return removed;
+    }
+
     // ───────────────────────────── Quản lý bản đồ
 
     private AdminUser? RequireActor(UiOperation operation) => _requireActor(operation);
 
-    private Task AddMapAsync() => OpenEditorAsync(null);
+    /// <summary>Menu chọn loại bản đồ dưới nút Thêm / Thêm bản đồ con (GIS-03b). <paramref name="parentId"/> null = thêm cùng cấp bản đồ đang xem.</summary>
+    private void ShowKindMenu(Control anchor, Guid? parentId)
+    {
+        if (_editor is not null || (anchor != _addButton && parentId is null))
+        {
+            return;
+        }
+
+        _kindParent = parentId;
+        if (anchor is Button)
+        {
+            _kindMenu.Show(anchor, new Point(0, anchor.Height));
+        }
+        else
+        {
+            _kindMenu.Show(Cursor.Position);
+        }
+    }
+
+    private Task AddOfKindAsync(MapKind kind) => _kindParent is { } parent ? AddChildAsync(parent, kind) : AddMapAsync(kind);
+
+    /// <summary>Thêm bản đồ cùng cấp bản đồ đang xem (menu "Thêm"; test gọi thẳng — hộp mở modal).</summary>
+    internal Task AddMapAsync(MapKind kind) => OpenEditorAsync(null, kind: kind);
 
     /// <summary>Thêm bản đồ con của <paramref name="parentId"/>: điền sẵn cha + site, lưu xong đặt liên kết lên bản đồ cha (nếu để tích).</summary>
-    private Task AddChildAsync(Guid? parentId) =>
-        _editor is null && parentId is { } id && _state.Maps.GetValueOrDefault(id) is { } parent ? OpenEditorAsync(null, parent) : Task.CompletedTask;
+    internal Task AddChildAsync(Guid? parentId, MapKind kind) =>
+        _editor is null && parentId is { } id && _state.Maps.GetValueOrDefault(id) is { } parent ? OpenEditorAsync(null, parent, kind) : Task.CompletedTask;
 
     private Task EditMapAsync() => _current is { } id && _state.Maps.GetValueOrDefault(id) is { } row ? OpenEditorAsync(row) : Task.CompletedTask;
 
@@ -1072,7 +1306,7 @@ internal sealed class MapPage : PageForm
     /// Thêm (<paramref name="row"/> null) hoặc sửa. Đăng nhập hỏi ngay khi mở; khi lưu kiểm lại (phiên có thể hết lúc hộp đang mở — huỷ đăng nhập thì hộp vẫn mở, không mất gì).
     /// <paramref name="parent"/>: thêm bản đồ con nhanh của bản đồ này.
     /// </summary>
-    private async Task OpenEditorAsync(MapRow? row, MapRow? parent = null)
+    private async Task OpenEditorAsync(MapRow? row, MapRow? parent = null, MapKind kind = MapKind.Floor)
     {
         var operation = row is null ? UiOperation.MapAdd : UiOperation.MapEdit;
         if (RequireActor(operation) is null)
@@ -1082,13 +1316,15 @@ internal sealed class MapPage : PageForm
 
         // Thêm mới: cùng site, cùng cấp với bản đồ đang xem; thêm bản đồ con: cha + site của bản đồ cha
         var current = _current is { } id ? _state.Maps.GetValueOrDefault(id) : null;
-        var defaults = parent is not null
-            ? MapDraft.Create(string.Empty, parent.Settings.SiteId, parent.Id)
-            : MapDraft.Create(string.Empty, current?.Settings.SiteId, current?.Settings.ParentId);
+        var (siteId, parentId) = parent is not null ? (parent.Settings.SiteId, (Guid?)parent.Id) : (current?.Settings.SiteId, current?.Settings.ParentId);
+        var defaults = kind == MapKind.Geo ? MapDraft.CreateGeo(string.Empty, siteId, parentId) : MapDraft.Create(string.Empty, siteId, parentId);
+        // "Lấy khung đang xem": chỉ khi sửa đúng bản đồ GIS đang mở
+        Func<GeoView?>? currentView = row is not null && row.Id == _openedMap && _canvas.IsGeo ? () => _canvas.CurrentGeoView : null;
         using var dialog = new MapEditDialog(row, defaults, _state, Sites(),
             (draft, image) => RequireActor(operation) is { } actor ? _catalog.SaveAsync(row?.Id, row?.Revision ?? 0, draft, image, actor, CancellationToken.None) : null,
             _context.Services.Errors,
-            offerLink: parent is not null);
+            offerLink: parent is not null,
+            currentView: currentView);
         if (dialog.ShowDialog(FindForm()) == DialogResult.OK && dialog.SavedId is { } saved)
         {
             Poll();
@@ -1271,7 +1507,7 @@ internal sealed class MapPage : PageForm
         _editor.Changed += Editor_Changed;
         HideInfo();
         _canvas.SetEditor(_editor);
-        _editPanel.Attach(_editor, Sites(), row.Settings.SiteId, _state);
+        _editPanel.Attach(_editor, Sites(), row.Settings.SiteId, _state, geo: row.Settings.Kind == MapKind.Geo);
         _editPanel.Visible = true;
         RefreshMap();
         _canvas.Focus();

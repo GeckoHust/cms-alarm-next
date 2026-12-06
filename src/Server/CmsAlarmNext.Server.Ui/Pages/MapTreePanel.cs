@@ -5,6 +5,7 @@ using CmsAlarmNext.Server.Ui.Data;
 using CmsAlarmNext.Server.Ui.Localization;
 using CmsAlarmNext.Server.Ui.Shell;
 using CmsAlarmNext.Server.Ui.Theme;
+using FontAwesome.Sharp;
 
 namespace CmsAlarmNext.Server.Ui.Pages;
 
@@ -27,6 +28,11 @@ internal sealed class MapTreePanel : Panel
     private SiteSelection _scope = SiteSelection.All;
     private bool _localOnly;
 
+    // Dấu loại bản đồ (GIS-03b): mặt bằng / GIS (quả cầu). Hệ thống vẽ ảnh, trang tự vẽ chữ (OwnerDrawText)
+    private const int FloorImage = 0;
+    private const int GeoImage = 1;
+    private readonly ImageList _kindImages = new() { ColorDepth = ColorDepth.Depth32Bit };
+
     public MapTreePanel()
     {
         BackColor = UiTheme.CardBackground;
@@ -41,6 +47,11 @@ internal sealed class MapTreePanel : Panel
         _tree.FullRowSelect = false;   // cả dòng: hệ thống tô nền trắng ngoài phần chữ tự vẽ
         _tree.ShowLines = false;
         _tree.ItemHeight = Math.Max(_tree.ItemHeight, Font.Height + 8);
+        var imageSize = LogicalToDeviceUnits(16);
+        _kindImages.ImageSize = new Size(imageSize, imageSize);
+        _kindImages.Images.Add(IconChar.Map.ToBitmap(UiTheme.TextSecondary, imageSize));
+        _kindImages.Images.Add(IconChar.Globe.ToBitmap(UiTheme.Accent, imageSize));
+        _tree.ImageList = _kindImages;
 
         // Tự vẽ chữ: dòng chọn mặc định nền trắng chữ đen, lệch nền tối và mất màu trạng thái
         _tree.DrawMode = TreeViewDrawMode.OwnerDrawText;
@@ -175,6 +186,8 @@ internal sealed class MapTreePanel : Panel
         if (disposing)
         {
             _menu.Dispose();
+            _tree.ImageList = null;
+            _kindImages.Dispose();
         }
 
         base.Dispose(disposing);
@@ -247,7 +260,8 @@ internal sealed class MapTreePanel : Panel
             return null;
         }
 
-        var node = new TreeNode { Tag = map.Id };
+        var image = map.Settings.Kind == MapKind.Geo ? GeoImage : FloorImage;
+        var node = new TreeNode { Tag = map.Id, ImageIndex = image, SelectedImageIndex = image };
         node.Nodes.AddRange([.. children]);
         _nodes[map.Id] = node;
         Decorate(node, map.Id);

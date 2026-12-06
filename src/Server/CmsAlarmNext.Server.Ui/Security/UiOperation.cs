@@ -101,6 +101,9 @@ public sealed class UiOperation
     /// <summary>Thêm / xoá icon tự thêm.</summary>
     public static UiOperation MapIcons { get; } = new("Op_MapIcons", Permissions.MapEdit);
 
+    /// <summary>Cài đặt nền GIS: địa chỉ Map Server, kiểu nền, xoá bộ đệm (GIS-03b).</summary>
+    public static UiOperation MapGeoSettings { get; } = new("Op_MapGeoSettings", Permissions.MapEdit);
+
     /// <summary>Thêm người dùng (DN-02).</summary>
     public static UiOperation UserAdd { get; } = new("Op_UserAdd", Permissions.UsersManage);
 
@@ -126,7 +129,7 @@ public sealed class UiOperation
         ChannelAdd, ChannelEdit, ChannelDelete, SiteManage,
         CameraAdd, CameraEdit, CameraDelete, CameraRestore, CameraTest, CameraImport, CameraExport, VmsServerManage, VmsCoreManage,
         RuleAdd, RuleEdit, RuleDelete, ContactAdd, ContactEdit, ContactDelete, ContactRestore,
-        MapAdd, MapEdit, MapDelete, MapLayout, MapIcons,
+        MapAdd, MapEdit, MapDelete, MapLayout, MapIcons, MapGeoSettings,
         UserAdd, UserEdit, UserDelete, UserResetPassword, RoleManage,
         DatabaseConfig, SystemSettings,
     ];

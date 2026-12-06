@@ -17,6 +17,10 @@ internal sealed record MapCandidate(MapObject Object, string Name, string Detail
 /// </summary>
 internal static class MapEditBridge
 {
+    // Liên kết bản đồ con trên bản đồ GIS: cách nhau ≈ 40 px ở zoom mặc định, thử tối đa 6 vòng quanh tâm
+    private const double GeoLinkPixels = 40;
+    private const int GeoLinkRings = 6;
+
     public static EditItem ToEdit(MapItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -114,6 +118,7 @@ internal static class MapEditBridge
 
     /// <summary>
     /// Bản đồ cha có thêm mục liên kết tới <paramref name="child"/> ở chỗ trống gần giữa ảnh (thêm bản đồ con nhanh). Đã có liên kết thì trả nguyên bản.
+    /// Bản đồ cha GIS (GIS-03b): chỗ trống quanh tâm khung mặc định, bước ≈ 40 px ở zoom mặc định — không đặt giữa "ảnh" (giữa thế giới, ngoài biển).
     /// </summary>
     public static MapDraft WithLink(MapDraft parent, Guid child)
     {
@@ -124,25 +129,29 @@ internal static class MapEditBridge
             return parent;
         }
 
-        var at = FreeSpot(parent.Items.Select(i => i.Position));
+        var at = parent is { Kind: MapKind.Geo, DefaultView: { } view }
+            ? FreeSpot(parent.Items.Select(i => i.Position), GeoLinkPixels / (256 * Math.Pow(2, view.Zoom)), CmsAlarmNext.Core.Maps.Model.WebMercator.ToPoint(view.Latitude, view.Longitude), GeoLinkRings)
+            : FreeSpot(parent.Items.Select(i => i.Position));
         return parent with { Items = [.. parent.Items, MapItem.Create(link, at)] };
     }
 
     /// <summary>
-    /// Ô trống gần giữa ảnh nhất trên lưới bước <paramref name="step"/>: cách mọi mục ít nhất <paramref name="step"/> (biểu tượng không chồng nhau). Kín hết thì đặt giữa ảnh.
+    /// Ô trống gần <paramref name="center"/> (mặc định giữa ảnh) nhất trên lưới bước <paramref name="step"/>: cách mọi mục ít nhất <paramref name="step"/> (biểu tượng không chồng nhau).
+    /// <paramref name="rings"/>: số vòng lưới quanh tâm được thử (mặc định tới mép ảnh). Kín hết thì đặt ở tâm.
     /// </summary>
-    public static MapPoint FreeSpot(IEnumerable<MapPoint> taken, double step = 0.06)
+    public static MapPoint FreeSpot(IEnumerable<MapPoint> taken, double step = 0.06, MapPoint? center = null, int? rings = null)
     {
         ArgumentNullException.ThrowIfNull(taken);
         var used = taken.ToList();
-        var cells = (int)Math.Floor(0.5 / step);
+        var origin = center ?? new MapPoint(0.5, 0.5);
+        var cells = rings ?? (int)Math.Floor(0.5 / step);
         var spots = from dx in Enumerable.Range(-cells, (2 * cells) + 1)
                     from dy in Enumerable.Range(-cells, (2 * cells) + 1)
-                    let p = new MapPoint(0.5 + (dx * step), 0.5 + (dy * step))
+                    let p = new MapPoint(origin.X + (dx * step), origin.Y + (dy * step))
                     where p.IsInside
                     orderby (dx * dx) + (dy * dy), dy, dx
                     select p;
-        return spots.FirstOrDefault(p => used.TrueForAll(u => Math.Abs(u.X - p.X) >= step - 1e-9 || Math.Abs(u.Y - p.Y) >= step - 1e-9), new MapPoint(0.5, 0.5));
+        return spots.FirstOrDefault(p => used.TrueForAll(u => Math.Abs(u.X - p.X) >= step - 1e-9 || Math.Abs(u.Y - p.Y) >= step - 1e-9), origin);
     }
 
     private static bool Matches(MapCandidate candidate, string search)

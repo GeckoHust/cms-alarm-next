@@ -3014,6 +3014,36 @@ Phiên bản {0}
   <data name="Map_GeoTilesFailed" xml:space="preserve"><value>Không tải được nền bản đồ từ {0} — điểm và báo động vẫn hiển thị</value></data>
   <data name="Map_Cluster" xml:space="preserve"><value>{0} mục — bấm để xem</value></data>
   <data name="Map_ClusterAlarm" xml:space="preserve"><value>{0} mục, {1} đang báo động — bấm để xem</value></data>
+  <data name="Op_MapGeoSettings" xml:space="preserve"><value>Cài đặt nền GIS</value></data>
+  <data name="Map_GeoSettings" xml:space="preserve"><value>Nền GIS</value></data>
+  <data name="MapGeo_Title" xml:space="preserve"><value>Cài đặt nền GIS</value></data>
+  <data name="MapGeo_SecServer" xml:space="preserve"><value>Map Server (dùng chung mọi máy)</value></data>
+  <data name="MapGeo_Address" xml:space="preserve"><value>Địa chỉ</value></data>
+  <data name="MapGeo_AddressHint" xml:space="preserve"><value>Để trống = không có nền, chỉ hiện điểm và báo động. Map Server cài cùng máy: {0}</value></data>
+  <data name="MapGeo_Check" xml:space="preserve"><value>Kiểm tra</value></data>
+  <data name="MapGeo_Checking" xml:space="preserve"><value>Đang kiểm…</value></data>
+  <data name="MapGeo_CheckOk" xml:space="preserve"><value>Map Server trả lời bình thường</value></data>
+  <data name="MapGeo_CheckFailed" xml:space="preserve"><value>Không kết nối được {0}: {1}</value></data>
+  <data name="MapGeo_SecMachine" xml:space="preserve"><value>Máy này</value></data>
+  <data name="MapGeo_Style" xml:space="preserve"><value>Kiểu nền</value></data>
+  <data name="MapGeo_Dark" xml:space="preserve"><value>Tối</value></data>
+  <data name="MapGeo_Bright" xml:space="preserve"><value>Sáng</value></data>
+  <data name="MapGeo_ClearCache" xml:space="preserve"><value>Xoá bộ đệm nền</value></data>
+  <data name="MapGeo_CacheCleared" xml:space="preserve"><value>Đã xoá {0} ô nền trong bộ đệm</value></data>
+  <data name="MapGeo_Timeout" xml:space="preserve"><value>quá 5 giây không trả lời</value></data>
+  <data name="Map_KindFloor" xml:space="preserve"><value>Bản đồ mặt bằng…</value></data>
+  <data name="Map_KindGeo" xml:space="preserve"><value>Bản đồ GIS…</value></data>
+  <data name="Map_SecGeoView" xml:space="preserve"><value>Khung mặc định</value></data>
+  <data name="Map_GeoCenter" xml:space="preserve"><value>Tâm (vĩ độ, kinh độ)</value></data>
+  <data name="Map_GeoZoomDefault" xml:space="preserve"><value>Mức zoom</value></data>
+  <data name="Map_GeoMaxZoom" xml:space="preserve"><value>Zoom tối đa</value></data>
+  <data name="Map_GeoUseCurrentView" xml:space="preserve"><value>Lấy khung đang xem</value></data>
+  <data name="Map_GeoCenterInvalid" xml:space="preserve"><value>Tâm phải là "vĩ độ, kinh độ", ví dụ 21.0285, 105.8542</value></data>
+  <data name="Map_PropLatLon" xml:space="preserve"><value>Vĩ độ, kinh độ</value></data>
+  <data name="Map_CursorHint" xml:space="preserve"><value>Ctrl + bấm trên bản đồ để chép vĩ độ, kinh độ</value></data>
+  <data name="Map_Copied" xml:space="preserve"><value>Đã chép {0}</value></data>
+  <data name="Map_FindItem" xml:space="preserve"><value>Tìm mục trên bản đồ…</value></data>
+  <data name="Map_FindNone" xml:space="preserve"><value>Không thấy mục nào khớp "{0}"</value></data>
   <data name="Map_ObjectsNotLoaded" xml:space="preserve"><value>Chưa đọc được danh mục thiết bị / camera: các mục hiện "?"</value></data>
   <data name="Map_NoGateway" xml:space="preserve"><value>Đọc từ CSDL {0}. Chưa có Device Gateway nên mọi đầu vào / đầu ra hiện "Chưa rõ" (?)</value></data>
   <data name="Map_DeleteBlocked" xml:space="preserve"><value>Bản đồ "{0}" còn {1} bản đồ con. Chuyển hoặc xoá bản đồ con trước.</value></data>

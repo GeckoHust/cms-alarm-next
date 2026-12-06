@@ -43,6 +43,8 @@ internal sealed class MapEditPanel : Panel
     private readonly Button _drawFenceButton = UiGrid.Button();
     private readonly Button _removeFenceButton = UiGrid.Button();
     private readonly IntBox _fenceWidthBox = UiGrid.Number(MapLimits.MinFenceWidth, MapLimits.MaxFenceWidth, 80);
+    private readonly TextBox _latLonBox = UiGrid.Input(200);
+    private readonly Label _latLonLabel;
     private readonly Label _alignLabel = UiGrid.Label();
     private readonly List<(Button Button, AlignMode? Mode, bool Horizontal)> _alignButtons = [];
     private readonly Label _reviewTitle = UiGrid.Label(secondary: false);
@@ -51,6 +53,9 @@ internal sealed class MapEditPanel : Panel
     private MapEditor? _editor;
     private IReadOnlyList<MapCandidate> _candidates = [];
     private bool _updating;
+    private bool _geo;
+    private SceneKey? _latLonKey;
+    private string _latLonShown = string.Empty;
 
     public MapEditPanel()
     {
@@ -110,6 +115,7 @@ internal sealed class MapEditPanel : Panel
         props.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _selectionLabel.Margin = new Padding(0, 6, 0, 8);
         AddWide(props, _selectionLabel);
+        _latLonLabel = AddRow(props, "Map_PropLatLon", _latLonBox);
         AddRow(props, "Map_PropIcon", _iconBox);
         AddRow(props, "Map_PropIconSize", _iconSizeBox);
         AddRow(props, "Map_PropFontSize", _fontBox);
@@ -159,6 +165,16 @@ internal sealed class MapEditPanel : Panel
         _fontBox.SelectedIndexChanged += (_, _) => Apply(e => _fontBox.SelectedIndex >= 0 && e.SetLabelFontSize(FontSizes[_fontBox.SelectedIndex]));
         _labelHiddenBox.CheckedChanged += (_, _) => Apply(e => e.SetLabelHidden(_labelHiddenBox.Checked));
         _fenceWidthBox.ValueChanged += (_, _) => Apply(e => _fenceWidthBox.IsTextAccepted && e.SetFenceWidth((int)_fenceWidthBox.Value));
+        _latLonBox.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                ApplyLatLon();
+            }
+        };
+        _latLonBox.Leave += (_, _) => ApplyLatLon();
+        _latLonBox.TextChanged += (_, _) => _latLonBox.ForeColor = UiTheme.TextPrimary;
         _resetLabelButton.Click += (_, _) => _editor?.ResetLabels();
         _removeFenceButton.Click += (_, _) => _editor?.RemoveFences();
         _drawFenceButton.Click += (_, _) => DrawFenceRequested?.Invoke(this, EventArgs.Empty);
@@ -216,6 +232,8 @@ internal sealed class MapEditPanel : Panel
 
     internal IntBox IconSizeBox => _iconSizeBox;
 
+    internal TextBox LatLonBox => _latLonBox;
+
     internal CheckBox LabelHiddenBox => _labelHiddenBox;
 
     internal Button DrawFenceButton => _drawFenceButton;
@@ -226,8 +244,8 @@ internal sealed class MapEditPanel : Panel
 
     internal ListBox ReviewList => _reviewList;
 
-    /// <summary>Gắn bản đang sửa (null = thoát sửa).</summary>
-    public void Attach(MapEditor? editor, IReadOnlyList<DeviceSite> sites, Guid? mapSite, MapCatalogState state)
+    /// <summary>Gắn bản đang sửa (null = thoát sửa). <paramref name="geo"/>: bản đồ GIS — có ô "Vĩ độ, kinh độ" (GIS-03b).</summary>
+    public void Attach(MapEditor? editor, IReadOnlyList<DeviceSite> sites, Guid? mapSite, MapCatalogState state, bool geo = false)
     {
         if (_editor is not null)
         {
@@ -241,6 +259,8 @@ internal sealed class MapEditPanel : Panel
         }
 
         editor.Changed += Editor_Changed;
+        _geo = geo;
+        _latLonLabel.Visible = _latLonBox.Visible = geo;
         _updating = true;
         _siteBox.Items.Clear();
         _siteBox.Items.Add(new SitePicker.Item(null, UiText.Get("Map_AllSites")));
@@ -397,7 +417,34 @@ internal sealed class MapEditPanel : Panel
     // Duyệt Items thay vì SelectedItems: khi danh sách chưa có handle (chưa hiện lần nào) SelectedItems luôn rỗng
     private SceneKey[] SelectedKeys() => [.. _list.Items.Cast<ListViewItem>().Where(i => i.Selected).Select(i => i.Tag).OfType<SceneKey>()];
 
-    private void AddRow(TableLayoutPanel table, string key, Control input)
+    /// <summary>
+    /// Ô "Vĩ độ, kinh độ" (Enter / rời ô; test gọi thẳng): dời một biểu tượng đang chọn tới toạ độ gõ, hoàn tác được. Gõ sai thì tô đỏ, không dời.
+    /// </summary>
+    internal void ApplyLatLon()
+    {
+        // Chữ chưa sửa (vd rời ô sau Hoàn tác): không dời — tránh áp lại vị trí cũ
+        if (_updating || !_geo || _latLonBox.Text == _latLonShown || _editor is not { } editor || SingleIcon(editor) is not { } item || item.Key != _latLonKey)
+        {
+            return;
+        }
+
+        if (!GeoText.TryParse(_latLonBox.Text, out var latitude, out var longitude))
+        {
+            _latLonBox.ForeColor = UiTheme.StatusTrouble;
+            return;
+        }
+
+        var target = CmsAlarmNext.MapView.WebMercator.ToVec(latitude, longitude);
+        if (target != item.Position)
+        {
+            editor.Nudge(target - item.Position);
+        }
+    }
+
+    private static EditItem? SingleIcon(MapEditor editor) =>
+        editor.Selection.Count == 1 && editor.Items.GetValueOrDefault(editor.Selection.First()) is { Fence: null } item ? item : null;
+
+    private Label AddRow(TableLayoutPanel table, string key, Control input)
     {
         var label = UiGrid.Label();
         label.Margin = new Padding(0, 7, 8, 0);
@@ -406,6 +453,7 @@ internal sealed class MapEditPanel : Panel
         table.Controls.Add(label, 0, row);
         input.Margin = new Padding(0, 3, 0, 3);
         table.Controls.Add(input, 1, row);
+        return label;
     }
 
     private static void AddWide(TableLayoutPanel table, Control control)
@@ -445,6 +493,21 @@ internal sealed class MapEditPanel : Panel
             {
                 control.Enabled = any;
             }
+
+            // Ô vĩ / kinh độ: chỉ một biểu tượng; cùng mục mà đang gõ (ô có focus) thì không ghi đè chữ, đổi mục thì luôn ghi lại (chữ đang gõ là của mục cũ)
+            var single = _geo && !editor.IsDrawingFence ? SingleIcon(editor) : null;
+            _latLonBox.Enabled = single is not null;
+            if (single is null)
+            {
+                _latLonBox.Text = string.Empty;
+            }
+            else if (single.Key != _latLonKey || !_latLonBox.Focused || _latLonBox.Text == _latLonShown)
+            {
+                var (latitude, longitude) = CmsAlarmNext.MapView.WebMercator.ToLatLon(single.Position);
+                _latLonBox.Text = _latLonShown = GeoText.Format(latitude, longitude);
+            }
+
+            _latLonKey = single?.Key;
 
             var fences = selected.Where(i => i.Fence is not null).ToList();
             _fenceWidthBox.Enabled = any && fences.Count > 0;

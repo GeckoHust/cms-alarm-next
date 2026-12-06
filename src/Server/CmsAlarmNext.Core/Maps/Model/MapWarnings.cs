@@ -45,7 +45,8 @@ public static class MapWarnings
         ArgumentNullException.ThrowIfNull(references);
         var warnings = new List<MapWarning>();
         var complete = true;
-        if (map.Image is null)
+        // Bản đồ GIS không có ảnh nền (nền là ô bản đồ) ⇒ không báo thiếu ảnh
+        if (map.Kind != MapKind.Geo && map.Image is null)
         {
             warnings.Add(new MapWarning(MapWarningKind.ImageMissing));
         }

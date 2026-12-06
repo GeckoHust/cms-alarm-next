@@ -58,6 +58,9 @@ internal sealed class MapCatalog(MapCatalogs maps, AlarmCatalogs alarms, IDevice
     public Task<CatalogWriteResult<MapProblem>> DeleteIconAsync(Guid id, AdminUser actor, CancellationToken cancellationToken) =>
         maps.Maps.DeleteIconAsync(id, ToActor(actor), cancellationToken);
 
+    public Task<CatalogWriteResult<MapProblem>> SaveGeoSettingsAsync(long expectedRevision, string tileBaseUrl, AdminUser actor, CancellationToken cancellationToken) =>
+        maps.Maps.SaveGeoSettingsAsync(expectedRevision, tileBaseUrl, ToActor(actor), cancellationToken);
+
     private static CatalogActor ToActor(AdminUser user)
     {
         ArgumentNullException.ThrowIfNull(user);
