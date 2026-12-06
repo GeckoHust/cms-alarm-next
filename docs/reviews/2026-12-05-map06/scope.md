@@ -3,8 +3,8 @@
 Người triển khai: **Claude** (2026-12-05). Người review: **Codex**.
 
 ## Vòng 1
-- Mốc code/kế hoạch: `main` tại `fd45af9` + thay đổi **chưa commit** của MAP-06 (ghi mốc commit vào đây khi chủ dự án cho commit).
-  Ngoài phạm vi, không xét: `docs/tasks/TB-17-giao-dien-dang-nhap.md` (phiếu chờ chủ dự án), `docs/Ke-hoach-ban-do-gis.md` (kế hoạch đã duyệt).
+- Mốc code/kế hoạch: `main`, commit `99e92df` (MAP-06; cha `a72fce6` — kế hoạch GIS). Xem `git show 99e92df`.
+  Ngoài phạm vi, không xét: `docs/Ke-hoach-ban-do-gis.md` (kế hoạch đã duyệt, commit `a72fce6`).
 - Phạm vi và tệp chính: `docs/tasks/MAP-06-bao-dong-ban-do.md` mục "Được sửa" và "Kết quả"; kế hoạch `docs/Ke-hoach-ban-do.md` 3.5, 3.6, mục 6 B2 / B3;
   `docs/Ke-hoach-ban-do-gis.md` mục 5.
   - Core `Maps/UseCases/MapStateView.cs` (`Alarms`), `Maps/Model/MapTree.cs` (`FindDeepest` có lọc).

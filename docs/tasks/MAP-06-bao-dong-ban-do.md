@@ -1,6 +1,6 @@
 # MAP-06 — Trang Bản đồ: báo động (dải, tự chuyển, nhấp nháy, lệnh thử), số mục bản đồ ở hộp xoá — 2026-12-05
 
-Trạng thái: **Xong mã 2026-12-05, chưa commit** — chờ chủ dự án xem F5, sau đó Codex review (giao "Bắt đầu MAP-06" 2026-12-05, kế hoạch `Ke-hoach-ban-do-gis.md` đã duyệt)
+Trạng thái: **Xong mã 2026-12-05, commit `99e92df`** — chờ chủ dự án xem F5 và Codex review (giao "Bắt đầu MAP-06" 2026-12-05, kế hoạch `Ke-hoach-ban-do-gis.md` đã duyệt)
 Loại: Giao diện + lớp nối (thay đổi nhỏ ở Core: `MapStateView.Alarms`, `MapTree.FindDeepest` có lọc)
 Người triển khai: Claude
 Người kiểm tra: Codex
@@ -61,7 +61,7 @@ khung vẽ đã nhấp nháy mục báo động. Chưa có: dải báo động, 
 
 ## Kết quả — người triển khai ghi
 
-Claude, 2026-12-05, nhánh `main`, **chưa commit** (chờ chủ dự án F5 rồi yêu cầu commit).
+Claude, 2026-12-05, nhánh `main`, commit `99e92df` (chủ dự án yêu cầu commit 2026-12-05; kế hoạch GIS commit riêng `a72fce6`).
 
 **Đã làm theo yêu cầu 1–10:**
 - `MapAlarmBar` (mới): dòng "N báo động:" / "Không có báo động"; mục dùng lại (LinkLabel), "+N khác" mở menu đủ danh sách; mục chưa có trên bản đồ không bấm được;
