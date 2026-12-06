@@ -171,7 +171,9 @@ public sealed class GeoMapPageTests : IDisposable
     {
         Assert.True(page.EnterEdit());
         var editor = page.Editor!;
-        var key = editor.Items.Values.First(i => i.Fence is null && i.Key.Kind == SceneItemKind.Input).Key;
+        // Không chọn mục đã nằm sẵn ở điểm đích (dữ liệu mẫu có đầu vào ở TP.HCM; thứ tự theo Guid ngẫu nhiên ⇒ test chập chờn)
+        var target = CmsAlarmNext.MapView.WebMercator.ToVec(10.7769, 106.7009);
+        var key = editor.Items.Values.First(i => i.Fence is null && i.Key.Kind == SceneItemKind.Input && Math.Abs(i.Position.X - target.X) + Math.Abs(i.Position.Y - target.Y) > 1e-6).Key;
         var before = editor.Items[key].Position;
         editor.SelectOnly(key);
         var box = page.EditPanel.LatLonBox;
@@ -188,7 +190,6 @@ public sealed class GeoMapPageTests : IDisposable
         box.Text = "10.7769, 106.7009";
         page.EditPanel.ApplyLatLon();
         var moved = editor.Items[key].Position;
-        var target = CmsAlarmNext.MapView.WebMercator.ToVec(10.7769, 106.7009);
         Assert.True(Math.Abs(moved.X - target.X) < 1e-12 && Math.Abs(moved.Y - target.Y) < 1e-12, $"{moved} != {target}");
         Assert.True(editor.IsDirty);
         editor.Undo();
@@ -412,6 +413,52 @@ public sealed class GeoMapPageTests : IDisposable
         finally
         {
             form.Close();
+            UiText.SetCulture(UiText.Vietnamese);
+        }
+    });
+
+    [Theory]
+    [InlineData("vi")]
+    [InlineData("en")]
+    public void Sites_show_on_the_geo_map_with_arm_badges_alarm_counts_and_an_info_card(string language) => Sta.Run(() =>
+    {
+        // GIS-04, ảnh harness: đặt CMS_UI_PREVIEW_DIR. Dữ liệu mẫu có site ở Hải Phòng / Nha Trang / Cần Thơ; nền GIS giả (không gọi Map Server)
+        UiText.SetCulture(UiText.FromLanguageCode(language));
+        using var page = new MapPage(Context(), _ => Editor, new FakeTileLoader { NotFound = true })
+        {
+            StartPosition = FormStartPosition.Manual, Location = new Point(-20000, -20000), ShowInTaskbar = false, ClientSize = new Size(1200, 760), Notify = _ => { },
+        };
+        try
+        {
+            page.Show();
+            page.Localize();
+            var siteId = Maps.State.Maps[Id("Toà A")].Settings.SiteId!.Value;
+            var site = MapSceneBuilder.ToKey(MapObject.Site(siteId));
+            page.OpenMap(Id("Toàn quốc"));
+            page.PerformLayout();
+            Application.DoEvents();
+            var item = page.Canvas.Scene.Items.Single(i => i.Key == site);
+            Assert.NotEqual(SceneArm.None, item.Arm);
+            Assert.Equal(3, page.Canvas.Scene.Items.Count(i => i.Key.Kind == SceneItemKind.Site));
+            Save(page, $"gis04-geo-{language}");
+
+            // Báo động trên một đầu vào của site ⇒ mục site đỏ, đếm 1
+            var device = _demo.Services.Devices.GetDevices().First(d => !d.Deleted && d.Settings.Enabled && d.Settings.SiteId == siteId);
+            Assert.True(page.TestAlarm(MapSceneBuilder.ToKey(MapObject.Input(device.Id, 0))));
+            page.OpenMap(Id("Toàn quốc"));
+            Application.DoEvents();
+            item = page.Canvas.Scene.Items.Single(i => i.Key == site);
+            Assert.Equal((SceneState.Alarm, 1), (item.State, item.Badge));
+
+            page.ShowInfo(site);
+            Application.DoEvents();
+            Assert.Equal(UiText.Get("Map_OpenSiteMap"), page.Info.OpenText);
+            Assert.Contains(UiText.Get("MapKind_Site"), page.Info.DetailText, StringComparison.Ordinal);
+            Save(page, $"gis04-geo-alarm-info-{language}");
+        }
+        finally
+        {
+            page.Close();
             UiText.SetCulture(UiText.Vietnamese);
         }
     });

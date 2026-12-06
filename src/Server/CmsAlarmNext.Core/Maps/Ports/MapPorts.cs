@@ -23,6 +23,9 @@ public interface IMapObjectDirectory
 
     /// <summary>true / false = có / không; null = chưa biết ⇒ để khoá ngoại ở CSDL quyết định.</summary>
     bool? SiteExists(Guid siteId);
+
+    /// <summary>Site cho mục Site (GIS-04); chưa nạp ⇒ chưa rõ.</summary>
+    Lookup<MapSiteInfo> FindSite(Guid siteId);
 }
 
 /// <summary>Luật cảnh báo nhìn từ bản đồ.</summary>
@@ -39,6 +42,9 @@ public interface IMapLiveSource
     Lookup<MapChannelLive> FindChannel(MapObject channel);
 
     Lookup<MapCameraLive> FindCamera(Guid cameraId);
+
+    /// <summary>Thiết bị và ARM của một site (GIS-04); chưa nạp ⇒ chưa rõ.</summary>
+    Lookup<MapSiteLive> FindSite(Guid siteId);
 }
 
 /// <summary>Báo động đang giữ cho bản đồ. Giao diện hỏi định kỳ, trả ngay từ bộ nhớ.</summary>

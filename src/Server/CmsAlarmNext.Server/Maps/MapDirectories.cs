@@ -1,4 +1,5 @@
 using CmsAlarmNext.Core.Common;
+using CmsAlarmNext.Core.EventAlarm.Model;
 using CmsAlarmNext.Core.EventAlarm.UseCases;
 using CmsAlarmNext.Core.Maps.Model;
 using CmsAlarmNext.Core.Maps.Ports;
@@ -22,6 +23,24 @@ internal sealed class MapObjectDirectory(IDeviceCatalog devices, Func<bool> devi
     public Lookup<MapCameraInfo> FindCamera(Guid cameraId) => cameras.IsLoaded ? _cameras.Find(cameraId) : Lookup<MapCameraInfo>.Unknown;
 
     public bool? SiteExists(Guid siteId) => sites.Exists(siteId);
+
+    public Lookup<MapSiteInfo> FindSite(Guid siteId)
+    {
+        if (!devicesLoaded())
+        {
+            return Lookup<MapSiteInfo>.Unknown;
+        }
+
+        try
+        {
+            return devices.GetSites().FirstOrDefault(s => s.Id == siteId) is { } site ? Lookup<MapSiteInfo>.Found(new MapSiteInfo(site.Name)) : Lookup<MapSiteInfo>.Missing;
+        }
+        catch (InvalidOperationException)
+        {
+            // Danh mục vừa về chưa nạp giữa hai lần hỏi
+            return Lookup<MapSiteInfo>.Unknown;
+        }
+    }
 
     internal static MapObject ToObject(ChannelRecord channel) => channel.Kind == ChannelKind.DigitalInput
         ? MapObject.Input(channel.DeviceId, channel.Index)
@@ -66,17 +85,61 @@ internal sealed class MapLiveSource(IDeviceCatalog devices, Func<bool> devicesLo
 {
     private Snapshot? _snapshot;
 
+    /// <summary>ARM theo site cho mục Site (GIS-04); null = chưa nối ⇒ mọi site ARM chưa rõ.</summary>
+    public ArmControlService? Arms { get; set; }
+
     public IMapLiveSource Current()
     {
-        var key = new Versions(devicesLoaded(), devices.ConfigurationVersion, devices.LiveVersion, cameras.IsLoaded, cameras.ConfigurationVersion, cameras.LiveVersion);
+        var arms = Arms;
+        var armsLoaded = arms?.IsLoaded == true;
+        var key = new Versions(
+            devicesLoaded(), devices.ConfigurationVersion, devices.LiveVersion, cameras.IsLoaded, cameras.ConfigurationVersion, cameras.LiveVersion,
+            armsLoaded, arms?.Version ?? 0);
         var snapshot = Volatile.Read(ref _snapshot);
         if (snapshot is null || snapshot.Versions != key)
         {
-            snapshot = new Snapshot(key, key.DevicesLoaded ? BuildChannels(devices) : null, key.CamerasLoaded ? BuildCameras(cameras) : null);
+            snapshot = new Snapshot(
+                key,
+                key.DevicesLoaded ? BuildChannels(devices) : null,
+                key.CamerasLoaded ? BuildCameras(cameras) : null,
+                key.DevicesLoaded ? SitesOf(devices, armsLoaded ? arms!.Snapshot : null) : null);
             Volatile.Write(ref _snapshot, snapshot);
         }
 
         return snapshot;
+    }
+
+    /// <summary>
+    /// Site chỉ đọc khi có mục Site cần vẽ (phần lớn bản đồ không có): dựng lười, một lần cho mỗi ảnh chụp. ARM chụp ngay để khớp nhãn phiên bản.
+    /// </summary>
+    private static Lazy<Dictionary<Guid, MapSiteLive>?> SitesOf(IDeviceCatalog devices, ArmCatalogState? arms) => new(() => BuildSites(devices, arms));
+
+    /// <summary>Thiết bị (chưa xoá, đang bật) và ARM của từng site. Danh mục vừa về chưa nạp giữa chừng ⇒ coi như chưa nạp.</summary>
+    private static Dictionary<Guid, MapSiteLive>? BuildSites(IDeviceCatalog devices, ArmCatalogState? arms)
+    {
+        try
+        {
+            var active = devices.GetDevices().Where(d => !d.Deleted && d.Settings.Enabled).ToList();
+            return devices.GetSites().ToDictionary(s => s.Id, s =>
+            {
+                var own = active.Where(d => d.Settings.SiteId == s.Id).ToList();
+                var arm = arms?.Of(new ArmGroup(s.Id)) switch
+                {
+                    ArmState.Armed => MapArm.Armed,
+                    ArmState.Disarmed => MapArm.Disarmed,
+                    _ => MapArm.Unknown,
+                };
+                return new MapSiteLive(
+                    own.Select(d => d.Id).ToHashSet(),
+                    own.Count(d => ToConnection(d.State) == MapConnection.Disconnected),
+                    own.Count(d => ToConnection(d.State) == MapConnection.Unknown),
+                    arm);
+            });
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static Dictionary<MapObject, MapChannelLive> BuildChannels(IDeviceCatalog devices)
@@ -121,13 +184,19 @@ internal sealed class MapLiveSource(IDeviceCatalog devices, Func<bool> devicesLo
         _ => MapConnection.Unknown,
     };
 
-    private readonly record struct Versions(bool DevicesLoaded, long Devices, long DeviceLive, bool CamerasLoaded, long Cameras, long CameraLive);
+    private readonly record struct Versions(
+        bool DevicesLoaded, long Devices, long DeviceLive, bool CamerasLoaded, long Cameras, long CameraLive, bool ArmsLoaded, long Arms);
 
-    private sealed record Snapshot(Versions Versions, Dictionary<MapObject, MapChannelLive>? Channels, Dictionary<Guid, MapCameraLive>? Cameras) : IMapLiveSource
+    private sealed record Snapshot(
+        Versions Versions, Dictionary<MapObject, MapChannelLive>? Channels, Dictionary<Guid, MapCameraLive>? Cameras,
+        Lazy<Dictionary<Guid, MapSiteLive>?>? Sites)
+        : IMapLiveSource
     {
         public Lookup<MapChannelLive> FindChannel(MapObject channel) => Find(Channels, channel);
 
         public Lookup<MapCameraLive> FindCamera(Guid cameraId) => Find(Cameras, cameraId);
+
+        public Lookup<MapSiteLive> FindSite(Guid siteId) => Find(Sites?.Value, siteId);
 
         private static Lookup<TValue> Find<TKey, TValue>(Dictionary<TKey, TValue>? index, TKey key)
             where TKey : notnull

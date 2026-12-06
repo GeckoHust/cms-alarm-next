@@ -38,6 +38,7 @@ public sealed class MapStateView
                 MapObjectKind.Input => MapStates.ForInput(_live.FindChannel(item), _alarmed.Contains(item)),
                 MapObjectKind.Output => MapStates.ForOutput(_live.FindChannel(item)),
                 MapObjectKind.Camera => MapStates.ForCamera(_live.FindCamera(item.Id)),
+                MapObjectKind.Site => MapStates.ForSite(_live.FindSite(item.Id), SiteAlarms(item.Id)),
                 _ => _state.Maps.ContainsKey(item.Id) ? Summary(item.Id).Worst : MapVisual.Gone,
             };
             _visuals[item] = visual;
@@ -46,10 +47,23 @@ public sealed class MapStateView
         return visual;
     }
 
+    /// <summary>Số đầu vào thuộc site đang có báo động giữ (GIS-04). Danh mục chưa nạp ⇒ 0 (không biết đầu vào nào thuộc site).</summary>
+    public int SiteAlarms(Guid siteId) =>
+        _live.FindSite(siteId).Value is { } site ? _alarmed.Count(input => site.Devices.Contains(input.Id)) : 0;
+
+    /// <summary>ARM của site; chưa rõ ⇒ <see cref="MapArm.Unknown"/>.</summary>
+    public MapArm SiteArm(Guid siteId) => _live.FindSite(siteId).Value?.Arm ?? MapArm.Unknown;
+
+    /// <summary>Số thiết bị (chưa xoá, đang bật) của site; null = chưa rõ.</summary>
+    public int? SiteDevices(Guid siteId) => _live.FindSite(siteId).Value?.Devices.Count;
+
     /// <summary>Đếm trên chính bản đồ này, không tính liên kết.</summary>
     public MapSummary OwnSummary(Guid mapId) => MapSummary.Of(Objects([mapId]).Select(Of));
 
-    /// <summary>Đếm trên bản đồ và mọi bản đồ con cháu; đối tượng có trên nhiều bản đồ tính một lần. Liên kết không tính (tránh đếm hai lần, tránh vòng).</summary>
+    /// <summary>
+    /// Đếm trên bản đồ và mọi bản đồ con cháu; đối tượng có trên nhiều bản đồ tính một lần. Liên kết không tính (tránh đếm hai lần, tránh vòng); mục Site cũng không
+    /// (đầu vào của site có thể đã nằm trên mặt bằng con).
+    /// </summary>
     public MapSummary Summary(Guid mapId)
     {
         if (!_summaries.TryGetValue(mapId, out var summary))
@@ -67,6 +81,6 @@ public sealed class MapStateView
             .OfType<MapRow>()
             .SelectMany(m => m.Settings.Items)
             .Select(i => i.Object)
-            .Where(o => o.Kind != MapObjectKind.Map),
+            .Where(o => o.Kind is not (MapObjectKind.Map or MapObjectKind.Site)),
     ];
 }

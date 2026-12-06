@@ -332,6 +332,10 @@ internal sealed class MapPage : PageForm
             {
                 OpenMap(e.Key.Id);
             }
+            else if (e.Key.Kind == SceneItemKind.Site)
+            {
+                OpenSiteMap(e.Key.Id);
+            }
         };
         _canvas.ItemContext += (_, e) => ShowItemMenu(e);
         _testAlarmItem.Click += (_, _) =>
@@ -350,6 +354,7 @@ internal sealed class MapPage : PageForm
             Poll();
         };
         _info.OpenMapRequested += (_, id) => OpenMap(id);
+        _info.OpenSiteRequested += (_, id) => OpenSiteMap(id);
         _info.Closed += (_, _) => _selectedItem = null;
         _layoutButton.Click += (_, _) => EnterEdit();
         _iconsButton.Click += (_, _) => OpenIconLibrary();
@@ -459,6 +464,35 @@ internal sealed class MapPage : PageForm
     }
 
     /// <summary>Mở một bản đồ (bấm cây, đường dẫn, đúp liên kết). null = không có bản đồ nào.</summary>
+    /// <summary>GIS-04: nhấp đúp mục Site (hoặc nút trên bảng thông tin) ⇒ mở mặt bằng gốc của site; site chưa có mặt bằng thì báo.</summary>
+    internal void OpenSiteMap(Guid siteId)
+    {
+        if (SiteRootMap(_state, siteId) is { } root)
+        {
+            OpenMap(root.Id);
+            return;
+        }
+
+        Notify(UiText.Format("Map_SiteNoFloor", MapSceneBuilder.NameOf(MapObject.Site(siteId), _state, _catalog.References)));
+    }
+
+    /// <summary>
+    /// Mặt bằng gốc của site: mặt bằng thuộc site nằm nông nhất trên cây (cùng tầng thì theo thứ tự người dùng đặt rồi theo tên). Không có ⇒ null.
+    /// </summary>
+    internal static MapRow? SiteRootMap(MapCatalogState state, Guid siteId)
+    {
+        var tree = new MapTree(state);
+        for (IReadOnlyList<MapRow> level = tree.Roots; level.Count > 0; level = [.. level.SelectMany(m => tree.Children(m.Id))])
+        {
+            if (level.FirstOrDefault(m => m.Settings is { Kind: MapKind.Floor } settings && settings.SiteId == siteId) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
     internal void OpenMap(Guid? id, bool remember = true)
     {
         if (id == _current && _openedMap == id)
@@ -896,7 +930,7 @@ internal sealed class MapPage : PageForm
         // Đang sửa: đếm theo bản đang sửa (mục vừa đặt / gỡ), không theo bản đã lưu
         var view = _view;
         var text = MapFormat.Summary(_editor is not null
-            ? MapSummary.Of(row.Settings.Items.Select(i => i.Object).Where(o => o.Kind != MapObjectKind.Map).Select(view.Of))
+            ? MapSummary.Of(row.Settings.Items.Select(i => i.Object).Where(o => o.Kind is not (MapObjectKind.Map or MapObjectKind.Site)).Select(view.Of))
             : view.Summary(row.Id));
         _statusLabel.Text = loading ? $"{text} · {UiText.Get("Map_ImageLoading")}" : text;
     }
@@ -1702,7 +1736,9 @@ internal sealed class MapPage : PageForm
         {
             var placed = _editor.Items.Keys.Select(MapSceneBuilder.ToObject).ToHashSet();
             var devices = _context.Services.Devices;
-            return MapEditBridge.Unplaced(id, placed, devices.GetDevices(), devices.GetChannels(), _context.Services.Cameras.GetCameras(), _state, site, search);
+            var geo = _state.Maps.GetValueOrDefault(id)?.Settings.Kind == MapKind.Geo;
+            return MapEditBridge.Unplaced(
+                id, placed, devices.GetDevices(), devices.GetChannels(), _context.Services.Cameras.GetCameras(), _state, site, search, geo ? devices.GetSites() : null);
         }
         catch (InvalidOperationException)
         {
@@ -1822,6 +1858,9 @@ internal sealed class MapInfoPanel : Panel
     /// <summary>Bấm "Vào bản đồ" trên liên kết.</summary>
     public event EventHandler<Guid>? OpenMapRequested;
 
+    /// <summary>Bấm "Mở mặt bằng" trên mục Site (GIS-04).</summary>
+    public event EventHandler<Guid>? OpenSiteRequested;
+
     public event EventHandler? Closed;
 
     internal string TitleText => _titleLabel.Text;
@@ -1861,6 +1900,16 @@ internal sealed class MapInfoPanel : Panel
                 var camera = references.Camera(item.Id);
                 lines.Add($"{UiText.Get("Map_InfoSite")}: {SiteName(camera.State == LookupState.Unknown, camera.Value?.SiteId)}");
                 break;
+            case MapObjectKind.Site:
+                lines.Add(UiText.Get(view.SiteArm(item.Id) switch
+                {
+                    MapArm.Armed => "SiteCard_Armed",
+                    MapArm.Disarmed => "SiteCard_Disarmed",
+                    _ => "SiteCard_ArmUnknown",
+                }));
+                lines.Add($"{UiText.Get("SiteCard_devices")} {(view.SiteDevices(item.Id) is { } devices ? UiFormat.Number(devices) : "?")}");
+                lines.Add($"{UiText.Get("SiteCard_alarms")} {UiFormat.Number(view.SiteAlarms(item.Id))}");
+                break;
             default:
                 lines.Add(MapFormat.Summary(view.Summary(item.Id)));
                 break;
@@ -1874,6 +1923,7 @@ internal sealed class MapInfoPanel : Panel
         {
             MapObjectKind.Input or MapObjectKind.Output => "Map_OpenDevices",
             MapObjectKind.Camera => "Map_OpenCameras",
+            MapObjectKind.Site => "Map_OpenSiteMap",
             _ => "Map_OpenMap",
         });
         _rulesButton.Visible = item.Kind == MapObjectKind.Input;
@@ -1913,6 +1963,9 @@ internal sealed class MapInfoPanel : Panel
                 break;
             case { Kind: MapObjectKind.Map } link:
                 OpenMapRequested?.Invoke(this, link.Id);
+                break;
+            case { Kind: MapObjectKind.Site } site:
+                OpenSiteRequested?.Invoke(this, site.Id);
                 break;
         }
     }

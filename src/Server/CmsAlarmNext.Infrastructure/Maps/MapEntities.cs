@@ -84,7 +84,8 @@ public sealed class MapImageEntity
 }
 
 /// <summary>
-/// Bảng <c>map_items</c>: mục trên bản đồ. Cột nào có giá trị do <see cref="Kind"/> quyết định (CHECK): "DI" / "DO" ⇒ thiết bị + số kênh, "CAM" ⇒ camera, "MAP" ⇒ bản đồ đích.
+/// Bảng <c>map_items</c>: mục trên bản đồ. Cột nào có giá trị do <see cref="Kind"/> quyết định (CHECK): "DI" / "DO" ⇒ thiết bị + số kênh, "CAM" ⇒ camera, "MAP" ⇒ bản đồ đích,
+/// "SIT" ⇒ site (GIS-04; site đang đặt trên bản đồ không xoá được — RESTRICT).
 /// Mỗi đối tượng một mục trên một bản đồ. Xoá kênh ⇒ mục mất theo (không tăng phiên bản của bản đồ).
 /// </summary>
 public sealed class MapItemEntity
@@ -101,6 +102,8 @@ public sealed class MapItemEntity
 
     public const string IconForeignKey = "fk_map_items_map_icons";
 
+    public const string SiteForeignKey = "fk_map_items_sites";
+
     /// <summary>Khoá nội bộ của nơi lưu — lõi nhận diện mục bằng đối tượng.</summary>
     public Guid Id { get; set; }
 
@@ -115,6 +118,8 @@ public sealed class MapItemEntity
     public Guid? CameraId { get; set; }
 
     public Guid? TargetMapId { get; set; }
+
+    public Guid? SiteId { get; set; }
 
     /// <summary>Tâm, 0..1 theo ảnh nền.</summary>
     public double X { get; set; }
@@ -183,6 +188,7 @@ public static class MapCodes
 {
     public const string Camera = "CAM";
     public const string Map = "MAP";
+    public const string Site = "SIT";
 
     public static string Code(MapObjectKind kind) => kind switch
     {
@@ -190,6 +196,7 @@ public static class MapCodes
         MapObjectKind.Output => DeviceChannelEntity.DigitalOutput,
         MapObjectKind.Camera => Camera,
         MapObjectKind.Map => Map,
+        MapObjectKind.Site => Site,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Loại mục bản đồ chưa có mã lưu CSDL"),
     };
 
@@ -310,9 +317,11 @@ internal sealed class MapItemEntityConfiguration : IEntityTypeConfiguration<MapI
         entity.ToTable("map_items", t =>
         {
             t.HasCheckConstraint("ck_map_items_object",
-                "(kind IN ('DI', 'DO') AND device_id IS NOT NULL AND channel_index IS NOT NULL AND camera_id IS NULL AND target_map_id IS NULL)"
-                + " OR (kind = 'CAM' AND camera_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND target_map_id IS NULL)"
-                + " OR (kind = 'MAP' AND target_map_id IS NOT NULL AND target_map_id <> map_id AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL)");
+                "(kind IN ('DI', 'DO') AND device_id IS NOT NULL AND channel_index IS NOT NULL AND camera_id IS NULL AND target_map_id IS NULL AND site_id IS NULL)"
+                + " OR (kind = 'CAM' AND camera_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND target_map_id IS NULL AND site_id IS NULL)"
+                + " OR (kind = 'MAP' AND target_map_id IS NOT NULL AND target_map_id <> map_id AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL"
+                + " AND site_id IS NULL)"
+                + " OR (kind = 'SIT' AND site_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL AND target_map_id IS NULL)");
             t.HasCheckConstraint("ck_map_items_position", "x BETWEEN 0 AND 1 AND y BETWEEN 0 AND 1");
             t.HasCheckConstraint("ck_map_items_icon", "builtin_icon IS NULL OR icon_id IS NULL");
             t.HasCheckConstraint("ck_map_items_icon_size", "icon_size BETWEEN 12 AND 96");
@@ -347,7 +356,10 @@ internal sealed class MapItemEntityConfiguration : IEntityTypeConfiguration<MapI
         entity.Property(e => e.TargetMapId).HasColumnName("target_map_id");
         entity.HasIndex(e => e.TargetMapId).HasDatabaseName("ix_map_items_target_map_id");
         entity.HasOne<MapEntity>().WithMany().HasForeignKey(e => e.TargetMapId).HasConstraintName(MapItemEntity.TargetForeignKey).OnDelete(DeleteBehavior.Cascade);
-        entity.HasIndex(e => new { e.MapId, e.Kind, e.DeviceId, e.ChannelIndex, e.CameraId, e.TargetMapId }).IsUnique().AreNullsDistinct(false)
+        entity.Property(e => e.SiteId).HasColumnName("site_id");
+        entity.HasIndex(e => e.SiteId).HasDatabaseName("ix_map_items_site_id");
+        entity.HasOne<SiteEntity>().WithMany().HasForeignKey(e => e.SiteId).HasConstraintName(MapItemEntity.SiteForeignKey).OnDelete(DeleteBehavior.Restrict);
+        entity.HasIndex(e => new { e.MapId, e.Kind, e.DeviceId, e.ChannelIndex, e.CameraId, e.TargetMapId, e.SiteId }).IsUnique().AreNullsDistinct(false)
             .HasDatabaseName(MapItemEntity.ObjectUniqueIndex);
         entity.Property(e => e.X).HasColumnName("x");
         entity.Property(e => e.Y).HasColumnName("y");

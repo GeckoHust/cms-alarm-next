@@ -76,6 +76,9 @@ public enum MapIssue
     /// <summary>Không đổi loại bản đồ (mặt bằng ↔ GIS) sau khi tạo.</summary>
     KindChangeNotAllowed,
 
+    /// <summary>Mục Site chỉ đặt trên bản đồ GIS (GIS-04).</summary>
+    SiteItemNotAllowed,
+
     /// <summary>Chỉ camera có hướng nhìn (MAP-07).</summary>
     CameraViewNotAllowed,
 

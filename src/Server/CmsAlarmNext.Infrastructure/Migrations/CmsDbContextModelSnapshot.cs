@@ -951,6 +951,10 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("map_id");
 
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_id");
+
                     b.Property<Guid?>("TargetMapId")
                         .HasColumnType("uuid")
                         .HasColumnName("target_map_id");
@@ -976,17 +980,20 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                     b.HasIndex("IconId")
                         .HasDatabaseName("ix_map_items_icon_id");
 
+                    b.HasIndex("SiteId")
+                        .HasDatabaseName("ix_map_items_site_id");
+
                     b.HasIndex("TargetMapId")
                         .HasDatabaseName("ix_map_items_target_map_id");
 
                     b.HasIndex("DeviceId", "Kind", "ChannelIndex")
                         .HasDatabaseName("ix_map_items_channel");
 
-                    b.HasIndex("MapId", "Kind", "DeviceId", "ChannelIndex", "CameraId", "TargetMapId")
+                    b.HasIndex("MapId", "Kind", "DeviceId", "ChannelIndex", "CameraId", "TargetMapId", "SiteId")
                         .IsUnique()
                         .HasDatabaseName("ux_map_items_object");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("MapId", "Kind", "DeviceId", "ChannelIndex", "CameraId", "TargetMapId"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("MapId", "Kind", "DeviceId", "ChannelIndex", "CameraId", "TargetMapId", "SiteId"), false);
 
                     b.ToTable("map_items", null, t =>
                         {
@@ -1004,7 +1011,7 @@ namespace CmsAlarmNext.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_map_items_label_offset", "(label_dx IS NULL AND label_dy IS NULL) OR (label_dx IS NOT NULL AND label_dy IS NOT NULL AND label_dx BETWEEN -1 AND 1 AND label_dy BETWEEN -1 AND 1)");
 
-                            t.HasCheckConstraint("ck_map_items_object", "(kind IN ('DI', 'DO') AND device_id IS NOT NULL AND channel_index IS NOT NULL AND camera_id IS NULL AND target_map_id IS NULL) OR (kind = 'CAM' AND camera_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND target_map_id IS NULL) OR (kind = 'MAP' AND target_map_id IS NOT NULL AND target_map_id <> map_id AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL)");
+                            t.HasCheckConstraint("ck_map_items_object", "(kind IN ('DI', 'DO') AND device_id IS NOT NULL AND channel_index IS NOT NULL AND camera_id IS NULL AND target_map_id IS NULL AND site_id IS NULL) OR (kind = 'CAM' AND camera_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND target_map_id IS NULL AND site_id IS NULL) OR (kind = 'MAP' AND target_map_id IS NOT NULL AND target_map_id <> map_id AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL AND site_id IS NULL) OR (kind = 'SIT' AND site_id IS NOT NULL AND device_id IS NULL AND channel_index IS NULL AND camera_id IS NULL AND target_map_id IS NULL)");
 
                             t.HasCheckConstraint("ck_map_items_position", "x BETWEEN 0 AND 1 AND y BETWEEN 0 AND 1");
                         });
@@ -1457,6 +1464,12 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_map_items_maps");
+
+                    b.HasOne("CmsAlarmNext.Infrastructure.Devices.SiteEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_map_items_sites");
 
                     b.HasOne("CmsAlarmNext.Infrastructure.Maps.MapEntity", null)
                         .WithMany()

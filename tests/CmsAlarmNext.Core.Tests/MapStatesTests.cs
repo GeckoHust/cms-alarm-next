@@ -165,6 +165,40 @@ public sealed class MapStatesTests
         Assert.Equal(1, live.LiveReads);
     }
 
+    [Fact]
+    public void Site_shows_alarm_then_disconnected_then_unknown_and_never_guesses()
+    {
+        // GIS-04: báo động > mất kết nối (xám nét đứt như mục khác — chủ dự án chốt 2026-12-06) > chưa rõ > bình thường
+        static Lookup<MapSiteLive> Site(int disconnected = 0, int unknown = 0, int devices = 1) => Lookup<MapSiteLive>.Found(
+            new MapSiteLive(Enumerable.Range(0, devices).Select(_ => Guid.NewGuid()).ToHashSet(), disconnected, unknown, MapArm.Unknown));
+        Assert.Equal(MapVisual.Normal, MapStates.ForSite(Site(), 0));
+        Assert.Equal(MapVisual.Alarm, MapStates.ForSite(Site(disconnected: 1, unknown: 1), 2));
+        Assert.Equal(MapVisual.Disconnected, MapStates.ForSite(Site(disconnected: 1, unknown: 1), 0));
+        Assert.Equal(MapVisual.Unknown, MapStates.ForSite(Site(unknown: 1), 0));
+        Assert.Equal(MapVisual.Empty, MapStates.ForSite(Site(devices: 0), 0));
+        Assert.Equal(MapVisual.NotLoaded, MapStates.ForSite(Lookup<MapSiteLive>.Unknown, 0));
+        Assert.Equal(MapVisual.Alarm, MapStates.ForSite(Lookup<MapSiteLive>.Unknown, 1));
+        Assert.Equal(MapVisual.Gone, MapStates.ForSite(Lookup<MapSiteLive>.Missing, 0));
+    }
+
+    [Fact]
+    public void Site_counts_only_its_own_alarms_and_stays_out_of_summaries()
+    {
+        var live = new FakeMapObjects();
+        var input = Live(live, Connected);
+        var site = Guid.NewGuid();
+        live.LiveSites[site] = new MapSiteLive(new HashSet<Guid> { input.Id }, 1, 0, MapArm.Disarmed);
+        var root = MapRulesTests.Row("GIS", items: [MapRulesTests.Item(MapObject.Site(site)), MapRulesTests.Item(input)]);
+        var alarms = new[] { new MapAlarm(input, 1, false, default), new MapAlarm(MapObject.Input(Guid.NewGuid(), 0), 1, false, default) };
+        var view = new MapStateView(MapRulesTests.State(root), live, alarms);
+
+        Assert.Equal((1, MapVisual.Alarm, MapArm.Disarmed, 1), (view.SiteAlarms(site), view.Of(MapObject.Site(site)), view.SiteArm(site), view.SiteDevices(site)));
+        Assert.Null(view.SiteDevices(Guid.NewGuid()));
+        Assert.Equal(1, view.Summary(root.Id).Total);   // đầu vào của site đã đếm riêng: mục site không đếm lần nữa
+        Assert.Equal(1, view.OwnSummary(root.Id).Total);
+        Assert.Equal((0, MapArm.Unknown, MapVisual.Gone), (view.SiteAlarms(Guid.NewGuid()), view.SiteArm(Guid.NewGuid()), view.Of(MapObject.Site(Guid.NewGuid()))));
+    }
+
     private static MapObject Live(FakeMapObjects live, MapChannelLive state)
     {
         var input = MapObject.Input(Guid.NewGuid(), 0);

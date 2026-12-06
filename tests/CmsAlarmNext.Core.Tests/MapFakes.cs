@@ -27,6 +27,10 @@ internal sealed class FakeMapObjects : IMapObjectDirectory, IMapRuleUsage, IMapL
 
     public HashSet<Guid> Sites { get; } = [];
 
+    public Dictionary<Guid, string> SiteNames { get; } = [];
+
+    public Dictionary<Guid, MapSiteLive> LiveSites { get; } = [];
+
     public HashSet<MapObject> FlashInputs { get; } = [];
 
     public Dictionary<MapObject, MapChannelLive> LiveChannels { get; } = [];
@@ -59,6 +63,9 @@ internal sealed class FakeMapObjects : IMapObjectDirectory, IMapRuleUsage, IMapL
 
     public bool? SiteExists(Guid siteId) => Loaded ? Sites.Contains(siteId) : null;
 
+    public Lookup<MapSiteInfo> FindSite(Guid siteId) =>
+        !Loaded ? Lookup<MapSiteInfo>.Unknown : Sites.Contains(siteId) ? Lookup<MapSiteInfo>.Found(new MapSiteInfo(SiteNames.GetValueOrDefault(siteId, "Site"))) : Lookup<MapSiteInfo>.Missing;
+
     public bool? HasFlashRule(MapObject input) => RulesLoaded ? FlashInputs.Contains(input) : null;
 
     Lookup<MapChannelLive> IMapLiveSource.FindChannel(MapObject channel)
@@ -71,6 +78,12 @@ internal sealed class FakeMapObjects : IMapObjectDirectory, IMapRuleUsage, IMapL
     {
         LiveReads++;
         return Find(LiveCameras, cameraId);
+    }
+
+    Lookup<MapSiteLive> IMapLiveSource.FindSite(Guid siteId)
+    {
+        LiveReads++;
+        return Find(LiveSites, siteId);
     }
 
     private MapObject AddChannel(MapObject channel, string device, string name)

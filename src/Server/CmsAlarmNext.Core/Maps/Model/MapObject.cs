@@ -11,6 +11,9 @@ public enum MapObjectKind
 
     /// <summary>Liên kết sang bản đồ khác (toà nhà → tầng).</summary>
     Map,
+
+    /// <summary>Site — chỉ trên bản đồ GIS (GIS-04): trạng thái gộp từ thiết bị và báo động của site.</summary>
+    Site,
 }
 
 /// <summary>
@@ -24,7 +27,7 @@ public readonly record struct MapObject(MapObjectKind Kind, Guid Id, int Index)
     public bool IsValid => Id != Guid.Empty && Kind switch
     {
         MapObjectKind.Input or MapObjectKind.Output => Index >= 0,
-        MapObjectKind.Camera or MapObjectKind.Map => Index == 0,
+        MapObjectKind.Camera or MapObjectKind.Map or MapObjectKind.Site => Index == 0,
         _ => false,
     };
 
@@ -35,6 +38,8 @@ public readonly record struct MapObject(MapObjectKind Kind, Guid Id, int Index)
     public static MapObject Camera(Guid cameraId) => new(MapObjectKind.Camera, cameraId, 0);
 
     public static MapObject Map(Guid mapId) => new(MapObjectKind.Map, mapId, 0);
+
+    public static MapObject Site(Guid siteId) => new(MapObjectKind.Site, siteId, 0);
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Kind} {Id:N}/{Index}");
 }

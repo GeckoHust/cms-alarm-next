@@ -161,11 +161,11 @@ public sealed class DatabaseIntegrationTests
     }
 
     [Theory]
-    [InlineData("_Devices", "sites,devices,device_channels", "_Devices,_Cameras,_AlarmRules,_Maps,_ArmStates,_GeoMaps,_CameraViews")]   // DB-02: xoá 3 bảng thiết bị (camera, luật, bản đồ tham chiếu nên đi cùng)
-    [InlineData("_Cameras", "cameras,vms_servers", "_Cameras,_AlarmRules,_Maps,_ArmStates,_GeoMaps,_CameraViews")]                         // CAM-02
-    [InlineData("_AlarmRules", "alarm_rules,alarm_rule_outputs,alarm_rule_cameras,alarm_rule_recipients,contacts", "_AlarmRules,_Maps,_ArmStates,_GeoMaps,_CameraViews")]   // LCB-03
-    [InlineData("_Maps", "maps,map_items,map_images,map_icons", "_Maps,_ArmStates,_GeoMaps,_CameraViews")]   // MAP-02
-    [InlineData("_ArmStates", "arm_states", "_ArmStates,_GeoMaps,_CameraViews")]   // GD-05b
+    [InlineData("_Devices", "sites,devices,device_channels", "_Devices,_Cameras,_AlarmRules,_Maps,_ArmStates,_GeoMaps,_CameraViews,_SiteItems")]   // DB-02: xoá 3 bảng thiết bị (camera, luật, bản đồ tham chiếu nên đi cùng)
+    [InlineData("_Cameras", "cameras,vms_servers", "_Cameras,_AlarmRules,_Maps,_ArmStates,_GeoMaps,_CameraViews,_SiteItems")]                         // CAM-02
+    [InlineData("_AlarmRules", "alarm_rules,alarm_rule_outputs,alarm_rule_cameras,alarm_rule_recipients,contacts", "_AlarmRules,_Maps,_ArmStates,_GeoMaps,_CameraViews,_SiteItems")]   // LCB-03
+    [InlineData("_Maps", "maps,map_items,map_images,map_icons", "_Maps,_ArmStates,_GeoMaps,_CameraViews,_SiteItems")]   // MAP-02
+    [InlineData("_ArmStates", "arm_states", "_ArmStates,_GeoMaps,_CameraViews,_SiteItems")]   // GD-05b
     public async Task Migration_goes_down_and_up_again(string migration, string itsTables, string reappliedMigrations)
     {
         // Down về ngay trước migration này: bảng của nó mất, bảng tài khoản còn; chạy lại được

@@ -31,6 +31,7 @@ internal static class MapSceneBuilder
             MapObjectKind.Input => SceneItemKind.Input,
             MapObjectKind.Output => SceneItemKind.Output,
             MapObjectKind.Camera => SceneItemKind.Camera,
+            MapObjectKind.Site => SceneItemKind.Site,
             _ => SceneItemKind.Link,
         },
         item.Id,
@@ -42,6 +43,7 @@ internal static class MapSceneBuilder
             SceneItemKind.Input => MapObjectKind.Input,
             SceneItemKind.Output => MapObjectKind.Output,
             SceneItemKind.Camera => MapObjectKind.Camera,
+            SceneItemKind.Site => MapObjectKind.Site,
             _ => MapObjectKind.Map,
         },
         key.Id,
@@ -73,6 +75,7 @@ internal static class MapSceneBuilder
             MapObjectKind.Input or MapObjectKind.Output => references.Channel(item).Value?.ChannelName
                 ?? string.Create(CultureInfo.InvariantCulture, $"{(item.Kind == MapObjectKind.Input ? "DI" : "DO")}{item.Index}"),
             MapObjectKind.Camera => references.Camera(item.Id).Value?.Name ?? string.Empty,
+            MapObjectKind.Site => references.Site(item.Id).Value?.Name ?? string.Empty,
             _ => state.Maps.GetValueOrDefault(item.Id)?.Settings.Name ?? string.Empty,
         };
     }
@@ -95,7 +98,14 @@ internal static class MapSceneBuilder
         var fence = item.Fence is { } f
             ? new SceneFence([.. f.Points.Select(ToVec)], f.Width, ToVec(f.LabelOffset))
             : null;
-        var badge = item.Object.Kind == MapObjectKind.Map && state.Maps.ContainsKey(item.Object.Id) ? view.Summary(item.Object.Id).Abnormal : 0;
+        // Liên kết: số mục bất thường của bản đồ con; site (GIS-04): số đầu vào đang báo động của site
+        var badge = item.Object.Kind switch
+        {
+            MapObjectKind.Map when state.Maps.ContainsKey(item.Object.Id) => view.Summary(item.Object.Id).Abnormal,
+            MapObjectKind.Site => view.SiteAlarms(item.Object.Id),
+            _ => 0,
+        };
+        var arm = item.Object.Kind == MapObjectKind.Site ? ToArm(view.SiteArm(item.Object.Id)) : SceneArm.None;
         return new SceneItem(
             ToKey(item.Object),
             ToVec(item.Position),
@@ -105,8 +115,17 @@ internal static class MapSceneBuilder
             item.IconSize,
             fence,
             badge,
-            ToCone(item.CameraView));
+            ToCone(item.CameraView),
+            arm);
     }
+
+    /// <summary>Trạng thái ARM của site ⇒ huy hiệu của bộ vẽ; chưa rõ thì "?", không bao giờ coi là DISARM.</summary>
+    public static SceneArm ToArm(MapArm arm) => arm switch
+    {
+        MapArm.Armed => SceneArm.Armed,
+        MapArm.Disarmed => SceneArm.Disarmed,
+        _ => SceneArm.Unknown,
+    };
 
     /// <summary>Hướng camera của lõi ⇒ nón góc nhìn của bộ vẽ (MAP-07).</summary>
     public static SceneCone? ToCone(MapCameraView? view) => view is { } v ? new SceneCone(v.Direction, v.ViewAngle) : null;

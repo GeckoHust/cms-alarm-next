@@ -29,7 +29,9 @@ public sealed record MapCatalogState(ImmutableDictionary<Guid, MapRow> Maps, Imm
     }
 
     /// <summary>Site còn bản đồ thì không xoá được.</summary>
-    public bool IsSiteInUse(Guid siteId) => Maps.Values.Any(m => m.Settings.SiteId == siteId);
+    /// <summary>Có bản đồ thuộc site, hoặc site đang đặt trên bản đồ (GIS-04) — như khoá ngoại RESTRICT ở CSDL.</summary>
+    public bool IsSiteInUse(Guid siteId) =>
+        Maps.Values.Any(m => m.Settings.SiteId == siteId || m.Settings.Items.Any(i => i.Object == MapObject.Site(siteId)));
 }
 
 /// <summary>

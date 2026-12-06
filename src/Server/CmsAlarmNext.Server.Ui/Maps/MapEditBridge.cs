@@ -70,7 +70,7 @@ internal static class MapEditBridge
     }
 
     /// <summary>
-    /// Đối tượng chưa có trên bản đồ <paramref name="mapId"/>: kênh vào / ra của thiết bị chưa xoá, camera chưa xoá, bản đồ khác. Lọc theo site (<paramref name="site"/>:
+    /// Đối tượng chưa có trên bản đồ <paramref name="mapId"/>: kênh vào / ra của thiết bị chưa xoá, camera chưa xoá, bản đồ khác, site của <paramref name="sites"/> (GIS-04). Lọc theo site (<paramref name="site"/>:
     /// null = mọi site; <see cref="Guid.Empty"/> = chỉ đối tượng chưa có site) và chữ tìm (không dấu, không hoa / thường).
     /// </summary>
     public static IReadOnlyList<MapCandidate> Unplaced(
@@ -81,7 +81,8 @@ internal static class MapEditBridge
         IReadOnlyList<Camera> cameras,
         MapCatalogState maps,
         Guid? site,
-        string search)
+        string search,
+        IReadOnlyList<DeviceSite>? sites = null)
     {
         ArgumentNullException.ThrowIfNull(placed);
         ArgumentNullException.ThrowIfNull(devices);
@@ -106,6 +107,9 @@ internal static class MapEditBridge
             .Select(c => new MapCandidate(MapObject.Camera(c.Id), c.Settings.Name, string.Empty, c.Settings.SiteId)));
         list.AddRange(maps.Maps.Values.Where(m => m.Id != mapId).OrderBy(m => m.Settings.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(m => new MapCandidate(MapObject.Map(m.Id), m.Settings.Name, string.Empty, m.Settings.SiteId)));
+        // GIS-04: site chỉ đặt được trên bản đồ GIS ⇒ người gọi chỉ đưa danh sách site khi bản đồ đang sửa là GIS
+        list.AddRange((sites ?? []).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(s => new MapCandidate(MapObject.Site(s.Id), s.Name, string.Empty, s.Id)));
         return
         [
             .. list.Where(c => !placed.Contains(c.Object)

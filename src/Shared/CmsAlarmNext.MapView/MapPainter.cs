@@ -104,11 +104,18 @@ public static class MapPainter
         }
 
         var mark = item.Badge > 0 ? Math.Min(item.Badge, 99).ToString(CultureInfo.InvariantCulture) : style.Mark;
+        // Biểu tượng bé: dấu vẫn đủ lớn để đọc. Số đếm không mờ theo pha nháy
+        var markSide = Math.Max(icon.Width * MarkRatio, Math.Min(MinMarkSide, icon.Width * 0.8f));
         if (mark.Length > 0)
         {
-            // Biểu tượng bé: dấu vẫn đủ lớn để đọc. Số đếm không mờ theo pha nháy
-            var size = Math.Max(icon.Width * MarkRatio, Math.Min(MinMarkSide, icon.Width * 0.8f));
-            PaintMark(canvas, new RectangleF(icon.Right - (size * 0.72f), icon.Top - (size * 0.28f), size, size), mark, item.Badge > 0 ? style.Fill : MapStyle.MarkBackground);
+            PaintMark(canvas, new RectangleF(icon.Right - (markSide * 0.72f), icon.Top - (markSide * 0.28f), markSide, markSide), mark,
+                item.Badge > 0 ? style.Fill : MapStyle.MarkBackground);
+        }
+
+        if (MapStyle.Arm(item.Arm) is { } arm)
+        {
+            // Huy hiệu ARM góc dưới trái (mục Site, GIS-04)
+            PaintMark(canvas, new RectangleF(icon.Left - (markSide * 0.28f), icon.Bottom - (markSide * 0.72f), markSide, markSide), arm.Text, arm.Back);
         }
     }
 
@@ -118,10 +125,10 @@ public static class MapPainter
         var style = MapStyle.Of(item.State);
         var side = layout.Icon.Width;
         // Chỗ cho hào quang và dấu; phần lớn mục không có thì hình đệm gọn hơn, vẽ nhanh hơn
-        var pad = side * (style.Blink || style.Mark.Length > 0 || item.Badge > 0 ? 0.35f : 0.08f);
+        var pad = side * (style.Blink || style.Mark.Length > 0 || item.Badge > 0 || item.Arm != SceneArm.None ? 0.35f : 0.08f);
         var blinkOn = !style.Blink || options.BlinkOn;
         var size = new SizeF(side + (2 * pad), side + (2 * pad));
-        canvas.DrawCached(new IconSprite(item.Icon, item.Key.Kind, item.State, side, blinkOn, item.Badge), size,
+        canvas.DrawCached(new IconSprite(item.Icon, item.Key.Kind, item.State, side, blinkOn, item.Badge, item.Arm), size,
             new PointF(layout.Icon.X - pad, layout.Icon.Y - pad),
             c => PaintIcon(c, item, new RectangleF(pad, pad, side, side), blinkOn));
         if (options.Selection?.Contains(item.Key) == true)
@@ -255,7 +262,7 @@ public static class MapPainter
         }
     }
 
-    private sealed record IconSprite(string Icon, SceneItemKind Kind, SceneState State, float Side, bool BlinkOn, int Badge);
+    private sealed record IconSprite(string Icon, SceneItemKind Kind, SceneState State, float Side, bool BlinkOn, int Badge, SceneArm Arm);
 
     private sealed record LabelSprite(string Text, double FontSize, bool Faded);
 }

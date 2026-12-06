@@ -37,7 +37,7 @@ public sealed class MapCatalogService : CatalogService<MapCatalogState, MapChang
     {
         ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(rules);
-        _references = new MapReferences(objects.FindChannel, objects.FindCamera, objects.SiteExists, rules.HasFlashRule);
+        _references = new MapReferences(objects.FindChannel, objects.FindCamera, objects.SiteExists, rules.HasFlashRule) { Site = objects.FindSite };
     }
 
     protected override MapProblem PermissionDenied { get; } = new(MapIssue.PermissionDenied);
@@ -416,6 +416,8 @@ public sealed class MapCatalogService : CatalogService<MapCatalogState, MapChang
                     : string.Create(CultureInfo.InvariantCulture, $"{(item.Kind == MapObjectKind.Input ? "DI" : "DO")}{item.Index}");
             case MapObjectKind.Camera:
                 return _references.Camera(item.Id).Value?.Name ?? "camera";
+            case MapObjectKind.Site:
+                return _references.Site(item.Id).Value?.Name ?? "site";
             default:
                 return state.Maps.GetValueOrDefault(item.Id)?.Settings.Name ?? "bản đồ";
         }

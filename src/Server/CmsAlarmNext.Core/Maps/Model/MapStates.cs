@@ -55,6 +55,20 @@ public sealed record MapChannelLive(bool DeviceEnabled, bool DeviceDeleted, MapC
 /// <param name="Enabled">false = tắt trong CMS hoặc tắt bên VMS Pro.</param>
 public sealed record MapCameraLive(bool Enabled, bool Deleted, MapConnection Connection);
 
+/// <summary>ARM của site nhìn từ bản đồ. Chưa nạp / chưa có dòng ⇒ chưa rõ — không bao giờ hiện là DISARM.</summary>
+public enum MapArm
+{
+    Unknown,
+    Armed,
+    Disarmed,
+}
+
+/// <summary>Trạng thái sống của một site (GIS-04).</summary>
+/// <param name="Devices">Thiết bị chưa xoá, đang bật của site — để đếm báo động của đầu vào thuộc site.</param>
+/// <param name="Disconnected">Số thiết bị trong <paramref name="Devices"/> mất kết nối.</param>
+/// <param name="Unknown">Số thiết bị trong <paramref name="Devices"/> chưa rõ kết nối.</param>
+public sealed record MapSiteLive(IReadOnlySet<Guid> Devices, int Disconnected, int Unknown, MapArm Arm);
+
 /// <summary>Luật trạng thái (thuần). Biểu tượng và hàng rào dùng chung — CMS cũ biểu tượng không xét mất kết nối nên thiết bị rớt mạng vẫn hiện xanh.</summary>
 public static class MapStates
 {
@@ -129,6 +143,29 @@ public static class MapStates
         }
 
         return live.Connection == MapConnection.Connected ? MapVisual.Normal : ForConnection(live.Connection);
+    }
+
+    /// <summary>
+    /// Site (GIS-04): báo động đang giữ trên đầu vào của site ⇒ báo động (kể cả khi chưa đọc được danh mục); site không còn ⇒ đã xoá; có thiết bị mất kết nối ⇒ mất kết nối
+    /// (xám nét đứt như mục khác — chủ dự án chốt 2026-12-06); có thiết bị chưa rõ ⇒ chưa rõ; không có thiết bị ⇒ trống.
+    /// </summary>
+    public static MapVisual ForSite(Lookup<MapSiteLive> site, int alarms)
+    {
+        if (site.State == LookupState.Unknown)
+        {
+            return alarms > 0 ? MapVisual.Alarm : MapVisual.NotLoaded;
+        }
+
+        if (site.Value is not { } live)
+        {
+            return MapVisual.Gone;
+        }
+
+        return alarms > 0 ? MapVisual.Alarm
+            : live.Disconnected > 0 ? MapVisual.Disconnected
+            : live.Unknown > 0 ? MapVisual.Unknown
+            : live.Devices.Count == 0 ? MapVisual.Empty
+            : MapVisual.Normal;
     }
 
     // Giá trị đọc lần cuối chỉ dùng khi chắc chắn đang kết nối

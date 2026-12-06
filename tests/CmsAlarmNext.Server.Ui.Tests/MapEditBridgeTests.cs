@@ -82,6 +82,14 @@ public sealed class MapEditBridgeTests
 
         // Kênh chưa có tên: hiện mã kênh, không để trống
         Assert.Contains(MapEditBridge.Unplaced(MapId, new HashSet<MapObject>(), devices, channels, cameras, maps, null, string.Empty), c => c.Name == "DI1");
+
+        // GIS-04: site chỉ có khi người gọi đưa danh sách (bản đồ GIS); site đã đặt không hiện; lọc theo site của chính nó
+        DeviceSite[] sites = [new(Site, "Trụ sở", string.Empty, 1), new(OtherSite, "Chi nhánh", string.Empty, 1)];
+        var withSites = MapEditBridge.Unplaced(MapId, new HashSet<MapObject> { MapObject.Site(OtherSite) }, devices, channels, cameras, maps, null, string.Empty, sites);
+        Assert.Equal([MapObject.Site(Site)], withSites.Select(c => c.Object).Where(o => o.Kind == MapObjectKind.Site));
+        Assert.DoesNotContain(all, c => c.Object.Kind == MapObjectKind.Site);
+        Assert.Contains(MapEditBridge.Unplaced(MapId, placed, devices, channels, cameras, maps, Site, "tru so", sites), c => c.Object == MapObject.Site(Site));
+        Assert.Empty(MapEditBridge.Unplaced(MapId, placed, devices, channels, cameras, maps, Guid.Empty, "tru so", sites));
     }
 
     [Fact]

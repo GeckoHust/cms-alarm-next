@@ -31,6 +31,8 @@ internal static class DemoMaps
         var disabled = devices.GetDevices().FirstOrDefault(d => !d.Deleted && !d.Settings.Enabled)?.Id;
         var (campusId, buildingId, floor1Id, floor2Id, warehouseId) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var nationId = Guid.NewGuid();
+        // GIS-04: site đặt trên bản đồ GIS — site của "Toà A" trước (nhấp đúp mở mặt bằng), rồi các site khác
+        var sites = devices.GetSites().OrderBy(s => s.Id != site).ThenBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).Take(3).ToList();
 
         MapItem? Input(int device, int index, double x, double y, string icon = "", MapFence? fence = null) =>
             device < usable.Count ? Item(MapObject.Input(usable[device].Id, index), x, y, icon) with { Fence = fence } : null;
@@ -44,6 +46,8 @@ internal static class DemoMaps
         MapItem Link(Guid map, double x, double y) => Item(MapObject.Map(map), x, y) with { IconSize = 36, Label = MapLabel.Default with { FontSize = 9 } };
         MapItem? At(MapItem? item, double latitude, double longitude) =>
             item is null ? null : item with { Position = WebMercator.ToPoint(latitude, longitude) };
+        MapItem? Site(int index, double latitude, double longitude) =>
+            index < sites.Count ? At(Item(MapObject.Site(sites[index].Id), 0, 0) with { IconSize = 32 }, latitude, longitude) : null;
 
         MapRow[] maps =
         [
@@ -101,6 +105,10 @@ internal static class DemoMaps
                     At(Input(3, 1, 0, 0, "smoke"), 10.7769, 106.7009),
                     At(Camera("Cổng chính", 0, 0, 45, 80), 10.7795, 106.6990),
                     At(Output(3, 1, 0, 0, "siren"), 10.7740, 106.7040),
+                    // Site (GIS-04): Hải Phòng, Nha Trang, Cần Thơ
+                    Site(0, 20.8449, 106.6881),
+                    Site(1, 12.2388, 109.1967),
+                    Site(2, 10.0452, 105.7469),
                 }.OfType<MapItem>()),
             }),
         ];

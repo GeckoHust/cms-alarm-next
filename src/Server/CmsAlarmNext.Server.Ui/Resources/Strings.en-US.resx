@@ -3146,6 +3146,10 @@ Version {0}
   <data name="Map_PropCameraView" xml:space="preserve"><value>Show view direction (camera)</value></data>
   <data name="Map_PropDirection" xml:space="preserve"><value>Direction (°)</value></data>
   <data name="Map_PropViewAngle" xml:space="preserve"><value>View angle (°)</value></data>
+  <data name="MapKind_Site" xml:space="preserve"><value>Site</value></data>
+  <data name="MapIssue_SiteItemNotAllowed" xml:space="preserve"><value>Sites can only be placed on GIS maps</value></data>
+  <data name="Map_OpenSiteMap" xml:space="preserve"><value>Open floor plan</value></data>
+  <data name="Map_SiteNoFloor" xml:space="preserve"><value>Site "{0}" has no floor plan yet.</value></data>
   <data name="Map_DrawFence" xml:space="preserve"><value>Draw fence</value></data>
   <data name="Map_RemoveFence" xml:space="preserve"><value>Remove fence</value></data>
   <data name="Map_PropAlign" xml:space="preserve"><value>Align (2+ icons) / distribute (3+)</value></data>

@@ -31,6 +31,9 @@ public static class IconShapes
         ["camera"] = Camera,
         ["map"] = Map,
 
+        // Mục Site (GIS-04) — icon mặc định theo loại, không có trong danh sách chọn của lõi
+        ["site"] = Site,
+
         // Dấu cụm trên bản đồ GIS (GIS-03) — không phải icon người dùng chọn được (danh sách chọn lấy từ lõi)
         [ClusterIcon] = Cluster,
     };
@@ -49,6 +52,7 @@ public static class IconShapes
         SceneItemKind.Output => "relay",
         SceneItemKind.Camera => "camera",
         SceneItemKind.Link => "map",
+        SceneItemKind.Site => "site",
         _ => "sensor",
     };
 
@@ -179,6 +183,14 @@ public static class IconShapes
         p.Line(6, false, (24, 34), (41, 26), (59, 34), (76, 26), (76, 66), (59, 74), (41, 66), (24, 74), (24, 34));
         p.Line(5, false, (41, 26), (41, 66));
         p.Line(5, false, (59, 34), (59, 74));
+    }
+
+    // Toà nhà: mái tam giác, thân, cửa
+    private static void Site(Pen p)
+    {
+        p.FillPolygon((18, 50), (50, 22), (82, 50));
+        p.FillRectangle(28, 48, 44, 30);
+        p.EraseRectangle(44, 60, 12, 18);
     }
 
     private static void Cluster(Pen p)

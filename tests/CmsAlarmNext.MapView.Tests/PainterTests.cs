@@ -93,6 +93,24 @@ public sealed class PainterTests
     }
 
     [Fact]
+    public void Site_shows_its_arm_state_on_a_badge_and_unknown_is_a_question_mark()
+    {
+        // GIS-04: A = ARM (xanh), D = DISARM (xám), ? = chưa rõ; mục khác không có huy hiệu ARM
+        var site = Icon(1, 0.5, 0.5, kind: SceneItemKind.Site) with { Icon = IconShapes.DefaultOf(SceneItemKind.Site) };
+        Assert.Equal("site", site.Icon);
+        foreach (var (arm, text) in new[] { (SceneArm.Armed, "A"), (SceneArm.Disarmed, "D"), (SceneArm.Unknown, "?") })
+        {
+            Assert.Contains(Paint(Scene(site with { Arm = arm })).Of("text"), t => t.Text == text);
+        }
+
+        Assert.Equal(MapStyle.Arm(SceneArm.Armed)!.Value.Back, Paint(Scene(site with { Arm = SceneArm.Armed })).Of("fill-ellipse").Last().Color);
+        Assert.NotEqual(MapStyle.Arm(SceneArm.Armed)!.Value.Back, MapStyle.Arm(SceneArm.Disarmed)!.Value.Back);
+        Assert.Null(MapStyle.Arm(SceneArm.None));
+        Assert.DoesNotContain(Paint(Scene(site)).Of("text"), t => t.Text is "A" or "D" or "?");
+        Assert.NotEqual(Paint(Scene(site), expand: false).CacheKeys[0], Paint(Scene(site with { Arm = SceneArm.Armed }), expand: false).CacheKeys[0]);   // đổi ARM ⇒ vẽ lại
+    }
+
+    [Fact]
     public void Fences_go_under_icons_and_labels_on_top()
     {
         var canvas = Paint(Scene(Icon(1, 0.5, 0.5, label: "abc"), Fence(2, SceneState.Normal, "def", (0.1, 0.5), (0.9, 0.5))), expand: false);
@@ -129,7 +147,7 @@ public sealed class PainterTests
     [Fact]
     public void Every_builtin_icon_draws_and_unknown_icons_fall_back()
     {
-        Assert.Equal(16, IconShapes.Names.Count);   // 15 icon + dấu cụm GIS
+        Assert.Equal(17, IconShapes.Names.Count);   // 15 icon + dấu cụm GIS + site (GIS-04)
         Assert.All(IconShapes.Names, name =>
         {
             var canvas = new RecordingCanvas();

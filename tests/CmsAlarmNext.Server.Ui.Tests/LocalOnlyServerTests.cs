@@ -134,9 +134,11 @@ public sealed class LocalOnlyServerTests
             Assert.True((await s.Cameras.UpdateCamerasAsync(cameras, new CameraPatch(new CameraSiteChange(null)), Admin, default)).Succeeded);
         }
 
-        foreach (var map in s.Maps.State.Maps.Values.Where(m => m.Settings.SiteId is not null).ToList())
+        // Mục Site trên bản đồ GIS (GIS-04) cũng giữ site: gỡ ra trước khi xoá site
+        foreach (var map in s.Maps.State.Maps.Values.Where(m => m.Settings.SiteId is not null || m.Settings.Items.Any(i => i.Object.Kind == MapObjectKind.Site)).ToList())
         {
-            Assert.True((await s.Maps.SaveAsync(map.Id, map.Revision, map.Settings with { SiteId = null }, MapImageChange.Keep, Admin, default)).Succeeded);
+            var settings = map.Settings with { SiteId = null, Items = [.. map.Settings.Items.Where(i => i.Object.Kind != MapObjectKind.Site)] };
+            Assert.True((await s.Maps.SaveAsync(map.Id, map.Revision, settings, MapImageChange.Keep, Admin, default)).Succeeded);
         }
 
         foreach (var site in s.Devices.GetSites().ToList())

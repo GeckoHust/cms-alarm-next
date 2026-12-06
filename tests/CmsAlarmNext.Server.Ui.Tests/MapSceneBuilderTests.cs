@@ -16,6 +16,7 @@ public sealed class MapSceneBuilderTests
     private static readonly SizeF ImageSize = new(800, 600);
 
     private readonly Dictionary<MapObject, Lookup<MapChannelLive>> _live = [];
+    private readonly Dictionary<Guid, Lookup<MapSiteLive>> _sites = [];
     private readonly List<MapAlarm> _alarms = [];
     private MapCatalogState _state = MapCatalogState.Empty;
 
@@ -44,7 +45,7 @@ public sealed class MapSceneBuilderTests
     [Fact]
     public void Keys_go_both_ways()
     {
-        foreach (var item in new[] { MapObject.Input(Device, 3), MapObject.Output(Device, 3), MapObject.Camera(Camera), MapObject.Map(Child) })
+        foreach (var item in new[] { MapObject.Input(Device, 3), MapObject.Output(Device, 3), MapObject.Camera(Camera), MapObject.Map(Child), MapObject.Site(Child) })
         {
             Assert.Equal(item, MapSceneBuilder.ToObject(MapSceneBuilder.ToKey(item)));
         }
@@ -129,6 +130,38 @@ public sealed class MapSceneBuilderTests
     }
 
     [Fact]
+    public void A_site_shows_its_alarm_count_and_arm_badge()
+    {
+        // GIS-04: số trên mục site = đầu vào đang báo của site; huy hiệu ARM theo trạng thái site
+        var site = Guid.NewGuid();
+        var door = MapObject.Input(Device, 0);
+        _sites[site] = Lookup<MapSiteLive>.Found(new MapSiteLive(new HashSet<Guid> { Device }, 0, 0, MapArm.Armed));
+        _alarms.Add(new MapAlarm(door, 1, false, DateTimeOffset.UnixEpoch));
+        _alarms.Add(new MapAlarm(MapObject.Input(Guid.NewGuid(), 0), 1, false, DateTimeOffset.UnixEpoch));
+        var item = Assert.Single(Build(MapDraft.CreateGeo("GIS") with { Items = [Item(MapObject.Site(site))] }).Items);
+        Assert.Equal(SceneItemKind.Site, item.Key.Kind);
+        Assert.Equal((SceneState.Alarm, 1, SceneArm.Armed, "site"), (item.State, item.Badge, item.Arm, item.Icon));
+
+        // Chưa đọc được site: "?" — không bao giờ coi là DISARM / bình thường
+        _sites.Clear();
+        _alarms.Clear();
+        item = Assert.Single(Build(MapDraft.CreateGeo("GIS") with { Items = [Item(MapObject.Site(site))] }).Items);
+        Assert.Equal((SceneState.Unknown, 0, SceneArm.Unknown), (item.State, item.Badge, item.Arm));
+    }
+
+    [Fact]
+    public void Arm_maps_to_a_badge_and_only_sites_get_one()
+    {
+        Assert.Equal(SceneArm.Armed, MapSceneBuilder.ToArm(MapArm.Armed));
+        Assert.Equal(SceneArm.Disarmed, MapSceneBuilder.ToArm(MapArm.Disarmed));
+        Assert.Equal(SceneArm.Unknown, MapSceneBuilder.ToArm(MapArm.Unknown));
+        Assert.Equal(SceneArm.Unknown, MapSceneBuilder.ToArm((MapArm)99));
+        Assert.Equal(SceneArm.None, Assert.Single(Build(Map(Guid.NewGuid(), "A", Item(MapObject.Input(Device, 0))).Settings).Items).Arm);
+        Assert.Equal("Hải Phòng", MapSceneBuilder.NameOf(MapObject.Site(Child), _state, References() with { Site = _ => Lookup<MapSiteInfo>.Found(new MapSiteInfo("Hải Phòng")) }));
+        Assert.Equal(string.Empty, MapSceneBuilder.NameOf(MapObject.Site(Child), _state, References()));
+    }
+
+    [Fact]
     public void Items_in_alarm_are_drawn_last_and_the_rest_keep_their_order()
     {
         var items = Enumerable.Range(0, 4).Select(i => MapObject.Input(Device, i)).ToList();
@@ -140,7 +173,7 @@ public sealed class MapSceneBuilderTests
     }
 
     private MapScene Build(MapDraft draft, SizeF? size = null) =>
-        MapSceneBuilder.Build(draft, size ?? ImageSize, _state, new MapStateView(_state, new FakeLive(_live), _alarms), References());
+        MapSceneBuilder.Build(draft, size ?? ImageSize, _state, new MapStateView(_state, new FakeLive(_live, _sites), _alarms), References());
 
     private static MapItem Item(MapObject item) => MapItem.Create(item, new MapPoint(0.5, 0.5));
 
@@ -160,10 +193,12 @@ public sealed class MapSceneBuilderTests
         return stream.ToArray();
     }
 
-    private sealed class FakeLive(Dictionary<MapObject, Lookup<MapChannelLive>> channels) : IMapLiveSource
+    private sealed class FakeLive(Dictionary<MapObject, Lookup<MapChannelLive>> channels, Dictionary<Guid, Lookup<MapSiteLive>> sites) : IMapLiveSource
     {
         public Lookup<MapChannelLive> FindChannel(MapObject channel) => channels.GetValueOrDefault(channel);
 
         public Lookup<MapCameraLive> FindCamera(Guid cameraId) => Lookup<MapCameraLive>.Unknown;
+
+        public Lookup<MapSiteLive> FindSite(Guid siteId) => sites.GetValueOrDefault(siteId);
     }
 }

@@ -256,6 +256,50 @@ public sealed class MapPageTests : IDisposable
         Assert.False(page.GeoToolsVisible);
     });
 
+    // ───────────── Mục Site (GIS-04)
+
+    [Fact]
+    public void Site_on_the_geo_map_opens_the_site_floor_plan_or_says_there_is_none() => WithPage(page =>
+    {
+        var notes = new List<string>();
+        page.Notify = notes.Add;
+        var geo = Maps.State.Maps[Id("Toàn quốc")].Settings;
+        var sites = geo.Items.Select(i => i.Object).Where(o => o.Kind == MapObjectKind.Site).ToList();
+        Assert.NotEmpty(sites);   // dữ liệu mẫu có site trên bản đồ toàn quốc
+
+        // Site của "Toà A" đặt trước: mở mặt bằng nông nhất của site (Toà A, không phải Tầng 1)
+        var buildingSite = Maps.State.Maps[Id("Toà A")].Settings.SiteId!.Value;
+        Assert.Contains(MapObject.Site(buildingSite), sites);
+        page.OpenMap(Id("Toàn quốc"));
+        page.OpenSiteMap(buildingSite);
+        Assert.Equal(Id("Toà A"), page.CurrentMap);
+        Assert.Empty(notes);
+
+        // Site chưa có mặt bằng: báo, không đổi bản đồ đang xem
+        page.OpenMap(Id("Toàn quốc"));
+        page.OpenSiteMap(Guid.NewGuid());
+        Assert.Equal(Id("Toàn quốc"), page.CurrentMap);
+        Assert.Single(notes);
+    });
+
+    [Fact]
+    public void Site_root_map_is_the_shallowest_floor_plan_of_the_site()
+    {
+        var site = Guid.NewGuid();
+        MapRow Row(string name, Guid? parent = null, Guid? siteId = null, int order = 0, bool geo = false) =>
+            new(Guid.NewGuid(), 1, (geo ? MapDraft.CreateGeo(name, siteId) : MapDraft.Create(name, siteId)) with { ParentId = parent, SortOrder = order });
+        var nation = Row("GIS", siteId: site, geo: true);                 // GIS cùng site: không phải mặt bằng
+        var campus = Row("Tổng thể");
+        var building = Row("Toà B", campus.Id, site, order: 1);
+        var annex = Row("Nhà phụ", campus.Id, site, order: 0);
+        var floor = Row("Tầng 1", annex.Id, site);
+        var state = MapCatalogState.Create([nation, campus, building, annex, floor], []);
+
+        Assert.Equal(annex.Id, MapPage.SiteRootMap(state, site)?.Id);
+        Assert.Null(MapPage.SiteRootMap(state, Guid.NewGuid()));
+        Assert.Null(MapPage.SiteRootMap(MapCatalogState.Create([nation], []), site));
+    }
+
     [Fact]
     public void Geo_map_notes_a_missing_address_and_a_failing_background() => Sta.Run(() =>
     {
@@ -597,5 +641,7 @@ public sealed class MapPageTests : IDisposable
         public Lookup<MapChannelLive> FindChannel(MapObject channel) => Lookup<MapChannelLive>.Unknown;
 
         public Lookup<MapCameraLive> FindCamera(Guid cameraId) => Lookup<MapCameraLive>.Unknown;
+
+        public Lookup<MapSiteLive> FindSite(Guid siteId) => Lookup<MapSiteLive>.Unknown;
     }
 }

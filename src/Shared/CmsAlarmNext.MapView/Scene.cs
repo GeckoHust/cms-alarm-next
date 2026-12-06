@@ -12,6 +12,19 @@ public enum SceneItemKind
 
     /// <summary>Liên kết sang bản đồ khác.</summary>
     Link,
+
+    /// <summary>Site trên bản đồ GIS (GIS-04).</summary>
+    Site,
+}
+
+/// <summary>Huy hiệu ARM ở góc dưới trái biểu tượng (mục Site). Chưa rõ hiện "?", không bao giờ hiện như DISARM.</summary>
+public enum SceneArm
+{
+    /// <summary>Không có huy hiệu.</summary>
+    None,
+    Unknown,
+    Armed,
+    Disarmed,
 }
 
 /// <summary>Khoá một mục trên bản đồ (đầu vào / đầu ra: thiết bị + số kênh; camera, liên kết: id, số 0). Bộ vẽ không hiểu nghĩa của khoá.</summary>
@@ -75,8 +88,10 @@ public readonly record struct SceneCone(int Direction, int ViewAngle)
 /// <param name="IconSize">Cạnh biểu tượng (px ở 96 DPI), không đổi khi phóng.</param>
 /// <param name="Badge">Số đếm hiện cạnh biểu tượng (liên kết: số mục bất thường); 0 = không hiện.</param>
 /// <param name="Cone">Nón góc nhìn — chỉ camera; null = không vẽ.</param>
+/// <param name="Arm">Huy hiệu ARM (mục Site).</param>
 public sealed record SceneItem(
-    SceneKey Key, MapVec Position, SceneLabel Label, SceneState State, string Icon, int IconSize, SceneFence? Fence = null, int Badge = 0, SceneCone? Cone = null);
+    SceneKey Key, MapVec Position, SceneLabel Label, SceneState State, string Icon, int IconSize, SceneFence? Fence = null, int Badge = 0, SceneCone? Cone = null,
+    SceneArm Arm = SceneArm.None);
 
 /// <summary>Mọi thứ cần vẽ của một bản đồ (bất biến). Mục sau nằm trên mục trước.</summary>
 public sealed class MapScene

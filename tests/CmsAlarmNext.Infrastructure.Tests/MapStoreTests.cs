@@ -61,7 +61,7 @@ public sealed class MapStoreTests
     [Fact]
     public void Codes_are_stable_and_unknown_codes_are_not_guessed()
     {
-        Assert.Equal(["DI", "DO", "CAM", "MAP"], Enum.GetValues<MapObjectKind>().Select(MapCodes.Code));
+        Assert.Equal(["DI", "DO", "CAM", "MAP", "SIT"], Enum.GetValues<MapObjectKind>().Select(MapCodes.Code));
         Assert.Equal(["png", "jpeg", "bmp"], Enum.GetValues<MapImageFormat>().Select(MapCodes.Code));
         Assert.All(Enum.GetValues<MapObjectKind>(), k => Assert.Equal(k, MapCodes.ParseKind(MapCodes.Code(k))));
         Assert.All(Enum.GetValues<MapImageFormat>(), f => Assert.Equal(f, MapCodes.ParseFormat(MapCodes.Code(f))));
@@ -143,6 +143,7 @@ public sealed class MapStoreTests
         Assert.Contains($"view_angle BETWEEN {MapCameraView.MinViewAngle} AND {MapCameraView.MaxViewAngle}", checks["ck_map_items_camera_view"], StringComparison.Ordinal);
         Assert.Contains("direction BETWEEN 0 AND 359", checks["ck_map_items_camera_view"], StringComparison.Ordinal);
         Assert.Contains($"kind = '{MapCodes.Code(MapObjectKind.Camera)}'", checks["ck_map_items_camera_view"], StringComparison.Ordinal);
+        Assert.Contains($"kind = '{MapCodes.Code(MapObjectKind.Site)}' AND site_id IS NOT NULL", checks["ck_map_items_object"], StringComparison.Ordinal);
 
         var settings = model.FindEntityType(typeof(MapSettingsEntity))!;
         Assert.Equal(MapGeoSettings.MaxUrlLength, settings.FindProperty(nameof(MapSettingsEntity.TileBaseUrl))!.GetMaxLength());
@@ -167,6 +168,20 @@ public sealed class MapStoreTests
 
         var floor = EfMapStore.ToRows(new MapRow(Guid.NewGuid(), 1, MapDraft.Create("Tầng")), DateTimeOffset.UtcNow).Map;
         Assert.Equal(("floor", null, null, null, null), (floor.Kind, floor.GeoLat, floor.GeoLon, floor.GeoZoom, (int?)floor.GeoMaxZoom));
+    }
+
+    [Fact]
+    public void Site_item_survives_the_round_trip_in_its_own_column()
+    {
+        // GIS-04
+        var site = Guid.NewGuid();
+        var row = new MapRow(Guid.NewGuid(), 2, MapRules.Normalize(MapDraft.CreateGeo("Toàn quốc") with { Items = [MapSamples.Item(MapObject.Site(site), 0.8, 0.45) with { IconSize = 32 }] }));
+        var rows = EfMapStore.ToRows(row, DateTimeOffset.UtcNow);
+
+        var item = Assert.Single(rows.Items);
+        Assert.Equal(("SIT", site, null, null, null, null), (item.Kind, item.SiteId, item.DeviceId, item.ChannelIndex, item.CameraId, item.TargetMapId));
+        Assert.Equal(row, EfMapStore.ToRow(rows, null));
+        Assert.Equal(MapObjectKind.Site, MapCodes.ParseKind("SIT"));
     }
 
     [Fact]
@@ -197,6 +212,7 @@ public sealed class MapStoreTests
             [MapItemEntity.MapForeignKey] = DeleteBehavior.Cascade,
             [MapItemEntity.TargetForeignKey] = DeleteBehavior.Cascade,
             [MapItemEntity.CameraForeignKey] = DeleteBehavior.Restrict,
+            [MapItemEntity.SiteForeignKey] = DeleteBehavior.Restrict,
             [MapItemEntity.IconForeignKey] = DeleteBehavior.Restrict,
             [MapEntity.SiteForeignKey] = DeleteBehavior.Restrict,
             [MapEntity.ParentForeignKey] = DeleteBehavior.Restrict,
@@ -703,6 +719,73 @@ public sealed class MapStoreIntegrationTests
         Assert.Null(Assert.Single((await StateAsync(options)).Maps[id].Settings.Items).CameraView);
     }
 
+    // ───────────── Mục Site (GIS-04)
+
+    [Theory]
+    [InlineData("UPDATE map_items SET site_id = NULL WHERE kind = 'SIT'")]
+    [InlineData("UPDATE map_items SET kind = 'CAM' WHERE kind = 'SIT'")]                       // camera không mang site_id
+    [InlineData("UPDATE map_items SET device_id = (SELECT id FROM devices LIMIT 1) WHERE kind = 'SIT'")]
+    [InlineData("UPDATE map_items SET site_id = (SELECT id FROM sites LIMIT 1) WHERE kind = 'CAM'")]
+    public async Task Database_refuses_site_items_that_mix_columns(string sql)
+    {
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var seed = await SeedAsync(options);
+        var maps = await MapsAsync(options);
+        Id(await maps.SaveAsync(null, 0, MapDraft.CreateGeo("GIS") with
+        {
+            Items = [MapSamples.Item(MapObject.Site(seed.Site)), MapSamples.Item(MapObject.Camera(seed.Camera), 0.2)],
+        }, MapImageChange.Keep, Editor, default));
+
+        // Câu lệnh là hằng của test, không phải dữ liệu ngoài
+        Assert.Equal(PostgresErrorCodes.CheckViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(options, sql))).SqlState);
+    }
+
+    [Fact]
+    public async Task Site_item_is_saved_protects_its_site_and_migrating_down_removes_it()
+    {
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var seed = await SeedAsync(options);
+        var maps = await MapsAsync(options);
+        var site = MapSamples.Item(MapObject.Site(seed.Site), 0.4, 0.6);
+        var camera = MapSamples.Item(MapObject.Camera(seed.Camera), 0.2);
+        var id = Id(await maps.SaveAsync(null, 0, MapDraft.CreateGeo("GIS") with { Items = [site, camera] }, MapImageChange.Keep, Editor, default));
+        Assert.Contains(site, (await StateAsync(options)).Maps[id].Settings.Items);
+
+        // Site không còn ⇒ khoá ngoại từ chối, báo theo đối tượng
+        var missing = await maps.SaveAsync(id, 1, MapDraft.CreateGeo("GIS") with { Items = [MapSamples.Item(MapObject.Site(Guid.NewGuid()))] }, MapImageChange.Keep, Editor, default);
+        Assert.Contains(missing.Problems, p => p.Problem.Issue == MapIssue.ObjectNotFound);
+
+        // Site đang đặt trên bản đồ ⇒ không xoá được (RESTRICT)
+        await using (var db = NewContext(options))
+        {
+            Assert.Equal(new PostgresViolation(true, MapItemEntity.SiteForeignKey), PostgresViolation.Find(await Assert.ThrowsAnyAsync<Exception>(() => db.Sites.ExecuteDeleteAsync())));
+        }
+
+        await using (var db = NewContext(options))
+        {
+            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("20261206015331_CameraViews");
+        }
+
+        await using (var check = new NpgsqlConnection(options.ConnectionString))
+        {
+            await check.OpenAsync();
+            await using var command = new NpgsqlCommand("SELECT count(*) FROM information_schema.columns WHERE table_name = 'map_items' AND column_name = 'site_id'", check);
+            Assert.Equal(0L, await command.ExecuteScalarAsync());
+        }
+
+        // Lên lại: mục Site đã bỏ khi xuống, mục khác còn
+        await new DatabaseMigrator(options).MigrateAsync();
+        Assert.Equal([camera], (await StateAsync(options)).Maps[id].Settings.Items);
+    }
+
     [Theory]
     [InlineData("kind", "'3d'")]
     [InlineData("kind", "'floor'")]                                          // mặt bằng còn cột geo_*
@@ -861,6 +944,8 @@ public sealed class MapStoreIntegrationTests
         public Lookup<MapCameraInfo> FindCamera(Guid cameraId) => Lookup<MapCameraInfo>.Unknown;
 
         public bool? SiteExists(Guid siteId) => null;
+
+        public Lookup<MapSiteInfo> FindSite(Guid siteId) => Lookup<MapSiteInfo>.Unknown;
 
         public bool? HasFlashRule(MapObject input) => null;
     }

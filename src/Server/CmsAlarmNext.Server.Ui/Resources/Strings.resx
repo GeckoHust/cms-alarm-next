@@ -3146,6 +3146,10 @@ Phiên bản {0}
   <data name="Map_PropCameraView" xml:space="preserve"><value>Vẽ hướng nhìn (camera)</value></data>
   <data name="Map_PropDirection" xml:space="preserve"><value>Hướng (°)</value></data>
   <data name="Map_PropViewAngle" xml:space="preserve"><value>Góc nhìn (°)</value></data>
+  <data name="MapKind_Site" xml:space="preserve"><value>Site</value></data>
+  <data name="MapIssue_SiteItemNotAllowed" xml:space="preserve"><value>Site chỉ đặt được trên bản đồ GIS</value></data>
+  <data name="Map_OpenSiteMap" xml:space="preserve"><value>Mở mặt bằng</value></data>
+  <data name="Map_SiteNoFloor" xml:space="preserve"><value>Site "{0}" chưa có bản đồ mặt bằng.</value></data>
   <data name="Map_DrawFence" xml:space="preserve"><value>Vẽ hàng rào</value></data>
   <data name="Map_RemoveFence" xml:space="preserve"><value>Bỏ hàng rào</value></data>
   <data name="Map_PropAlign" xml:space="preserve"><value>Căn (từ 2 biểu tượng) / giãn đều (từ 3)</value></data>

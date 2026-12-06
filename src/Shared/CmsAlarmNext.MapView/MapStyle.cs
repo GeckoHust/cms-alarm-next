@@ -43,6 +43,15 @@ public static class MapStyle
         _ => new StateStyle(Slate, false, "?", false, false, false),
     };
 
+    /// <summary>Chữ và màu nền huy hiệu ARM (như thẻ site: ARM xanh, DISARM xám); null = không vẽ.</summary>
+    public static (string Text, Color Back)? Arm(SceneArm arm) => arm switch
+    {
+        SceneArm.Armed => ("A", Green),
+        SceneArm.Disarmed => ("D", DarkGray),
+        SceneArm.Unknown => ("?", Slate),
+        _ => null,
+    };
+
     /// <summary>Màu theo pha nháy: pha tắt rất mờ nhưng viền tối vẫn cho thấy vị trí.</summary>
     public static Color Phase(StateStyle style, bool blinkOn)
     {

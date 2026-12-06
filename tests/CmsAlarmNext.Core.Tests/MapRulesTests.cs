@@ -357,6 +357,37 @@ public sealed class MapRulesTests
         Assert.Equal((359, 1, 0), (MapCameraView.NormalizeDirection(-1), MapCameraView.NormalizeDirection(361), MapCameraView.NormalizeDirection(359.6)));
     }
 
+    [Fact]
+    public void Sites_go_only_on_gis_maps()
+    {
+        // GIS-04: chủ dự án chốt 2026-12-06 — mặt bằng không đặt được site
+        var site = MapObject.Site(Guid.NewGuid());
+        AssertItem(Item(site), MapIssue.SiteItemNotAllowed, valid: false);
+        Assert.Empty(MapRules.Validate(MapDraft.CreateGeo("GIS") with { Items = [Item(site)] }));
+        Assert.True(site.IsValid);
+        Assert.False(new MapObject(MapObjectKind.Site, site.Id, 1).IsValid);
+        Assert.False(MapObject.Site(Guid.Empty).IsValid);
+    }
+
+    [Fact]
+    public void A_site_on_a_map_is_checked_against_the_site_list_and_blocks_deleting_it()
+    {
+        var objects = new FakeMapObjects();
+        var (site, gone) = (objects.AddSite(), Guid.NewGuid());
+        var draft = MapDraft.CreateGeo("GIS") with { Items = [Item(MapObject.Site(site)), Item(MapObject.Site(gone), 0.4, 0.4)] };
+        var references = new MapReferences(objects.FindChannel, objects.FindCamera, objects.SiteExists, objects.HasFlashRule) { Site = objects.FindSite };
+        var review = MapWarnings.Review(draft, State(), references);
+        Assert.Equal([new MapWarning(MapWarningKind.ObjectMissing, MapObject.Site(gone))], review.Warnings);
+        Assert.True(review.Complete);
+
+        objects.Loaded = false;
+        Assert.False(MapWarnings.Review(draft, State(), references).Complete);   // chưa nạp site: "chưa kiểm hết", không báo thiếu
+
+        // Site đang đặt trên bản đồ (không chỉ site của bản đồ) ⇒ không xoá được site
+        var state = State(new MapRow(Guid.NewGuid(), 1, draft));
+        Assert.Equal((true, true, false), (state.IsSiteInUse(site), state.IsSiteInUse(gone), state.IsSiteInUse(Guid.NewGuid())));
+    }
+
     private static MapDraft WithImage(MapDraft draft) => draft with { Image = new MapImageInfo(Guid.NewGuid(), MapImageFormat.Png, 10, 10, 40, "x") };
 
     private static MapReview Review(FakeMapObjects objects, MapDraft draft, params MapRow[] maps) => MapWarnings.Review(draft, State(maps),

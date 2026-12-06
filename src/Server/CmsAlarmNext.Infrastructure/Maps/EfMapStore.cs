@@ -151,7 +151,7 @@ public sealed class EfMapStore : IMapStore
         { IsForeignKey: true } when removing => new MapProblem(MapIssue.ModifiedElsewhere),
         { IsForeignKey: true, Constraint: MapEntity.ParentForeignKey } => new MapProblem(MapIssue.ParentNotFound, MapField.Parent),
         { IsForeignKey: true, Constraint: MapEntity.SiteForeignKey } => new MapProblem(MapIssue.SiteNotFound, MapField.Site),
-        { IsForeignKey: true, Constraint: MapItemEntity.ChannelForeignKey or MapItemEntity.CameraForeignKey or MapItemEntity.TargetForeignKey } =>
+        { IsForeignKey: true, Constraint: MapItemEntity.ChannelForeignKey or MapItemEntity.CameraForeignKey or MapItemEntity.TargetForeignKey or MapItemEntity.SiteForeignKey } =>
             new MapProblem(MapIssue.ObjectNotFound, MapField.Items),
         { IsForeignKey: true, Constraint: MapItemEntity.IconForeignKey } => new MapProblem(MapIssue.IconInvalid, MapField.Items),
         // Khoá chính trùng (id đã có), bản đồ vừa bị xoá lúc ghi mục…: dữ liệu đã đổi ở nơi khác
@@ -231,6 +231,7 @@ public sealed class EfMapStore : IMapStore
             MapObjectKind.Input => MapObject.Input(e.DeviceId!.Value, e.ChannelIndex!.Value),
             MapObjectKind.Output => MapObject.Output(e.DeviceId!.Value, e.ChannelIndex!.Value),
             MapObjectKind.Camera => MapObject.Camera(e.CameraId!.Value),
+            MapObjectKind.Site => MapObject.Site(e.SiteId!.Value),
             _ => MapObject.Map(e.TargetMapId!.Value),
         };
         var icon = e.IconId is { } id ? MapIconKeys.CustomKey(id) : e.BuiltinIcon is { } name ? MapIconKeys.BuiltinKey(name) : string.Empty;
@@ -255,6 +256,7 @@ public sealed class EfMapStore : IMapStore
             ChannelIndex = target.IsChannel ? target.Index : null,
             CameraId = target.Kind == MapObjectKind.Camera ? target.Id : null,
             TargetMapId = target.Kind == MapObjectKind.Map ? target.Id : null,
+            SiteId = target.Kind == MapObjectKind.Site ? target.Id : null,
             X = item.Position.X,
             Y = item.Position.Y,
             BuiltinIcon = MapIconKeys.IsBuiltin(item.IconKey) ? item.IconKey[MapIconKeys.BuiltinPrefix.Length..] : null,
