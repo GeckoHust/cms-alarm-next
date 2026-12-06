@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-06** · bởi: Claude (TB-09 đã commit — mặt vẽ WPF, chờ Codex review; tiếp theo TB-10; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-06** · bởi: Claude (TB-10 bản đồ trực ban đã commit — chờ F5 + Codex review; tiếp theo GIS-05; TB-09 `8c41c2f` chờ Codex review; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -50,7 +50,7 @@ Mẫu khối:
 
 | Việc | Phiếu |
 |---|---|
-| Xem trên cửa sổ thật (F5) | **GIS-04** ("Toàn quốc": site có huy hiệu ARM, nhấp đúp mở mặt bằng); **MAP-07** (nón góc nhìn camera, tay cầm xoay khi sửa); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
+| Xem trên cửa sổ thật (F5) | **GIS-04** ("Toàn quốc": site có huy hiệu ARM, nhấp đúp mở mặt bằng); **MAP-07** (nón góc nhìn camera, tay cầm xoay khi sửa); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15, TB-10** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
 | Nói rõ "nút vị trí ba trạng thái" (kế hoạch GIS 4.5 — máy Server không có GPS) | GIS-03 |
 | Duyệt phương án Q1–Q4 chế độ toàn màn hình (chưa sửa code) | TB-16 |
 | Quyết phiếu TB-17 (làm lại màn Đăng nhập — phiếu chưa commit; LOGIN-MODAL đã làm phần chính): giữ tham chiếu cho Q1 / Q2 (màu nhấn, banner DEMO toàn app) hay bỏ | TB-17 |
@@ -69,7 +69,7 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 
 | Nhóm | Phiếu | Commit | Hồ sơ review |
 |---|---|---|---|
-| Client WPF trực ban (`Ke-hoach-client-truc-ban.md`) | TB-01, TB-02 — chưa kiểm 150 % DPI / hai màn hình (TB-13); TB-14 Cài đặt + màu nền; TB-15 thu gọn vùng; TB-09 mặt vẽ WPF + control xem mặt bằng (commit "TB-09: …") | `d6523bf`, `08b9360`, `14b58fd`, `f6b4545` | chưa tạo |
+| Client WPF trực ban (`Ke-hoach-client-truc-ban.md`) | TB-01, TB-02 — chưa kiểm 150 % DPI / hai màn hình (TB-13); TB-14 Cài đặt + màu nền; TB-15 thu gọn vùng; TB-09 mặt vẽ WPF + control xem mặt bằng; TB-10 bản đồ trực ban (commit "TB-10: …") | `d6523bf`, `08b9360`, `14b58fd`, `f6b4545`, `8c41c2f` | chưa tạo |
 | Trang Hệ thống (`Ke-hoach-he-thong.md`) | HT-01 — Codex làm, **Claude đã review** (không cần vòng Codex) | `5b917a1` | `2026-12-05-he-thong-ht01/` |
 | Hộp đăng nhập nổi (`docs/tasks/2026-12-05-login-modal.md`) | LOGIN-MODAL — Codex làm, **Claude đã review + sửa 4 P3** (không cần vòng Codex); chủ dự án đã xem F5 | `26b4074` | `2026-12-05-login-modal/` |
 | Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 (+ bỏ chữ / nút đăng nhập trong trang ở `5b917a1`) | `d22f038` | chưa tạo |
@@ -97,7 +97,7 @@ thiết bị thì dùng nguồn mẫu / driver giả.
    Claude review phiếu của Codex. Codex chạy được từ phiên Claude: `codex.exe exec` trong thư mục cài Codex Desktop (không có trong PATH).
    Khi Codex đang làm một phiếu: tài khoản Claude **không sửa** tệp trong mục "Được sửa" của phiếu đó. HT-04 (Dọn dữ liệu) sau G1-A2.
 4. **Bản đồ đợt 2 — mặt bằng + GIS** (chủ dự án yêu cầu và duyệt 2026-12-05, nền GIS dùng **GMap.NET**, tham khảo bản đồ VMSPro.Client) — kế hoạch
-   `docs/Ke-hoach-ban-do-gis.md`. Thứ tự: ~~MAP-06~~ (`99e92df`, chờ F5) → ~~GIS-01~~ (`4889bd4`) → ~~GIS-02~~ → ~~GIS-03~~ (03a `d4ae072`, 03b `1dad193`) → ~~MAP-07~~ (`c8dc85f`) → ~~GIS-04~~ (`17ce708`) → ~~TB-09~~ (đã commit) → **TB-10** → GIS-05 (Claude).
+   `docs/Ke-hoach-ban-do-gis.md`. Thứ tự: ~~MAP-06~~ (`99e92df`, chờ F5) → ~~GIS-01~~ (`4889bd4`) → ~~GIS-02~~ → ~~GIS-03~~ (03a `d4ae072`, 03b `1dad193`) → ~~MAP-07~~ (`c8dc85f`) → ~~GIS-04~~ (`17ce708`) → ~~TB-09~~ (`8c41c2f`) → ~~TB-10~~ (đã commit) → **GIS-05** → GIS-05 (Claude).
    MAP-06 / GIS-03 / MAP-07 / GIS-04 sửa resx Server UI ⇒ không làm song song khi Codex đang làm HT-03.
 
 Việc ứng viên khác (chưa chọn):

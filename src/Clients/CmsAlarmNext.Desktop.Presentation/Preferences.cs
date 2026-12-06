@@ -17,6 +17,15 @@ public sealed record ClientPreferences
 
     /// <summary>Khoá bộ nền (<see cref="BackgroundThemes"/>); tệp cũ chưa có trường này ⇒ Navy.</summary>
     public string BackgroundTheme { get; init; } = BackgroundThemes.Default.Key;
+
+    /// <summary>Tab Bản đồ: tự chuyển tới bản đồ có báo động mới (TB-10).</summary>
+    public bool MapAutoJump { get; init; } = true;
+
+    /// <summary>Tab Bản đồ: hiện nhãn tên.</summary>
+    public bool MapShowLabels { get; init; } = true;
+
+    /// <summary>Bản đồ người dùng mở gần nhất; null = bản đồ đầu tiên trên cây.</summary>
+    public Guid? LastMapId { get; init; }
 }
 
 /// <summary>Đọc / ghi tuỳ chọn máy trạm. Lỗi ghi không làm hỏng app (chỉ báo qua callback).</summary>

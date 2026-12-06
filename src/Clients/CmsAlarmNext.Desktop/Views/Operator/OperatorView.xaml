@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:op="clr-namespace:CmsAlarmNext.Desktop.Presentation.Operator;assembly=CmsAlarmNext.Desktop.Presentation"
+             xmlns:local="clr-namespace:CmsAlarmNext.Desktop.Views.Operator"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=op:OperatorViewModel}"
              d:DesignWidth="1400" d:DesignHeight="800">
@@ -206,24 +207,14 @@
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Map24" FontSize="16" Margin="0,0,6,0" />
                                 <TextBlock Text="{Binding [Center_Map], Source={StaticResource Loc}}" />
+                                <!-- Đã tự chuyển tới báo động mới khi đang xem tab khác -->
+                                <Ellipse Width="8" Height="8" Margin="6,0,0,0" VerticalAlignment="Center" Fill="{StaticResource StatusAlarmBrush}"
+                                         Visibility="{Binding MapAttention, Converter={StaticResource VisibleWhen}}"
+                                         ToolTip="{Binding [Map_Attention], Source={StaticResource Loc}}" />
                             </StackPanel>
                         </TabItem.Header>
-                        <!-- Khung chỗ: vẽ bản đồ thật ở TB-09 / TB-10 -->
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
-                            <ui:SymbolIcon Symbol="Map24" FontSize="56" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                            <TextBlock Margin="0,12,0,4" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold"
-                                       Text="{Binding [Map_Placeholder_Title], Source={StaticResource Loc}}" />
-                            <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       Text="{Binding [Map_Placeholder_Text], Source={StaticResource Loc}}" />
-                            <StackPanel Margin="0,20,0,0" HorizontalAlignment="Center" Orientation="Horizontal">
-                                <TextBlock FontSize="32" FontWeight="SemiBold" VerticalAlignment="Center"
-                                           Foreground="{Binding ActiveIncidentCount, Converter={StaticResource StatusBrush}}"
-                                           Text="{Binding ActiveIncidentCount}" />
-                                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Text="{Binding [Map_ActivePoints], Source={StaticResource Loc}}" />
-                            </StackPanel>
-                        </StackPanel>
+                        <!-- Bản đồ trực ban (TB-10): cây, mặt bằng sống, tự chuyển khi báo động -->
+                        <local:OperatorMapView DataContext="{Binding Map}" />
                     </TabItem>
 
                     <TabItem>

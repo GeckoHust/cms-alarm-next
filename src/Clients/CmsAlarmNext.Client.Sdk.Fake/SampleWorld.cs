@@ -139,6 +139,9 @@ public static class SampleWorld
             .ToList();
     }
 
+    /// <summary>Id thiết bị mẫu số <paramref name="n"/> (1–14) — bản đồ mẫu đặt kênh của các thiết bị này.</summary>
+    public static Guid DeviceId(int n) => Id(0xde71, n);
+
     private static SiteKey Site(int n) => new(Id(0x5173, n));
 
     private static Guid Id(int kind, int n) =>
@@ -148,7 +151,7 @@ public static class SampleWorld
         new(site, arm, 1, link, changedAt, by);
 
     private static DeviceStatusDto Device(int n, SiteKey site, string name, string address, LinkHealth link) =>
-        new(Id(0xde71, n), site, name, "ADAM-6060", address, link);
+        new(DeviceId(n), site, name, "ADAM-6060", address, link);
 
     private static IncidentDto Alarm(
         int n,

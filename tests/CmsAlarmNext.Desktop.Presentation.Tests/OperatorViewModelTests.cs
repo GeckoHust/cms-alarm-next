@@ -2,7 +2,9 @@ using CmsAlarmNext.Client.Sdk;
 using CmsAlarmNext.Client.Sdk.Contracts;
 using CmsAlarmNext.Client.Sdk.Fake;
 using CmsAlarmNext.Desktop.Presentation.Operator;
+using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace CmsAlarmNext.Desktop.Presentation.Tests;
 
@@ -358,7 +360,7 @@ public class OperatorViewModelTests
     public void Dispose_unsubscribes_from_localizer()
     {
         var vm = Create();
-        Assert.Equal(1, _localizer.SubscriberCount);
+        Assert.Equal(2, _localizer.SubscriberCount);   // màn trực ban + tab Bản đồ
 
         vm.Dispose();
 
@@ -374,6 +376,10 @@ public class OperatorViewModelTests
         return vm;
     }
 
-    private OperatorViewModel Create(StaticMonitorFeed? feed = null) =>
-        new(feed ?? new StaticMonitorFeed(), _localizer, new UserSession("trucban1", "trucban1"), NullLogger<OperatorViewModel>.Instance);
+    private OperatorViewModel Create(StaticMonitorFeed? feed = null) => new(
+        feed ?? new StaticMonitorFeed(),
+        _localizer,
+        new UserSession("trucban1", "trucban1"),
+        new OperatorMapViewModel(new UnsupportedMapApi(), new FakePreferences(), _localizer, new FakeTimeProvider(), NullLogger<OperatorMapViewModel>.Instance),
+        NullLogger<OperatorViewModel>.Instance);
 }

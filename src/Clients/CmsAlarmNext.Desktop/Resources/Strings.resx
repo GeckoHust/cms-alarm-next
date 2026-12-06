@@ -140,14 +140,74 @@
   <data name="Center_Site" xml:space="preserve">
     <value>Site</value>
   </data>
-  <data name="Map_Placeholder_Title" xml:space="preserve">
-    <value>Bản đồ trực ban</value>
+  <data name="Map_Tree" xml:space="preserve">
+    <value>Bản đồ</value>
   </data>
-  <data name="Map_Placeholder_Text" xml:space="preserve">
-    <value>Vẽ bản đồ (trạng thái sống, nhấp nháy điểm báo động, tự chuyển bản đồ) làm ở phiếu TB-09, TB-10.</value>
+  <data name="Map_Up" xml:space="preserve">
+    <value>Lên bản đồ cha</value>
   </data>
-  <data name="Map_ActivePoints" xml:space="preserve">
-    <value>điểm đang báo động / sự cố</value>
+  <data name="Map_AutoJump" xml:space="preserve">
+    <value>Tự chuyển</value>
+  </data>
+  <data name="Map_AutoJumpTip" xml:space="preserve">
+    <value>Có báo động mới thì tự mở bản đồ sâu nhất chứa điểm đó. Đang xem tab Vụ / Site thì chỉ gắn dấu đỏ trên tab Bản đồ.</value>
+  </data>
+  <data name="Map_Labels" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
+  <data name="Map_ZoomIn" xml:space="preserve">
+    <value>Phóng to</value>
+  </data>
+  <data name="Map_ZoomOut" xml:space="preserve">
+    <value>Thu nhỏ</value>
+  </data>
+  <data name="Map_Fit" xml:space="preserve">
+    <value>Vừa khung</value>
+  </data>
+  <data name="Map_AlarmCount" xml:space="preserve">
+    <value>{0} báo động</value>
+  </data>
+  <data name="Map_ShowTopAlarm" xml:space="preserve">
+    <value>Tới báo động ưu tiên cao nhất</value>
+  </data>
+  <data name="Map_Attention" xml:space="preserve">
+    <value>Bản đồ đã tự chuyển tới báo động mới</value>
+  </data>
+  <data name="Map_Loading" xml:space="preserve">
+    <value>Đang tải bản đồ…</value>
+  </data>
+  <data name="Map_ImageLoading" xml:space="preserve">
+    <value>Đang tải ảnh nền…</value>
+  </data>
+  <data name="Map_Image_Failed" xml:space="preserve">
+    <value>Không tải được ảnh nền sau nhiều lần thử.</value>
+  </data>
+  <data name="Map_Image_Missing" xml:space="preserve">
+    <value>Ảnh nền không còn trên Server.</value>
+  </data>
+  <data name="Map_Image_Invalid" xml:space="preserve">
+    <value>Ảnh nền bị hỏng, không hiển thị được.</value>
+  </data>
+  <data name="Map_Retry" xml:space="preserve">
+    <value>Thử lại</value>
+  </data>
+  <data name="Map_Empty" xml:space="preserve">
+    <value>Chưa có bản đồ nào.</value>
+  </data>
+  <data name="Map_GeoLater" xml:space="preserve">
+    <value>Bản đồ GIS chưa hiển thị được trên máy trạm ở phiên bản này.</value>
+  </data>
+  <data name="Map_Error_Load" xml:space="preserve">
+    <value>Không tải được bản đồ. Đang thử lại…</value>
+  </data>
+  <data name="Map_Error_NotSupported" xml:space="preserve">
+    <value>Server chưa hỗ trợ bản đồ trực ban.</value>
+  </data>
+  <data name="Map_Error_Stale" xml:space="preserve">
+    <value>Không cập nhật được trạng thái bản đồ — đang hiện trạng thái lúc {0}.</value>
+  </data>
+  <data name="Map_TestAlarm" xml:space="preserve">
+    <value>Thử báo động (dữ liệu mẫu)</value>
   </data>
   <data name="Incident_None" xml:space="preserve">
     <value>Chọn một vụ trong hàng đợi bên phải để xem chi tiết.</value>

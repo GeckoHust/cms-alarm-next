@@ -6,6 +6,7 @@ using CmsAlarmNext.Client.Sdk.Fake;
 using CmsAlarmNext.Desktop.Presentation;
 using CmsAlarmNext.Desktop.Presentation.Appearance;
 using CmsAlarmNext.Desktop.Presentation.Operator;
+using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 using CmsAlarmNext.Desktop.Presentation.Settings;
 using CmsAlarmNext.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -144,12 +145,14 @@ public partial class App : Application
                 {
                     services.AddSingleton<IAuthenticationService, FakeAuthenticationService>();
                     services.AddSingleton<IMonitorFeed, SampleMonitorFeed>();
+                    services.AddSingleton<IMapApi, SampleMapApi>();
                     services.AddSingleton<IServerHealthProbe, FakeServerHealthProbe>();
                 }
                 else
                 {
                     services.AddSingleton<IAuthenticationService, UnavailableAuthenticationService>();
                     services.AddSingleton<IMonitorFeed, UnsupportedMonitorFeed>();
+                    services.AddSingleton<IMapApi, UnsupportedMapApi>();
                     services.AddSingleton<IServerHealthProbe, ServerHealthProbe>();
                 }
 
@@ -163,6 +166,12 @@ public partial class App : Application
                     sp.GetRequiredService<IMonitorFeed>(),
                     sp.GetRequiredService<ILocalizer>(),
                     session,
+                    new OperatorMapViewModel(
+                        sp.GetRequiredService<IMapApi>(),
+                        sp.GetRequiredService<IPreferences>(),
+                        sp.GetRequiredService<ILocalizer>(),
+                        sp.GetRequiredService<TimeProvider>(),
+                        sp.GetRequiredService<ILogger<OperatorMapViewModel>>()),
                     sp.GetRequiredService<ILogger<OperatorViewModel>>()));
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<MainWindow>();

@@ -9,5 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CmsAlarmNext.Client.Sdk\CmsAlarmNext.Client.Sdk.csproj" />
+    <!-- Bộ vẽ bản đồ dùng chung (net10.0, không WPF): dựng cảnh tab Bản đồ ở ViewModel (TB-10) -->
+    <ProjectReference Include="..\..\Shared\CmsAlarmNext.MapView\CmsAlarmNext.MapView.csproj" />
   </ItemGroup>
 </Project>

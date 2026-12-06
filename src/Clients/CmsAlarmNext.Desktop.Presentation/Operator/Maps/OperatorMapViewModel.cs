@@ -1,0 +1,709 @@
+using System.Collections.ObjectModel;
+using System.Drawing;
+using System.Globalization;
+using CmsAlarmNext.Client.Sdk;
+using CmsAlarmNext.Client.Sdk.Contracts;
+using CmsAlarmNext.MapView;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+
+namespace CmsAlarmNext.Desktop.Presentation.Operator.Maps;
+
+/// <summary>Ảnh nền của bản đồ đang mở.</summary>
+public enum MapImageStatus
+{
+    /// <summary>Bản đồ không có ảnh nền.</summary>
+    None,
+    Loading,
+    Ready,
+
+    /// <summary>Tải hết số lần thử, ảnh không còn, hoặc không giải mã được — có nút "Thử lại".</summary>
+    Failed,
+}
+
+/// <summary>
+/// Tab Bản đồ của màn trực ban (TB-10): cây bản đồ, bản đồ đang mở, cảnh để vẽ, tự chuyển khi báo động (quy tắc <see cref="MapJumpRule"/>, chọn bản đồ sâu nhất),
+/// tải ảnh nền có thử lại. Trạng thái sống hỏi lại mỗi <see cref="RefreshInterval"/> tới khi có luồng realtime (TB-05). Chỉ dùng trên luồng giao diện.
+/// </summary>
+public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
+{
+    public static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(2);
+
+    /// <summary>Chờ trước mỗi lần tải lại ảnh nền (sau lần đầu lỗi); hết danh sách thì báo lỗi.</summary>
+    public static readonly IReadOnlyList<TimeSpan> ImageRetryDelays = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)];
+
+    private const int ImageCacheSize = 8;
+
+    private readonly IMapApi _api;
+    private readonly IPreferences _preferences;
+    private readonly ILocalizer _localizer;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly Dictionary<Guid, MapNodeViewModel> _nodes = [];
+    private readonly Dictionary<Guid, byte[]> _images = [];
+    private readonly LinkedList<Guid> _imageOrder = new();
+    private readonly Dictionary<Guid, byte[]> _icons = [];
+    private readonly HashSet<Guid> _iconsTried = [];
+    private CancellationTokenSource? _imageLoad;
+    private MapCatalogTree _tree = MapCatalogTree.Empty;
+    private long? _catalogVersion;
+    private MapLiveDto? _live;
+    private DateTimeOffset? _liveAt;
+    private IReadOnlyList<MapAlarmDto> _alarms = [];
+    private bool _alarmsSeen;
+    private MapObjectRef? _showing;
+    private Guid? _showingMap;
+    private SizeF _decodedSize;
+    private bool _refreshing;
+    private bool _started;
+    private bool _disposed;
+    private string? _errorKey;
+    private string? _imageErrorKey;
+
+    public OperatorMapViewModel(IMapApi api, IPreferences preferences, ILocalizer localizer, TimeProvider time, ILogger<OperatorMapViewModel> logger)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(preferences);
+        ArgumentNullException.ThrowIfNull(localizer);
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(logger);
+        _api = api;
+        _preferences = preferences;
+        _localizer = localizer;
+        _time = time;
+        _logger = logger;
+        _localizer.PropertyChanged += OnLocalizerChanged;
+    }
+
+    /// <summary>Có báo động mới và đã tự chuyển bản đồ (màn trực ban gắn dấu khi đang xem tab khác).</summary>
+    public event EventHandler? AutoJumped;
+
+    /// <summary>Yêu cầu đưa một mục vào giữa khung (sau khi nhảy). Mục chưa vẽ được (ảnh đang tải) thì view giữ lại và làm khi xong.</summary>
+    public event EventHandler<SceneKey>? CenterRequested;
+
+    public ObservableCollection<MapNodeViewModel> Nodes { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMap), nameof(IsGeo), nameof(IsFloor), nameof(PathText), nameof(CanGoUp))]
+    public partial MapDto? Current { get; private set; }
+
+    public bool HasMap => Current is not null;
+
+    /// <summary>Bản đồ GIS: client vẽ ở GIS-05 — hiện lời báo.</summary>
+    public bool IsGeo => Current?.Kind == MapKind.Geo;
+
+    public bool IsFloor => Current?.Kind == MapKind.Floor;
+
+    public string PathText => Current is { } map ? string.Join(" › ", _tree.Path(map.Id).Select(m => m.Name)) : string.Empty;
+
+    public bool CanGoUp => Current is { } map && _tree.Path(map.Id).Count > 1;
+
+    [ObservableProperty]
+    public partial MapScene Scene { get; private set; } = MapScene.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsImageLoading), nameof(HasImageError), nameof(ImageErrorText))]
+    public partial MapImageStatus ImageStatus { get; private set; }
+
+    /// <summary>Tệp ảnh nền của bản đồ đang mở (view tự giải mã); null khi chưa có.</summary>
+    [ObservableProperty]
+    public partial byte[]? ImageData { get; private set; }
+
+    public bool IsImageLoading => ImageStatus == MapImageStatus.Loading;
+
+    public bool HasImageError => ImageStatus == MapImageStatus.Failed;
+
+    public string? ImageErrorText => HasImageError && _imageErrorKey is not null ? _localizer[_imageErrorKey] : null;
+
+    /// <summary>Ảnh icon tự thêm theo khoá bộ vẽ (<c>custom:&lt;id N&gt;</c>).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyDictionary<string, byte[]> CustomIcons { get; private set; } = new Dictionary<string, byte[]>();
+
+    [ObservableProperty]
+    public partial bool IsLoading { get; private set; }
+
+    /// <summary>Chưa nạp được danh mục: phủ cả vùng bản đồ.</summary>
+    public bool HasLoadError => _errorKey is not null && _catalogVersion is null;
+
+    /// <summary>Đã có bản đồ nhưng trạng thái không cập nhật được: dải cảnh báo, vẫn hiện trạng thái cũ (không giả vờ đang sống).</summary>
+    public bool IsLiveStale => _errorKey is not null && _catalogVersion is not null;
+
+    public string? ErrorText => _errorKey is null
+        ? null
+        : IsLiveStale && _liveAt is { } at
+            ? DisplayFormat.Format(_localizer, "Map_Error_Stale", DisplayFormat.Time(at))
+            : _localizer[_errorKey];
+
+    public bool IsEmpty => _catalogVersion is not null && _tree.Count == 0;
+
+    public bool AutoJump
+    {
+        get => _preferences.Current.MapAutoJump;
+        set
+        {
+            if (value != AutoJump)
+            {
+                _preferences.Update(p => p with { MapAutoJump = value });
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool ShowLabels
+    {
+        get => _preferences.Current.MapShowLabels;
+        set
+        {
+            if (value != ShowLabels)
+            {
+                _preferences.Update(p => p with { MapShowLabels = value });
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool CanTestAlarm => _api.CanTestAlarm;
+
+    public int AlarmCount => _alarms.Count;
+
+    public bool HasAlarms => AlarmCount > 0;
+
+    public string AlarmText => DisplayFormat.Format(_localizer, "Map_AlarmCount", AlarmCount);
+
+    /// <summary>Đầu vào vừa nhảy tới khi người dùng chưa chuyển bản đồ; null = không có.</summary>
+    public MapObjectRef? ShowingAlarm => _showingMap is { } map && map == Current?.Id ? _showing : null;
+
+    /// <summary>Bắt đầu nạp và hỏi lại định kỳ (một lần; dừng khi <see cref="Dispose"/>).</summary>
+    public void Start()
+    {
+        if (_started || _disposed)
+        {
+            return;
+        }
+
+        _started = true;
+        _ = RunAsync(_lifetime.Token);
+    }
+
+    /// <summary>
+    /// Một lượt: danh mục (lần đầu hoặc khi Server báo phiên bản khác) + trạng thái sống. Lượt trước chưa xong thì bỏ lượt (không chồng lệnh).
+    /// Không ném lỗi (trừ huỷ): lỗi hiện trên tab, giữ dữ liệu cũ.
+    /// </summary>
+    public async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        if (_refreshing)
+        {
+            return;
+        }
+
+        _refreshing = true;
+        IsLoading = _catalogVersion is null;
+        try
+        {
+            var catalog = _catalogVersion is null ? await _api.GetCatalogAsync(cancellationToken) : null;
+            var live = await _api.GetLiveAsync(cancellationToken);
+            if (catalog is null && live.CatalogVersion != _catalogVersion)
+            {
+                catalog = await _api.GetCatalogAsync(cancellationToken);
+            }
+
+            if (catalog is not null)
+            {
+                ApplyCatalog(catalog);
+            }
+
+            ApplyLive(live);
+            SetError(null, null);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (ServerNotSupportedException ex)
+        {
+            SetError("Map_Error_NotSupported", ex);
+        }
+        catch (Exception ex)
+        {
+            SetError(_catalogVersion is null ? "Map_Error_Load" : "Map_Error_Stale", ex);
+        }
+        finally
+        {
+            _refreshing = false;
+            IsLoading = false;
+        }
+    }
+
+    /// <summary>Mở bản đồ do người dùng chọn (ghi nhớ làm bản đồ mở gần nhất).</summary>
+    public void Open(Guid mapId) => Open(mapId, remember: true);
+
+    /// <summary>Bấm đúp một mục: liên kết ⇒ mở bản đồ con.</summary>
+    public void OpenItem(SceneKey key)
+    {
+        if (key.Kind == SceneItemKind.Link && _tree.Find(key.Id) is not null)
+        {
+            Open(key.Id, remember: true);
+        }
+    }
+
+    [RelayCommand]
+    private void GoUp()
+    {
+        if (Current is { } map && _tree.Path(map.Id) is { Count: > 1 } path)
+        {
+            Open(path[^2].Id, remember: true);
+        }
+    }
+
+    /// <summary>Tới báo động ưu tiên cao nhất (người dùng bấm số báo động).</summary>
+    [RelayCommand]
+    private void ShowTopAlarm()
+    {
+        foreach (var alarm in _alarms.OrderByDescending(a => a.Priority).ThenByDescending(a => a.At))
+        {
+            if (AlarmMap(alarm.Input) is { } map)
+            {
+                GoToAlarm(alarm.Input, map.Id, remember: true);
+                return;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void RetryImage()
+    {
+        if (Current is { ImageId: not null } map && ImageStatus == MapImageStatus.Failed)
+        {
+            LoadImage(map, force: true);
+        }
+    }
+
+    /// <summary>"Thử báo động" (chỉ nguồn cho phép — dữ liệu mẫu), rồi hỏi lại ngay để thấy kết quả.</summary>
+    public async Task TestAlarmAsync(SceneKey key)
+    {
+        if (!CanTestAlarm || key.Kind != SceneItemKind.Input || _disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await _api.TestAlarmAsync(ClientSceneBuilder.ToRef(key), _lifetime.Token);
+            await RefreshAsync(_lifetime.Token);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            // Đã đóng màn
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Thử báo động không được cho đầu vào {Device}/{Index}", key.Id, key.Index);
+        }
+    }
+
+    /// <summary>View giải mã xong ảnh nền: dùng kích thước thật (đã xoay EXIF) nếu khác số Server báo.</summary>
+    public void ReportImageDecoded(Guid mapId, int width, int height)
+    {
+        if (Current?.Id == mapId && width > 0 && height > 0 && _decodedSize != new SizeF(width, height))
+        {
+            _decodedSize = new SizeF(width, height);
+            RebuildScene();
+        }
+    }
+
+    /// <summary>View không giải mã được ảnh nền: dữ liệu hỏng, không tự thử lại (người dùng vẫn bấm "Thử lại" được).</summary>
+    public void ReportImageInvalid(Guid mapId, Exception error)
+    {
+        if (Current is not { ImageId: { } imageId } map || map.Id != mapId)
+        {
+            return;
+        }
+
+        _logger.LogWarning(error, "Ảnh nền {Image} của bản đồ {Map} không giải mã được", imageId, mapId);
+        ForgetImage(imageId);
+        ImageData = null;
+        SetImageStatus(MapImageStatus.Failed, "Map_Image_Invalid");
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _localizer.PropertyChanged -= OnLocalizerChanged;
+        _lifetime.Cancel();
+        _imageLoad?.Cancel();
+        _imageLoad?.Dispose();
+        _lifetime.Dispose();
+    }
+
+    private async Task RunAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (true)
+            {
+                await RefreshAsync(cancellationToken);
+                await Task.Delay(RefreshInterval, _time, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Đóng màn / đăng xuất
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Vòng cập nhật bản đồ trực ban dừng bất thường");
+        }
+    }
+
+    private void ApplyCatalog(MapCatalogDto catalog)
+    {
+        _catalogVersion = catalog.Version;
+        _tree = new MapCatalogTree(catalog.Maps);
+        RebuildNodes();
+        LoadMissingIcons(catalog);
+        if (Current is { } current)
+        {
+            if (_tree.Find(current.Id) is { } fresh)
+            {
+                var imageChanged = fresh.ImageId != current.ImageId;
+                Current = fresh;
+                if (_nodes.TryGetValue(fresh.Id, out var node))
+                {
+                    node.Reveal();
+                }
+
+                if (imageChanged)
+                {
+                    LoadImage(fresh, force: false);
+                }
+            }
+            else
+            {
+                // Bản đồ đang xem đã bị xoá: lượt này mở bản đồ khác (nếu còn)
+                Current = null;
+                _imageLoad?.Cancel();
+                ImageData = null;
+                SetImageStatus(MapImageStatus.None, null);
+            }
+        }
+
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(PathText));
+        OnPropertyChanged(nameof(CanGoUp));
+    }
+
+    private void ApplyLive(MapLiveDto live)
+    {
+        _live = live;
+        _liveAt = _time.GetUtcNow();
+        var abnormal = live.Summaries.GroupBy(s => s.MapId).ToDictionary(g => g.Key, g => g.Last().Abnormal);
+        foreach (var node in _nodes.Values)
+        {
+            node.Abnormal = Math.Max(0, abnormal.GetValueOrDefault(node.Id));
+        }
+
+        if (Current is null && OpeningMap() is { } first)
+        {
+            Open(first.Id, remember: false);
+        }
+
+        UpdateAlarms(live.Alarms);
+        RebuildScene();
+    }
+
+    // Bản đồ nhớ lần trước, không còn thì bản đồ đầu tiên trên cây
+    private MapDto? OpeningMap() =>
+        _preferences.Current.LastMapId is { } last && _tree.Find(last) is { } remembered ? remembered : _tree.First();
+
+    /// <summary>
+    /// Danh sách báo động có thể đã đổi: tự chuyển nếu được. Lần đọc đầu không chuyển (báo động có sẵn lúc mở chỉ hiện số);
+    /// tắt "Tự chuyển" thì báo động mới vẫn tính là đã thấy — bật lại không bị kéo đi vì báo động cũ.
+    /// </summary>
+    private void UpdateAlarms(IReadOnlyList<MapAlarmDto> alarms)
+    {
+        if (_showingMap != Current?.Id)
+        {
+            (_showing, _showingMap) = (null, null);
+        }
+
+        var before = _alarms;
+        _alarms = alarms;
+        var target = _alarmsSeen ? MapJumpRule.Choose(before, _alarms, _showing, AutoJump) : null;
+        _alarmsSeen = true;
+        OnPropertyChanged(nameof(AlarmCount));
+        OnPropertyChanged(nameof(HasAlarms));
+        OnPropertyChanged(nameof(AlarmText));
+        if (target is not null && AlarmMap(target.Input) is { } map)
+        {
+            // Tự chuyển không ghi "bản đồ mở gần nhất" — không phải người dùng chọn
+            GoToAlarm(target.Input, map.Id, remember: false);
+            AutoJumped?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // GIS chưa vẽ được trên client (GIS-05) ⇒ chỉ xét mặt bằng
+    private MapDto? AlarmMap(MapObjectRef input) => _tree.FindDeepest(input, m => m.Kind == MapKind.Floor);
+
+    private void GoToAlarm(MapObjectRef input, Guid mapId, bool remember)
+    {
+        Open(mapId, remember);
+        (_showing, _showingMap) = (input, mapId);
+        OnPropertyChanged(nameof(ShowingAlarm));
+        CenterRequested?.Invoke(this, ClientSceneBuilder.ToKey(input));
+    }
+
+    private void Open(Guid mapId, bool remember)
+    {
+        if (_tree.Find(mapId) is not { } map)
+        {
+            return;
+        }
+
+        if (Current?.Id != map.Id)
+        {
+            foreach (var node in _nodes.Values.Where(n => n.Id != map.Id))
+            {
+                node.Unselect();
+            }
+
+            _decodedSize = SizeF.Empty;
+            Current = map;
+            if (_nodes.TryGetValue(map.Id, out var selected))
+            {
+                selected.Reveal();
+            }
+
+            LoadImage(map, force: false);
+            RebuildScene();
+            OnPropertyChanged(nameof(ShowingAlarm));
+        }
+
+        if (remember && _preferences.Current.LastMapId != map.Id)
+        {
+            _preferences.Update(p => p with { LastMapId = map.Id });
+        }
+    }
+
+    private void RebuildScene() =>
+        Scene = Current is { Kind: MapKind.Floor } map ? ClientSceneBuilder.Build(map, _live, _decodedSize) : MapScene.Empty;
+
+    private void RebuildNodes()
+    {
+        var expanded = _nodes.Values.Where(n => n.IsExpanded).Select(n => n.Id).ToHashSet();
+        _nodes.Clear();
+        Nodes.Clear();
+        foreach (var root in _tree.Roots)
+        {
+            Nodes.Add(Node(root, null, expanded));
+        }
+    }
+
+    private MapNodeViewModel Node(MapDto map, MapNodeViewModel? parent, HashSet<Guid> expanded)
+    {
+        var node = new MapNodeViewModel(map, parent, n => Open(n.Id, remember: true)) { IsExpanded = expanded.Contains(map.Id) || parent is null };
+        _nodes[map.Id] = node;
+        foreach (var child in _tree.Children(map.Id))
+        {
+            node.Children.Add(Node(child, node, expanded));
+        }
+
+        return node;
+    }
+
+    // ───────────── Ảnh nền
+
+    private void LoadImage(MapDto map, bool force)
+    {
+        _imageLoad?.Cancel();
+        _imageLoad?.Dispose();
+        _imageLoad = null;
+        if (map.Kind != MapKind.Floor || map.ImageId is not { } imageId)
+        {
+            ImageData = null;
+            SetImageStatus(MapImageStatus.None, null);
+            return;
+        }
+
+        if (!force && _images.TryGetValue(imageId, out var cached))
+        {
+            ImageData = cached;
+            SetImageStatus(MapImageStatus.Ready, null);
+            return;
+        }
+
+        ImageData = null;
+        SetImageStatus(MapImageStatus.Loading, null);
+        if (_disposed)
+        {
+            return;
+        }
+
+        _imageLoad = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _ = LoadImageAsync(map.Id, imageId, _imageLoad.Token);
+    }
+
+    private async Task LoadImageAsync(Guid mapId, Guid imageId, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                var data = await _api.GetImageAsync(imageId, cancellationToken);
+                if (cancellationToken.IsCancellationRequested || Current?.Id != mapId)
+                {
+                    return;   // ảnh đến muộn của bản đồ đã rời
+                }
+
+                Remember(imageId, data);
+                ImageData = data;
+                SetImageStatus(MapImageStatus.Ready, null);
+                return;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (MapResourceNotFoundException ex)
+            {
+                _logger.LogWarning(ex, "Ảnh nền {Image} của bản đồ {Map} không còn trên Server", imageId, mapId);
+                SetImageStatusFor(mapId, "Map_Image_Missing");
+                return;
+            }
+            catch (Exception ex)
+            {
+                if (attempt >= ImageRetryDelays.Count)
+                {
+                    _logger.LogWarning(ex, "Không tải được ảnh nền {Image} của bản đồ {Map} sau {Attempts} lần", imageId, mapId, attempt + 1);
+                    SetImageStatusFor(mapId, "Map_Image_Failed");
+                    return;
+                }
+
+                _logger.LogInformation(ex, "Tải ảnh nền {Image} lỗi lần {Attempt} — thử lại", imageId, attempt + 1);
+            }
+
+            try
+            {
+                await Task.Delay(ImageRetryDelays[attempt], _time, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    private void SetImageStatusFor(Guid mapId, string errorKey)
+    {
+        if (Current?.Id == mapId)
+        {
+            SetImageStatus(MapImageStatus.Failed, errorKey);
+        }
+    }
+
+    private void SetImageStatus(MapImageStatus status, string? errorKey)
+    {
+        _imageErrorKey = errorKey;
+        if (ImageStatus == status)
+        {
+            OnPropertyChanged(nameof(ImageErrorText));
+        }
+
+        ImageStatus = status;
+    }
+
+    private void Remember(Guid imageId, byte[] data)
+    {
+        ForgetImage(imageId);
+        _images[imageId] = data;
+        _imageOrder.AddLast(imageId);
+        while (_imageOrder.Count > ImageCacheSize && _imageOrder.First is { } oldest)
+        {
+            _images.Remove(oldest.Value);
+            _imageOrder.RemoveFirst();
+        }
+    }
+
+    private void ForgetImage(Guid imageId)
+    {
+        if (_images.Remove(imageId))
+        {
+            _imageOrder.Remove(imageId);
+        }
+    }
+
+    // ───────────── Icon tự thêm
+
+    private void LoadMissingIcons(MapCatalogDto catalog)
+    {
+        var missing = catalog.Maps.SelectMany(m => m.Items)
+            .Select(i => ClientSceneBuilder.CustomIconId(i.IconKey ?? string.Empty))
+            .OfType<Guid>()
+            .Where(_iconsTried.Add)
+            .ToList();
+        if (missing.Count > 0)
+        {
+            _ = LoadIconsAsync(missing, _lifetime.Token);
+        }
+    }
+
+    private async Task LoadIconsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    {
+        var added = false;
+        foreach (var id in ids)
+        {
+            try
+            {
+                _icons[id] = await _api.GetIconAsync(id, cancellationToken);
+                added = true;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                // Không có ảnh thì bộ vẽ dùng icon mặc định theo loại
+                _logger.LogWarning(ex, "Không tải được icon tự thêm {Icon}", id);
+            }
+        }
+
+        if (added)
+        {
+            CustomIcons = _icons.ToDictionary(i => IconShapes.CustomPrefix + i.Key.ToString("N", CultureInfo.InvariantCulture), i => i.Value);
+        }
+    }
+
+    // ───────────── Lỗi, ngôn ngữ
+
+    private void SetError(string? key, Exception? error)
+    {
+        if (key != _errorKey && error is not null)
+        {
+            // Chỉ ghi khi đổi tình trạng — hỏi lại 2 s không làm đầy log
+            _logger.LogWarning(error, "Bản đồ trực ban: {Problem}", key);
+        }
+        else if (key is null && _errorKey is not null)
+        {
+            _logger.LogInformation("Bản đồ trực ban cập nhật lại được");
+        }
+
+        _errorKey = key;
+        OnPropertyChanged(nameof(HasLoadError));
+        OnPropertyChanged(nameof(IsLiveStale));
+        OnPropertyChanged(nameof(ErrorText));
+    }
+
+    private void OnLocalizerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(ErrorText));
+        OnPropertyChanged(nameof(ImageErrorText));
+        OnPropertyChanged(nameof(AlarmText));
+    }
+}

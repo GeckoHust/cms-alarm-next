@@ -1,5 +1,6 @@
 using CmsAlarmNext.Client.Sdk;
 using CmsAlarmNext.Client.Sdk.Contracts;
+using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 
@@ -15,7 +16,7 @@ public enum CenterTab
 
 /// <summary>
 /// Màn hình trực ban cố định: site (trái), bản đồ / chi tiết vụ / chi tiết site (giữa), hàng đợi (phải), nhật ký (dưới).
-/// TB-02: nạp một ảnh chụp, chỉ xem. Luồng realtime + store ở TB-05, thao tác ở TB-06…TB-08.
+/// TB-02: nạp một ảnh chụp, chỉ xem; TB-10: tab Bản đồ (<see cref="OperatorMapViewModel"/>). Luồng realtime + store ở TB-05, thao tác ở TB-06…TB-08.
 /// </summary>
 public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDisposable
 {
@@ -27,9 +28,10 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
     private Dictionary<SiteKey, SiteItemViewModel> _sitesByKey = new();
     private string? _loadErrorKey;
 
-    public OperatorViewModel(IMonitorFeed feed, ILocalizer localizer, UserSession session, ILogger<OperatorViewModel> logger)
+    public OperatorViewModel(IMonitorFeed feed, ILocalizer localizer, UserSession session, OperatorMapViewModel map, ILogger<OperatorViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(feed);
+        ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(logger);
@@ -40,6 +42,8 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
         Sites = new SiteListViewModel(localizer);
         Queue = new AlarmQueueViewModel(localizer);
         Log = new EventLogViewModel();
+        Map = map;
+        Map.AutoJumped += OnMapAutoJumped;
         Sites.PropertyChanged += OnSitesChanged;
         Queue.PropertyChanged += OnQueueChanged;
         _localizer.PropertyChanged += OnLocalizerChanged;
@@ -52,6 +56,12 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
     public AlarmQueueViewModel Queue { get; }
 
     public EventLogViewModel Log { get; }
+
+    public OperatorMapViewModel Map { get; }
+
+    /// <summary>Bản đồ đã tự chuyển tới báo động mới khi đang xem tab khác: dấu đỏ trên tab Bản đồ (không chiếm vùng giữa — chủ dự án chốt 2026-12-06).</summary>
+    [ObservableProperty]
+    public partial bool MapAttention { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CenterTabIndex))]
@@ -92,6 +102,8 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
 
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
+        // Bản đồ nạp và hỏi lại riêng (không chờ ảnh chụp trực ban), dừng khi Dispose
+        Map.Start();
         IsLoading = true;
         SetLoadError(null);
         try
@@ -121,6 +133,8 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
 
     public void Dispose()
     {
+        Map.AutoJumped -= OnMapAutoJumped;
+        Map.Dispose();
         Sites.PropertyChanged -= OnSitesChanged;
         Queue.PropertyChanged -= OnQueueChanged;
         _localizer.PropertyChanged -= OnLocalizerChanged;
@@ -152,6 +166,22 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
         OnPropertyChanged(nameof(NewAlarmCount));
         OnPropertyChanged(nameof(NewAlarmText));
         OnPropertyChanged(nameof(ActiveIncidentCount));
+    }
+
+    partial void OnCenterTabChanged(CenterTab value)
+    {
+        if (value == CenterTab.Map)
+        {
+            MapAttention = false;
+        }
+    }
+
+    private void OnMapAutoJumped(object? sender, EventArgs e)
+    {
+        if (CenterTab != CenterTab.Map)
+        {
+            MapAttention = true;
+        }
     }
 
     private string SiteName(SiteKey key) => _sitesByKey.TryGetValue(key, out var site) ? site.Name : key.Value.ToString();
