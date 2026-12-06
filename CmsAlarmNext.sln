@@ -57,6 +57,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CmsAlarmNext.Desktop", "src
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CmsAlarmNext.Desktop.Presentation.Tests", "tests\CmsAlarmNext.Desktop.Presentation.Tests\CmsAlarmNext.Desktop.Presentation.Tests.csproj", "{F018C730-12FE-42A7-8AE4-D1F135060DA5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CmsAlarmNext.Desktop.Tests", "tests\CmsAlarmNext.Desktop.Tests\CmsAlarmNext.Desktop.Tests.csproj", "{88447DB8-2F93-4A19-B123-EC3E843E2490}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -307,6 +309,18 @@ Global
 		{F018C730-12FE-42A7-8AE4-D1F135060DA5}.Release|x64.Build.0 = Release|Any CPU
 		{F018C730-12FE-42A7-8AE4-D1F135060DA5}.Release|x86.ActiveCfg = Release|Any CPU
 		{F018C730-12FE-42A7-8AE4-D1F135060DA5}.Release|x86.Build.0 = Release|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Debug|x64.Build.0 = Debug|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Debug|x86.Build.0 = Debug|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Release|Any CPU.Build.0 = Release|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Release|x64.ActiveCfg = Release|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Release|x64.Build.0 = Release|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Release|x86.ActiveCfg = Release|Any CPU
+		{88447DB8-2F93-4A19-B123-EC3E843E2490}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -337,5 +351,6 @@ Global
 		{7C678FA0-32B9-41B2-9EC2-406DB2BA1D6F} = {00B920E4-100F-D869-D8B1-04B3A2ED45DA}
 		{095A4210-3974-4DBA-BB59-874AECAB09CF} = {00B920E4-100F-D869-D8B1-04B3A2ED45DA}
 		{F018C730-12FE-42A7-8AE4-D1F135060DA5} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{88447DB8-2F93-4A19-B123-EC3E843E2490} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
