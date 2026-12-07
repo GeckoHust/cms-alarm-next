@@ -100,6 +100,23 @@ public sealed class GeoMapPageTests : IDisposable
         Assert.Equal(MapKind.Geo, saved.Kind);
         Assert.Null(saved.Image);
         Assert.Equal(new GeoView(21.0285, 105.8542, 12, 18), saved.DefaultView);
+        Assert.Equal(GeoBasemap.GoogleMap, saved.Basemap);   // VMC-2: mặc định Google
+    });
+
+    [Fact]
+    public void Geo_map_dialog_offers_every_basemap_and_saves_the_choice() => Sta.Run(() =>
+    {
+        using var dialog = new MapEditDialog(null, MapDraft.CreateGeo(string.Empty), Maps.State, [],
+            (draft, image) => Maps.SaveAsync(null, 0, draft, image, Editor, default), _errors);
+        Assert.Equal(GeoBasemap.GoogleMap, dialog.SelectedBasemap);
+        dialog.NameBox.Text = "Nền OSM";
+        dialog.SelectedBasemap = GeoBasemap.OpenStreetMap;
+        Wait(dialog.SaveAsync());
+
+        Assert.Equal(DialogResult.OK, dialog.DialogResult);
+        Assert.Equal(GeoBasemap.OpenStreetMap, Maps.State.Maps[dialog.SavedId!.Value].Settings.Basemap);
+        Assert.All(Enum.GetValues<GeoBasemap>(), b => Assert.False(string.IsNullOrEmpty(MapPage.BasemapName(b))));
+        Assert.NotEqual("Map_Basemap_MapServer", MapPage.BasemapName(GeoBasemap.MapServer));
     });
 
     [Fact]

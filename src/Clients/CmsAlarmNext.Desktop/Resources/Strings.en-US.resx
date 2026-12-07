@@ -198,7 +198,7 @@
     <value>Cannot load the map background from {0} — points and alarms are still shown.</value>
   </data>
   <data name="Map_FindItem" xml:space="preserve">
-    <value>Find item on map…</value>
+    <value>Find an item or place…</value>
   </data>
   <data name="Map_FindNone" xml:space="preserve">
     <value>No item matches &quot;{0}&quot;.</value>
@@ -419,9 +419,6 @@
   <data name="Settings_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
-  <data name="Settings_Tab_Map" xml:space="preserve">
-    <value>Map</value>
-  </data>
   <data name="Settings_MapStyle" xml:space="preserve">
     <value>GIS map background</value>
   </data>
@@ -533,4 +530,82 @@
   <data name="Dashboard_Col_Source" xml:space="preserve"><value>SOURCE</value></data>
   <data name="Dashboard_Col_Waiting" xml:space="preserve"><value>WAITING</value></data>
   <data name="Dashboard_Col_Owner" xml:space="preserve"><value>OWNER</value></data>
+  <data name="Map_Basemap_google_map" xml:space="preserve">
+    <value>Google Map</value>
+  </data>
+  <data name="Map_Basemap_google_satellite" xml:space="preserve">
+    <value>Google Satellite</value>
+  </data>
+  <data name="Map_Basemap_google_hybrid" xml:space="preserve">
+    <value>Google Hybrid</value>
+  </data>
+  <data name="Map_Basemap_google_terrain" xml:space="preserve">
+    <value>Google Terrain</value>
+  </data>
+  <data name="Map_Basemap_osm" xml:space="preserve">
+    <value>OpenStreetMap</value>
+  </data>
+  <data name="Map_Basemap_map_server" xml:space="preserve">
+    <value>Map Server (offline)</value>
+  </data>
+  <data name="Map_BasemapPicker" xml:space="preserve">
+    <value>Choose basemap</value>
+  </data>
+  <data name="Map_BasemapChoice" xml:space="preserve">
+    <value>Basemap</value>
+  </data>
+  <data name="Map_MapServerConfig" xml:space="preserve">
+    <value>Configure Map Server</value>
+  </data>
+  <data name="Map_MapServerFallback" xml:space="preserve">
+    <value>No Map Server address — showing Google instead. Click the wrench to enter one.</value>
+  </data>
+  <data name="Map_Prefetch" xml:space="preserve">
+    <value>Prefetch the visible area (Google, 3 more zoom levels)</value>
+  </data>
+  <data name="Map_PrefetchRunning" xml:space="preserve">
+    <value>Prefetching {0} tiles…</value>
+  </data>
+  <data name="Map_PrefetchDone" xml:space="preserve">
+    <value>Prefetched {0} tiles into the cache ({1} failed).</value>
+  </data>
+  <data name="Map_PrefetchTooMany" xml:space="preserve">
+    <value>Area too large: {0} tiles needed, at most {1}. Zoom in and try again.</value>
+  </data>
+  <data name="Map_PrefetchFailed" xml:space="preserve">
+    <value>Prefetch failed: {0}</value>
+  </data>
+  <data name="Map_PrefetchCancelled" xml:space="preserve">
+    <value>stopped</value>
+  </data>
+  <data name="Map_OfflineOn" xml:space="preserve">
+    <value>Offline mode: use cached tiles only</value>
+  </data>
+  <data name="Map_OfflineOff" xml:space="preserve">
+    <value>Offline — click to load tiles from the network</value>
+  </data>
+  <data name="Map_PlaceSearching" xml:space="preserve">
+    <value>Searching for "{0}"…</value>
+  </data>
+  <data name="Map_PlaceNone" xml:space="preserve">
+    <value>No item or place matches "{0}".</value>
+  </data>
+  <data name="Map_PlaceFailed" xml:space="preserve">
+    <value>Place search failed: {0}</value>
+  </data>
+  <data name="OfflineMap_Title" xml:space="preserve">
+    <value>Offline map (Map Server)</value>
+  </data>
+  <data name="OfflineMap_Test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="OfflineMap_Testing" xml:space="preserve">
+    <value>Testing connection…</value>
+  </data>
+  <data name="OfflineMap_TestOk" xml:space="preserve">
+    <value>Map Server is reachable.</value>
+  </data>
+  <data name="OfflineMap_TestFailed" xml:space="preserve">
+    <value>Cannot connect: {0}</value>
+  </data>
 </root>

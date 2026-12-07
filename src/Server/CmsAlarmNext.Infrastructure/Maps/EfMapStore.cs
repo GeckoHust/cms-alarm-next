@@ -172,6 +172,7 @@ public sealed class EfMapStore : IMapStore
         {
             Kind = kind,
             DefaultView = view,
+            Basemap = kind == MapKind.Geo ? MapCodes.ParseBasemap(e.GeoBasemap ?? throw MissingView(e)) : null,
         };
         return new MapRow(e.Id, e.Revision, MapRules.Normalize(draft));
     }
@@ -196,6 +197,7 @@ public sealed class EfMapStore : IMapStore
                 GeoLon = s.DefaultView?.Longitude,
                 GeoZoom = s.DefaultView?.Zoom,
                 GeoMaxZoom = s.DefaultView?.MaxZoom,
+                GeoBasemap = s.Basemap is { } basemap ? MapCodes.Code(basemap) : null,
                 Revision = row.Revision,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -315,6 +317,7 @@ public sealed class EfMapStore : IMapStore
                 .SetProperty(e => e.GeoLon, v.GeoLon)
                 .SetProperty(e => e.GeoZoom, v.GeoZoom)
                 .SetProperty(e => e.GeoMaxZoom, v.GeoMaxZoom)
+                .SetProperty(e => e.GeoBasemap, v.GeoBasemap)
                 .SetProperty(e => e.Revision, v.Revision)
                 .SetProperty(e => e.UpdatedAt, now), cancellationToken);
     }

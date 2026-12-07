@@ -7,6 +7,7 @@ using GMap.NET;
 using GMap.NET.CacheProviders;
 using GMap.NET.MapProviders;
 using GMap.NET.Projections;
+using GeoBasemap = CmsAlarmNext.Core.Maps.Model.GeoBasemap;
 using GeoView = CmsAlarmNext.Core.Maps.Model.GeoView;
 using Viewport = CmsAlarmNext.MapView.Viewport;
 
@@ -20,8 +21,11 @@ internal enum GeoTileStyle
 }
 
 /// <summary>Một lần tải ô (luồng nền). <see cref="NotFound"/>: máy chủ trả lời nhưng không có ô này (ngoài vùng phủ) — không phải lỗi nền.</summary>
-internal sealed class GeoTileRequest(string baseUrl, GeoTileStyle style, int zoom, long x, long y, TileHealth health)
+internal sealed class GeoTileRequest(string baseUrl, GeoTileStyle style, int zoom, long x, long y, TileHealth health, GeoBasemap basemap = GeoBasemap.MapServer)
 {
+    /// <summary>Nguồn ô (VMC-2): Map Server dùng <see cref="BaseUrl"/> + <see cref="Style"/>; Google / OSM bỏ qua hai giá trị đó.</summary>
+    public GeoBasemap Basemap { get; } = basemap;
+
     public string BaseUrl { get; } = baseUrl;
 
     public GeoTileStyle Style { get; } = style;
@@ -65,6 +69,7 @@ internal sealed class GeoTiles : IDisposable
     private readonly HashSet<TileKey> _wanted = [];
     private readonly List<TileKey> _queue = [];
     private readonly ImageAttributes _edges = new();
+    private GeoBasemap _basemap = GeoBasemap.MapServer;
     private string _baseUrl = string.Empty;
     private GeoTileStyle _style;
     private long _generation;
@@ -101,6 +106,32 @@ internal sealed class GeoTiles : IDisposable
         }
     }
 
+    /// <summary>Nguồn ô đang dùng (VMC-2).</summary>
+    public GeoBasemap Basemap
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _basemap;
+            }
+        }
+    }
+
+    /// <summary>Có tải ô không: Google / OSM luôn có; Map Server cần địa chỉ.</summary>
+    public bool HasSource
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return HasSourceLocked;
+            }
+        }
+    }
+
+    private bool HasSourceLocked => _basemap != GeoBasemap.MapServer || _baseUrl.Length > 0;
+
     /// <summary>Số ô đang tải (test).</summary>
     internal int Running
     {
@@ -124,18 +155,21 @@ internal sealed class GeoTiles : IDisposable
         }
     }
 
-    /// <summary>Đổi nguồn: bỏ mọi ô đã giữ, đếm lỗi lại từ đầu.</summary>
-    public void SetSource(string baseUrl, GeoTileStyle style)
+    /// <summary>Đổi nguồn sang Map Server: bỏ mọi ô đã giữ, đếm lỗi lại từ đầu. Địa chỉ trống ⇒ không tải.</summary>
+    public void SetSource(string baseUrl, GeoTileStyle style) => SetSource(GeoBasemap.MapServer, baseUrl, style);
+
+    /// <summary>Đổi nguồn (VMC-2): bỏ mọi ô đã giữ, đếm lỗi lại từ đầu. Google / OSM bỏ qua địa chỉ và kiểu (giữ lại cho lần về Map Server).</summary>
+    public void SetSource(GeoBasemap basemap, string baseUrl, GeoTileStyle style)
     {
         ArgumentNullException.ThrowIfNull(baseUrl);
         lock (_gate)
         {
-            if (baseUrl == _baseUrl && style == _style)
+            if (basemap == _basemap && baseUrl == _baseUrl && style == _style)
             {
                 return;
             }
 
-            (_baseUrl, _style) = (baseUrl, style);
+            (_basemap, _baseUrl, _style) = (basemap, baseUrl, style);
             _generation++;
             ClearLocked();
         }
@@ -159,7 +193,7 @@ internal sealed class GeoTiles : IDisposable
 
             _wanted.Clear();
             _queue.Clear();
-            if (_baseUrl.Length == 0 || !viewport.IsGeo)
+            if (!HasSourceLocked || !viewport.IsGeo)
             {
                 return;
             }
@@ -183,7 +217,7 @@ internal sealed class GeoTiles : IDisposable
                 {
                     for (var x = x0; x <= x1; x++)
                     {
-                        var key = new TileKey(_style, z, x, y);
+                        var key = new TileKey(_basemap, _style, z, x, y);
                         _wanted.Add(key);
                         var dest = Dest(viewport, size, x, y);
                         var visible = Intersects(dest, clip);
@@ -285,7 +319,7 @@ internal sealed class GeoTiles : IDisposable
     {
         for (var level = 1; level <= Math.Min(MaxAncestorLevels, key.Zoom); level++)
         {
-            var parent = new TileKey(key.Style, key.Zoom - level, key.X >> level, key.Y >> level);
+            var parent = new TileKey(key.Basemap, key.Style, key.Zoom - level, key.X >> level, key.Y >> level);
             if (_decoded.TryGetValue(parent, out var tile) && tile.Image is { } image)
             {
                 _decoded[parent] = tile with { Used = now };
@@ -308,7 +342,7 @@ internal sealed class GeoTiles : IDisposable
             _queue.RemoveAt(0);
             _pending.Add(key);
             _running++;
-            var request = new GeoTileRequest(_baseUrl, key.Style, key.Zoom, key.X, key.Y, Health);
+            var request = new GeoTileRequest(_baseUrl, key.Style, key.Zoom, key.X, key.Y, Health, _basemap);
             var generation = _generation;
             _ = Task.Run(() => Fetch(key, request, generation));
         }
@@ -399,7 +433,7 @@ internal sealed class GeoTiles : IDisposable
         _wanted.Clear();
     }
 
-    private readonly record struct TileKey(GeoTileStyle Style, int Zoom, long X, long Y);
+    private readonly record struct TileKey(GeoBasemap Basemap, GeoTileStyle Style, int Zoom, long X, long Y);
 }
 
 /// <summary>
@@ -426,7 +460,7 @@ internal sealed class GmapTileLoader : IGeoTileLoader
         try
         {
             EnsureInitialized();
-            var provider = VmsTileProvider.Of(request.Style);
+            GMapProvider provider = request.Basemap == GeoBasemap.MapServer ? VmsTileProvider.Of(request.Style) : InternetTileProvider.Of(request.Basemap);
             VmsTileProvider.Current = request;
             try
             {
@@ -606,5 +640,138 @@ internal abstract class VmsTileProvider : GMapProvider
         public override string Name => "vms-bright";
 
         protected override string StyleName => "vms-bright";
+    }
+}
+
+/// <summary>
+/// Nền Google / OpenStreetMap (VMC-2, như VMSPro.Client): bọc provider có sẵn của GMap để đếm ô lỗi cho dòng báo nền (<see cref="VmsTileProvider.Current"/>).
+/// <c>Id</c> hằng riêng (bộ đệm riêng với provider gốc). Google: ngôn ngữ tiếng Việt (nhãn, biên giới theo Việt Nam — như VMSPro).
+/// </summary>
+internal abstract class InternetTileProvider : GMapProvider
+{
+    private GMapProvider[]? _overlays;
+
+    static InternetTileProvider()
+    {
+        GMapProvider.Language = LanguageType.Vietnamese;
+    }
+
+    protected InternetTileProvider()
+    {
+        MaxZoom = GeoView.MaxZoomLimit;
+    }
+
+    public override PureProjection Projection => MercatorProjection.Instance;
+
+    public override GMapProvider[] Overlays => _overlays ??= [this];
+
+    /// <summary>Provider gốc của GMap tải ô (trường tĩnh — dùng được cả lúc constructor lớp cha chạy).</summary>
+    protected abstract GMapProvider Inner { get; }
+
+    public static InternetTileProvider Of(GeoBasemap basemap) => basemap switch
+    {
+        GeoBasemap.GoogleSatellite => GoogleSatelliteTiles.Instance,
+        GeoBasemap.GoogleHybrid => GoogleHybridTiles.Instance,
+        GeoBasemap.GoogleTerrain => GoogleTerrainTiles.Instance,
+        GeoBasemap.OpenStreetMap => OsmTiles.Instance,
+        _ => GoogleMapTiles.Instance,
+    };
+
+    /// <summary>Ghi công theo nguồn — vẽ ở góc bản đồ.</summary>
+    public static string AttributionOf(GeoBasemap basemap) => basemap switch
+    {
+        GeoBasemap.OpenStreetMap or GeoBasemap.MapServer => VmsTileProvider.Attribution,
+        _ => "© Google",
+    };
+
+    public override PureImage? GetTileImage(GPoint pos, int zoom)
+    {
+        var request = VmsTileProvider.Current;
+        try
+        {
+            var image = Inner.GetTileImage(pos, zoom);
+            if (image is null)
+            {
+                request?.Health.ReportFailure();
+            }
+            else
+            {
+                request?.Health.ReportSuccess();
+            }
+
+            return image;
+        }
+        catch (WebException ex) when (ex.Response is HttpWebResponse { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.NoContent })
+        {
+            if (request is not null)
+            {
+                request.NotFound = true;
+                request.Health.ReportSuccess();
+            }
+
+            return null;
+        }
+        catch (Exception)
+        {
+            // Không có Internet, bị chặn, hết giờ…: đếm để báo "Nền bản đồ lỗi"
+            request?.Health.ReportFailure();
+            return null;
+        }
+    }
+
+    // Id hằng (constructor GMapProvider tính DbId bộ đệm từ Id): mỗi nguồn một lớp
+    private sealed class GoogleMapTiles : InternetTileProvider
+    {
+        public static readonly GoogleMapTiles Instance = new();
+
+        public override Guid Id => new("3F1D7C52-6A0E-4B8B-9E54-1C2A7D5B0E11");
+
+        public override string Name => "cms-google-map";
+
+        protected override GMapProvider Inner => GMapProviders.GoogleMap;
+    }
+
+    private sealed class GoogleSatelliteTiles : InternetTileProvider
+    {
+        public static readonly GoogleSatelliteTiles Instance = new();
+
+        public override Guid Id => new("3F1D7C52-6A0E-4B8B-9E54-1C2A7D5B0E12");
+
+        public override string Name => "cms-google-satellite";
+
+        protected override GMapProvider Inner => GMapProviders.GoogleSatelliteMap;
+    }
+
+    private sealed class GoogleHybridTiles : InternetTileProvider
+    {
+        public static readonly GoogleHybridTiles Instance = new();
+
+        public override Guid Id => new("3F1D7C52-6A0E-4B8B-9E54-1C2A7D5B0E13");
+
+        public override string Name => "cms-google-hybrid";
+
+        protected override GMapProvider Inner => GMapProviders.GoogleHybridMap;
+    }
+
+    private sealed class GoogleTerrainTiles : InternetTileProvider
+    {
+        public static readonly GoogleTerrainTiles Instance = new();
+
+        public override Guid Id => new("3F1D7C52-6A0E-4B8B-9E54-1C2A7D5B0E14");
+
+        public override string Name => "cms-google-terrain";
+
+        protected override GMapProvider Inner => GMapProviders.GoogleTerrainMap;
+    }
+
+    private sealed class OsmTiles : InternetTileProvider
+    {
+        public static readonly OsmTiles Instance = new();
+
+        public override Guid Id => new("3F1D7C52-6A0E-4B8B-9E54-1C2A7D5B0E15");
+
+        public override string Name => "cms-osm";
+
+        protected override GMapProvider Inner => GMapProviders.OpenStreetMap;
     }
 }

@@ -18,6 +18,7 @@ public static class MapRules
             Note = draft.Note.Trim(),
             Items = Sort(draft.Items.Select(i => i with { IconKey = MapIconKeys.Normalize(i.IconKey) })),
             DefaultView = draft.Kind == MapKind.Geo ? draft.DefaultView : null,
+            Basemap = draft.Kind == MapKind.Geo ? draft.Basemap ?? GeoBasemap.GoogleMap : null,
         };
     }
 
@@ -47,6 +48,7 @@ public static class MapRules
         {
             Require(draft.DefaultView is not null, MapIssue.GeoViewRequired, MapField.View);
             Require(draft.DefaultView is null or { IsValid: true }, MapIssue.GeoViewInvalid, MapField.View);
+            Require(draft.Basemap is null || Enum.IsDefined(draft.Basemap.Value), MapIssue.GeoViewInvalid, MapField.View);
             Require(draft.Image is null, MapIssue.GeoImageNotAllowed, MapField.Image);
         }
 
@@ -138,7 +140,7 @@ public static class MapRules
             (MapField.Note, before.Note != after.Note),
             (MapField.Image, before.Image != after.Image),
             (MapField.Kind, before.Kind != after.Kind),
-            (MapField.View, before.DefaultView != after.DefaultView),
+            (MapField.View, before.DefaultView != after.DefaultView || before.Basemap != after.Basemap),
             (MapField.Items, !before.Items.Equals(after.Items)),
         };
         return [.. changes.Where(c => c.Changed).Select(c => c.Field)];

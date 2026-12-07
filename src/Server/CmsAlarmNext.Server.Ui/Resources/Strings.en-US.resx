@@ -3010,7 +3010,7 @@ Version {0}
   <data name="Map_NoMaps" xml:space="preserve"><value>No maps yet. Click "Add map" (sign-in required) to create one.</value></data>
   <data name="Map_NoImage" xml:space="preserve"><value>This map has no background image</value></data>
   <data name="Map_GeoZoom" xml:space="preserve"><value>Zoom {0:0.#}</value></data>
-  <data name="Map_GeoNoServer" xml:space="preserve"><value>Map Server address not configured: the GIS map shows points only, without a background</value></data>
+  <data name="Map_GeoNoServer" xml:space="preserve"><value>Map Server address not configured — this map uses the Google background</value></data>
   <data name="Map_GeoTilesFailed" xml:space="preserve"><value>Cannot load the map background from {0} — points and alarms are still shown</value></data>
   <data name="Map_Cluster" xml:space="preserve"><value>{0} items — click to see</value></data>
   <data name="Map_ClusterAlarm" xml:space="preserve"><value>{0} items, {1} in alarm — click to see</value></data>
@@ -3037,6 +3037,13 @@ Version {0}
   <data name="Map_GeoCenter" xml:space="preserve"><value>Center (latitude, longitude)</value></data>
   <data name="Map_GeoZoomDefault" xml:space="preserve"><value>Zoom level</value></data>
   <data name="Map_GeoMaxZoom" xml:space="preserve"><value>Max zoom</value></data>
+  <data name="Map_GeoBasemap" xml:space="preserve"><value>Background map</value></data>
+  <data name="Map_Basemap_GoogleMap" xml:space="preserve"><value>Google Maps</value></data>
+  <data name="Map_Basemap_GoogleSatellite" xml:space="preserve"><value>Google Satellite</value></data>
+  <data name="Map_Basemap_GoogleHybrid" xml:space="preserve"><value>Google Hybrid</value></data>
+  <data name="Map_Basemap_GoogleTerrain" xml:space="preserve"><value>Google Terrain</value></data>
+  <data name="Map_Basemap_OpenStreetMap" xml:space="preserve"><value>OpenStreetMap</value></data>
+  <data name="Map_Basemap_MapServer" xml:space="preserve"><value>Offline map (Map Server)</value></data>
   <data name="Map_GeoUseCurrentView" xml:space="preserve"><value>Use current view</value></data>
   <data name="Map_GeoCenterInvalid" xml:space="preserve"><value>Center must be "latitude, longitude", e.g. 21.0285, 105.8542</value></data>
   <data name="Map_PropLatLon" xml:space="preserve"><value>Latitude, longitude</value></data>

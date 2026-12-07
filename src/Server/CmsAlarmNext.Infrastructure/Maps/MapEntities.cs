@@ -53,6 +53,9 @@ public sealed class MapEntity
 
     public int? GeoMaxZoom { get; set; }
 
+    /// <summary>Nền của bản đồ GIS (<see cref="GeoBasemap"/>, mã <see cref="MapCodes.Code(GeoBasemap)"/>); NULL ở mặt bằng (VMC-2).</summary>
+    public string? GeoBasemap { get; set; }
+
     public long Revision { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -227,6 +230,22 @@ public static class MapCodes
     public static MapKind ParseMapKind(string code) =>
         Parse<MapKind>(code, Code) ?? throw Unsupported("loại bản đồ", code);
 
+    /// <summary>Mã nền GIS — cùng khoá với VMSPro (trừ Map Server) và với hợp đồng client <c>MapBasemaps</c>.</summary>
+    public static string Code(GeoBasemap basemap) => basemap switch
+    {
+        GeoBasemap.GoogleMap => "google_map",
+        GeoBasemap.GoogleSatellite => "google_satellite",
+        GeoBasemap.GoogleHybrid => "google_hybrid",
+        GeoBasemap.GoogleTerrain => "google_terrain",
+        GeoBasemap.OpenStreetMap => "osm",
+        GeoBasemap.MapServer => "map_server",
+        _ => throw new ArgumentOutOfRangeException(nameof(basemap), basemap, "Nền GIS chưa có mã lưu CSDL"),
+    };
+
+    /// <exception cref="InvalidOperationException">Mã lạ.</exception>
+    public static GeoBasemap ParseBasemap(string code) =>
+        Parse<GeoBasemap>(code, Code) ?? throw Unsupported("nền bản đồ GIS", code);
+
     private static T? Parse<T>(string code, Func<T, string> codeOf)
         where T : struct, Enum
     {
@@ -247,6 +266,14 @@ public static class MapCodes
 
 internal sealed class MapEntityConfiguration : IEntityTypeConfiguration<MapEntity>
 {
+    /// <summary>CHECK <c>ck_maps_geo</c> từ VMC-2 (migration <c>GeoBasemaps</c> dùng lại chuỗi này): thêm <c>geo_basemap</c> theo loại bản đồ.</summary>
+    internal const string GeoCheck =
+        "(kind = 'floor' AND geo_lat IS NULL AND geo_lon IS NULL AND geo_zoom IS NULL AND geo_max_zoom IS NULL AND geo_basemap IS NULL)"
+        + " OR (kind = 'geo' AND image_id IS NULL AND geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND geo_zoom IS NOT NULL AND geo_max_zoom IS NOT NULL"
+        + " AND geo_lat BETWEEN -85.0511287798066 AND 85.0511287798066 AND geo_lon BETWEEN -180 AND 180"
+        + " AND geo_max_zoom BETWEEN 2 AND 20 AND geo_zoom BETWEEN 2 AND geo_max_zoom"
+        + " AND geo_basemap IN ('google_map', 'google_satellite', 'google_hybrid', 'google_terrain', 'osm', 'map_server'))";
+
     public void Configure(EntityTypeBuilder<MapEntity> entity)
     {
         entity.ToTable("maps", t =>
@@ -254,10 +281,7 @@ internal sealed class MapEntityConfiguration : IEntityTypeConfiguration<MapEntit
             t.HasCheckConstraint("ck_maps_kind", "kind IN ('floor', 'geo')");
             // Viết rõ IS NULL / IS NOT NULL: một cột NULL làm biểu thức ra NULL và CHECK cho qua. BETWEEN chặn cả NaN (PostgreSQL xếp NaN lớn hơn mọi số)
             t.HasCheckConstraint("ck_maps_geo",
-                "(kind = 'floor' AND geo_lat IS NULL AND geo_lon IS NULL AND geo_zoom IS NULL AND geo_max_zoom IS NULL)"
-                + " OR (kind = 'geo' AND image_id IS NULL AND geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND geo_zoom IS NOT NULL AND geo_max_zoom IS NOT NULL"
-                + " AND geo_lat BETWEEN -85.0511287798066 AND 85.0511287798066 AND geo_lon BETWEEN -180 AND 180"
-                + " AND geo_max_zoom BETWEEN 2 AND 20 AND geo_zoom BETWEEN 2 AND geo_max_zoom)");
+                GeoCheck);
             t.HasCheckConstraint("ck_maps_parent", "parent_id IS NULL OR parent_id <> id");
             t.HasCheckConstraint("ck_maps_sort_order", "sort_order >= 0");
         });
@@ -282,6 +306,7 @@ internal sealed class MapEntityConfiguration : IEntityTypeConfiguration<MapEntit
         entity.Property(e => e.GeoLon).HasColumnName("geo_lon");
         entity.Property(e => e.GeoZoom).HasColumnName("geo_zoom");
         entity.Property(e => e.GeoMaxZoom).HasColumnName("geo_max_zoom");
+        entity.Property(e => e.GeoBasemap).HasColumnName("geo_basemap").HasMaxLength(20);
         entity.Property(e => e.Revision).HasColumnName("revision");
         entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz");
         entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamptz");

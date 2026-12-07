@@ -17,7 +17,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly IPreferences _preferences;
     private readonly IThemeService _theme;
     private readonly ISettingsDialog _settingsDialog;
-    private readonly IMapTileCache? _tileCache;
     private readonly Func<UserSession, ObservableObject> _createHomePage;
 
     public MainViewModel(
@@ -29,8 +28,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IPreferences preferences,
         IThemeService theme,
         ISettingsDialog settingsDialog,
-        Func<UserSession, ObservableObject> createHomePage,
-        IMapTileCache? tileCache = null)
+        Func<UserSession, ObservableObject> createHomePage)
     {
         ArgumentNullException.ThrowIfNull(authentication);
         ArgumentNullException.ThrowIfNull(localizer);
@@ -48,7 +46,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _theme = theme;
         _settingsDialog = settingsDialog;
         _createHomePage = createHomePage;
-        _tileCache = tileCache;
         IsFakeApi = options.UseFakeApi;
         ServerStatus = serverStatus;
         CurrentPage = CreateLoginPage();
@@ -76,7 +73,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenSettings()
     {
-        using var settings = new SettingsViewModel(_localizer, _theme, _preferences, _tileCache);
+        using var settings = new SettingsViewModel(_localizer, _theme, _preferences);
         if (!_settingsDialog.Show(settings))
         {
             // Đóng không qua Lưu (X / Esc / Hủy) — luôn trả lại giá trị lúc mở; gọi lại sau khi cửa sổ đã tự trả thì không làm gì.

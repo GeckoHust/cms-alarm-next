@@ -42,6 +42,9 @@ internal sealed class GeoMapView : GMapControl
     /// <summary>Nhảy tới mục / báo động trên GIS phóng ít nhất tới mức này (như <c>FocusCamera</c> của VMSPro).</summary>
     internal const int AlarmZoom = 17;
 
+    /// <summary>Tới địa điểm tìm được: phóng ít nhất tới mức này (như VMSPro).</summary>
+    internal const int PlaceZoom = 14;
+
     /// <summary>"Vừa mọi mục" khi bản đồ chỉ có một mục.</summary>
     internal const int SingleItemZoom = 15;
 
@@ -94,6 +97,7 @@ internal sealed class GeoMapView : GMapControl
     private MapLayout? _baseLayout;
     private Dictionary<SceneKey, MapCluster> _clusterMarks = [];
     private HashSet<SceneKey>? _spread;
+    private string _basemap = MapBasemaps.MapServer;
     private string _tileBaseUrl = string.Empty;
     private string _attribution = string.Empty;
     private bool _showLabels = true;
@@ -182,11 +186,17 @@ internal sealed class GeoMapView : GMapControl
 
     public int MaxGeoZoom => Math.Clamp(_home.MaxZoom, MinZoomLevel, MaxZoomLimit);
 
-    /// <summary>Địa chỉ Map Server đang dùng; rỗng = chưa cấu hình (không tải nền).</summary>
+    /// <summary>Địa chỉ Map Server đang dùng; rỗng = chưa cấu hình hoặc đang dùng nền Internet.</summary>
     public string TileBaseUrl => _tileBaseUrl;
 
+    /// <summary>Nền đang vẽ (<see cref="MapBasemaps"/>, VMC-2).</summary>
+    public string Basemap => _basemap;
+
+    /// <summary>Có tải nền: Google / OSM luôn có; Map Server cần địa chỉ.</summary>
+    public bool HasTileSource => _basemap != MapBasemaps.MapServer || _tileBaseUrl.Length > 0;
+
     /// <summary>Nền đang lỗi (5 ô lỗi liên tiếp) — tab hiện dải báo, điểm và báo động vẫn hiện.</summary>
-    public bool IsTileFailing => _tileBaseUrl.Length > 0 && _health.IsFailing;
+    public bool IsTileFailing => HasTileSource && _health.IsFailing;
 
     internal TileHealth Health => _health;
 
@@ -285,22 +295,31 @@ internal sealed class GeoMapView : GMapControl
         ResetLayout();
     }
 
-    /// <summary>Đổi nguồn nền. Địa chỉ trống ⇒ không tải gì (bản đồ vẫn hiện điểm trên nền trơn). Đổi nguồn thì đếm lỗi lại từ đầu.</summary>
-    public void SetTileSource(string? baseUrl, GeoTileStyle style, string? attribution)
+    /// <summary>Đổi nguồn sang Map Server. Địa chỉ trống ⇒ không tải gì (bản đồ vẫn hiện điểm trên nền trơn).</summary>
+    public void SetTileSource(string? baseUrl, GeoTileStyle style, string? attribution) => SetTileSource(MapBasemaps.MapServer, baseUrl, style, attribution);
+
+    /// <summary>
+    /// Đổi nguồn nền (VMC-2): Google / OSM (bỏ qua địa chỉ, kiểu) hoặc Map Server (địa chỉ trống ⇒ không tải gì). Đổi nguồn thì đếm lỗi lại từ đầu.
+    /// </summary>
+    /// <param name="attribution">Ghi công Map Server (Server trả); nền Internet dùng ghi công của nguồn.</param>
+    public void SetTileSource(string? basemap, string? baseUrl, GeoTileStyle style, string? attribution)
     {
-        var url = (baseUrl ?? string.Empty).Trim().TrimEnd('/');
-        _attribution = attribution ?? string.Empty;
+        var key = MapBasemaps.Normalize(basemap);
+        var mapServer = key == MapBasemaps.MapServer;
+        var url = mapServer ? (baseUrl ?? string.Empty).Trim().TrimEnd('/') : string.Empty;
+        _attribution = mapServer ? attribution ?? string.Empty : InternetTileProvider.AttributionOf(key);
         var source = VmsTileProvider.Source;
-        if (url == _tileBaseUrl && (url.Length == 0 || (source?.Style == style && ReferenceEquals(source.Health, _health))))
+        if (key == _basemap && url == _tileBaseUrl && (!HasTileSource || (source?.Style == style && ReferenceEquals(source.Health, _health))))
         {
             Redraw();
             return;
         }
 
+        _basemap = key;
         _tileBaseUrl = url;
         _health.Reset();
-        VmsTileProvider.Source = url.Length == 0 ? null : new GeoTileSource(url, style, _health);
-        MapProvider = url.Length == 0 ? EmptyProvider.Instance : VmsTileProvider.Of(style);
+        VmsTileProvider.Source = HasTileSource ? new GeoTileSource(url, style, _health) : null;
+        MapProvider = !mapServer ? InternetTileProvider.Of(key) : url.Length == 0 ? EmptyProvider.Instance : VmsTileProvider.Of(style);
         UpdateRetry();
         TileHealthChanged?.Invoke(this, EventArgs.Empty);
         Redraw();
@@ -403,6 +422,88 @@ internal sealed class GeoMapView : GMapControl
         return true;
     }
 
+    /// <summary>Bay mượt tới một địa điểm (tìm Nominatim — VMC-2), phóng ít nhất tới zoom <see cref="PlaceZoom"/>; không có vòng đỏ (không phải mục).</summary>
+    public void FlyTo(double latitude, double longitude)
+    {
+        StopFly();
+        ClearFocus();
+        _spread = null;
+        var target = WebMercator.ToVec(latitude, longitude);
+        _fly = new Fly(_viewport.Center, _viewport.Zoom, target, Math.Min(Math.Max(_viewport.Zoom, PlaceZoom), MaxGeoZoom), null, Stopwatch.GetTimestamp());
+        if (FlyDuration <= TimeSpan.Zero)
+        {
+            AdvanceFly(1);
+        }
+        else
+        {
+            UpdateAnimation();
+        }
+    }
+
+    /// <summary>
+    /// Chế độ offline (VMC-2): chỉ dùng ô đã có trong bộ đệm (<c>CacheOnly</c>) ⇄ tải mạng + bộ đệm. <c>GMaps.Instance</c> dùng chung cả tiến trình —
+    /// client chỉ có một control GIS nên đặt ở đây.
+    /// </summary>
+    public void SetOffline(bool offline)
+    {
+        var mode = offline ? AccessMode.CacheOnly : AccessMode.ServerAndCache;
+        if (GMaps.Instance.Mode == mode)
+        {
+            return;
+        }
+
+        GMaps.Instance.Mode = mode;
+        _health.Reset();
+        if (IsLoaded)
+        {
+            ReloadMap();
+        }
+    }
+
+    /// <summary>Số ô cần cho vùng đang xem, từ zoom hiện tại tới +<paramref name="levels"/> (không quá zoom tối đa).</summary>
+    public IReadOnlyList<(GPoint Tile, int Zoom)> PrefetchTiles(int levels)
+    {
+        var tiles = new List<(GPoint, int)>();
+        if (!HasTileSource || MapProvider is EmptyProvider)
+        {
+            return tiles;
+        }
+
+        var area = ViewArea;
+        var from = Math.Clamp((int)Math.Floor(_viewport.Zoom), MinZoomLevel, MaxGeoZoom);
+        var to = Math.Min(from + levels, MaxGeoZoom);
+        for (var zoom = from; zoom <= to; zoom++)
+        {
+            tiles.AddRange(MapProvider.Projection.GetAreaTileList(area, zoom, 0).Select(t => (t, zoom)));
+        }
+
+        return tiles;
+    }
+
+    /// <summary>
+    /// Tải trước các ô vào bộ đệm đĩa (luồng nền, như VMSPro): trả số ô lỗi. Hủy được; provider chụp lúc gọi (đổi nền giữa chừng không lẫn).
+    /// </summary>
+    public Task<int> PrefetchAsync(IReadOnlyList<(GPoint Tile, int Zoom)> tiles, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        var provider = MapProvider;
+        return Task.Run(() =>
+        {
+            var failed = 0;
+            foreach (var (tile, zoom) in tiles)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                using var image = GMaps.Instance.GetImageFrom(provider, tile, zoom, out var error);
+                if (image is null || error is not null)
+                {
+                    failed++;
+                }
+            }
+
+            return failed;
+        }, cancellationToken);
+    }
+
     /// <summary>Thôi vòng đỏ (bấm chỗ trống, đổi bản đồ).</summary>
     public void ClearFocus()
     {
@@ -436,14 +537,14 @@ internal sealed class GeoMapView : GMapControl
 
         _fly = null;
         SetViewport(Viewport.Geo(fly.ToCenter, fly.ToZoom, ViewSize));
-        if (_clusterMarks.Values.FirstOrDefault(c => c.Contains(fly.Key)) is { } cluster)
+        if (fly.Key is { } landed && _clusterMarks.Values.FirstOrDefault(c => c.Contains(landed)) is { } cluster)
         {
             // Tới nơi (zoom tối đa) vẫn chung cụm: xoè cụm đó để thấy mục
             _spread = [.. cluster.Members.Select(m => m.Item.Key)];
             ResetLayout();
         }
 
-        _focus = fly.Key;
+        _focus = fly.Key;   // tới địa điểm (không phải mục): không có vòng đỏ
         _focusSince = Stopwatch.GetTimestamp();
         SetLocation(GeoLocationState.Manual);
         UpdateAnimation();
@@ -941,7 +1042,7 @@ internal sealed class GeoMapView : GMapControl
 
     private void DrawAttribution(DrawingContext context, Rect bounds)
     {
-        if (_tileBaseUrl.Length == 0 || _attribution.Length == 0)
+        if (!HasTileSource || _attribution.Length == 0)
         {
             return;
         }
@@ -1041,7 +1142,7 @@ internal sealed class GeoMapView : GMapControl
     }
 
     /// <summary>Chuyến bay tới mục: từ khung hiện tại tới tâm / zoom đích, bắt đầu lúc <paramref name="Started"/> (Stopwatch).</summary>
-    private sealed record Fly(MapVec FromCenter, double FromZoom, MapVec ToCenter, double ToZoom, SceneKey Key, long Started);
+    private sealed record Fly(MapVec FromCenter, double FromZoom, MapVec ToCenter, double ToZoom, SceneKey? Key, long Started);
 
     private static T Frozen<T>(T freezable)
         where T : Freezable

@@ -85,7 +85,30 @@ public sealed record MapDto(
     MapGeoViewDto? Geo = null);
 
 /// <summary>Khung nhìn mặc định của bản đồ GIS: tâm (độ), mức zoom nguyên lúc mở, mức zoom tối đa cho phép.</summary>
-public sealed record MapGeoViewDto(double Latitude, double Longitude, int Zoom, int MaxZoom);
+/// <param name="Basemap">Nền của bản đồ (<see cref="MapBasemaps"/>, VMC-2); null / khoá lạ ⇒ Google.</param>
+public sealed record MapGeoViewDto(double Latitude, double Longitude, int Zoom, int MaxZoom, string? Basemap = null);
+
+/// <summary>
+/// Khoá nền GIS (VMC-2, cùng mã cột <c>maps.geo_basemap</c> của Server). Chỉ nguồn vẽ đúng chủ quyền Hoàng Sa, Trường Sa (như VMSPro).
+/// Mặc định Google; Map Server chỉ dùng khi bản đồ / máy chọn rõ.
+/// </summary>
+public static class MapBasemaps
+{
+    public const string GoogleMap = "google_map";
+    public const string GoogleSatellite = "google_satellite";
+    public const string GoogleHybrid = "google_hybrid";
+    public const string GoogleTerrain = "google_terrain";
+    public const string OpenStreetMap = "osm";
+    public const string MapServer = "map_server";
+
+    /// <summary>Thứ tự hiển thị (Google trước — như VMSPro).</summary>
+    public static IReadOnlyList<string> All { get; } = [GoogleMap, GoogleSatellite, GoogleHybrid, GoogleTerrain, OpenStreetMap, MapServer];
+
+    /// <summary>Khoá đã biết, hoặc Google khi null / lạ (Server mới hơn client).</summary>
+    public static string Normalize(string? key) => key is not null && All.Contains(key) ? key : GoogleMap;
+
+    public static bool IsGoogle(string key) => key is GoogleMap or GoogleSatellite or GoogleHybrid or GoogleTerrain;
+}
 
 /// <summary>Nguồn nền GIS (GIS-05): Map Server cấp ô <c>&lt;TileBaseUrl&gt;/raster/&lt;kiểu&gt;/{z}/{x}/{y}.png</c>.</summary>
 /// <param name="TileBaseUrl">Địa chỉ mặc định Server lưu; trống = chưa cấu hình (máy trạm ghi đè được — GIS-05b).</param>

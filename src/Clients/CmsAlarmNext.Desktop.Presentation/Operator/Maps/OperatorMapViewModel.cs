@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using CmsAlarmNext.Client.Sdk;
 using CmsAlarmNext.Client.Sdk.Contracts;
+using CmsAlarmNext.Desktop.Presentation.Settings;
 using CmsAlarmNext.MapView;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -40,6 +41,10 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     private readonly ILocalizer _localizer;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly IPlaceSearch? _placeSearch;
+    private readonly IOfflineMapDialog? _offlineDialog;
+    private readonly IMapTileCache? _tileCache;
+    private readonly IMapServerProbe? _probe;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Dictionary<Guid, MapNodeViewModel> _nodes = [];
     private readonly Dictionary<Guid, byte[]> _images = [];
@@ -63,7 +68,18 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     private string? _imageErrorKey;
     private (string Text, Guid MapId, int Index)? _lastFind;
 
-    public OperatorMapViewModel(IMapApi api, IPreferences preferences, ILocalizer localizer, TimeProvider time, ILogger<OperatorMapViewModel> logger)
+    /// <param name="placeSearch">Tìm địa điểm (Nominatim) khi không có mục khớp; null = chỉ tìm mục.</param>
+    /// <param name="offlineDialog">Hộp "Bản đồ Offline"; null = không có nút cờ lê.</param>
+    public OperatorMapViewModel(
+        IMapApi api,
+        IPreferences preferences,
+        ILocalizer localizer,
+        TimeProvider time,
+        ILogger<OperatorMapViewModel> logger,
+        IPlaceSearch? placeSearch = null,
+        IOfflineMapDialog? offlineDialog = null,
+        IMapTileCache? tileCache = null,
+        IMapServerProbe? probe = null)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(preferences);
@@ -75,6 +91,12 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         _localizer = localizer;
         _time = time;
         _logger = logger;
+        _placeSearch = placeSearch;
+        _offlineDialog = offlineDialog;
+        _tileCache = tileCache;
+        _probe = probe;
+        BasemapOptions = [.. MapBasemaps.All.Select(k => new SettingsOption<string>(k, BasemapKey(k)))];
+        RefreshBasemapNames();
         _localizer.PropertyChanged += OnLocalizerChanged;
         _preferences.Changed += OnPreferencesChanged;
     }
@@ -85,11 +107,16 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     /// <summary>Yêu cầu đưa một mục vào giữa khung (sau khi nhảy). Mục chưa vẽ được (ảnh đang tải) thì view giữ lại và làm khi xong.</summary>
     public event EventHandler<SceneKey>? CenterRequested;
 
+    /// <summary>Tìm được địa điểm (Nominatim): bay tới đó trên bản đồ GIS đang mở (VMC-2).</summary>
+    public event EventHandler<GeoPlace>? PlaceRequested;
+
     public ObservableCollection<MapNodeViewModel> Nodes { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMap), nameof(IsGeo), nameof(IsFloor), nameof(PathText), nameof(CanGoUp), nameof(Breadcrumb))]
     public partial MapDto? Current { get; private set; }
+
+    partial void OnCurrentChanged(MapDto? value) => OnBasemapChanged();
 
     public bool HasMap => Current is not null;
 
@@ -156,10 +183,92 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Nguồn nền GIS Server trả; null = Server chưa cấu hình (bản đồ GIS vẫn hiện điểm, không có nền).</summary>
+    /// <summary>Nguồn nền GIS Server trả (địa chỉ Map Server); null = Server chưa cấu hình Map Server.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TileBaseUrl))]
     public partial MapGeoSettingsDto? GeoSettings { get; private set; }
+
+    partial void OnGeoSettingsChanged(MapGeoSettingsDto? value) => OnBasemapChanged();
+
+    /// <summary>Các nền chọn được (Google ×4, OSM, Map Server — như VMSPro), tên theo ngôn ngữ hiện tại.</summary>
+    public IReadOnlyList<SettingsOption<string>> BasemapOptions { get; }
+
+    /// <summary>
+    /// Nền đang chọn cho bản đồ GIS đang xem (VMC-2): chọn của máy này → nền của bản đồ (Server) → Google. Đặt ⇒ lưu theo máy cho bản đồ này;
+    /// đặt đúng nền của bản đồ ⇒ bỏ ghi đè. Client chưa ghi được bản đồ (VMC-3).
+    /// </summary>
+    public string BasemapChoice
+    {
+        get => Current is { Kind: MapKind.Geo } map
+            ? MapBasemaps.Normalize(_preferences.Current.MapBasemaps?.GetValueOrDefault(map.Id) ?? map.Geo?.Basemap)
+            : MapBasemaps.GoogleMap;
+        set
+        {
+            if (Current is not { Kind: MapKind.Geo } map || value is null || !MapBasemaps.All.Contains(value) || value == BasemapChoice)
+            {
+                return;
+            }
+
+            var own = MapBasemaps.Normalize(map.Geo?.Basemap);
+            _preferences.Update(p =>
+            {
+                var next = new Dictionary<Guid, string>(p.MapBasemaps ?? new Dictionary<Guid, string>());
+                if (value == own)
+                {
+                    next.Remove(map.Id);
+                }
+                else
+                {
+                    next[map.Id] = value;
+                }
+
+                return p with { MapBasemaps = next.Count == 0 ? null : next };
+            });
+            OnBasemapChanged();
+        }
+    }
+
+    /// <summary>Nền vẽ thật: Map Server mà máy / Server chưa có địa chỉ ⇒ Google (như VMSPro — không để nền trắng).</summary>
+    public string Basemap => BasemapChoice == MapBasemaps.MapServer && TileBaseUrl is null ? MapBasemaps.GoogleMap : BasemapChoice;
+
+    /// <summary>Đã chọn Map Server nhưng chưa có địa chỉ — đang vẽ Google (dải báo).</summary>
+    public bool IsMapServerFallback => IsGeo && BasemapChoice == MapBasemaps.MapServer && Basemap != MapBasemaps.MapServer;
+
+    /// <summary>Tên nền đang vẽ (dải báo nền lỗi).</summary>
+    public string BasemapName => _localizer[BasemapKey(Basemap)];
+
+    /// <summary>Ô chọn nền đang hiện (nút bánh răng — như VMSPro; không nhớ).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBasemapPickerVisible), nameof(CanConfigureMapServer))]
+    public partial bool ShowBasemapPicker { get; set; }
+
+    public bool IsBasemapPickerVisible => IsGeo && ShowBasemapPicker;
+
+    /// <summary>Nút cờ lê: đang chọn Map Server và ô chọn nền đang hiện (như VMSPro).</summary>
+    public bool CanConfigureMapServer => IsBasemapPickerVisible && BasemapChoice == MapBasemaps.MapServer && _offlineDialog is not null;
+
+    /// <summary>Chỉ dùng nền đã lưu trong bộ đệm (mất mạng). Chỉ với nền Internet; về Map Server thì tự tắt.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPrefetch))]
+    public partial bool IsOffline { get; set; }
+
+    partial void OnIsOfflineChanged(bool value)
+    {
+        if (value && !CanGoOffline)
+        {
+            IsOffline = false;
+        }
+    }
+
+    /// <summary>Nút offline: nền Internet (Google / OSM) trên bản đồ GIS.</summary>
+    public bool CanGoOffline => IsGeo && Basemap != MapBasemaps.MapServer;
+
+    /// <summary>Nút tải trước: chỉ nền Google (OSM cấm tải hàng loạt — Q8), không đang offline / đang tải.</summary>
+    public bool CanPrefetch => IsGeo && MapBasemaps.IsGoogle(Basemap) && !IsOffline && !IsPrefetching;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPrefetch))]
+    public partial bool IsPrefetching { get; private set; }
 
     /// <summary>Địa chỉ Map Server dùng thật (kế hoạch GIS 4.5): ghi đè của máy này → địa chỉ Server trả; null = không tải nền.</summary>
     public string? TileBaseUrl => _preferences.Current.MapServerUrl ?? GeoSettings?.TileBaseUrl;
@@ -339,9 +448,6 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     /// Tìm mục trên bản đồ đang xem (GIS-05b, như Server UI): mục đầu tiên có tên chứa chữ gõ (không phân biệt hoa thường / dấu) ⇒ đưa vào giữa;
     /// tìm lại cùng chữ trên cùng bản đồ ⇒ mục khớp tiếp theo. false = không có mục nào khớp (kèm thông báo).
     /// </summary>
-    [RelayCommand]
-    private void Find() => FindItem(FindText);
-
     public bool FindItem(string? text)
     {
         var search = text?.Trim() ?? string.Empty;
@@ -368,6 +474,90 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         Notice = null;
         CenterRequested?.Invoke(this, matches[index]);
         return true;
+    }
+
+    /// <summary>Ô tìm (Enter): mục trên bản đồ trước; bản đồ GIS không có mục khớp ⇒ tìm địa điểm (Nominatim, Q4) rồi bay tới.</summary>
+    [RelayCommand]
+    private async Task FindAsync()
+    {
+        var text = FindText?.Trim() ?? string.Empty;
+        if (FindItem(text) || !IsGeo || _placeSearch is null || text.Length == 0 || Current is not { } map)
+        {
+            return;
+        }
+
+        Notice = DisplayFormat.Format(_localizer, "Map_PlaceSearching", text);
+        string notice;
+        try
+        {
+            var place = await _placeSearch.SearchAsync(text, _lifetime.Token);
+            if (Current?.Id != map.Id)
+            {
+                return;   // đã đổi bản đồ trong lúc tìm
+            }
+
+            if (place is not null)
+            {
+                Notice = null;
+                PlaceRequested?.Invoke(this, place);
+                return;
+            }
+
+            notice = DisplayFormat.Format(_localizer, "Map_PlaceNone", text);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            return;   // đóng màn
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TimeoutException)
+        {
+            _logger.LogWarning(ex, "Không tìm được địa điểm trên bản đồ {MapId}", map.Id);
+            notice = DisplayFormat.Format(_localizer, "Map_PlaceFailed", ex.Message);
+        }
+
+        if (Current?.Id == map.Id)
+        {
+            Notice = notice;
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleBasemapPicker() => ShowBasemapPicker = !ShowBasemapPicker;
+
+    [RelayCommand]
+    private void ToggleOffline() => IsOffline = !IsOffline;
+
+    /// <summary>Nút cờ lê: hộp "Bản đồ Offline" (địa chỉ, kiểu, bộ đệm) — lưu ⇒ tuỳ chọn máy đổi, nền áp ngay.</summary>
+    [RelayCommand]
+    private void ConfigureMapServer()
+    {
+        if (_offlineDialog is null)
+        {
+            return;
+        }
+
+        using var dialog = new OfflineMapViewModel(_localizer, _preferences, _tileCache, _probe);
+        _offlineDialog.Show(dialog);
+    }
+
+    /// <summary>View bắt đầu tải trước (nút bị khoá tới khi xong).</summary>
+    public void BeginPrefetch(int tiles)
+    {
+        IsPrefetching = true;
+        Notice = DisplayFormat.Format(_localizer, "Map_PrefetchRunning", tiles);
+    }
+
+    /// <summary>Kết quả tải trước vùng đang xem (view tải ô vào bộ đệm GMap).</summary>
+    public void ReportPrefetch(MapPrefetchResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        IsPrefetching = false;
+        Notice = result switch
+        {
+            { Error: { } error } => DisplayFormat.Format(_localizer, "Map_PrefetchFailed", error),
+            { TooMany: true } => DisplayFormat.Format(_localizer, "Map_PrefetchTooMany", result.Tiles, MapPrefetchResult.MaxTiles),
+            _ => DisplayFormat.Format(_localizer, "Map_PrefetchDone", result.Tiles - result.Failed, result.Failed),
+        };
     }
 
     /// <summary>Ctrl + kéo chọn vùng xong: liệt kê mục trong vùng (theo thứ tự tên). Vùng trống ⇒ báo, không mở ô.</summary>
@@ -880,6 +1070,8 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
 
     private void OnLocalizerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        RefreshBasemapNames();
+        OnPropertyChanged(nameof(BasemapName));
         OnPropertyChanged(nameof(ErrorText));
         OnPropertyChanged(nameof(ImageErrorText));
         OnPropertyChanged(nameof(AlarmText));
@@ -892,5 +1084,45 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(BrightTiles));
         OnPropertyChanged(nameof(AutoJump));
         OnPropertyChanged(nameof(ShowLabels));
+        OnBasemapChanged();
     }
+
+    // Bản đồ / tuỳ chọn máy / địa chỉ Map Server đổi ⇒ nền và các nút theo nền đổi; về Map Server thì thôi offline (VMSPro: nút offline ẩn, không để kẹt)
+    private void OnBasemapChanged()
+    {
+        if (IsOffline && !CanGoOffline)
+        {
+            IsOffline = false;
+        }
+
+        OnPropertyChanged(nameof(BasemapChoice));
+        OnPropertyChanged(nameof(Basemap));
+        OnPropertyChanged(nameof(BasemapName));
+        OnPropertyChanged(nameof(IsMapServerFallback));
+        OnPropertyChanged(nameof(IsBasemapPickerVisible));
+        OnPropertyChanged(nameof(CanConfigureMapServer));
+        OnPropertyChanged(nameof(CanGoOffline));
+        OnPropertyChanged(nameof(CanPrefetch));
+    }
+
+    // Khoá chữ tên nền: Map_Basemap_<mã> (resx có đủ 6 mã của MapBasemaps.All)
+    private static string BasemapKey(string basemap) => $"Map_Basemap_{basemap}";
+
+    private void RefreshBasemapNames()
+    {
+        foreach (var option in BasemapOptions)
+        {
+            option.Name = _localizer[option.NameKey];
+        }
+    }
+}
+
+/// <summary>Kết quả tải trước vùng đang xem (VMC-2).</summary>
+/// <param name="Tiles">Số ô cần tải (quá <see cref="MaxTiles"/> ⇒ <see cref="TooMany"/>, không tải).</param>
+/// <param name="Failed">Số ô tải lỗi.</param>
+/// <param name="Error">Lỗi làm dừng cả lần tải; null = chạy hết.</param>
+public sealed record MapPrefetchResult(int Tiles, int Failed = 0, bool TooMany = false, string? Error = null)
+{
+    /// <summary>Tối đa số ô một lần tải trước (tránh bị chặn vì tải hàng loạt).</summary>
+    public const int MaxTiles = 3000;
 }

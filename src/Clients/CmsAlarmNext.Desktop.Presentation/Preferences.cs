@@ -35,6 +35,12 @@ public sealed record ClientPreferences
     /// <summary>Địa chỉ Map Server riêng của máy này; null = địa chỉ Server trả (GIS-05b).</summary>
     public string? MapServerUrl { get; init; }
 
+    /// <summary>
+    /// Nền GIS máy này chọn cho từng bản đồ (VMC-2, khoá <c>MapBasemaps</c>); bản đồ không có ở đây ⇒ nền của bản đồ (Server). Client chưa ghi được bản đồ nên
+    /// lựa chọn trên ô "Nền bản đồ" lưu theo máy.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, string>? MapBasemaps { get; init; }
+
     /// <summary>Mặt bằng: kéo giãn ảnh đầy khung (VMC-1); mặc định vừa khung giữ tỉ lệ.</summary>
     public bool MapFloorStretch { get; init; }
 

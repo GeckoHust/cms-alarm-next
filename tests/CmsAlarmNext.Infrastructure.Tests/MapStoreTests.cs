@@ -164,10 +164,41 @@ public sealed class MapStoreTests
         var rows = EfMapStore.ToRows(row, DateTimeOffset.UtcNow);
 
         Assert.Equal(("geo", 21.0285, 105.8542, 13.25, 19, null), (rows.Map.Kind, rows.Map.GeoLat, rows.Map.GeoLon, rows.Map.GeoZoom, rows.Map.GeoMaxZoom, rows.Map.ImageId));
+        Assert.Equal("google_map", rows.Map.GeoBasemap);
         Assert.Equal(row, EfMapStore.ToRow(rows, null));
 
         var floor = EfMapStore.ToRows(new MapRow(Guid.NewGuid(), 1, MapDraft.Create("Tầng")), DateTimeOffset.UtcNow).Map;
         Assert.Equal(("floor", null, null, null, null), (floor.Kind, floor.GeoLat, floor.GeoLon, floor.GeoZoom, (int?)floor.GeoMaxZoom));
+        Assert.Null(floor.GeoBasemap);
+    }
+
+    [Theory]
+    [InlineData(GeoBasemap.GoogleMap, "google_map")]
+    [InlineData(GeoBasemap.GoogleSatellite, "google_satellite")]
+    [InlineData(GeoBasemap.GoogleHybrid, "google_hybrid")]
+    [InlineData(GeoBasemap.GoogleTerrain, "google_terrain")]
+    [InlineData(GeoBasemap.OpenStreetMap, "osm")]
+    [InlineData(GeoBasemap.MapServer, "map_server")]
+    public void Geo_basemap_survives_the_round_trip_by_its_stable_code(GeoBasemap basemap, string code)
+    {
+        // VMC-2: mã ổn định, cùng khoá với hợp đồng client
+        var row = new MapRow(Guid.NewGuid(), 1, MapRules.Normalize(MapDraft.CreateGeo("GIS") with { Basemap = basemap }));
+        var rows = EfMapStore.ToRows(row, DateTimeOffset.UtcNow);
+
+        Assert.Equal(code, rows.Map.GeoBasemap);
+        Assert.Equal(basemap, EfMapStore.ToRow(rows, null).Settings.Basemap);
+        Assert.Equal(basemap, MapCodes.ParseBasemap(code));
+    }
+
+    [Fact]
+    public void A_geo_row_with_an_unknown_or_missing_basemap_is_reported()
+    {
+        var rows = EfMapStore.ToRows(new MapRow(Guid.NewGuid(), 1, MapDraft.CreateGeo("GIS")), DateTimeOffset.UtcNow);
+        rows.Map.GeoBasemap = "bing";
+        Assert.Contains("'bing'", Assert.Throws<InvalidOperationException>(() => EfMapStore.ToRow(rows, null)).Message, StringComparison.Ordinal);
+
+        rows.Map.GeoBasemap = null;
+        Assert.Contains("khung mặc định", Assert.Throws<InvalidOperationException>(() => EfMapStore.ToRow(rows, null)).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -660,6 +691,38 @@ public sealed class MapStoreIntegrationTests
         Assert.Equal([(store, null, "floor", 0L), (floor, store, "floor", 0L)], rows);
     }
 
+    [Fact]
+    public async Task Basemap_is_saved_and_migrating_down_then_up_gives_existing_geo_maps_google()
+    {
+        // VMC-2
+        if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
+        {
+            return;
+        }
+
+        var maps = await MapsAsync(options);
+        var id = Id(await maps.SaveAsync(null, 0, MapDraft.CreateGeo("Toàn quốc") with { Basemap = GeoBasemap.MapServer }, MapImageChange.Keep, Editor, default));
+        Assert.Equal(GeoBasemap.MapServer, (await StateAsync(options)).Maps[id].Settings.Basemap);
+        Assert.True((await maps.SaveAsync(id, 1, maps.State.Maps[id].Settings with { Basemap = GeoBasemap.OpenStreetMap }, MapImageChange.Keep, Editor, default)).Succeeded);
+        Assert.Equal(GeoBasemap.OpenStreetMap, (await StateAsync(options)).Maps[id].Settings.Basemap);
+
+        await using (var db = NewContext(options))
+        {
+            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("20261206075948_SiteItems");
+        }
+
+        await using (var check = new NpgsqlConnection(options.ConnectionString))
+        {
+            await check.OpenAsync();
+            await using var command = new NpgsqlCommand("SELECT count(*) FROM information_schema.columns WHERE table_name = 'maps' AND column_name = 'geo_basemap'", check);
+            Assert.Equal(0L, await command.ExecuteScalarAsync());
+        }
+
+        // Lên lại: bản đồ GIS đã có dùng Google (không ưu tiên Map Server)
+        await new DatabaseMigrator(options).MigrateAsync();
+        Assert.Equal(GeoBasemap.GoogleMap, (await StateAsync(options)).Maps[id].Settings.Basemap);
+    }
+
     // ───────────── Hướng camera (MAP-07)
 
     [Theory]
@@ -797,6 +860,8 @@ public sealed class MapStoreIntegrationTests
     [InlineData("geo_zoom", "geo_max_zoom + 0.5")]
     [InlineData("geo_max_zoom", "21")]
     [InlineData("geo_max_zoom", "NULL")]
+    [InlineData("geo_basemap", "NULL")]                                       // VMC-2: GIS phải có nền
+    [InlineData("geo_basemap", "'bing'")]
     public async Task Database_refuses_geo_values_outside_the_limits(string column, string value)
     {
         if (await TestDatabase.ResetAndMigrateAsync() is not { } options)
@@ -814,6 +879,7 @@ public sealed class MapStoreIntegrationTests
 
     [Theory]
     [InlineData("UPDATE maps SET geo_lat = 21 WHERE kind = 'floor'")]       // mặt bằng không có khung GIS
+    [InlineData("UPDATE maps SET geo_basemap = 'osm' WHERE kind = 'floor'")]   // mặt bằng không có nền GIS (VMC-2)
     [InlineData("UPDATE maps SET image_id = (SELECT id FROM map_images) WHERE kind = 'geo'")]
     [InlineData("INSERT INTO map_settings (id, tile_base_url, revision, updated_at) VALUES (2, '', 1, now())")]
     [InlineData("INSERT INTO map_settings (id, tile_base_url, revision, updated_at) VALUES (1, '', 0, now())")]

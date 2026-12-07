@@ -9,7 +9,7 @@ using static CmsAlarmNext.Desktop.Presentation.Tests.MapFixture;
 
 namespace CmsAlarmNext.Desktop.Presentation.Tests;
 
-/// <summary>GIS-05b: địa chỉ Map Server của máy, kiểu nền, tìm mục trên bản đồ đang xem, tab Bản đồ của hộp Cài đặt, chữ toạ độ.</summary>
+/// <summary>GIS-05b: địa chỉ Map Server của máy, kiểu nền, tìm mục trên bản đồ đang xem, hộp "Bản đồ Offline" (VMC-2 — thay tab Bản đồ của hộp Cài đặt), chữ toạ độ.</summary>
 public sealed class MapGeoSettingsTests : IDisposable
 {
     private readonly ScriptedMapApi _api = new();
@@ -125,11 +125,11 @@ public sealed class MapGeoSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Settings_map_tab_opens_with_the_machine_values_and_saves_them_on_save_only()
+    public void Offline_map_dialog_opens_with_the_machine_values_and_saves_them_on_save_only()
     {
         _preferences.Update(p => p with { MapBrightTiles = true, MapServerUrl = "http://old:15020" });
         var saves = _preferences.SaveCount;
-        var settings = CreateSettings(new FakeTileCache());
+        var settings = CreateOffline(new FakeTileCache());
 
         Assert.True(settings.MapBrightTiles);
         Assert.False(settings.MapDarkTiles);
@@ -145,7 +145,7 @@ public sealed class MapGeoSettingsTests : IDisposable
         Assert.Equal(saves + 1, _preferences.SaveCount);
 
         // Ô trống ⇒ theo địa chỉ Server
-        var again = CreateSettings(null);
+        var again = CreateOffline(null);
         again.MapServerText = "";
         again.SaveCommand.Execute(null);
         Assert.Null(_preferences.Current.MapServerUrl);
@@ -154,7 +154,7 @@ public sealed class MapGeoSettingsTests : IDisposable
     [Fact]
     public void Invalid_map_server_address_is_shown_and_blocks_saving()
     {
-        var settings = CreateSettings(null);
+        var settings = CreateOffline(null);
         var saves = _preferences.SaveCount;
 
         settings.MapServerText = "maps.local:15020";
@@ -177,7 +177,7 @@ public sealed class MapGeoSettingsTests : IDisposable
     public void Clearing_the_tile_cache_runs_at_once_and_reports_the_result_or_the_error()
     {
         var cache = new FakeTileCache { Removed = 42 };
-        var settings = CreateSettings(cache);
+        var settings = CreateOffline(cache);
         Assert.Null(settings.CacheResult);
 
         settings.ClearTileCacheCommand.Execute(null);
@@ -190,10 +190,10 @@ public sealed class MapGeoSettingsTests : IDisposable
         Assert.True(settings.CacheFailed);
         Assert.Equal("[vi] Settings_MapCache_Failed", settings.CacheResult);
 
-        settings.Cancel();   // xoá bộ đệm không phải "tuỳ chọn" — Hủy không có gì để trả lại
         Assert.Equal(2, cache.Calls);
+        Assert.Equal(0, _preferences.SaveCount);   // xoá bộ đệm không phải "tuỳ chọn" — không ghi tệp tuỳ chọn
 
-        Assert.False(CreateSettings(null).ClearTileCacheCommand.CanExecute(null));
+        Assert.False(CreateOffline(null).ClearTileCacheCommand.CanExecute(null));
     }
 
     private static MapItemDto Named(MapObjectRef target, string name) => Item(target) with { Name = name };
@@ -207,11 +207,11 @@ public sealed class MapGeoSettingsTests : IDisposable
         return vm;
     }
 
-    private SettingsViewModel CreateSettings(IMapTileCache? cache)
+    private OfflineMapViewModel CreateOffline(IMapTileCache? cache)
     {
-        var settings = new SettingsViewModel(_localizer, new FakeThemeService(), _preferences, cache);
-        _created.Add(settings);
-        return settings;
+        var offline = new OfflineMapViewModel(_localizer, _preferences, cache);
+        _created.Add(offline);
+        return offline;
     }
 
     private sealed class FakeTileCache : IMapTileCache

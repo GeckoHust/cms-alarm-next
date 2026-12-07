@@ -198,7 +198,7 @@
     <value>Không tải được nền bản đồ từ {0} — điểm và báo động vẫn hiển thị.</value>
   </data>
   <data name="Map_FindItem" xml:space="preserve">
-    <value>Tìm mục trên bản đồ…</value>
+    <value>Tìm mục hoặc địa điểm…</value>
   </data>
   <data name="Map_FindNone" xml:space="preserve">
     <value>Không thấy mục nào khớp &quot;{0}&quot;.</value>
@@ -419,9 +419,6 @@
   <data name="Settings_Cancel" xml:space="preserve">
     <value>Hủy</value>
   </data>
-  <data name="Settings_Tab_Map" xml:space="preserve">
-    <value>Bản đồ</value>
-  </data>
   <data name="Settings_MapStyle" xml:space="preserve">
     <value>Nền bản đồ GIS</value>
   </data>
@@ -533,4 +530,82 @@
   <data name="Dashboard_Col_Source" xml:space="preserve"><value>NGUỒN</value></data>
   <data name="Dashboard_Col_Waiting" xml:space="preserve"><value>ĐÃ CHỜ</value></data>
   <data name="Dashboard_Col_Owner" xml:space="preserve"><value>NGƯỜI NHẬN</value></data>
+  <data name="Map_Basemap_google_map" xml:space="preserve">
+    <value>Google Map</value>
+  </data>
+  <data name="Map_Basemap_google_satellite" xml:space="preserve">
+    <value>Google Vệ tinh</value>
+  </data>
+  <data name="Map_Basemap_google_hybrid" xml:space="preserve">
+    <value>Google Vệ tinh + nhãn</value>
+  </data>
+  <data name="Map_Basemap_google_terrain" xml:space="preserve">
+    <value>Google Địa hình</value>
+  </data>
+  <data name="Map_Basemap_osm" xml:space="preserve">
+    <value>OpenStreetMap</value>
+  </data>
+  <data name="Map_Basemap_map_server" xml:space="preserve">
+    <value>Map Server (offline)</value>
+  </data>
+  <data name="Map_BasemapPicker" xml:space="preserve">
+    <value>Chọn nền bản đồ</value>
+  </data>
+  <data name="Map_BasemapChoice" xml:space="preserve">
+    <value>Nền bản đồ</value>
+  </data>
+  <data name="Map_MapServerConfig" xml:space="preserve">
+    <value>Cấu hình Map Server</value>
+  </data>
+  <data name="Map_MapServerFallback" xml:space="preserve">
+    <value>Chưa có địa chỉ Map Server — đang dùng nền Google. Bấm cờ lê để nhập địa chỉ.</value>
+  </data>
+  <data name="Map_Prefetch" xml:space="preserve">
+    <value>Tải trước nền vùng đang xem (Google, thêm 3 mức phóng)</value>
+  </data>
+  <data name="Map_PrefetchRunning" xml:space="preserve">
+    <value>Đang tải trước {0} ô nền…</value>
+  </data>
+  <data name="Map_PrefetchDone" xml:space="preserve">
+    <value>Đã tải trước {0} ô nền vào bộ đệm ({1} ô lỗi).</value>
+  </data>
+  <data name="Map_PrefetchTooMany" xml:space="preserve">
+    <value>Vùng quá rộng: cần {0} ô, tối đa {1}. Hãy phóng to rồi tải lại.</value>
+  </data>
+  <data name="Map_PrefetchFailed" xml:space="preserve">
+    <value>Tải trước nền thất bại: {0}</value>
+  </data>
+  <data name="Map_PrefetchCancelled" xml:space="preserve">
+    <value>đã dừng</value>
+  </data>
+  <data name="Map_OfflineOn" xml:space="preserve">
+    <value>Chế độ offline: chỉ dùng nền đã lưu</value>
+  </data>
+  <data name="Map_OfflineOff" xml:space="preserve">
+    <value>Đang offline — bấm để tải nền từ mạng</value>
+  </data>
+  <data name="Map_PlaceSearching" xml:space="preserve">
+    <value>Đang tìm địa điểm "{0}"…</value>
+  </data>
+  <data name="Map_PlaceNone" xml:space="preserve">
+    <value>Không tìm thấy mục hay địa điểm "{0}".</value>
+  </data>
+  <data name="Map_PlaceFailed" xml:space="preserve">
+    <value>Không tìm được địa điểm: {0}</value>
+  </data>
+  <data name="OfflineMap_Title" xml:space="preserve">
+    <value>Bản đồ Offline (Map Server)</value>
+  </data>
+  <data name="OfflineMap_Test" xml:space="preserve">
+    <value>Thử</value>
+  </data>
+  <data name="OfflineMap_Testing" xml:space="preserve">
+    <value>Đang thử kết nối…</value>
+  </data>
+  <data name="OfflineMap_TestOk" xml:space="preserve">
+    <value>Kết nối được Map Server.</value>
+  </data>
+  <data name="OfflineMap_TestFailed" xml:space="preserve">
+    <value>Không kết nối được: {0}</value>
+  </data>
 </root>

@@ -3010,7 +3010,7 @@ Phiên bản {0}
   <data name="Map_NoMaps" xml:space="preserve"><value>Chưa có bản đồ nào. Bấm "Thêm bản đồ" (cần đăng nhập) để tạo.</value></data>
   <data name="Map_NoImage" xml:space="preserve"><value>Bản đồ này chưa có ảnh nền</value></data>
   <data name="Map_GeoZoom" xml:space="preserve"><value>Mức {0:0.#}</value></data>
-  <data name="Map_GeoNoServer" xml:space="preserve"><value>Chưa cấu hình địa chỉ Map Server: bản đồ GIS chỉ hiện điểm, không có nền</value></data>
+  <data name="Map_GeoNoServer" xml:space="preserve"><value>Chưa cấu hình địa chỉ Map Server — bản đồ này đang dùng nền Google</value></data>
   <data name="Map_GeoTilesFailed" xml:space="preserve"><value>Không tải được nền bản đồ từ {0} — điểm và báo động vẫn hiển thị</value></data>
   <data name="Map_Cluster" xml:space="preserve"><value>{0} mục — bấm để xem</value></data>
   <data name="Map_ClusterAlarm" xml:space="preserve"><value>{0} mục, {1} đang báo động — bấm để xem</value></data>
@@ -3037,6 +3037,13 @@ Phiên bản {0}
   <data name="Map_GeoCenter" xml:space="preserve"><value>Tâm (vĩ độ, kinh độ)</value></data>
   <data name="Map_GeoZoomDefault" xml:space="preserve"><value>Mức zoom</value></data>
   <data name="Map_GeoMaxZoom" xml:space="preserve"><value>Zoom tối đa</value></data>
+  <data name="Map_GeoBasemap" xml:space="preserve"><value>Nền bản đồ</value></data>
+  <data name="Map_Basemap_GoogleMap" xml:space="preserve"><value>Google Maps</value></data>
+  <data name="Map_Basemap_GoogleSatellite" xml:space="preserve"><value>Google vệ tinh</value></data>
+  <data name="Map_Basemap_GoogleHybrid" xml:space="preserve"><value>Google vệ tinh + đường</value></data>
+  <data name="Map_Basemap_GoogleTerrain" xml:space="preserve"><value>Google địa hình</value></data>
+  <data name="Map_Basemap_OpenStreetMap" xml:space="preserve"><value>OpenStreetMap</value></data>
+  <data name="Map_Basemap_MapServer" xml:space="preserve"><value>Bản đồ Offline (Map Server)</value></data>
   <data name="Map_GeoUseCurrentView" xml:space="preserve"><value>Lấy khung đang xem</value></data>
   <data name="Map_GeoCenterInvalid" xml:space="preserve"><value>Tâm phải là "vĩ độ, kinh độ", ví dụ 21.0285, 105.8542</value></data>
   <data name="Map_PropLatLon" xml:space="preserve"><value>Vĩ độ, kinh độ</value></data>

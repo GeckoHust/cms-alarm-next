@@ -10,6 +10,22 @@ public enum MapKind
     Geo,
 }
 
+/// <summary>
+/// Nền của bản đồ GIS (VMC-2, theo VMSPro.Client). Chỉ các nguồn vẽ đúng chủ quyền Hoàng Sa, Trường Sa (Google <c>gl=VN</c>, OpenStreetMap, Map Server nội bộ) —
+/// không có Bing / ArcGIS. Mặc định <see cref="GoogleMap"/>; <see cref="MapServer"/> chưa có địa chỉ thì giao diện dùng Google.
+/// </summary>
+public enum GeoBasemap
+{
+    GoogleMap,
+    GoogleSatellite,
+    GoogleHybrid,
+    GoogleTerrain,
+    OpenStreetMap,
+
+    /// <summary>Map Server nội bộ ("Bản đồ Offline" của VMSPro) — địa chỉ ở <see cref="MapGeoSettings"/> / máy trạm.</summary>
+    MapServer,
+}
+
 /// <summary>Khung mặc định của bản đồ GIS: tâm, mức phóng khi mở, mức phóng tối đa.</summary>
 /// <param name="Zoom">Mức phóng khi mở; lẻ được ("lấy khung đang xem làm mặc định").</param>
 /// <param name="MaxZoom">Mức phóng tối đa của bản đồ này.</param>

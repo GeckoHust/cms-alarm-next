@@ -180,7 +180,12 @@ public class OperatorMapViewTests
             vm.Open(SampleMaps.Nationwide);
             Layout(view);
 
-            // Nguồn nền: địa chỉ Server trả, nền tối; ghi đè của máy + nền sáng áp ngay (không gọi mạng: control không có cửa sổ, GMap không chạy)
+            // Nguồn nền (VMC-2): "Toàn quốc" mặc định Google; máy chọn Map Server ⇒ địa chỉ Server trả, nền tối;
+            // ghi đè của máy + nền sáng áp ngay (không gọi mạng: control không có cửa sổ, GMap không chạy)
+            Assert.Equal(MapBasemaps.GoogleMap, view.Geo.Basemap);
+            Assert.True(view.Geo.HasTileSource);
+            vm.BasemapChoice = MapBasemaps.MapServer;
+            Assert.Equal(MapBasemaps.MapServer, view.Geo.Basemap);
             Assert.Equal("http://server-says:15020", view.Geo.TileBaseUrl);
             Assert.Equal(Maps.GeoTileStyle.Dark, Maps.VmsTileProvider.Source?.Style);
             preferences.Update(p => p with { MapServerUrl = "http://my-machine:15020", MapBrightTiles = true });
@@ -221,6 +226,14 @@ public class OperatorMapViewTests
             vm.FindCommand.Execute(null);
             Assert.True(vm.HasNotice);
             Save(view, "gis05b-find-none");
+
+            // Địa điểm tìm được (VMC-2): bay tới, phóng ít nhất tới mức địa điểm
+            view.Geo.FlyDuration = TimeSpan.Zero;
+            view.Geo.FlyTo(16.0544, 108.2022);
+            var (flyLat, flyLon) = WebMercator.ToLatLon(view.Geo.Viewport.Center);
+            Assert.Equal(16.0544, flyLat, 3);
+            Assert.Equal(108.2022, flyLon, 3);
+            Assert.True(view.Geo.Viewport.Zoom >= Maps.GeoMapView.PlaceZoom);
             view.Geo.SetTileSource(null, Maps.GeoTileStyle.Dark, null);
         });
     }
@@ -241,33 +254,32 @@ public class OperatorMapViewTests
     }
 
     [Fact]
-    public void Settings_map_tab_harness()
+    public void Offline_map_dialog_harness()
     {
         AppThread.Run(() =>
         {
             var preferences = new MemoryPreferences();
             preferences.Update(p => p with { MapBrightTiles = true });
-            using var settings = new Presentation.Settings.SettingsViewModel(AppThread.Localizer, new StillTheme(), preferences, new CountingCache());
-            var window = new Views.SettingsWindow(settings);
+            using var offline = new Presentation.Operator.Maps.OfflineMapViewModel(AppThread.Localizer, preferences, new CountingCache());
+            var window = new Views.OfflineMapWindow(offline);
             var content = (FrameworkElement)window.Content;
             window.Content = null;
-            content.DataContext = settings;   // tách khỏi cửa sổ (không hiện cửa sổ) ⇒ đặt lại DataContext
-            var tabs = FindChild<System.Windows.Controls.TabControl>(content)!;
+            content.DataContext = offline;   // tách khỏi cửa sổ (không hiện cửa sổ) ⇒ đặt lại DataContext
             Layout(content);
-            tabs.SelectedIndex = 1;
-            settings.MapServerText = "192.168.1.10:15020";
-            settings.ClearTileCacheCommand.Execute(null);
+            offline.MapServerText = "192.168.1.10:15020";
+            offline.ClearTileCacheCommand.Execute(null);
             Layout(content);
 
-            Assert.True(settings.HasMapServerError);
-            Assert.False(settings.SaveCommand.CanExecute(null));
+            Assert.True(offline.HasMapServerError);
+            Assert.False(offline.SaveCommand.CanExecute(null));
+            Assert.False(offline.TestCommand.CanExecute(null));   // không có bộ thử + địa chỉ sai
             var radios = FindAll<System.Windows.Controls.RadioButton>(content);
             Assert.Equal([false, true], radios.Select(r => r.IsChecked == true));
             radios[0].IsChecked = true;
-            Assert.False(settings.MapBrightTiles);
+            Assert.False(offline.MapBrightTiles);
             radios[1].IsChecked = true;
-            Assert.True(settings.MapBrightTiles);
-            Save(content, "gis05b-settings-map");
+            Assert.True(offline.MapBrightTiles);
+            Save(content, "vmc2-offline-map");
             window.Close();
         });
     }

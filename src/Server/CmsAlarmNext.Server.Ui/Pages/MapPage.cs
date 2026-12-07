@@ -656,6 +656,13 @@ internal sealed class MapPage : PageForm
 
     // ───────────────────────────── Vẽ
 
+    /// <summary>Nền dùng thật của bản đồ GIS (VMC-2): nền của bản đồ; Map Server chưa có địa chỉ ⇒ Google (như VMSPro — không để nền trắng).</summary>
+    private GeoBasemap EffectiveBasemap(MapRow? row) =>
+        row?.Settings.Basemap is { } basemap && (basemap != GeoBasemap.MapServer || _state.Geo.IsConfigured) ? basemap : GeoBasemap.GoogleMap;
+
+    /// <summary>Tên hiển thị của nền GIS (hộp sửa bản đồ, dòng báo).</summary>
+    internal static string BasemapName(GeoBasemap basemap) => UiText.Get("Map_Basemap_" + basemap);
+
     private void RefreshMap()
     {
         // Đang sửa: vẽ bản đang sửa (ảnh nền theo lúc bắt đầu sửa), không phải bản trong danh mục
@@ -677,7 +684,7 @@ internal sealed class MapPage : PageForm
         var scene = row is null || loading || _view is null
             ? MapScene.Empty
             : MapSceneBuilder.Build(row.Settings, geo ? GeoSceneSize : background?.Size ?? SizeF.Empty, _state, _view, _catalog.References);
-        _geoTiles.SetSource(_state.Geo.TileBaseUrl, _preferences.BrightTiles ? GeoTileStyle.Bright : GeoTileStyle.Dark);
+        _geoTiles.SetSource(EffectiveBasemap(row), _state.Geo.TileBaseUrl, _preferences.BrightTiles ? GeoTileStyle.Bright : GeoTileStyle.Dark);
         if (_geoTools != geo)
         {
             // Cờ riêng: Control.Visible đọc ra false khi trang chưa hiện
@@ -949,14 +956,16 @@ internal sealed class MapPage : PageForm
         }
         else if (row?.Settings.Kind == MapKind.Geo)
         {
-            // Lỗi nền không che điểm hay báo động — chỉ báo (kế hoạch GIS 4.3)
-            if (!_state.Geo.IsConfigured)
+            // Lỗi nền không che điểm hay báo động — chỉ báo (kế hoạch GIS 4.3). Map Server chưa có địa chỉ ⇒ đang dùng Google (VMC-2)
+            var basemap = EffectiveBasemap(row);
+            if (row.Settings.Basemap == GeoBasemap.MapServer && basemap != GeoBasemap.MapServer)
             {
                 notes.Add(UiText.Get("Map_GeoNoServer"));
             }
-            else if (_tileHealth.IsFailing)
+
+            if (_tileHealth.IsFailing)
             {
-                notes.Add(UiText.Format("Map_GeoTilesFailed", _state.Geo.TileBaseUrl));
+                notes.Add(UiText.Format("Map_GeoTilesFailed", basemap == GeoBasemap.MapServer ? _state.Geo.TileBaseUrl : BasemapName(basemap)));
             }
         }
         else if (row is not null && row.Settings.Image is null)

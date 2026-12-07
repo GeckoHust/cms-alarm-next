@@ -859,12 +859,14 @@ internal sealed class MapCanvas : Control
     private void PaintAttribution(Graphics graphics)
     {
         _attributionFont ??= new Font(Font.FontFamily, 7.5f, FontStyle.Regular, GraphicsUnit.Point);
-        var size = graphics.MeasureString(VmsTileProvider.Attribution, _attributionFont);
+        // Ghi công theo nguồn đang vẽ (VMC-2): Google / OpenStreetMap
+        var attribution = InternetTileProvider.AttributionOf(_tiles?.Basemap ?? CmsAlarmNext.Core.Maps.Model.GeoBasemap.MapServer);
+        var size = graphics.MeasureString(attribution, _attributionFont);
         var box = new RectangleF(ClientSize.Width - size.Width - 6, ClientSize.Height - size.Height - 2, size.Width + 6, size.Height + 2);
         using var back = new SolidBrush(Color.FromArgb(170, 20, 24, 28));
         using var text = new SolidBrush(Color.FromArgb(225, 230, 232));
         graphics.FillRectangle(back, box);
-        graphics.DrawString(VmsTileProvider.Attribution, _attributionFont, text, box.X + 3, box.Y + 1);
+        graphics.DrawString(attribution, _attributionFont, text, box.X + 3, box.Y + 1);
     }
 
     private void DropSettled()

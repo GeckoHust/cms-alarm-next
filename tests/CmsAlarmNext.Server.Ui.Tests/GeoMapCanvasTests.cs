@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using CmsAlarmNext.MapView;
 using CmsAlarmNext.Server.Ui.Maps;
+using GeoBasemap = CmsAlarmNext.Core.Maps.Model.GeoBasemap;
 using GeoView = CmsAlarmNext.Core.Maps.Model.GeoView;
 
 namespace CmsAlarmNext.Server.Ui.Tests;
@@ -91,6 +92,31 @@ public sealed class GeoMapCanvasTests
         AssertColor(FakeTileLoader.ColorOf(6), second.GetPixel(256, 256));
         AssertColor(FakeTileLoader.ColorOf(6), second.GetPixel(5, 5));
         Assert.Equal(arrived, loader.Requests.Count);   // đã giữ: không tải lại
+    }
+
+    [Fact]
+    public void Google_and_osm_need_no_address_and_switching_source_drops_old_tiles()
+    {
+        // VMC-2: Google / OSM tải không cần địa chỉ Map Server; đổi nguồn ⇒ bỏ ô cũ, đếm lỗi lại
+        var loader = new FakeTileLoader();
+        using var tiles = new GeoTiles(new TileHealth(), loader);
+        Assert.False(tiles.HasSource);
+        tiles.SetSource(GeoBasemap.GoogleMap, string.Empty, GeoTileStyle.Dark);
+        Assert.True(tiles.HasSource);
+        var viewport = Viewport.Geo(16, 106.5, 6, new SizeF(512, 512));
+        using (Paint(tiles, viewport))
+        {
+            Drain(tiles);
+        }
+
+        Assert.NotEmpty(loader.Requests);
+        Assert.True(tiles.DecodedCount > 0);
+        tiles.SetSource(GeoBasemap.OpenStreetMap, string.Empty, GeoTileStyle.Dark);
+        Assert.Equal((GeoBasemap.OpenStreetMap, 0), (tiles.Basemap, tiles.DecodedCount));
+        tiles.SetSource(GeoBasemap.MapServer, string.Empty, GeoTileStyle.Dark);
+        Assert.False(tiles.HasSource);
+        Assert.Equal("© Google", InternetTileProvider.AttributionOf(GeoBasemap.GoogleHybrid));
+        Assert.Equal(VmsTileProvider.Attribution, InternetTileProvider.AttributionOf(GeoBasemap.OpenStreetMap));
     }
 
     [Fact]

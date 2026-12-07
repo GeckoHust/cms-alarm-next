@@ -114,6 +114,18 @@ public sealed class GeoMapTests
         var before = Geo();
         Assert.Equal([MapField.View], MapRules.ChangedFields(before, before with { DefaultView = GeoView.Vietnam with { Zoom = 8 } }));
         Assert.Equal([MapField.Kind, MapField.View], MapRules.ChangedFields(Draft("Toàn quốc"), before));
+        Assert.Equal([MapField.View], MapRules.ChangedFields(before, before with { Basemap = GeoBasemap.OpenStreetMap }));
+    }
+
+    [Fact]
+    public void A_geo_map_defaults_to_google_and_a_floor_map_has_no_basemap()
+    {
+        // VMC-2: chủ dự án không ưu tiên Map Server — bản đồ GIS mới / thiếu nền dùng Google
+        Assert.Equal(GeoBasemap.GoogleMap, MapDraft.CreateGeo("GIS").Basemap);
+        Assert.Equal(GeoBasemap.GoogleMap, MapRules.Normalize(Geo() with { Basemap = null }).Basemap);
+        Assert.Equal(GeoBasemap.MapServer, MapRules.Normalize(Geo() with { Basemap = GeoBasemap.MapServer }).Basemap);
+        Assert.Null(MapRules.Normalize(Draft() with { Basemap = GeoBasemap.OpenStreetMap }).Basemap);
+        Assert.Equal(new MapProblem(MapIssue.GeoViewInvalid, MapField.View), Assert.Single(MapRules.Validate(Geo() with { Basemap = (GeoBasemap)99 })));
     }
 
     // ───────────── Danh mục

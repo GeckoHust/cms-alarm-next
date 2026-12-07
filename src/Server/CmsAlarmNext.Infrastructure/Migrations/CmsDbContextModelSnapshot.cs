@@ -700,6 +700,11 @@ namespace CmsAlarmNext.Infrastructure.Migrations
                         .HasColumnType("timestamptz")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("GeoBasemap")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("geo_basemap");
+
                     b.Property<double?>("GeoLat")
                         .HasColumnType("double precision")
                         .HasColumnName("geo_lat");
@@ -782,7 +787,7 @@ namespace CmsAlarmNext.Infrastructure.Migrations
 
                     b.ToTable("maps", null, t =>
                         {
-                            t.HasCheckConstraint("ck_maps_geo", "(kind = 'floor' AND geo_lat IS NULL AND geo_lon IS NULL AND geo_zoom IS NULL AND geo_max_zoom IS NULL) OR (kind = 'geo' AND image_id IS NULL AND geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND geo_zoom IS NOT NULL AND geo_max_zoom IS NOT NULL AND geo_lat BETWEEN -85.0511287798066 AND 85.0511287798066 AND geo_lon BETWEEN -180 AND 180 AND geo_max_zoom BETWEEN 2 AND 20 AND geo_zoom BETWEEN 2 AND geo_max_zoom)");
+                            t.HasCheckConstraint("ck_maps_geo", "(kind = 'floor' AND geo_lat IS NULL AND geo_lon IS NULL AND geo_zoom IS NULL AND geo_max_zoom IS NULL AND geo_basemap IS NULL) OR (kind = 'geo' AND image_id IS NULL AND geo_lat IS NOT NULL AND geo_lon IS NOT NULL AND geo_zoom IS NOT NULL AND geo_max_zoom IS NOT NULL AND geo_lat BETWEEN -85.0511287798066 AND 85.0511287798066 AND geo_lon BETWEEN -180 AND 180 AND geo_max_zoom BETWEEN 2 AND 20 AND geo_zoom BETWEEN 2 AND geo_max_zoom AND geo_basemap IN ('google_map', 'google_satellite', 'google_hybrid', 'google_terrain', 'osm', 'map_server'))");
 
                             t.HasCheckConstraint("ck_maps_kind", "kind IN ('floor', 'geo')");
 

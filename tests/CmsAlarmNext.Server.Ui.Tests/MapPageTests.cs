@@ -303,12 +303,24 @@ public sealed class MapPageTests : IDisposable
     [Fact]
     public void Geo_map_notes_a_missing_address_and_a_failing_background() => Sta.Run(() =>
     {
+        // VMC-2: nền Google (mặc định) không cần Map Server; bản đồ chọn Map Server mà chưa có địa chỉ ⇒ báo, vẽ Google
+        var google = new FakeMaps(Maps) { StateOverride = Maps.State with { Geo = MapGeoSettings.Default } };
+        using (var page = new MapPage(Context(google)))
+        {
+            page.Localize();
+            page.OpenMap(Id("Toàn quốc"));
+            Assert.DoesNotContain(UiText.Get("Map_GeoNoServer"), page.NoticeText);
+        }
+
+        var row = Maps.State.Maps[Id("Toàn quốc")];
+        Assert.True(Wait(Maps.SaveAsync(row.Id, row.Revision, row.Settings with { Basemap = GeoBasemap.MapServer }, MapImageChange.Keep, Editor, default)).Succeeded);
         var unset = new FakeMaps(Maps) { StateOverride = Maps.State with { Geo = MapGeoSettings.Default } };
         using (var page = new MapPage(Context(unset)))
         {
             page.Localize();
             page.OpenMap(Id("Toàn quốc"));
             Assert.Contains(UiText.Get("Map_GeoNoServer"), page.NoticeText);
+            Assert.Equal(GeoBasemap.GoogleMap, page.Canvas.Tiles?.Basemap);
         }
 
         using var failing = new MapPage(Context(), tileLoader: new FakeTileLoader { Fail = true }) { Size = new Size(1200, 800) };
@@ -534,6 +546,12 @@ public sealed class MapPageTests : IDisposable
         }
 
         task.GetAwaiter().GetResult();
+    }
+
+    private static T Wait<T>(Task<T> task)
+    {
+        Wait((Task)task);
+        return task.Result;
     }
 
     private static T Run<T>(Task<T> task) => task.GetAwaiter().GetResult();

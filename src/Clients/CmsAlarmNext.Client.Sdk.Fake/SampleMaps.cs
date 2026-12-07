@@ -108,7 +108,7 @@ public static class SampleMaps
             Geo(TellerPanic, "Nút khẩn quầy giao dịch (DI2)", 20.9949, 105.8097),
             Geo(MapObjectRef.Camera(Id(0xca3e, 5)), "Camera ngã tư Mỹ Đình", 21.0300, 105.7760) with { CameraView = new(200, 80) },
         ],
-        new MapGeoViewDto(18.5, 106.5, 6, 18)),
+        new MapGeoViewDto(18.5, 106.5, 6, 18, MapBasemaps.GoogleMap)),
     ], tileBaseUrl is null ? null : new MapGeoSettingsDto(tileBaseUrl, Attribution));
     }
 

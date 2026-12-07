@@ -30,6 +30,7 @@ public partial class OperatorMapView : UserControl
     private BitmapSource? _background;
     private byte[]? _decoding;
     private SceneKey? _pendingCenter;
+    private CancellationTokenSource? _prefetch;
 
     /// <summary>Gợi ý thao tác hiện chừng này rồi mờ dần (mỗi lần mở bản đồ GIS).</summary>
     internal static readonly TimeSpan NavHintDuration = TimeSpan.FromSeconds(5);
@@ -92,7 +93,12 @@ public partial class OperatorMapView : UserControl
         {
             _viewModel.PropertyChanged -= OnViewModelChanged;
             _viewModel.CenterRequested -= OnCenterRequested;
+            _viewModel.PlaceRequested -= OnPlaceRequested;
         }
+
+        // Rời view (đổi tab, đóng cửa sổ): dừng tải trước đang chạy
+        _prefetch?.Cancel();
+        _prefetch = null;
 
         _viewModel = viewModel;
         _openedMap = null;
@@ -103,6 +109,7 @@ public partial class OperatorMapView : UserControl
         {
             _viewModel.PropertyChanged += OnViewModelChanged;
             _viewModel.CenterRequested += OnCenterRequested;
+            _viewModel.PlaceRequested += OnPlaceRequested;
             _map.ShowLabels = _viewModel.ShowLabels;
             _geo.ShowLabels = _viewModel.ShowLabels;
             _map.Stretch = _viewModel.FloorStretch;
@@ -136,7 +143,11 @@ public partial class OperatorMapView : UserControl
             case nameof(OperatorMapViewModel.GeoSettings):
             case nameof(OperatorMapViewModel.TileBaseUrl):
             case nameof(OperatorMapViewModel.BrightTiles):
+            case nameof(OperatorMapViewModel.Basemap):
                 ApplyGeoSettings();
+                break;
+            case nameof(OperatorMapViewModel.IsOffline):
+                _geo.SetOffline(_viewModel?.IsOffline == true);
                 break;
         }
     }
@@ -250,7 +261,9 @@ public partial class OperatorMapView : UserControl
     private void ApplyGeoSettings()
     {
         var vm = _viewModel;
-        _geo.SetTileSource(vm?.TileBaseUrl, vm?.BrightTiles == true ? GeoTileStyle.Bright : GeoTileStyle.Dark, vm?.GeoSettings?.Attribution);
+        _geo.SetTileSource(vm?.Basemap ?? MapBasemaps.MapServer, vm?.TileBaseUrl, vm?.BrightTiles == true ? GeoTileStyle.Bright : GeoTileStyle.Dark,
+            vm?.GeoSettings?.Attribution);
+        _geo.SetOffline(vm?.IsOffline == true);
         UpdateTileBanner();
     }
 
@@ -365,9 +378,77 @@ public partial class OperatorMapView : UserControl
         var failing = IsGeoOpen && _geo.IsTileFailing;
         TileBanner.Visibility = failing ? Visibility.Visible : Visibility.Collapsed;
         TileBannerText.Text = failing && Localizer is { } localizer
-            ? DisplayFormat.Format(localizer, "Map_GeoTilesFailed", _geo.TileBaseUrl)
+            ? DisplayFormat.Format(localizer, "Map_GeoTilesFailed",
+                _geo.Basemap == MapBasemaps.MapServer ? _geo.TileBaseUrl : _viewModel?.BasemapName ?? _geo.Basemap)
             : string.Empty;
     }
+
+    /// <summary>Tìm được địa điểm (Nominatim): bay tới trên bản đồ GIS đang mở.</summary>
+    private void OnPlaceRequested(object? sender, GeoPlace place)
+    {
+        if (IsGeoOpen)
+        {
+            _geo.FlyTo(place.Latitude, place.Longitude);
+        }
+    }
+
+    /// <summary>
+    /// Tải trước nền Google của vùng đang xem và 3 mức phóng sâu hơn vào bộ đệm (VMC-2, như VMSPro). Quá
+    /// <see cref="MapPrefetchResult.MaxTiles"/> ô ⇒ báo thu hẹp vùng, không tải.
+    /// </summary>
+    private async void OnPrefetch(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not { CanPrefetch: true } vm || !IsGeoOpen)
+        {
+            return;
+        }
+
+        IReadOnlyList<(GMap.NET.GPoint Tile, int Zoom)> tiles;
+        try
+        {
+            tiles = _geo.PrefetchTiles(PrefetchLevels);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            vm.ReportPrefetch(new MapPrefetchResult(0, Error: ex.Message));
+            return;
+        }
+
+        if (tiles.Count > MapPrefetchResult.MaxTiles)
+        {
+            vm.ReportPrefetch(new MapPrefetchResult(tiles.Count, TooMany: true));
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _prefetch = cts;
+        vm.BeginPrefetch(tiles.Count);
+        try
+        {
+            var failed = await _geo.PrefetchAsync(tiles, cts.Token);
+            vm.ReportPrefetch(new MapPrefetchResult(tiles.Count, failed));
+        }
+        catch (OperationCanceledException)
+        {
+            vm.ReportPrefetch(new MapPrefetchResult(tiles.Count, Error: Localizer?["Map_PrefetchCancelled"] ?? "cancelled"));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            vm.ReportPrefetch(new MapPrefetchResult(tiles.Count, Error: ex.Message));
+        }
+        finally
+        {
+            if (ReferenceEquals(_prefetch, cts))
+            {
+                _prefetch = null;
+            }
+
+            cts.Dispose();
+        }
+    }
+
+    /// <summary>Số mức phóng sâu hơn mức đang xem được tải trước (cộng thêm chính mức đang xem).</summary>
+    internal const int PrefetchLevels = 3;
 
     private void OnCenterRequested(object? sender, SceneKey key)
     {

@@ -69,13 +69,16 @@ public sealed record MapDraft(string Name, Guid? SiteId, Guid? ParentId, int Sor
 
     /// <summary>Bản đồ GIS mới, khung mặc định Việt Nam.</summary>
     public static MapDraft CreateGeo(string name, Guid? siteId = null, Guid? parentId = null) =>
-        Create(name, siteId, parentId) with { Kind = MapKind.Geo, DefaultView = GeoView.Vietnam };
+        Create(name, siteId, parentId) with { Kind = MapKind.Geo, DefaultView = GeoView.Vietnam, Basemap = GeoBasemap.GoogleMap };
 
     /// <summary>Loại bản đồ; không đổi được sau khi tạo (GIS-01).</summary>
     public MapKind Kind { get; init; } = MapKind.Floor;
 
     /// <summary>Khung mặc định — chỉ bản đồ GIS, bắt buộc với bản đồ GIS.</summary>
     public GeoView? DefaultView { get; init; }
+
+    /// <summary>Nền của bản đồ GIS (VMC-2); mặt bằng null. GIS gửi null ⇒ <see cref="MapRules.Normalize"/> đặt Google.</summary>
+    public GeoBasemap? Basemap { get; init; }
 }
 
 /// <summary>Bản đồ trong danh mục và nơi lưu. Xoá bản đồ là xoá hẳn (như CMS cũ).</summary>

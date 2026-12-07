@@ -122,69 +122,6 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-
-            <!-- Bản đồ (GIS-05b): kiểu nền GIS, địa chỉ Map Server của máy, xoá bộ đệm nền -->
-            <TabItem>
-                <TabItem.Header>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Globe24" FontSize="16" Margin="0,0,6,0" />
-                        <TextBlock VerticalAlignment="Center" Text="{Binding [Settings_Tab_Map], Source={StaticResource Loc}}" />
-                    </StackPanel>
-                </TabItem.Header>
-
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="4,12,4,8">
-                        <Border Style="{StaticResource PaneBorder}" Padding="16,14" Margin="0,0,0,12">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding [Settings_MapStyle], Source={StaticResource Loc}}" />
-                                <TextBlock Style="{StaticResource SectionHint}" Text="{Binding [Settings_MapStyle_Hint], Source={StaticResource Loc}}" />
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton GroupName="MapStyle" MinWidth="100" IsChecked="{Binding MapDarkTiles}"
-                                                 Content="{Binding [Settings_MapStyle_Dark], Source={StaticResource Loc}}" />
-                                    <RadioButton GroupName="MapStyle" MinWidth="100" IsChecked="{Binding MapBrightTiles}"
-                                                 Content="{Binding [Settings_MapStyle_Bright], Source={StaticResource Loc}}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource PaneBorder}" Padding="16,14" Margin="0,0,0,12">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding [Settings_MapServer], Source={StaticResource Loc}}" />
-                                <TextBlock Style="{StaticResource SectionHint}" Text="{Binding [Settings_MapServer_Hint], Source={StaticResource Loc}}" />
-                                <ui:TextBox Width="380" HorizontalAlignment="Left" MaxLength="512" PlaceholderText="http://…:15020"
-                                            AutomationProperties.Name="{Binding [Settings_MapServer], Source={StaticResource Loc}}"
-                                            Text="{Binding MapServerText, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource StatusFaultBrush}"
-                                           Text="{Binding MapServerError}" Visibility="{Binding HasMapServerError, Converter={StaticResource VisibleWhen}}" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource PaneBorder}" Padding="16,14">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding [Settings_MapCache], Source={StaticResource Loc}}" />
-                                <TextBlock Style="{StaticResource SectionHint}" Text="{Binding [Settings_MapCache_Hint], Source={StaticResource Loc}}" />
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:Button Appearance="Secondary" Icon="{ui:SymbolIcon Delete24}" Command="{Binding ClearTileCacheCommand}"
-                                               Content="{Binding [Settings_MapCache_Clear], Source={StaticResource Loc}}" />
-                                    <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" MaxWidth="320"
-                                               Text="{Binding CacheResult}">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding CacheFailed}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource StatusFaultBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
         </TabControl>
 
         <!-- Chân: Hủy (Esc) · Lưu -->

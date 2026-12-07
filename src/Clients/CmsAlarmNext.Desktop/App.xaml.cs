@@ -11,6 +11,7 @@ using CmsAlarmNext.Desktop.Presentation.Operator;
 using CmsAlarmNext.Desktop.Presentation.Operator.Maps;
 using CmsAlarmNext.Desktop.Presentation.Settings;
 using CmsAlarmNext.Desktop.Services;
+using CmsAlarmNext.Desktop.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -166,6 +167,12 @@ public partial class App : Application
                 services.AddSingleton<IThemeService, ThemeService>();
                 services.AddSingleton<ISettingsDialog, SettingsDialog>();
                 services.AddSingleton<IMapTileCache, GeoTileCache>();
+                // Bản đồ GIS (VMC-2): tìm địa điểm Nominatim, thử Map Server — HttpClient riêng (client chung chỉ chờ 3 s cho kiểm Server)
+                services.AddSingleton<IPlaceSearch>(sp => new NominatimPlaceSearch(
+                    new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, sp.GetRequiredService<TimeProvider>(),
+                    typeof(App).Assembly.GetName().Version?.ToString(3) ?? "1.0"));
+                services.AddSingleton<IMapServerProbe>(_ => new MapServerProbe(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }));
+                services.AddSingleton<IOfflineMapDialog, OfflineMapDialog>();
                 services.AddSingleton<IDashboardWindowService, DashboardWindowService>();
                 services.AddSingleton<ServerStatusViewModel>();
                 services.AddSingleton<Func<UserSession, ObservableObject>>(sp => session => new OperatorViewModel(
@@ -177,7 +184,11 @@ public partial class App : Application
                         sp.GetRequiredService<IPreferences>(),
                         sp.GetRequiredService<ILocalizer>(),
                         sp.GetRequiredService<TimeProvider>(),
-                        sp.GetRequiredService<ILogger<OperatorMapViewModel>>()),
+                        sp.GetRequiredService<ILogger<OperatorMapViewModel>>(),
+                        sp.GetRequiredService<IPlaceSearch>(),
+                        sp.GetRequiredService<IOfflineMapDialog>(),
+                        sp.GetRequiredService<IMapTileCache>(),
+                        sp.GetRequiredService<IMapServerProbe>()),
                     sp.GetRequiredService<ILogger<OperatorViewModel>>(),
                     sp.GetRequiredService<IDashboardWindowService>(),
                     sp.GetRequiredService<TimeProvider>()));

@@ -36,6 +36,7 @@ internal sealed class MapEditDialog : DeviceDialogBase
     private readonly IntBox _zoomBox = UiGrid.Number(GeoView.MinZoom, GeoView.MaxZoomLimit, 80);
     private readonly IntBox _maxZoomBox = UiGrid.Number(GeoView.MinZoom, GeoView.MaxZoomLimit, 80);
     private readonly Button _useViewButton = UiGrid.Button();
+    private readonly ComboBox _basemapBox = UiGrid.Combo(300);
     private MapImageChange _image = MapImageChange.Keep;
     private (int Width, int Height, MapImageFormat Format, long Bytes)? _newImage;
 
@@ -92,7 +93,7 @@ internal sealed class MapEditDialog : DeviceDialogBase
         }
         if (_geo)
         {
-            AddGeoView(settings.DefaultView ?? GeoView.Vietnam);
+            AddGeoView(settings.DefaultView ?? GeoView.Vietnam, settings.Basemap ?? GeoBasemap.GoogleMap);
         }
         else
         {
@@ -252,12 +253,29 @@ internal sealed class MapEditDialog : DeviceDialogBase
         // Sửa: giữ mọi thứ hộp không hiện (loại, mục, ảnh, thứ tự); thêm: bản nháp mới đúng loại
         var current = _map?.Settings ?? (_geo ? MapDraft.CreateGeo(string.Empty) : MapDraft.Create(string.Empty));
         var draft = current with { Name = _nameBox.Text, SiteId = SitePicker.Selected(_siteBox), ParentId = parent, Note = _noteBox.Text };
-        return view is null ? draft : draft with { DefaultView = view };
+        return view is null ? draft : draft with { DefaultView = view, Basemap = SelectedBasemap };
     }
 
-    private void AddGeoView(GeoView view)
+    /// <summary>Nền đang chọn trong hộp (VMC-2; test đặt / đọc).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal GeoBasemap SelectedBasemap
+    {
+        get => _basemapBox.SelectedItem is BasemapItem item ? item.Value : GeoBasemap.GoogleMap;
+        set => _basemapBox.SelectedItem = _basemapBox.Items.OfType<BasemapItem>().FirstOrDefault(i => i.Value == value);
+    }
+
+    private void AddGeoView(GeoView view, GeoBasemap basemap)
     {
         _form.Section("Map_SecGeoView");
+        _form.Row();
+        // Nền theo bản đồ (VMC-2, như VMSPro): Google mặc định; Map Server chưa có địa chỉ thì trang vẽ Google
+        foreach (var value in Enum.GetValues<GeoBasemap>())
+        {
+            _basemapBox.Items.Add(new BasemapItem(value, MapPage.BasemapName(value)));
+        }
+
+        SelectedBasemap = basemap;
+        _form.Field("Map_GeoBasemap", _basemapBox, span: 3);
         _form.Row();
         _form.Field("Map_GeoCenter", _centerBox, span: 3, required: true);
         _form.Row();
@@ -287,6 +305,11 @@ internal sealed class MapEditDialog : DeviceDialogBase
         // Zoom mặc định > zoom tối đa: để lõi báo (GeoViewInvalid), không tự sửa số người dùng gõ
         view = new GeoView(latitude, longitude, (double)_zoomBox.Value, (int)_maxZoomBox.Value);
         return true;
+    }
+
+    private sealed record BasemapItem(GeoBasemap Value, string Text)
+    {
+        public override string ToString() => Text;
     }
 
     // Bản đồ cha: mọi bản đồ trừ chính nó và con cháu của nó (thành vòng — lõi cũng chặn)
