@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-07** · bởi: Claude (TQ-01 cửa sổ Tổng quan client đã commit, chờ F5 + Codex review; tiếp theo TQ-02; VMC-1 bố cục / thao tác bản đồ client theo VMSPro.Client đã commit, chủ dự án đã xem F5, chờ Codex review; tiếp theo VMC-2; GIS-05b đã commit, chờ Codex review; GIS-05a chờ Codex review; TB-10 `b7992ff` chờ F5 + Codex review; TB-09 `8c41c2f` chờ Codex review; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-07** · bởi: Claude (VMC-2 nguồn nền GIS cả 2a + 2b đã commit, chờ F5 + test PG + Codex review; TQ-01b tab Tổng quan trong cửa sổ chính đã commit, chờ F5 + Codex review; TQ-01 cửa sổ Tổng quan client đã commit, chờ F5 + Codex review; tiếp theo TQ-02; VMC-1 bố cục / thao tác bản đồ client theo VMSPro.Client đã commit, chủ dự án đã xem F5, chờ Codex review; tiếp theo VMC-2; GIS-05b đã commit, chờ Codex review; GIS-05a chờ Codex review; TB-10 `b7992ff` chờ F5 + Codex review; TB-09 `8c41c2f` chờ Codex review; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -31,7 +31,19 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 
 ## 3. Đang làm dở
 
-(Không có việc đang dở.)
+### TQ-01b — Tab Tổng quan trong cửa sổ chính
+- Tài khoản / nhánh / bắt đầu: Claude (tài khoản chính) · `main` · 2026-12-07
+- Phiếu: `docs/tasks/TQ-01-tong-quan-hien-tai.md` (mục TQ-01b) — chủ dự án chọn cách A (tab thứ 4 vùng giữa), giữ cửa sổ riêng
+- Đã xong mã: `DashboardView` dùng chung (bố cục gọn < 1000 px), tab thứ 4, test; build 0 cảnh báo, test liên quan đạt
+- Đã commit (commit "TQ-01b: …", sau commit "VMC-2: …")
+- Chờ chủ dự án: xem F5 (tab Tổng quan, kéo splitter qua ngưỡng, cửa sổ riêng + tab cùng lúc)
+
+### VMC-2 — Nguồn nền GIS theo VMSPro (Google mặc định, OSM, Map Server; tải trước, offline, Nominatim)
+- Tài khoản / nhánh / bắt đầu: Claude (tài khoản chính) · `main` · 2026-12-07
+- Phiếu: `docs/tasks/VMC-2-nguon-nen.md` — xong mã cả 2a (client) + 2b (Core, migration `GeoBasemaps`, Server UI, hợp đồng); build 0 cảnh báo, test solution đạt
+- Đã commit (commit "VMC-2: …"; tách riêng khỏi TQ-01b)
+- Chờ chủ dự án: xem F5 (client: bánh răng / cờ lê / hộp Bản đồ Offline / tải trước / offline / tìm địa điểm; Server UI: ô "Nền bản đồ"),
+  chạy test PG migration `GeoBasemaps` trên `cmsnext_test_a`; sau đó Codex review
 
 Mẫu khối:
 
@@ -50,7 +62,7 @@ Mẫu khối:
 
 | Việc | Phiếu |
 |---|---|
-| Xem trên cửa sổ thật (F5) | **TQ-01** (nút Tổng quan, kéo sang màn thứ hai, đóng / mở lại đúng chỗ, đăng xuất đóng cửa sổ); **GIS-04** ("Toàn quốc": site có huy hiệu ARM, nhấp đúp mở mặt bằng); **MAP-07** (nón góc nhìn camera, tay cầm xoay khi sửa); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15, TB-10** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
+| Xem trên cửa sổ thật (F5) | **VMC-2** (client: bánh răng chọn nền, cờ lê → hộp Bản đồ Offline, tải trước, offline, tìm địa điểm; Server UI: ô "Nền bản đồ"); **TQ-01b** (tab Tổng quan vùng giữa, bố cục gọn khi hẹp); **TQ-01** (nút Tổng quan, kéo sang màn thứ hai, đóng / mở lại đúng chỗ, đăng xuất đóng cửa sổ); **GIS-04** ("Toàn quốc": site có huy hiệu ARM, nhấp đúp mở mặt bằng); **MAP-07** (nón góc nhìn camera, tay cầm xoay khi sửa); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15, TB-10** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
 | Nói rõ "nút vị trí ba trạng thái" (kế hoạch GIS 4.5 — máy Server không có GPS) | GIS-03 |
 | Duyệt phương án Q1–Q4 chế độ toàn màn hình (chưa sửa code) | TB-16 |
 | Quyết phiếu TB-17 (làm lại màn Đăng nhập — phiếu chưa commit; LOGIN-MODAL đã làm phần chính): giữ tham chiếu cho Q1 / Q2 (màu nhấn, banner DEMO toàn app) hay bỏ | TB-17 |
@@ -58,7 +70,7 @@ Mẫu khối:
 | Giao Codex "Làm theo docs/tasks/HT-03-csdl-sao-luu.md" (Claude chạy `codex exec` được nếu chủ dự án bảo) | HT-03 |
 | Duyệt cách xử lý K1–K10 (thiết kế giao diện Luật của Codex) | LCB-05a |
 | Quyết M2 (bố cục cửa sổ chính) | `2026-11-25-mainform-layout.md` |
-| Chạy test tích hợp PostgreSQL (`cmsnext_test_a`, test xoá schema `public`) | DN-02, HT-01, CAM-02, DB-02, **GIS-02** (migration `GeoMaps`, cả Down), **MAP-07** (migration `CameraViews`, CHECK, Down; `DatabaseTests` đã thêm `_GeoMaps`), **GIS-04** (migration `SiteItems`, CHECK, RESTRICT, Down) |
+| Chạy test tích hợp PostgreSQL (`cmsnext_test_a`, test xoá schema `public`) | DN-02, HT-01, CAM-02, DB-02, **GIS-02** (migration `GeoMaps`, cả Down), **MAP-07** (migration `CameraViews`, CHECK, Down; `DatabaseTests` đã thêm `_GeoMaps`), **GIS-04** (migration `SiteItems`, CHECK, RESTRICT, Down), **VMC-2** (migration `GeoBasemaps`, CHECK, Down; bản đồ GIS cũ ⇒ `google_map`) |
 | Xác nhận các mục [Cần hỏi] kịch bản bản cũ | G1-D |
 | Quyết định còn mở (cổng / HTTPS, bàn thử ADAM, SiteProcessor…) | `docs/Lo-trinh-trien-khai.md` mục 9 |
 | Push `main` | — |

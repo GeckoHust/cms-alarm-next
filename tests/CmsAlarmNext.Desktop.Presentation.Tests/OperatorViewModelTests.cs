@@ -183,6 +183,29 @@ public class OperatorViewModelTests
     }
 
     [Fact]
+    public async Task Dashboard_is_fourth_center_tab_and_stays_selected_on_reload()
+    {
+        using var vm = await LoadedAsync();
+
+        vm.CenterTabIndex = 3;
+
+        Assert.Equal(CenterTab.Dashboard, vm.CenterTab);
+        Assert.Equal(12, vm.Dashboard.AllSites.Count);
+
+        // Nạp lại ảnh chụp: đang xem Tổng quan thì ở lại; đang xem chi tiết vụ (đã bị xoá) thì về Bản đồ.
+        await vm.LoadAsync(CancellationToken.None);
+        Assert.Equal(CenterTab.Dashboard, vm.CenterTab);
+
+        vm.Queue.Select(vm.Queue.All.First().Id);
+        Assert.Equal(CenterTab.Incident, vm.CenterTab);
+        await vm.LoadAsync(CancellationToken.None);
+        Assert.Equal(CenterTab.Map, vm.CenterTab);
+
+        vm.CenterTabIndex = 4;   // chỉ số lạ ⇒ Bản đồ
+        Assert.Equal(CenterTab.Map, vm.CenterTab);
+    }
+
+    [Fact]
     public async Task Acknowledged_incident_shows_owner()
     {
         using var vm = await LoadedAsync();

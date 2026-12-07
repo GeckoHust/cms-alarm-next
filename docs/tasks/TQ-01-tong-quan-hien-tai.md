@@ -63,3 +63,28 @@ mà màn trực ban đang dùng (không gọi Server lần hai). Thống kê the
 ## Kiểm tra — người kiểm tra ghi
 - Đúng phạm vi và tiêu chí:
 - Kết luận / phần cần sửa:
+
+## TQ-01b — Tab Tổng quan trong cửa sổ chính (2026-12-07)
+Chủ dự án chọn cách A của kế hoạch mục 3 (tab thứ 4 vùng giữa màn trực ban), **giữ** cửa sổ Tổng quan riêng (nút trên thanh công cụ) để đặt màn thứ hai.
+
+Yêu cầu:
+1. Vùng giữa có tab thứ 4 "Tổng quan" sau Bản đồ / Vụ / Site; cùng `DashboardViewModel` (cùng ảnh chụp) với cửa sổ riêng.
+2. Nội dung dùng chung một `DashboardView` (tab + cửa sổ) — không chép XAML hai nơi.
+3. Hẹp (< 1000 px, vd vùng giữa khi mở cả Site và Hàng đợi): ô số 3 × 2, thống kê thành dải dưới lưới site; thấp hơn chiều cao tối thiểu thì cả trang cuộn.
+4. Đồng hồ chờ chỉ chạy khi nội dung đang hiện (tab được chọn / cửa sổ mở).
+5. Nạp lại ảnh chụp khi đang xem tab Tổng quan ⇒ ở lại tab (các tab Vụ / Site vẫn về Bản đồ như cũ).
+
+Được sửa thêm: `Views/Dashboard/DashboardView.xaml(.cs)` (mới), `Views/Operator/OperatorView.xaml`; tệp TQ-01 đã có
+(`DashboardWindow.xaml(.cs)`, `OperatorViewModel.cs`, `DashboardWindowTests.cs`, `OperatorViewModelTests.cs`). Không thêm khoá resx (tên tab dùng `Dashboard_Title`).
+
+Kết quả — người triển khai ghi:
+- `DashboardView` (UserControl): toàn bộ nội dung cũ của cửa sổ; `IsCompact` theo `SizeChanged` (ngưỡng `CompactWidth` = 1000), các Style đổi bố cục
+  bằng `DataTrigger`; `DispatcherTimer` 1 s chạy theo `IsVisibleChanged`, dừng khi `Unloaded`. Cửa sổ chỉ còn thanh tiêu đề + `DashboardView`
+  (`MinWidth` 960 → 640, `MinHeight` 600 → 480 vì đã có bố cục gọn và cuộn).
+- `CenterTab.Dashboard = 3`; `Apply` không đưa về Bản đồ khi đang ở tab Tổng quan.
+- Cùng lúc mở tab và cửa sổ: hai đồng hồ cùng gọi `RefreshClock` (vô hại); ô "Chỉ site có vấn đề" dùng chung giữa hai nơi (cùng VM).
+- Đã kiểm (2026-12-07, `--artifacts-path` tạm): build solution 0 lỗi 0 cảnh báo; test solution đạt hết — Desktop.Presentation 222, Desktop 50,
+  MapView 121, Core 649, Infrastructure 318, DeviceGateway 63, Server.Ui 799; `DashboardWindowTests` 4 đạt
+  (thêm: bố cục gọn khi hẹp, tab trong `OperatorView` thật 1400 × 800 ⇒ gọn, cùng VM). Ảnh harness đã xem: cửa sổ VI / EN, bố cục gọn 700 px, tab trong màn trực ban.
+- Chưa kiểm: F5 (đổi tab, kéo splitter qua ngưỡng 1000 px, cửa sổ riêng + tab cùng lúc), DPI 150 %.
+- Commit: chưa (chờ chủ dự án yêu cầu).

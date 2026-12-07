@@ -14,10 +14,13 @@ public enum CenterTab
     Map = 0,
     Incident = 1,
     Site = 2,
+
+    /// <summary>Tổng quan trong cửa sổ chính (TQ-01b) — cùng <see cref="OperatorViewModel.Dashboard"/> với cửa sổ riêng.</summary>
+    Dashboard = 3,
 }
 
 /// <summary>
-/// Màn hình trực ban cố định: site (trái), bản đồ / chi tiết vụ / chi tiết site (giữa), hàng đợi (phải), nhật ký (dưới).
+/// Màn hình trực ban cố định: site (trái), bản đồ / chi tiết vụ / chi tiết site / tổng quan (giữa), hàng đợi (phải), nhật ký (dưới).
 /// TB-02: nạp một ảnh chụp, chỉ xem; TB-10: tab Bản đồ (<see cref="OperatorMapViewModel"/>). Luồng realtime + store ở TB-05, thao tác ở TB-06…TB-08.
 /// </summary>
 public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDisposable
@@ -74,7 +77,7 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
 
     public OperatorMapViewModel Map { get; }
 
-    /// <summary>Số liệu cửa sổ Tổng quan — cùng ảnh chụp với hàng đợi (TQ-01).</summary>
+    /// <summary>Số liệu Tổng quan (tab giữa và cửa sổ riêng) — cùng ảnh chụp với hàng đợi (TQ-01).</summary>
     public DashboardViewModel Dashboard { get; }
 
     public bool CanOpenDashboard => _dashboardWindow is not null;
@@ -192,7 +195,12 @@ public sealed partial class OperatorViewModel : ObservableObject, IPageLoad, IDi
         Dashboard.Update(snapshot);
         Incident = null;
         SiteDetail = null;
-        CenterTab = CenterTab.Map;
+
+        // Chi tiết vụ / site vừa bị xoá ⇒ về Bản đồ; đang xem Tổng quan thì ở lại (số liệu đã cập nhật theo ảnh chụp mới).
+        if (CenterTab != CenterTab.Dashboard)
+        {
+            CenterTab = CenterTab.Map;
+        }
         OnPropertyChanged(nameof(NewAlarmCount));
         OnPropertyChanged(nameof(NewAlarmText));
         OnPropertyChanged(nameof(ActiveIncidentCount));

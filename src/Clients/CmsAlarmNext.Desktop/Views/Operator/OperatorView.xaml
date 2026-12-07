@@ -6,6 +6,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:op="clr-namespace:CmsAlarmNext.Desktop.Presentation.Operator;assembly=CmsAlarmNext.Desktop.Presentation"
              xmlns:local="clr-namespace:CmsAlarmNext.Desktop.Views.Operator"
+             xmlns:dashview="clr-namespace:CmsAlarmNext.Desktop.Views.Dashboard"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=op:OperatorViewModel}"
              d:DesignWidth="1400" d:DesignHeight="800">
@@ -199,7 +200,7 @@
 
             <GridSplitter x:Name="SitesSplitter" Grid.Column="1" Width="8" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" Background="Transparent" />
 
-            <!-- ===== GIỮA: Bản đồ | Vụ | Site ===== -->
+            <!-- ===== GIỮA: Bản đồ | Vụ | Site | Tổng quan ===== -->
             <Border Grid.Column="2" Style="{StaticResource PaneBorder}">
                 <TabControl Margin="4" SelectedIndex="{Binding CenterTabIndex}">
                     <TabItem>
@@ -404,6 +405,17 @@
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
+                    </TabItem>
+
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="DataBarVertical24" FontSize="16" Margin="0,0,6,0" />
+                                <TextBlock Text="{Binding [Dashboard_Title], Source={StaticResource Loc}}" />
+                            </StackPanel>
+                        </TabItem.Header>
+                        <!-- Tổng quan (TQ-01b): cùng ViewModel với cửa sổ Tổng quan riêng; vùng giữa hẹp ⇒ bố cục gọn -->
+                        <dashview:DashboardView DataContext="{Binding Dashboard}" />
                     </TabItem>
                 </TabControl>
             </Border>

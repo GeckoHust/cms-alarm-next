@@ -1,6 +1,6 @@
 # Kế hoạch — Dashboard (Tổng quan) trên client WPF
 
-> Ngày: 2026-12-06 · Trạng thái: **đã duyệt 2026-12-06** (Q1–Q8 theo đề xuất) · TQ-01 xong mã, chưa commit · Người lập: Claude (tài khoản chính)
+> Ngày: 2026-12-06 · Trạng thái: **đã duyệt 2026-12-06** (Q1–Q8 theo đề xuất) · TQ-01 đã commit; TQ-01b (thêm tab Tổng quan ở vùng giữa — cách A, giữ cửa sổ riêng) xong mã, chưa commit · Người lập: Claude (tài khoản chính)
 > Phiếu dự kiến: TQ-01…TQ-05 (viết khi được duyệt). Căn cứ: `Ke-hoach-client-truc-ban.md` (C1, hợp đồng Sdk mục 2.3, store mục 2.4),
 > `Ke-hoach-quan-ly-site.md` mục 2.5 (Tổng quan hệ thống trên Server UI — để hai nơi dùng cùng chỉ số).
 
