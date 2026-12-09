@@ -173,6 +173,7 @@ public partial class App : Application
                     typeof(App).Assembly.GetName().Version?.ToString(3) ?? "1.0"));
                 services.AddSingleton<IMapServerProbe>(_ => new MapServerProbe(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }));
                 services.AddSingleton<IOfflineMapDialog, OfflineMapDialog>();
+                services.AddSingleton<IConfirmDialog, ConfirmDialog>();
                 services.AddSingleton<IDashboardWindowService, DashboardWindowService>();
                 services.AddSingleton<ServerStatusViewModel>();
                 services.AddSingleton<Func<UserSession, ObservableObject>>(sp => session => new OperatorViewModel(
@@ -188,7 +189,8 @@ public partial class App : Application
                         sp.GetRequiredService<IPlaceSearch>(),
                         sp.GetRequiredService<IOfflineMapDialog>(),
                         sp.GetRequiredService<IMapTileCache>(),
-                        sp.GetRequiredService<IMapServerProbe>()),
+                        sp.GetRequiredService<IMapServerProbe>(),
+                        sp.GetRequiredService<IConfirmDialog>()),
                     sp.GetRequiredService<ILogger<OperatorViewModel>>(),
                     sp.GetRequiredService<IDashboardWindowService>(),
                     sp.GetRequiredService<TimeProvider>()));

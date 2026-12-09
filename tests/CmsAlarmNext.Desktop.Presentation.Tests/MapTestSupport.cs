@@ -118,6 +118,36 @@ internal sealed class ScriptedMapApi : IMapApi
 
     public Task TestAlarmAsync(MapObjectRef input, CancellationToken cancellationToken) => Task.FromException(new ServerNotSupportedException());
 
+    /// <summary>Lưu khung (VMC-3): mặc định không cho (như nguồn thật chưa có API).</summary>
+    public bool CanSaveGeoView { get; set; }
+
+    /// <summary>Lỗi trả cho lần lưu kế tiếp; null = lưu được (cập nhật <see cref="Catalog"/>, revision + 1, phiên bản + 1).</summary>
+    public Exception? NextSaveError { get; set; }
+
+    public TaskCompletionSource? SaveGate { get; set; }
+
+    public List<(Guid MapId, long Revision, double Latitude, double Longitude, double Zoom)> Saves { get; } = [];
+
+    public async Task<MapDto> SaveGeoViewAsync(Guid mapId, long expectedRevision, double latitude, double longitude, double zoom, CancellationToken cancellationToken)
+    {
+        Saves.Add((mapId, expectedRevision, latitude, longitude, zoom));
+        if (SaveGate is { } gate)
+        {
+            await gate.Task.WaitAsync(cancellationToken);
+        }
+
+        if (NextSaveError is { } error)
+        {
+            NextSaveError = null;
+            throw error;
+        }
+
+        var map = Catalog.Maps.Single(m => m.Id == mapId);
+        var saved = map with { Geo = map.Geo! with { Latitude = latitude, Longitude = longitude, Zoom = zoom }, Revision = map.Revision + 1 };
+        Catalog = Catalog with { Version = Catalog.Version + 1, Maps = [.. Catalog.Maps.Select(m => m.Id == mapId ? saved : m)] };
+        return saved;
+    }
+
     /// <summary>Ảnh mặc định: id ảnh làm nội dung (phân biệt được).</summary>
     public static byte[] ImageBytes(Guid imageId) => imageId.ToByteArray();
 }

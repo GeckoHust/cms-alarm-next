@@ -45,6 +45,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     private readonly IOfflineMapDialog? _offlineDialog;
     private readonly IMapTileCache? _tileCache;
     private readonly IMapServerProbe? _probe;
+    private readonly IConfirmDialog? _confirm;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Dictionary<Guid, MapNodeViewModel> _nodes = [];
     private readonly Dictionary<Guid, byte[]> _images = [];
@@ -79,7 +80,8 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         IPlaceSearch? placeSearch = null,
         IOfflineMapDialog? offlineDialog = null,
         IMapTileCache? tileCache = null,
-        IMapServerProbe? probe = null)
+        IMapServerProbe? probe = null,
+        IConfirmDialog? confirm = null)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(preferences);
@@ -95,6 +97,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         _offlineDialog = offlineDialog;
         _tileCache = tileCache;
         _probe = probe;
+        _confirm = confirm;
         BasemapOptions = [.. MapBasemaps.All.Select(k => new SettingsOption<string>(k, BasemapKey(k)))];
         RefreshBasemapNames();
         _localizer.PropertyChanged += OnLocalizerChanged;
@@ -106,6 +109,9 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
 
     /// <summary>Yêu cầu đưa một mục vào giữa khung (sau khi nhảy). Mục chưa vẽ được (ảnh đang tải) thì view giữ lại và làm khi xong.</summary>
     public event EventHandler<SceneKey>? CenterRequested;
+
+    /// <summary>Đã lưu khung mặc định mới cho bản đồ GIS đang mở (VMC-3): view coi khung đang xem là "khung mặc định".</summary>
+    public event EventHandler<MapGeoViewDto>? GeoViewSaved;
 
     /// <summary>Tìm được địa điểm (Nominatim): bay tới đó trên bản đồ GIS đang mở (VMC-2).</summary>
     public event EventHandler<GeoPlace>? PlaceRequested;
@@ -269,6 +275,18 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanPrefetch))]
     public partial bool IsPrefetching { get; private set; }
+
+    /// <summary>
+    /// Nút ghim "Lưu khung đang xem làm mặc định" hiện (VMC-3): bản đồ GIS, nguồn cho phép (quyền sửa bản đồ — Q2, không rõ ⇒ ẩn), có hộp xác nhận.
+    /// </summary>
+    public bool CanSaveGeoView => IsGeo && _api.CanSaveGeoView && _confirm is not null;
+
+    /// <summary>Đang lưu khung — nút ghim khoá (không gửi hai lần).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSaveGeoViewEnabled))]
+    public partial bool IsSavingGeoView { get; private set; }
+
+    public bool IsSaveGeoViewEnabled => !IsSavingGeoView;
 
     /// <summary>Địa chỉ Map Server dùng thật (kế hoạch GIS 4.5): ghi đè của máy này → địa chỉ Server trả; null = không tải nền.</summary>
     public string? TileBaseUrl => _preferences.Current.MapServerUrl ?? GeoSettings?.TileBaseUrl;
@@ -540,6 +558,68 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         _offlineDialog.Show(dialog);
     }
 
+    /// <summary>
+    /// Lưu khung đang xem (view đưa tâm + zoom) làm khung mặc định của bản đồ GIS đang mở cho mọi máy trạm (VMC-3): hỏi xác nhận (C1) ⇒ ghi kèm revision ⇒
+    /// nạp lại danh mục. Bản đồ vừa bị sửa nơi khác ⇒ nạp lại và báo, không ghi đè. true = đã lưu.
+    /// </summary>
+    public async Task<bool> SaveGeoViewAsync(double latitude, double longitude, double zoom)
+    {
+        if (!CanSaveGeoView || IsSavingGeoView || Current is not { Kind: MapKind.Geo, Geo: { } home } map || _confirm is null)
+        {
+            return false;
+        }
+
+        var keep = Math.Clamp(zoom, MapGeoViewDto.MinZoom, home.MaxZoom);
+        if (!_confirm.Confirm(_localizer["Map_SaveViewTitle"], DisplayFormat.Format(_localizer, "Map_SaveViewConfirm", map.Name)))
+        {
+            return false;
+        }
+
+        IsSavingGeoView = true;
+        string notice;
+        MapGeoViewDto? saved = null;
+        try
+        {
+            saved = (await _api.SaveGeoViewAsync(map.Id, map.Revision, latitude, longitude, keep, _lifetime.Token)).Geo;
+            notice = _localizer["Map_SaveViewDone"];
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            return false;   // đóng màn
+        }
+        catch (MapConflictException)
+        {
+            notice = _localizer["Map_SaveViewConflict"];
+        }
+        catch (MapResourceNotFoundException)
+        {
+            notice = _localizer["Map_SaveViewGone"];
+        }
+        catch (Exception ex) when (ex is ServerNotSupportedException or HttpRequestException or TimeoutException or IOException or ArgumentException)
+        {
+            _logger.LogWarning(ex, "Không lưu được khung mặc định của bản đồ {MapId}", map.Id);
+            notice = DisplayFormat.Format(_localizer, "Map_SaveViewFailed", ex.Message);
+        }
+        finally
+        {
+            IsSavingGeoView = false;
+        }
+
+        // Đã lưu / xung đột / bản đồ mất: nạp lại danh mục để có revision và khung mới (lỗi nạp thì vòng làm mới sau lo)
+        await ReloadCatalogAsync();
+        if (Current?.Id == map.Id || saved is null)
+        {
+            Notice = notice;
+        }
+
+        if (saved is not null && Current?.Id == map.Id)
+        {
+            GeoViewSaved?.Invoke(this, saved);
+        }
+
+        return saved is not null;
+    }
+
     /// <summary>View bắt đầu tải trước (nút bị khoá tới khi xong).</summary>
     public void BeginPrefetch(int tiles)
     {
@@ -721,6 +801,24 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             _logger.LogError(ex, "Vòng cập nhật bản đồ trực ban dừng bất thường");
+        }
+    }
+
+    private async Task ReloadCatalogAsync()
+    {
+        try
+        {
+            var catalog = await _api.GetCatalogAsync(_lifetime.Token);
+            ApplyCatalog(catalog);
+            RebuildScene();
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            // đóng màn
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogWarning(ex, "Không nạp lại được danh mục bản đồ sau khi lưu khung");
         }
     }
 
@@ -1103,6 +1201,7 @@ public sealed partial class OperatorMapViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanConfigureMapServer));
         OnPropertyChanged(nameof(CanGoOffline));
         OnPropertyChanged(nameof(CanPrefetch));
+        OnPropertyChanged(nameof(CanSaveGeoView));
     }
 
     // Khoá chữ tên nền: Map_Basemap_<mã> (resx có đủ 6 mã của MapBasemaps.All)

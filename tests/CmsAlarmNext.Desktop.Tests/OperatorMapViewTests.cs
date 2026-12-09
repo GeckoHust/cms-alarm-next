@@ -254,6 +254,48 @@ public class OperatorMapViewTests
     }
 
     [Fact]
+    public void Saving_the_current_view_makes_it_home_and_the_pin_hides_without_permission()
+    {
+        AppThread.Run(() =>
+        {
+            var api = new SampleMapApi(TimeProvider.System, TimeSpan.Zero);
+            using var vm = new OperatorMapViewModel(api, new MemoryPreferences(), AppThread.Localizer, TimeProvider.System,
+                NullLogger<OperatorMapViewModel>.Instance, confirm: new YesConfirm());
+            AppThread.Wait(vm.RefreshAsync(CancellationToken.None));
+            var view = new OperatorMapView { DataContext = vm };
+            Layout(view);
+            vm.Open(SampleMaps.Nationwide);
+            Layout(view);
+            Assert.Equal(Visibility.Visible, view.SaveViewButton.Visibility);
+
+            // Dời + phóng ⇒ không còn ở khung mặc định; lưu ⇒ khung đang xem thành khung mặc định, nút vị trí về trạng thái "đang ở khung mặc định"
+            view.Geo.FlyDuration = TimeSpan.Zero;
+            view.Geo.FlyTo(16.0544, 108.2022);
+            Assert.NotEqual(Maps.GeoLocationState.Home, view.Geo.LocationState);
+            var (latitude, longitude, zoom) = view.Geo.CurrentView();
+            Assert.True(AppThread.Wait(vm.SaveGeoViewAsync(latitude, longitude, zoom)));
+            Layout(view);
+
+            Assert.Equal(Maps.GeoLocationState.Home, view.Geo.LocationState);
+            var home = vm.Current!.Geo!;
+            Assert.Equal((latitude, longitude, zoom), (home.Latitude, home.Longitude, home.Zoom));
+            view.Geo.FitItems();
+            view.Geo.FitToView();   // về khung mặc định = khung vừa lưu
+            Assert.Equal(zoom, view.Geo.Viewport.Zoom, 6);
+
+            // Nguồn không cho lưu (chưa có quyền / API) ⇒ không có nút
+            using var readOnly = new OperatorMapViewModel(new ReadOnlyMapApi(api), new MemoryPreferences(), AppThread.Localizer, TimeProvider.System,
+                NullLogger<OperatorMapViewModel>.Instance, confirm: new YesConfirm());
+            AppThread.Wait(readOnly.RefreshAsync(CancellationToken.None));
+            view.DataContext = readOnly;
+            readOnly.Open(SampleMaps.Nationwide);
+            Layout(view);
+            Assert.Equal(Visibility.Collapsed, view.SaveViewButton.Visibility);
+            Save(view, "vmc3-no-pin");
+        });
+    }
+
+    [Fact]
     public void Offline_map_dialog_harness()
     {
         AppThread.Run(() =>
@@ -380,6 +422,12 @@ internal static class AppThread
         task.GetAwaiter().GetResult();
     }
 
+    public static T Wait<T>(Task<T> task)
+    {
+        Until(() => task.IsCompleted);
+        return task.GetAwaiter().GetResult();
+    }
+
     public static void Until(Func<bool> condition, int timeoutMs = 10_000)
     {
         var deadline = Environment.TickCount64 + timeoutMs;
@@ -467,6 +515,33 @@ internal sealed class StillTheme : Presentation.Appearance.IThemeService
 }
 
 /// <summary>Bộ đệm nền giả: không đụng tệp bộ đệm thật.</summary>
+/// <summary>Luôn trả lời "Có" (VMC-3).</summary>
+internal sealed class YesConfirm : Presentation.IConfirmDialog
+{
+    public bool Confirm(string title, string message) => true;
+}
+
+/// <summary>Nguồn mẫu nhưng không cho lưu khung (như người dùng không có quyền sửa bản đồ).</summary>
+internal sealed class ReadOnlyMapApi(CmsAlarmNext.Client.Sdk.IMapApi inner) : CmsAlarmNext.Client.Sdk.IMapApi
+{
+    public bool CanTestAlarm => inner.CanTestAlarm;
+
+    public bool CanSaveGeoView => false;
+
+    public Task<MapCatalogDto> GetCatalogAsync(CancellationToken cancellationToken) => inner.GetCatalogAsync(cancellationToken);
+
+    public Task<MapLiveDto> GetLiveAsync(CancellationToken cancellationToken) => inner.GetLiveAsync(cancellationToken);
+
+    public Task<byte[]> GetImageAsync(Guid imageId, CancellationToken cancellationToken) => inner.GetImageAsync(imageId, cancellationToken);
+
+    public Task<byte[]> GetIconAsync(Guid iconId, CancellationToken cancellationToken) => inner.GetIconAsync(iconId, cancellationToken);
+
+    public Task TestAlarmAsync(MapObjectRef input, CancellationToken cancellationToken) => inner.TestAlarmAsync(input, cancellationToken);
+
+    public Task<MapDto> SaveGeoViewAsync(Guid mapId, long expectedRevision, double latitude, double longitude, double zoom, CancellationToken cancellationToken) =>
+        Task.FromException<MapDto>(new CmsAlarmNext.Client.Sdk.ServerNotSupportedException("không có quyền"));
+}
+
 internal sealed class CountingCache : Presentation.Settings.IMapTileCache
 {
     public int Clear() => 128;

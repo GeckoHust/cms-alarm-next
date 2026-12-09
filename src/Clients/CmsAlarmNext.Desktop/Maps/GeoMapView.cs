@@ -276,6 +276,27 @@ internal sealed class GeoMapView : GMapControl
         SetLocation(GeoLocationState.Home);
     }
 
+    /// <summary>
+    /// Khung mặc định mới của bản đồ đang mở (nạp lại danh mục / vừa lưu — VMC-3), không dời khung đang xem. <paramref name="atHome"/> ⇒ khung đang xem
+    /// chính là khung mặc định (nút vị trí chuyển sang "vừa mọi mục").
+    /// </summary>
+    public void SetHome(MapGeoViewDto? home, bool atHome)
+    {
+        _home = home ?? Vietnam;
+        MaxZoom = MaxGeoZoom;
+        if (atHome)
+        {
+            SetLocation(GeoLocationState.Home);
+        }
+    }
+
+    /// <summary>Tâm (độ) và mức phóng của khung đang xem — để lưu làm khung mặc định (VMC-3).</summary>
+    public (double Latitude, double Longitude, double Zoom) CurrentView()
+    {
+        var (latitude, longitude) = WebMercator.ToLatLon(_viewport.Center);
+        return (latitude, longitude, _viewport.Zoom);
+    }
+
     /// <summary>Thay cảnh (trạng thái, mục) của bản đồ đang mở, giữ khung nhìn.</summary>
     public void UpdateScene(MapScene scene)
     {

@@ -16,7 +16,7 @@ public sealed class SampleMapApi : IMapApi
 
     private readonly TimeProvider _time;
     private readonly TimeSpan _latency;
-    private readonly MapCatalogDto _catalog;
+    private MapCatalogDto _catalog;
     private readonly IReadOnlyDictionary<MapObjectRef, MapPointState> _base = SampleMaps.BaseStates();
     private readonly Dictionary<Guid, SiteKey> _deviceSites;
     private readonly Dictionary<SiteKey, SiteStatusDto> _siteStatus;
@@ -32,7 +32,8 @@ public sealed class SampleMapApi : IMapApi
         ArgumentNullException.ThrowIfNull(time);
         _time = time;
         _latency = latency ?? Latency;
-        _catalog = SampleMaps.Catalog(string.IsNullOrWhiteSpace(tileBaseUrl) ? null : tileBaseUrl);
+        var catalog = SampleMaps.Catalog(string.IsNullOrWhiteSpace(tileBaseUrl) ? null : tileBaseUrl);
+        _catalog = catalog with { Maps = [.. catalog.Maps.Select(m => m with { Revision = 1 })] };
         var now = time.GetUtcNow();
         var world = SampleWorld.Create(now);
         _deviceSites = world.Devices.ToDictionary(d => d.DeviceId, d => d.Site);
@@ -45,10 +46,48 @@ public sealed class SampleMapApi : IMapApi
 
     public bool CanTestAlarm => true;
 
+    /// <summary>Dữ liệu mẫu cho lưu khung mặc định (VMC-3) — như người dùng có quyền sửa bản đồ.</summary>
+    public bool CanSaveGeoView => true;
+
     public async Task<MapCatalogDto> GetCatalogAsync(CancellationToken cancellationToken)
     {
         await Delay(cancellationToken).ConfigureAwait(false);
-        return _catalog;
+        return Volatile.Read(ref _catalog);
+    }
+
+    /// <summary>Lưu khung trong bộ nhớ: revision bản đồ + 1, phiên bản danh mục + 1 (client khác thấy qua <see cref="GetLiveAsync"/>).</summary>
+    public async Task<MapDto> SaveGeoViewAsync(
+        Guid mapId, long expectedRevision, double latitude, double longitude, double zoom, CancellationToken cancellationToken)
+    {
+        await Delay(cancellationToken).ConfigureAwait(false);
+        lock (_lock)
+        {
+            var catalog = _catalog;
+            var map = catalog.Maps.FirstOrDefault(m => m.Id == mapId) ?? throw new MapResourceNotFoundException("Không còn bản đồ");
+            if (map is not { Kind: MapKind.Geo, Geo: { } home })
+            {
+                throw new ArgumentException("Chỉ lưu khung cho bản đồ GIS", nameof(mapId));
+            }
+
+            if (!double.IsFinite(latitude) || Math.Abs(latitude) > 85.05112878 || !double.IsFinite(longitude) || Math.Abs(longitude) > 180
+                || !double.IsFinite(zoom) || zoom < MapGeoViewDto.MinZoom || zoom > home.MaxZoom)
+            {
+                throw new ArgumentException("Toạ độ / mức phóng ngoài giới hạn", nameof(zoom));
+            }
+
+            if (map.Revision != expectedRevision)
+            {
+                throw new MapConflictException();
+            }
+
+            var saved = map with { Geo = home with { Latitude = latitude, Longitude = longitude, Zoom = zoom }, Revision = map.Revision + 1 };
+            Volatile.Write(ref _catalog, catalog with
+            {
+                Version = catalog.Version + 1,
+                Maps = [.. catalog.Maps.Select(m => m.Id == mapId ? saved : m)],
+            });
+            return saved;
+        }
     }
 
     public async Task<MapLiveDto> GetLiveAsync(CancellationToken cancellationToken)
@@ -88,7 +127,7 @@ public sealed class SampleMapApi : IMapApi
         }
 
         return new MapLiveDto(
-            SampleMaps.CatalogVersion,
+            Volatile.Read(ref _catalog).Version,
             points,
             [.. summaries.Select(s => new MapSummaryDto(s.Key, s.Value.Abnormal))],
             [.. alarms.OrderByDescending(a => a.Value.Priority).ThenByDescending(a => a.Value.At).Select(a => new MapAlarmDto(a.Key, a.Value.Priority, false, a.Value.At))]);

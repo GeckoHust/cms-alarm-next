@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-07** · bởi: Claude (VMC-2 nguồn nền GIS cả 2a + 2b đã commit, chờ F5 + test PG + Codex review; TQ-01b tab Tổng quan trong cửa sổ chính đã commit, chờ F5 + Codex review; TQ-01 cửa sổ Tổng quan client đã commit, chờ F5 + Codex review; tiếp theo TQ-02; VMC-1 bố cục / thao tác bản đồ client theo VMSPro.Client đã commit, chủ dự án đã xem F5, chờ Codex review; tiếp theo VMC-2; GIS-05b đã commit, chờ Codex review; GIS-05a chờ Codex review; TB-10 `b7992ff` chờ F5 + Codex review; TB-09 `8c41c2f` chờ Codex review; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-07** · bởi: Claude (VMC-3 lưu khung mặc định đã commit, chờ F5 + Codex review; VMC-2 nguồn nền GIS cả 2a + 2b đã commit, chờ F5 + test PG + Codex review; TQ-01b tab Tổng quan trong cửa sổ chính đã commit, chờ F5 + Codex review; TQ-01 cửa sổ Tổng quan client đã commit, chờ F5 + Codex review; tiếp theo TQ-02; VMC-1 bố cục / thao tác bản đồ client theo VMSPro.Client đã commit, chủ dự án đã xem F5, chờ Codex review; tiếp theo VMC-2; GIS-05b đã commit, chờ Codex review; GIS-05a chờ Codex review; TB-10 `b7992ff` chờ F5 + Codex review; TB-09 `8c41c2f` chờ Codex review; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -44,6 +44,13 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 - Đã commit (commit "VMC-2: …"; tách riêng khỏi TQ-01b)
 - Chờ chủ dự án: xem F5 (client: bánh răng / cờ lê / hộp Bản đồ Offline / tải trước / offline / tìm địa điểm; Server UI: ô "Nền bản đồ"),
   chạy test PG migration `GeoBasemaps` trên `cmsnext_test_a`; sau đó Codex review
+
+### VMC-3 — Lưu khung đang xem làm khung mặc định (client)
+- Tài khoản / nhánh / bắt đầu: Claude (tài khoản chính) · `main` · 2026-12-07
+- Phiếu: `docs/tasks/VMC-3-luu-khung-mac-dinh.md` — C1–C4 duyệt theo đề xuất; xong mã, build 0 cảnh báo, test solution đạt
+- Đã commit (commit "VMC-3: …")
+- Chờ chủ dự án: xem F5 (nút ghim trên bản đồ GIS "Toàn quốc", hộp xác nhận, nút vị trí sau khi lưu); sau đó Codex review.
+  Phần Server (API bản đồ Client Gateway, kiểm `map.edit` + revision) chưa có phiếu
 
 Mẫu khối:
 
@@ -110,7 +117,7 @@ thiết bị thì dùng nguồn mẫu / driver giả.
    Claude review phiếu của Codex. Codex chạy được từ phiên Claude: `codex.exe exec` trong thư mục cài Codex Desktop (không có trong PATH).
    Khi Codex đang làm một phiếu: tài khoản Claude **không sửa** tệp trong mục "Được sửa" của phiếu đó. HT-04 (Dọn dữ liệu) sau G1-A2.
 4. **Bản đồ đợt 2 — mặt bằng + GIS** (chủ dự án yêu cầu và duyệt 2026-12-05, nền GIS dùng **GMap.NET**, tham khảo bản đồ VMSPro.Client) — kế hoạch
-   `docs/Ke-hoach-ban-do-gis.md`. Thứ tự: ~~MAP-06~~ (`99e92df`, chờ F5) → ~~GIS-01~~ (`4889bd4`) → ~~GIS-02~~ → ~~GIS-03~~ (03a `d4ae072`, 03b `1dad193`) → ~~MAP-07~~ (`c8dc85f`) → ~~GIS-04~~ (`17ce708`) → ~~TB-09~~ (`8c41c2f`) → ~~TB-10~~ (`b7992ff`) → ~~GIS-05a~~ (`8eff041`) → ~~GIS-05b~~ (đã commit) → **bản đồ client theo VMSPro.Client** (chủ dự án yêu cầu 2026-12-06: giao diện + thao tác như VMSPro, giữ bộ vẽ chung; lấy nền Google / OSM + tìm Nominatim; lưu khung mặc định, tải trước / offline, Ctrl + kéo chọn vùng — kế hoạch `docs/Ke-hoach-ban-do-client-vmspro.md` đã duyệt; ~~VMC-1~~ (commit "VMC-1: …") → VMC-2 (nguồn nền, Nominatim, tải trước / offline) → VMC-3 (lưu khung)).
+   `docs/Ke-hoach-ban-do-gis.md`. Thứ tự: ~~MAP-06~~ (`99e92df`, chờ F5) → ~~GIS-01~~ (`4889bd4`) → ~~GIS-02~~ → ~~GIS-03~~ (03a `d4ae072`, 03b `1dad193`) → ~~MAP-07~~ (`c8dc85f`) → ~~GIS-04~~ (`17ce708`) → ~~TB-09~~ (`8c41c2f`) → ~~TB-10~~ (`b7992ff`) → ~~GIS-05a~~ (`8eff041`) → ~~GIS-05b~~ (đã commit) → **bản đồ client theo VMSPro.Client** (chủ dự án yêu cầu 2026-12-06: giao diện + thao tác như VMSPro, giữ bộ vẽ chung; lấy nền Google / OSM + tìm Nominatim; lưu khung mặc định, tải trước / offline, Ctrl + kéo chọn vùng — kế hoạch `docs/Ke-hoach-ban-do-client-vmspro.md` đã duyệt; ~~VMC-1~~ (commit "VMC-1: …") → ~~VMC-2~~ (`6d7095b`) → ~~VMC-3~~ (commit "VMC-3: …")).
    MAP-06 / GIS-03 / MAP-07 / GIS-04 sửa resx Server UI ⇒ không làm song song khi Codex đang làm HT-03.
 
 Việc ứng viên khác (chưa chọn):

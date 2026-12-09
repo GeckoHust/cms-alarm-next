@@ -71,6 +71,7 @@ public sealed record MapItemDto(
 /// <param name="ImageId">Ảnh nền (<see cref="IMapApi.GetImageAsync"/>); null = không có ảnh.</param>
 /// <param name="ImageWidth">Kích thước ảnh <b>đã xoay theo EXIF</b> (px) — dựng cảnh được khi ảnh chưa tải xong; 0 = không rõ.</param>
 /// <param name="Geo">Khung nhìn mặc định của bản đồ GIS; null với mặt bằng. Vị trí mục GIS là toạ độ Web Mercator chuẩn hoá (0…1, cùng lõi).</param>
+/// <param name="Revision">Phiên bản của bản đồ (Server tăng mỗi lần sửa) — gửi kèm khi lưu để không ghi đè chồng (VMC-3); 0 = không rõ.</param>
 public sealed record MapDto(
     Guid Id,
     Guid? ParentId,
@@ -82,11 +83,16 @@ public sealed record MapDto(
     int ImageWidth,
     int ImageHeight,
     IReadOnlyList<MapItemDto> Items,
-    MapGeoViewDto? Geo = null);
+    MapGeoViewDto? Geo = null,
+    long Revision = 0);
 
-/// <summary>Khung nhìn mặc định của bản đồ GIS: tâm (độ), mức zoom nguyên lúc mở, mức zoom tối đa cho phép.</summary>
+/// <summary>Khung nhìn mặc định của bản đồ GIS: tâm (độ), mức zoom lúc mở (lẻ được — "lưu khung đang xem", VMC-3), mức zoom tối đa cho phép.</summary>
 /// <param name="Basemap">Nền của bản đồ (<see cref="MapBasemaps"/>, VMC-2); null / khoá lạ ⇒ Google.</param>
-public sealed record MapGeoViewDto(double Latitude, double Longitude, int Zoom, int MaxZoom, string? Basemap = null);
+public sealed record MapGeoViewDto(double Latitude, double Longitude, double Zoom, int MaxZoom, string? Basemap = null)
+{
+    /// <summary>Mức zoom nhỏ nhất của khung mặc định (cùng Core <c>GeoView.MinZoom</c>).</summary>
+    public const int MinZoom = 2;
+}
 
 /// <summary>
 /// Khoá nền GIS (VMC-2, cùng mã cột <c>maps.geo_basemap</c> của Server). Chỉ nguồn vẽ đúng chủ quyền Hoàng Sa, Trường Sa (như VMSPro).

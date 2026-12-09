@@ -25,6 +25,20 @@ public interface IMapApi
 
     /// <exception cref="ServerNotSupportedException">Nguồn không có lệnh thử.</exception>
     Task TestAlarmAsync(MapObjectRef input, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Phiên hiện tại lưu được khung mặc định của bản đồ GIS (VMC-3): nguồn hỗ trợ và người dùng có quyền sửa bản đồ (<c>map.edit</c>).
+    /// false khi không rõ (fail-closed) — Server vẫn kiểm lại khi ghi.
+    /// </summary>
+    bool CanSaveGeoView { get; }
+
+    /// <summary>Lưu tâm + zoom (lẻ được) làm khung mặc định của bản đồ GIS; không đổi nền / zoom tối đa. Trả bản đồ sau khi lưu.</summary>
+    /// <param name="expectedRevision"><see cref="MapDto.Revision"/> client đang giữ — lệch ⇒ <see cref="MapConflictException"/>.</param>
+    /// <exception cref="MapConflictException">Bản đồ vừa được sửa nơi khác.</exception>
+    /// <exception cref="MapResourceNotFoundException">Bản đồ không còn.</exception>
+    /// <exception cref="ServerNotSupportedException">Nguồn không hỗ trợ / không có quyền.</exception>
+    /// <exception cref="ArgumentException">Không phải bản đồ GIS, toạ độ / zoom ngoài giới hạn.</exception>
+    Task<MapDto> SaveGeoViewAsync(Guid mapId, long expectedRevision, double latitude, double longitude, double zoom, CancellationToken cancellationToken);
 }
 
 /// <summary>Mặc định khi Server chưa có API bản đồ: luôn báo chưa hỗ trợ (không có bản đồ ngầm).</summary>
@@ -42,7 +56,31 @@ public sealed class UnsupportedMapApi : IMapApi
 
     public Task TestAlarmAsync(MapObjectRef input, CancellationToken cancellationToken) => Fail<bool>();
 
+    public bool CanSaveGeoView => false;
+
+    public Task<MapDto> SaveGeoViewAsync(Guid mapId, long expectedRevision, double latitude, double longitude, double zoom, CancellationToken cancellationToken) =>
+        Fail<MapDto>();
+
     private static Task<T> Fail<T>() => Task.FromException<T>(new ServerNotSupportedException("Server chưa hỗ trợ API bản đồ."));
+}
+
+/// <summary>Bản đồ đã bị sửa nơi khác (revision lệch) — client nạp lại danh mục, không tự ghi đè.</summary>
+public sealed class MapConflictException : Exception
+{
+    public MapConflictException()
+        : base("Bản đồ vừa được sửa nơi khác.")
+    {
+    }
+
+    public MapConflictException(string message)
+        : base(message)
+    {
+    }
+
+    public MapConflictException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
 }
 
 /// <summary>Ảnh / icon được tham chiếu nhưng không còn — không thử lại.</summary>

@@ -1,6 +1,6 @@
 # Kế hoạch — Bản đồ client WPF theo VMSPro.Client
 
-> Trạng thái: **đã duyệt 2026-12-06** — Q1–Q8 theo cột "Đề xuất". Người lập: Claude, 2026-12-06. Phiếu: `docs/tasks/VMC-1-bo-cuc-thao-tac.md` (đã commit), `docs/tasks/VMC-2-nguon-nen.md` (xong mã, chưa commit — Q1 theo bản đồ: làm cả 2a + 2b), VMC-3 (sau).
+> Trạng thái: **đã duyệt 2026-12-06** — Q1–Q8 theo cột "Đề xuất". Người lập: Claude, 2026-12-06. Phiếu: `docs/tasks/VMC-1-bo-cuc-thao-tac.md` (đã commit), `docs/tasks/VMC-2-nguon-nen.md` (đã commit `6d7095b`), `docs/tasks/VMC-3-luu-khung-mac-dinh.md` (đã commit; phần Server theo phiếu API bản đồ Client Gateway).
 > Căn cứ: yêu cầu chủ dự án 2026-12-06 "phần map trên client học hoàn toàn theo vmspro.client" + trả lời 4 câu hỏi cùng ngày (mục 1).
 > Mã VMSPro đã đọc (chỉ đọc, `D:\My Projects\VMSPro`, HEAD `2c674c0b`): `VMS.Client/Controls/GisMapControl.xaml(.cs)`, `DigitalMapControl.xaml(.cs)`,
 > `Helpers/GisMapProviderHelper.cs`, `LocalVmsMapProvider.cs`, `Dialogs/OfflineMapConfigDialog.xaml`, `MainWindow.xaml` (cây bản đồ).

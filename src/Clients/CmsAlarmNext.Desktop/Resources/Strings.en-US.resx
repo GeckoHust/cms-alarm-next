@@ -608,4 +608,25 @@
   <data name="OfflineMap_TestFailed" xml:space="preserve">
     <value>Cannot connect: {0}</value>
   </data>
+  <data name="Map_SaveView" xml:space="preserve">
+    <value>Save the current view as default</value>
+  </data>
+  <data name="Map_SaveViewTitle" xml:space="preserve">
+    <value>Save default view</value>
+  </data>
+  <data name="Map_SaveViewConfirm" xml:space="preserve">
+    <value>The default view of map "{0}" will become the current view for every workstation. Continue?</value>
+  </data>
+  <data name="Map_SaveViewDone" xml:space="preserve">
+    <value>Default view saved.</value>
+  </data>
+  <data name="Map_SaveViewConflict" xml:space="preserve">
+    <value>The map was just changed elsewhere — reloaded; check it and save again.</value>
+  </data>
+  <data name="Map_SaveViewGone" xml:space="preserve">
+    <value>The map no longer exists — view not saved.</value>
+  </data>
+  <data name="Map_SaveViewFailed" xml:space="preserve">
+    <value>Could not save the default view: {0}</value>
+  </data>
 </root>

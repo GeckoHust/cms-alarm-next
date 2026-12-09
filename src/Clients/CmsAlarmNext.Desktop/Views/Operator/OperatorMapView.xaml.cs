@@ -94,6 +94,7 @@ public partial class OperatorMapView : UserControl
             _viewModel.PropertyChanged -= OnViewModelChanged;
             _viewModel.CenterRequested -= OnCenterRequested;
             _viewModel.PlaceRequested -= OnPlaceRequested;
+            _viewModel.GeoViewSaved -= OnGeoViewSaved;
         }
 
         // Rời view (đổi tab, đóng cửa sổ): dừng tải trước đang chạy
@@ -110,6 +111,7 @@ public partial class OperatorMapView : UserControl
             _viewModel.PropertyChanged += OnViewModelChanged;
             _viewModel.CenterRequested += OnCenterRequested;
             _viewModel.PlaceRequested += OnPlaceRequested;
+            _viewModel.GeoViewSaved += OnGeoViewSaved;
             _map.ShowLabels = _viewModel.ShowLabels;
             _geo.ShowLabels = _viewModel.ShowLabels;
             _map.Stretch = _viewModel.FloorStretch;
@@ -172,6 +174,7 @@ public partial class OperatorMapView : UserControl
             }
             else
             {
+                _geo.SetHome(geo.Geo, atHome: false);   // khung mặc định có thể vừa đổi (lưu ở máy khác) — không dời khung đang xem
                 _geo.UpdateScene(vm.Scene);
             }
         }
@@ -381,6 +384,27 @@ public partial class OperatorMapView : UserControl
             ? DisplayFormat.Format(localizer, "Map_GeoTilesFailed",
                 _geo.Basemap == MapBasemaps.MapServer ? _geo.TileBaseUrl : _viewModel?.BasemapName ?? _geo.Basemap)
             : string.Empty;
+    }
+
+    /// <summary>Nút ghim (VMC-3): lưu tâm + zoom đang xem làm khung mặc định của bản đồ GIS (ViewModel hỏi xác nhận, ghi, báo kết quả).</summary>
+    private async void OnSaveView(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not { CanSaveGeoView: true, IsSavingGeoView: false } vm || !IsGeoOpen)
+        {
+            return;
+        }
+
+        var (latitude, longitude, zoom) = _geo.CurrentView();
+        await vm.SaveGeoViewAsync(latitude, longitude, zoom);
+    }
+
+    /// <summary>Đã lưu: khung đang xem chính là khung mặc định mới.</summary>
+    private void OnGeoViewSaved(object? sender, MapGeoViewDto home)
+    {
+        if (IsGeoOpen)
+        {
+            _geo.SetHome(home, atHome: true);
+        }
     }
 
     /// <summary>Tìm được địa điểm (Nominatim): bay tới trên bản đồ GIS đang mở.</summary>

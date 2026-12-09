@@ -299,6 +299,12 @@
                                 </ToggleButton.Style>
                                 <ui:SymbolIcon Symbol="CloudOff24" FontSize="16" />
                             </ToggleButton>
+                            <!-- VMC-3: lưu khung đang xem làm mặc định (chỉ người có quyền sửa bản đồ) -->
+                            <ui:Button x:Name="SaveViewButton" Style="{StaticResource MapFloatButton}" Click="OnSaveView" Icon="{ui:SymbolIcon Pin24}"
+                                       Visibility="{Binding CanSaveGeoView, Converter={StaticResource VisibleWhen}}"
+                                       IsEnabled="{Binding IsSaveGeoViewEnabled}"
+                                       ToolTip="{Binding [Map_SaveView], Source={StaticResource Loc}}"
+                                       AutomationProperties.Name="{Binding [Map_SaveView], Source={StaticResource Loc}}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource MapFloat}" Margin="0,6,0,0" Padding="6,3" HorizontalAlignment="Right">

@@ -608,4 +608,25 @@
   <data name="OfflineMap_TestFailed" xml:space="preserve">
     <value>Không kết nối được: {0}</value>
   </data>
+  <data name="Map_SaveView" xml:space="preserve">
+    <value>Lưu khung đang xem làm mặc định</value>
+  </data>
+  <data name="Map_SaveViewTitle" xml:space="preserve">
+    <value>Lưu khung mặc định</value>
+  </data>
+  <data name="Map_SaveViewConfirm" xml:space="preserve">
+    <value>Khung mặc định của bản đồ "{0}" sẽ đổi thành khung đang xem, áp dụng cho mọi máy trạm. Tiếp tục?</value>
+  </data>
+  <data name="Map_SaveViewDone" xml:space="preserve">
+    <value>Đã lưu khung mặc định của bản đồ.</value>
+  </data>
+  <data name="Map_SaveViewConflict" xml:space="preserve">
+    <value>Bản đồ vừa được sửa nơi khác — đã nạp lại, hãy kiểm tra rồi lưu lại.</value>
+  </data>
+  <data name="Map_SaveViewGone" xml:space="preserve">
+    <value>Bản đồ không còn — không lưu được khung.</value>
+  </data>
+  <data name="Map_SaveViewFailed" xml:space="preserve">
+    <value>Không lưu được khung mặc định: {0}</value>
+  </data>
 </root>
