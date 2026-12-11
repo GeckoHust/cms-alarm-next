@@ -180,14 +180,92 @@ public class PreviewTests
             viewer.IsFullscreen = false; vm.NotificationsOpen = false; Assert.False(vm.IsCameraFullscreen); Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
             viewer.SelectedTile = viewer.Tiles[0];
             viewer.ClearCommand.Execute(null); Assert.Null(viewer.SelectedTile!.Camera);
-            vm.Logout(); Assert.False(vm.IsLoggedIn); Assert.Empty(vm.Workspaces.Items);
+            vm.Logout(); Assert.False(vm.IsLoggedIn); Assert.Empty(vm.Workspaces.Items); Assert.Null(vm.Popup);
             window.Content = null; window.Close();
         }
+        await RenderAlarmsAsync(repo, files);
         File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new {
             date = "2026-12-11", seed = 42, fixedUtc = "2026-12-10T08:00:00Z",
             runtimeDpiTested = false, multiMonitorTested = false, screenshots = files,
             note = "Ảnh render từ XAML thật; chưa kiểm thao tác cửa sổ thật/DPI đa màn hình; UI chưa duyệt."
         }, new JsonSerializerOptions { WriteIndented = true }));
+    }
+    // V2-02: Alarm Center + popup. Provider riêng mỗi vòng để lệnh demo (+100 vụ, người khác nhận) không làm lệch ảnh Dashboard.
+    private static async Task RenderAlarmsAsync(string repo, List<object> files)
+    {
+        var output = Path.Combine(repo, "docs", "ui-preview", "client-v2", "p2");
+        Directory.CreateDirectory(output);
+        foreach (var language in new[] { "vi", "en-US" })
+        foreach (var dark in new[] { true, false })
+        {
+            using var provider = App.CreateProvider(Path.Combine(repo, ".run", "client-v2", "ui-tests", Guid.NewGuid().ToString("N")), new FixedClock());
+            using var vm = provider.GetRequiredService<ClientViewModel>();
+            var theme = provider.GetRequiredService<ITheme>();
+            vm.Text.SetLanguage(language); vm.Dark = dark; theme.SetDark(dark);
+            var window = new MainWindow(vm);
+            var root = (FrameworkElement)window.FindName("Root");
+            var suffix = (dark ? "dark" : "light") + "-" + language;
+            void Shot(FrameworkElement element, string name, int width, int height)
+            {
+                Render(element, output, name + "-" + suffix, width, height);
+                files.Add(new { file = "../p2/" + name + "-" + suffix + ".png", width, height, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            }
+            await vm.LoginAsync("demo");
+            vm.Text.SetLanguage(language); vm.Dark = dark; theme.SetDark(dark);
+            Assert.NotNull(vm.Popup); Assert.False(vm.Popup.IsVisible);
+            await vm.OpenAndLoadAsync("Alarms");
+            var center = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Alarms.AlarmCenterViewModel>(vm.CurrentContent);
+            Assert.True(vm.IsAlarms); Assert.Equal(DataState.Current, center.State); Assert.NotEmpty(center.Rows);
+            Assert.Equal(6, center.Kpis.Count); Assert.DoesNotContain(center.Kpis, k => k.Value == "—");
+            // Drill từ Dashboard dùng lại đúng tab Báo động.
+            Assert.Same(center, vm.Open("Alarms", "scope=*;period=Day;filter=state:New")!.Content);
+            Assert.Equal("New", center.Filter.State); Assert.All(center.Rows, r => Assert.Equal("New", r.StateKey));
+            center.ResetFilterCommand.Execute(null);
+            center.SelectedRow = center.Rows[0];
+            Shot(root, "10-alarm-center", 1920, 1080);
+            if (language == "vi") Shot(root, "10-alarm-center-1366", 1366, 768);
+            // Người khác nhận vụ đang chọn ⇒ chi tiết đổi theo, không nhận / đóng thay được.
+            center.SelectedRow = center.Rows.First(r => r.StateKey == "New");
+            var taken = center.SelectedRow.Id;
+            center.DemoTakeCommand.Execute(null);
+            Layout(root, 1920, 1080);
+            Assert.Equal(taken, center.SelectedRecord!.Id); Assert.Equal("operator-2", center.SelectedRecord.AcknowledgedBy);
+            Assert.False(center.CanAcknowledge); Assert.False(center.CanClose);
+            Shot(root, "11-alarm-held-by-other", 1920, 1080);
+            // Kết quả không rõ ⇒ đọc lại trạng thái, không gửi lại lệnh.
+            center.SelectedRow = center.Rows.First(r => r.StateKey == "New");
+            center.DemoUnknownCommand.Execute(null);
+            await center.AcknowledgeCommand.ExecuteAsync(null);
+            Assert.Equal(vm.Text["ReconciledApplied"], center.ResultMessage.Split(" · ")[0]);
+            Assert.Equal(IncidentState.Acknowledged, center.SelectedRecord!.State);
+            center.SelectedScenario = center.ScenarioOptions.Single(c => c.Key == "Empty"); await center.RefreshAsync();
+            Assert.Empty(center.Rows);
+            Shot(root, "12-alarm-empty", 1920, 1080);
+            center.SelectedScenario = center.ScenarioOptions.Single(c => c.Key == "Error"); await center.RefreshAsync();
+            Assert.Equal(DataState.Error, center.State); Assert.Empty(center.Rows); // không còn dữ liệu cũ ⇒ lỗi, không "cũ"
+            center.SelectedScenario = center.ScenarioOptions.Single(c => c.Key == "Normal"); await center.RefreshAsync();
+            center.SelectedScenario = center.ScenarioOptions.Single(c => c.Key == "Error"); await center.RefreshAsync();
+            Assert.Equal(DataState.Stale, center.State); Assert.NotEmpty(center.Rows);
+            Shot(root, "12-alarm-stale", 1920, 1080);
+            center.SelectedScenario = center.ScenarioOptions.Single(c => c.Key == "Normal"); await center.RefreshAsync();
+            // Dồn dập 100 vụ: một popup + hàng đợi; danh sách không nhảy, chỉ báo "N vụ mới".
+            center.SelectedRow = center.Rows.First(r => r.StateKey == "New");
+            var selected = center.SelectedRow.Id;
+            center.DemoBurstCommand.Execute(null);
+            Layout(root, 1920, 1080);
+            Assert.True(center.PendingCount >= 100); Assert.Equal(selected, center.SelectedRow?.Id);
+            var popup = vm.Popup;
+            Assert.True(popup.IsVisible); Assert.True(popup.QueueCount > 0); Assert.Equal(4, popup.Current!.Priority);
+            Shot(root, "13-alarm-pending", 1920, 1080);
+            var frame = new Border { Background = (Brush)Application.Current.FindResource("BackgroundBrush"), Padding = new Thickness(24),
+                Child = new CMSAlarmNext.Client.Modules.Alarms.AlarmPopupView { DataContext = popup } };
+            Shot(frame, "14-alarm-popup", 500, 280);
+            var queued = popup.QueueCount;
+            popup.MuteCommand.Execute(null); popup.DismissCommand.Execute(null);
+            Assert.Equal(queued - 1, popup.QueueCount);
+            vm.Logout(); Assert.Null(vm.Popup); Assert.False(popup.IsVisible);
+            window.Content = null; window.Close();
+        }
     }
     private static void Layout(FrameworkElement root, int width, int height)
     {

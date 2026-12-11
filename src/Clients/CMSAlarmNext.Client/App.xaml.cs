@@ -34,7 +34,12 @@ public partial class App : Application
             Directory.CreateDirectory(directory);
             File.AppendAllText(Path.Combine(directory, "client-v2.log"), DateTimeOffset.Now.ToString("O") + " " + message + Environment.NewLine);
         }));
-        services.AddSingleton<IMockBackend>(sp => new MockBackend(sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new MockBackend(sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IMockBackend>(sp => sp.GetRequiredService<MockBackend>());
+        // Vụ báo động dùng chung trạng thái với Dashboard (MockBackend.World).
+        services.AddSingleton(sp => new MockAlarmService(sp.GetRequiredService<MockBackend>().World));
+        services.AddSingleton<IAlarmService>(sp => sp.GetRequiredService<MockAlarmService>());
+        services.AddSingleton<IAlarmSimulator>(sp => sp.GetRequiredService<MockAlarmService>());
         services.AddSingleton<CMSAlarmNext.Client.Presentation.Modules.Cameras.ICameraCatalog, MockCameraCatalog>();
         services.AddSingleton<CMSAlarmNext.Client.Presentation.Modules.Cameras.ICameraViewStore>(_ => new JsonCameraViewStore(Path.Combine(directory, "camera-views")));
         services.AddTransient<ClientViewModel>();

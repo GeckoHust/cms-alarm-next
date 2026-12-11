@@ -202,4 +202,73 @@
 <data name="AlarmTypeLowBattery" xml:space="preserve"><value>Pin yếu</value></data>
 <data name="AlarmTypeInputFault" xml:space="preserve"><value>Lỗi đầu vào</value></data>
 <data name="AlarmTypeOther" xml:space="preserve"><value>Khác</value></data>
+<data name="NoAlarmsMatch" xml:space="preserve"><value>Không có vụ khớp bộ lọc</value></data>
+<data name="AlarmPeriodNote" xml:space="preserve"><value>Số liệu trong kỳ: {0} · vụ còn mở luôn được tính, kể cả cũ hơn kỳ</value></data>
+<data name="PendingAlarms" xml:space="preserve"><value>{0} vụ mới — bấm để hiện</value></data>
+<data name="SelectAlarm" xml:space="preserve"><value>Chọn một vụ để xem chi tiết</value></data>
+<data name="Type" xml:space="preserve"><value>Loại</value></data>
+<data name="Kind" xml:space="preserve"><value>Phân loại</value></data>
+<data name="Alarm" xml:space="preserve"><value>Báo động</value></data>
+<data name="Fault" xml:space="preserve"><value>Sự cố</value></data>
+<data name="AcknowledgedBy" xml:space="preserve"><value>Người nhận</value></data>
+<data name="CloseResult" xml:space="preserve"><value>Kết quả đóng vụ</value></data>
+<data name="CloseCodeRealAlarm" xml:space="preserve"><value>Báo động thật</value></data>
+<data name="CloseCodeFalseDevice" xml:space="preserve"><value>Báo nhầm – thiết bị</value></data>
+<data name="CloseCodeFalseUser" xml:space="preserve"><value>Báo nhầm – người dùng</value></data>
+<data name="CloseCodeTest" xml:space="preserve"><value>Thử nghiệm</value></data>
+<data name="CloseCodeCustomerContacted" xml:space="preserve"><value>Đã liên hệ khách</value></data>
+<data name="CloseCodeOther" xml:space="preserve"><value>Khác (ghi chú bắt buộc)</value></data>
+<data name="TimelineRaised" xml:space="preserve"><value>Phát sinh</value></data>
+<data name="TimelineAcknowledged" xml:space="preserve"><value>Đã nhận</value></data>
+<data name="TimelineNote" xml:space="preserve"><value>Ghi chú</value></data>
+<data name="TimelineClosed" xml:space="preserve"><value>Đã đóng</value></data>
+<data name="AlarmAcknowledged" xml:space="preserve"><value>Đã nhận vụ</value></data>
+<data name="NoteAdded" xml:space="preserve"><value>Đã thêm ghi chú</value></data>
+<data name="AlarmClosed" xml:space="preserve"><value>Đã đóng vụ</value></data>
+<data name="ReasonAlreadyClosed" xml:space="preserve"><value>Vụ đã được đóng trước đó</value></data>
+<data name="ReasonHeldByOther" xml:space="preserve"><value>Vụ đang do {0} giữ — không nhận / đóng thay được</value></data>
+<data name="ReasonVersionConflict" xml:space="preserve"><value>Vụ vừa được cập nhật ở nơi khác (người nhận: {0}) — đã tải trạng thái mới, hãy kiểm lại</value></data>
+<data name="ReasonMustAcknowledge" xml:space="preserve"><value>Phải nhận vụ trước khi đóng</value></data>
+<data name="ReasonNoteRequired" xml:space="preserve"><value>Cần ghi chú</value></data>
+<data name="ReasonNotFound" xml:space="preserve"><value>Không tìm thấy vụ</value></data>
+<data name="ReasonUnknown" xml:space="preserve"><value>Lệnh bị từ chối</value></data>
+<data name="CommandUnknown" xml:space="preserve"><value>Không rõ lệnh đã áp dụng chưa — đang đọc lại trạng thái…</value></data>
+<data name="CommandFailed" xml:space="preserve"><value>Gửi lệnh lỗi — trạng thái vụ không đổi phía client</value></data>
+<data name="ReconciledApplied" xml:space="preserve"><value>Đối soát: lệnh đã được áp dụng</value></data>
+<data name="ReconciledNotApplied" xml:space="preserve"><value>Đối soát: lệnh chưa được áp dụng — kiểm lại rồi thử lại thủ công</value></data>
+<data name="ReconcileFailed" xml:space="preserve"><value>Không đọc lại được trạng thái — trạng thái vụ chưa rõ</value></data>
+<data name="AllPriorities" xml:space="preserve"><value>Mọi ưu tiên</value></data>
+<data name="AllKinds" xml:space="preserve"><value>Mọi phân loại</value></data>
+<data name="AllStates" xml:space="preserve"><value>Mọi trạng thái</value></data>
+<data name="OpenState" xml:space="preserve"><value>Đang mở</value></data>
+<data name="ReturnUnsupported" xml:space="preserve"><value>Trả vụ / chuyển tiếp: Server chưa hỗ trợ</value></data>
+<data name="DemoTakenByOther" xml:space="preserve"><value>DEMO: operator-2 đã nhận vụ này</value></data>
+<data name="DemoTakeNeedsNew" xml:space="preserve"><value>DEMO: chọn một vụ Mới trước</value></data>
+<data name="DemoUnknownArmed" xml:space="preserve"><value>DEMO: lệnh kế tiếp sẽ trả kết quả không rõ</value></data>
+<data name="PopupQueue" xml:space="preserve"><value>Còn {0} vụ chờ</value></data>
+<data name="PopupAlerting" xml:space="preserve"><value>● Đang báo</value></data>
+<data name="OpenAlarmCenter" xml:space="preserve"><value>Mở Báo động</value></data>
+<data name="Acknowledge" xml:space="preserve"><value>Nhận</value></data>
+<data name="DismissPopup" xml:space="preserve"><value>Đóng popup</value></data>
+<data name="DismissPopupHint" xml:space="preserve"><value>Chỉ ẩn popup, không đổi trạng thái vụ</value></data>
+<data name="DemoTools" xml:space="preserve"><value>DEMO</value></data>
+<data name="DemoRaise" xml:space="preserve"><value>+1 vụ mới</value></data>
+<data name="DemoBurst" xml:space="preserve"><value>+100 vụ dồn dập</value></data>
+<data name="DemoTake" xml:space="preserve"><value>Người khác nhận vụ đang chọn</value></data>
+<data name="DemoUnknown" xml:space="preserve"><value>Lệnh kế tiếp: không rõ</value></data>
+<data name="AlarmSearchHint" xml:space="preserve"><value>Tìm theo trạm, nguồn, người nhận</value></data>
+<data name="ResetFilter" xml:space="preserve"><value>Đặt lại</value></data>
+<data name="Verification" xml:space="preserve"><value>Xác minh camera / bản đồ</value></data>
+<data name="VerificationNotIntegrated" xml:space="preserve"><value>Chưa tích hợp — không có hình ảnh hay vị trí thật trong bản mẫu</value></data>
+<data name="TimelineTitle" xml:space="preserve"><value>Diễn biến</value></data>
+<data name="Handling" xml:space="preserve"><value>Xử lý</value></data>
+<data name="ReturnForward" xml:space="preserve"><value>Trả vụ / chuyển tiếp</value></data>
+<data name="AddNote" xml:space="preserve"><value>Ghi chú</value></data>
+<data name="NoteHint" xml:space="preserve"><value>Nội dung ghi chú</value></data>
+<data name="CloseAlarm" xml:space="preserve"><value>Đóng vụ</value></data>
+<data name="CloseNoteHint" xml:space="preserve"><value>Ghi chú khi đóng (bắt buộc với "Khác")</value></data>
+<data name="CloseRule" xml:space="preserve"><value>Đóng vụ cần nhận trước, do chính bạn nhận</value></data>
+<data name="AlarmSearch" xml:space="preserve"><value>Tìm kiếm</value></data>
+<data name="RecordVersion" xml:space="preserve"><value>Phiên bản vụ</value></data>
+<data name="PopupMute" xml:space="preserve"><value>Tắt tiếng</value></data>
 </root>

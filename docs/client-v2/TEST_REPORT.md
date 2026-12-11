@@ -93,3 +93,14 @@ Xem [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) để chạy và kiểm
 - Lỗi tìm được khi tự kiểm và đã sửa: Mock thiếu loại ở kỳ ngắn (đổi sang trọng số); nhãn ngày trục X đè nhau ở kỳ Tháng (bước nhãn theo độ rộng nhãn);
   harness vẽ chữ mới với layout cũ (bơm Dispatcher trước khi đo).
 - Chưa kiểm: cửa sổ thật (nhấp, tooltip, hẹn giờ), DPI thực / đa màn hình.
+
+## Alarm Center + Popup (V2-02) — 2026-12-11
+- Build `CmsAlarmNext.sln` (`--artifacts-path .run/client-v2-artifacts`): 0 warning, 0 error.
+- Presentation 74/74: `AlarmCenterTests` (sắp xếp, lọc fail-closed và vụ mở cũ vẫn tính, đọc ngữ cảnh drill, điều kiện popup, vụ mới không cướp lựa chọn / trùng không tăng số,
+  version cũ không đè, Nhận → Đóng theo luật, không đóng vụ người khác giữ, xung đột version không gửi lại, Unknown ⇒ đọc lại (đã / chưa áp dụng), NoPermission không truy vấn,
+  Error / Stale, mở theo `incident=`, huỷ thì bỏ sự kiện); `AlarmPopupTests` (100 vụ ⇒ 1 popup + 99 chờ, P0–P1 / ngoài quyền không bật, P4 chen lên,
+  đóng / tắt tiếng không đổi trạng thái, vụ được nhận nơi khác rời popup, Nhận từ popup, Unknown đọc lại, đăng xuất đóng popup).
+- Services 25/25: `MockAlarmWorldTests` (luật lệnh và version, người khác nhận, Unknown vẫn áp dụng, sinh 100 vụ, truy vấn fail-closed, Dashboard thấy thay đổi sau lệnh).
+- UI harness 1/1: vòng riêng cho Báo động (provider mới mỗi tổ hợp theme / ngôn ngữ); drill dùng lại tab; người khác giữ; Unknown → đối soát; Empty; Error không dữ liệu cũ ⇒ Error,
+  có dữ liệu cũ ⇒ Stale; 100 vụ: lựa chọn giữ nguyên, popup P4 + hàng đợi; đăng xuất ⇒ không còn popup. Ảnh `docs/ui-preview/client-v2/p2/`.
+- Chưa kiểm: popup trên màn hình thật / focus khi đang gõ, DPI thực / đa màn hình, âm thanh thật, Server thật.

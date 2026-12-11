@@ -16,6 +16,10 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42, TimeZoneInfo?
     private static readonly string[] DeviceModels = ["ADAM-6050", "ADAM-6060", "ADAM-6052", "ADAM-6017"];
     private readonly TimeZoneInfo _zone = zone ?? TimeZoneInfo.Local;
     private readonly MonitorSnapshot _world = Create(clock.GetUtcNow(), seed, zone ?? TimeZoneInfo.Local);
+    private MockAlarmWorld? _alarms;
+    // Trạng thái vụ (nhận / đóng / vụ mới) — Dashboard, thống kê và Alarm Center cùng đọc từ đây.
+    public MockAlarmWorld World => LazyInitializer.EnsureInitialized(ref _alarms, () => new MockAlarmWorld(clock, _world.Sites, _world.Incidents));
+    private MonitorSnapshot Current() => _world with { Revision = World.Revision, UpdatedAt = clock.GetUtcNow(), Incidents = World.Snapshot().Select(a => a.ToIncident()).ToArray() };
     public async Task<DemoSession> LoginAsync(string account, string password, string profile, CancellationToken cancellationToken)
     {
         await Task.Delay(200, cancellationToken);
@@ -34,7 +38,8 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42, TimeZoneInfo?
         await Task.Delay(120, cancellationToken);
         if (scenario == DemoScenario.Error) throw new InvalidOperationException("Lỗi truy vấn mô phỏng.");
         // Snapshot giám sát chỉ gồm vụ còn mở và vụ 24 h gần nhất — như một màn giám sát thật, không kéo 30 ngày.
-        var recent = _world with { Incidents = _world.Incidents.Where(i => i.State != IncidentState.Closed || i.RaisedAt >= _world.UpdatedAt.AddHours(-24)).ToArray() };
+        var current = Current();
+        var recent = current with { Incidents = current.Incidents.Where(i => i.State != IncidentState.Closed || i.RaisedAt >= current.UpdatedAt.AddHours(-24)).ToArray() };
         if (scenario == DemoScenario.Empty) return recent with { Sites = [], Devices = [], Inputs = [], Incidents = [] };
         if (scenario == DemoScenario.Unsupported) return recent with { SupportsInputs = false, SupportsStatistics = false };
         return recent;
@@ -43,10 +48,10 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42, TimeZoneInfo?
     {
         await Task.Delay(120, cancellationToken);
         if (query.Scenario == DemoScenario.Error) throw new InvalidOperationException("Lỗi truy vấn thống kê mô phỏng.");
-        if (query.Scenario == DemoScenario.Unsupported) return StatisticsProjection.Unsupported(query.Period, _world.UpdatedAt, _world.Revision);
-        IReadOnlyList<Incident> incidents = query.Scenario == DemoScenario.Empty ? [] : _world.Incidents;
+        if (query.Scenario == DemoScenario.Unsupported) return StatisticsProjection.Unsupported(query.Period, clock.GetUtcNow(), World.Revision);
+        IReadOnlyList<Incident> incidents = query.Scenario == DemoScenario.Empty ? [] : Current().Incidents;
         var names = _world.Sites.ToDictionary(s => s.Id, s => s.Name);
-        return StatisticsProjection.Build(incidents, names, query.SiteIds, query.Period, _world.UpdatedAt, _zone, _world.Revision);
+        return StatisticsProjection.Build(incidents, names, query.SiteIds, query.Period, clock.GetUtcNow(), _zone, World.Revision);
     }
     public static MonitorSnapshot Create(DateTimeOffset now, int seed, TimeZoneInfo? zone = null)
     {

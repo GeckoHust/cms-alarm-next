@@ -202,4 +202,73 @@
 <data name="AlarmTypeLowBattery" xml:space="preserve"><value>Low battery</value></data>
 <data name="AlarmTypeInputFault" xml:space="preserve"><value>Input fault</value></data>
 <data name="AlarmTypeOther" xml:space="preserve"><value>Other</value></data>
+<data name="NoAlarmsMatch" xml:space="preserve"><value>No incidents match the filter</value></data>
+<data name="AlarmPeriodNote" xml:space="preserve"><value>Figures for: {0} · open incidents are always included, even if older</value></data>
+<data name="PendingAlarms" xml:space="preserve"><value>{0} new incidents — click to show</value></data>
+<data name="SelectAlarm" xml:space="preserve"><value>Select an incident to see details</value></data>
+<data name="Type" xml:space="preserve"><value>Type</value></data>
+<data name="Kind" xml:space="preserve"><value>Kind</value></data>
+<data name="Alarm" xml:space="preserve"><value>Alarm</value></data>
+<data name="Fault" xml:space="preserve"><value>Fault</value></data>
+<data name="AcknowledgedBy" xml:space="preserve"><value>Acknowledged by</value></data>
+<data name="CloseResult" xml:space="preserve"><value>Close result</value></data>
+<data name="CloseCodeRealAlarm" xml:space="preserve"><value>Real alarm</value></data>
+<data name="CloseCodeFalseDevice" xml:space="preserve"><value>False alarm – device</value></data>
+<data name="CloseCodeFalseUser" xml:space="preserve"><value>False alarm – user</value></data>
+<data name="CloseCodeTest" xml:space="preserve"><value>Test</value></data>
+<data name="CloseCodeCustomerContacted" xml:space="preserve"><value>Customer contacted</value></data>
+<data name="CloseCodeOther" xml:space="preserve"><value>Other (note required)</value></data>
+<data name="TimelineRaised" xml:space="preserve"><value>Raised</value></data>
+<data name="TimelineAcknowledged" xml:space="preserve"><value>Acknowledged</value></data>
+<data name="TimelineNote" xml:space="preserve"><value>Note</value></data>
+<data name="TimelineClosed" xml:space="preserve"><value>Closed</value></data>
+<data name="AlarmAcknowledged" xml:space="preserve"><value>Incident acknowledged</value></data>
+<data name="NoteAdded" xml:space="preserve"><value>Note added</value></data>
+<data name="AlarmClosed" xml:space="preserve"><value>Incident closed</value></data>
+<data name="ReasonAlreadyClosed" xml:space="preserve"><value>The incident is already closed</value></data>
+<data name="ReasonHeldByOther" xml:space="preserve"><value>The incident is held by {0} — you cannot acknowledge or close it</value></data>
+<data name="ReasonVersionConflict" xml:space="preserve"><value>The incident was just updated elsewhere (acknowledged by: {0}) — latest state loaded, please re-check</value></data>
+<data name="ReasonMustAcknowledge" xml:space="preserve"><value>Acknowledge the incident before closing it</value></data>
+<data name="ReasonNoteRequired" xml:space="preserve"><value>A note is required</value></data>
+<data name="ReasonNotFound" xml:space="preserve"><value>Incident not found</value></data>
+<data name="ReasonUnknown" xml:space="preserve"><value>Command rejected</value></data>
+<data name="CommandUnknown" xml:space="preserve"><value>Unknown whether the command was applied — re-reading state…</value></data>
+<data name="CommandFailed" xml:space="preserve"><value>Command failed — incident state unchanged on the client</value></data>
+<data name="ReconciledApplied" xml:space="preserve"><value>Reconciled: the command was applied</value></data>
+<data name="ReconciledNotApplied" xml:space="preserve"><value>Reconciled: the command was not applied — check and retry manually</value></data>
+<data name="ReconcileFailed" xml:space="preserve"><value>Could not re-read the state — incident state is unknown</value></data>
+<data name="AllPriorities" xml:space="preserve"><value>All priorities</value></data>
+<data name="AllKinds" xml:space="preserve"><value>All kinds</value></data>
+<data name="AllStates" xml:space="preserve"><value>All states</value></data>
+<data name="OpenState" xml:space="preserve"><value>Open</value></data>
+<data name="ReturnUnsupported" xml:space="preserve"><value>Return / forward: not supported by the server yet</value></data>
+<data name="DemoTakenByOther" xml:space="preserve"><value>DEMO: operator-2 acknowledged this incident</value></data>
+<data name="DemoTakeNeedsNew" xml:space="preserve"><value>DEMO: select a New incident first</value></data>
+<data name="DemoUnknownArmed" xml:space="preserve"><value>DEMO: the next command will return an unknown result</value></data>
+<data name="PopupQueue" xml:space="preserve"><value>{0} more waiting</value></data>
+<data name="PopupAlerting" xml:space="preserve"><value>● Alerting</value></data>
+<data name="OpenAlarmCenter" xml:space="preserve"><value>Open alarms</value></data>
+<data name="Acknowledge" xml:space="preserve"><value>Acknowledge</value></data>
+<data name="DismissPopup" xml:space="preserve"><value>Dismiss</value></data>
+<data name="DismissPopupHint" xml:space="preserve"><value>Hides the popup only; the incident state does not change</value></data>
+<data name="DemoTools" xml:space="preserve"><value>DEMO</value></data>
+<data name="DemoRaise" xml:space="preserve"><value>+1 new incident</value></data>
+<data name="DemoBurst" xml:space="preserve"><value>+100 burst</value></data>
+<data name="DemoTake" xml:space="preserve"><value>Another operator takes selected</value></data>
+<data name="DemoUnknown" xml:space="preserve"><value>Next command: unknown</value></data>
+<data name="AlarmSearchHint" xml:space="preserve"><value>Search station, source, acknowledged by</value></data>
+<data name="ResetFilter" xml:space="preserve"><value>Reset</value></data>
+<data name="Verification" xml:space="preserve"><value>Camera / map verification</value></data>
+<data name="VerificationNotIntegrated" xml:space="preserve"><value>Not integrated — no real video or location in the prototype</value></data>
+<data name="TimelineTitle" xml:space="preserve"><value>Timeline</value></data>
+<data name="Handling" xml:space="preserve"><value>Handling</value></data>
+<data name="ReturnForward" xml:space="preserve"><value>Return / forward</value></data>
+<data name="AddNote" xml:space="preserve"><value>Add note</value></data>
+<data name="NoteHint" xml:space="preserve"><value>Note text</value></data>
+<data name="CloseAlarm" xml:space="preserve"><value>Close incident</value></data>
+<data name="CloseNoteHint" xml:space="preserve"><value>Closing note (required for "Other")</value></data>
+<data name="CloseRule" xml:space="preserve"><value>Closing requires acknowledging first, by you</value></data>
+<data name="AlarmSearch" xml:space="preserve"><value>Search</value></data>
+<data name="RecordVersion" xml:space="preserve"><value>Record version</value></data>
+<data name="PopupMute" xml:space="preserve"><value>Mute</value></data>
 </root>

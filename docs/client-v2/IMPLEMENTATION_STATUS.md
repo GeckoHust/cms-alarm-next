@@ -92,3 +92,14 @@ Chủ dự án duyệt phương án B trong chat (Claude triển khai).
 - Ảnh: [Dark VI](../ui-preview/client-v2/p1/04-dashboard-dark-vi.png), [Light EN 1366](../ui-preview/client-v2/p1/04-dashboard-light-en-US-1366.png),
   [Tháng](../ui-preview/client-v2/p1/04-dashboard-month-dark-vi.png), [Unsupported](../ui-preview/client-v2/p1/04-dashboard-unsupported-dark-vi.png).
 - Chưa kiểm trên cửa sổ thật; chưa review độc lập. Phiếu: `docs/tasks/2026-12-11-client-v2-dashboard-thong-ke.md`.
+
+## Alarm Center + Popup (V2-02) — 2026-12-11
+- Tab "Báo động" là Alarm Center thật: 6 KPI (3 nhóm ưu tiên + Mới / Đã nhận / Đã đóng trong kỳ), lọc phạm vi / kỳ / ưu tiên / phân loại / trạng thái / tìm kiếm,
+  danh sách sắp P4 trước → chờ lâu trước, chi tiết + diễn biến + xác minh camera / bản đồ "chưa tích hợp", Nhận / Ghi chú / Đóng (mã kết quả). Trả vụ / chuyển tiếp: chưa hỗ trợ.
+- Vụ mới không đổi dòng đang chọn: nút "N vụ mới — bấm để hiện". Lệnh có version + mã lệnh; kết quả không rõ ⇒ đọc lại tối đa 3 lần, không gửi lại lệnh.
+- Popup: một cửa sổ cho cả phiên, góc dưới phải, không lấy focus; hàng đợi theo ưu tiên; Đóng popup / Tắt tiếng không đổi trạng thái vụ; đăng xuất đóng popup.
+- Drill từ Dashboard (biểu đồ, hàng đợi) và "Mở Báo động" trên popup áp bộ lọc vào cùng một tab Báo động. Dải DEMO: +1 vụ, +100 vụ, người khác nhận, lệnh kế tiếp không rõ.
+- Ảnh: [Dark VI](../ui-preview/client-v2/p2/10-alarm-center-dark-vi.png), [1366](../ui-preview/client-v2/p2/10-alarm-center-1366-light-vi.png),
+  [Người khác giữ](../ui-preview/client-v2/p2/11-alarm-held-by-other-light-en-US.png), [100 vụ mới](../ui-preview/client-v2/p2/13-alarm-pending-dark-en-US.png),
+  [Popup](../ui-preview/client-v2/p2/14-alarm-popup-dark-vi.png).
+- Chưa kiểm trên cửa sổ thật; chưa review độc lập. Phiếu: `docs/tasks/2026-12-11-client-v2-p2-alarm.md`.

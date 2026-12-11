@@ -1,5 +1,5 @@
 # V2-02 — Client V2 P2: Alarm Center (UI-07) + Alarm Popup (UI-08), chạy Mock — 2026-12-11
-Trạng thái: **Chờ chủ dự án duyệt phạm vi và trả lời Q1–Q6** (chưa code).
+Trạng thái: **Xong mã, chưa commit — chờ chủ dự án kiểm UI, sau đó Codex review** — chủ dự án duyệt phạm vi + Q1–Q6 theo đề xuất 2026-12-11 (Q6: P4 bật ngay, P2–P3 bật theo hàng đợi, P0–P1 chỉ vào danh sách).
 Người triển khai: Claude (mặc định). Người review: Codex. Chủ dự án duyệt UI.
 Căn cứ: `ClientV2_Design/UI_UX_MASTER_DESIGN.md` (UI-07, UI-08), `ClientV2_Design/IMPLEMENTATION_ROADMAP.md` (P2),
 `ClientV2_Design/CLIENT_ARCHITECTURE.md` (mục 4 hợp đồng dịch vụ, mục 7 Mock), `docs/client-v2/API_GAP_ANALYSIS.md`.
@@ -56,4 +56,18 @@ Lệnh Mock ghi audit giả có nhãn DEMO. Không HTTP / SignalR / DB / thiết
 - Chưa kiểm được trong phiếu: DPI thực / hai màn hình, âm thanh thật, Server thật.
 
 ## 6. Kết quả
-(chưa triển khai)
+2026-12-11 · Claude · `main` · **chưa commit**.
+- Presentation: `IAlarmService` / `IAlarmSimulator` (`Contracts/AlarmContracts.cs`), `Models/AlarmModels.cs`; `Modules/Alarms/IncidentSorter.cs` (sắp xếp, lọc fail-closed,
+  đọc ngữ cảnh drill `scope= / period= / filter= / incident=`, điều kiện popup), `AlarmCenterViewModel.cs`, `AlarmPopupManager.cs`; `ClientViewModel` tạo Alarm Center thật cho
+  module "Alarms", drill từ Dashboard / popup dùng lại **một** tab Báo động; popup tạo khi đăng nhập, huỷ khi đăng xuất.
+- Mock: `MockAlarmWorld` (trạng thái vụ dùng chung với Dashboard qua `MockBackend.World`; luật Nhận / Ghi chú / Đóng, version, người giữ, Unknown, sinh vụ), `MockAlarmService` (trễ 80 ms, kịch bản Empty / Error).
+- WPF: `AlarmCenterView`, `AlarmPopupView`, `AlarmPopupWindow` (`ShowActivated=false`, Topmost, góc dưới phải vùng làm việc), `AlarmPopupHost` trong `Services/UiServices.cs`
+  (chỉ hiện khi cửa sổ chính đã Loaded; không đặt Owner để vẫn hiện khi cửa sổ chính thu nhỏ), `OffsetConverter`; DI trong `App.xaml.cs`; resx +72 khoá VI / EN.
+- Q1–Q6 theo đề xuất: chỉ báo "● Đang báo", Tắt tiếng tới vụ mới kế tiếp; 6 mã đóng, "Khác" bắt buộc ghi chú; phải Nhận trước khi Đóng, chỉ người nhận đóng được;
+  vụ người khác giữ ⇒ từ chối, hiện người giữ; Fault chung vòng đời / popup, nhãn khác màu; P4 chen lên, P2–P3 vào hàng đợi, P0–P1 chỉ vào danh sách.
+- Tự kiểm: build `CmsAlarmNext.sln` 0 cảnh báo / 0 lỗi; Presentation 74/74 (+ `AlarmCenterTests` 15, `AlarmPopupTests` 8), Services 25/25 (+ `MockAlarmWorldTests` 6), UI harness 1/1.
+  Ảnh `docs/ui-preview/client-v2/p2/`: 10 bình thường (+1366 VI), 11 người khác giữ vụ, 12 trống / dữ liệu cũ khi lỗi, 13 dồn dập 100 vụ ("N vụ mới"), 14 popup + hàng đợi — Dark / Light × VI / EN.
+- Lỗi tìm được khi tự kiểm, đã sửa: trùng khoá resx có sẵn (`Search`, `Version`, `Mute` — đổi sang khoá riêng); dòng danh sách giãn quá vùng nhìn ở 1366
+  (VirtualizingStackPanel đo dòng ngoài vùng nhìn không giới hạn bề rộng ⇒ chặn `MaxWidth` theo `ViewportWidth`); kết quả lệnh cũ còn hiện khi vụ rời danh sách.
+- Chưa làm / chưa kiểm: ảnh popup một vụ riêng (đã có ảnh popup + hàng đợi); cửa sổ popup thật trên màn hình (harness không Show cửa sổ), không cướp focus khi đang gõ,
+  DPI thực / hai màn hình, âm thanh thật (Q1 — phiếu sau), Server thật, "Trả vụ / chuyển tiếp" (Unsupported).

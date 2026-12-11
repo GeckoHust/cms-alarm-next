@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-11** · bởi: Claude (V2-03 Dashboard thống kê đã commit, chờ kiểm cửa sổ thật; CLN-01 gỡ client WPF cũ `CmsAlarmNext.Desktop`, backup tag `backup/desktop-client-v1` — đã commit; tiếp theo phiếu V2-02 chờ duyệt; V2-01 chờ chủ dự án kiểm UI; MED-01a chờ quyết chỗ rò handle; VMC-2 phần Server chờ F5 + test PG; MAP-06, GIS-04, MAP-07 chờ F5; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-11** · bởi: Claude (V2-02 Alarm Center + Popup xong mã, chưa commit — chờ kiểm UI; V2-03 Dashboard thống kê đã commit, chờ kiểm cửa sổ thật; CLN-01 gỡ client WPF cũ `CmsAlarmNext.Desktop`, backup tag `backup/desktop-client-v1` — đã commit; V2-01 chờ chủ dự án kiểm UI; MED-01a chờ quyết chỗ rò handle; VMC-2 phần Server chờ F5 + test PG; MAP-06, GIS-04, MAP-07 chờ F5; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -31,6 +31,13 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 
 ## 3. Đang làm dở
 
+### V2-02 — Alarm Center (UI-07) + Popup (UI-08), Mock
+- Claude (tài khoản chính) · `main` · 2026-12-11. Phiếu `docs/tasks/2026-12-11-client-v2-p2-alarm.md` — chủ dự án duyệt phạm vi + Q1–Q6 theo đề xuất.
+- **Xong mã, chưa commit.** Build solution 0 cảnh báo; Presentation 74, Services 25, UI 1 đạt; ảnh `docs/ui-preview/client-v2/p2/`. Kết quả chi tiết: mục 6 phiếu.
+- Chờ chủ dự án: kiểm UI / cửa sổ thật (popup không lấy focus, drill từ Dashboard), yêu cầu commit; sau đó Codex review.
+- Tệp: Presentation `Contracts/AlarmContracts.cs`, `Models/AlarmModels.cs`, `Modules/Alarms/*`, `ClientViewModel`; Services `Mock/MockAlarmWorld.cs`, `MockAlarmService.cs`, `MockBackend.cs`;
+  WPF `Modules/Alarms/*`, `Services/UiServices.cs`, `App.xaml.cs`, `Shell/MainWindow.xaml(.cs)`, resx; test Presentation / Services / UI.
+
 ### V2-03 — Dashboard V2 theo phong cách thống kê sự kiện
 - Claude (tài khoản chính) · `main` · 2026-12-11. Mockup đã duyệt: `docs/ui-preview/client-v2/mockups/dashboard-thong-ke.html`.
 - Phiếu `docs/tasks/2026-12-11-client-v2-dashboard-thong-ke.md` (Q1–Q5 duyệt theo đề xuất). **Đã commit** ("V2-03: …"). Build solution 0 cảnh báo; Presentation 49, Services 19, UI 1 đạt.
@@ -55,7 +62,7 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
   Giữ `Client.Sdk` (hợp đồng API cho V2 ở P5), `Shared/MapView` (Server.Ui dùng). Bỏ gói `WPF-UI`, `GMap.NET.WinPresentation`.
 - Bỏ khỏi tệp này các việc chỉ thuộc client cũ: PA3, TQ-01, TQ-01b, VMC-1, VMC-3, phần client VMC-2, TB-*, GIS-05a/b (xem tag backup).
 - Đã commit (commit "CLN-01: …", gồm cả phiếu V2-02). Build solution 0 cảnh báo, toàn bộ test đạt (2026-12-11).
-- Bước tiếp theo: phiếu V2-02 `docs/tasks/2026-12-11-client-v2-p2-alarm.md` (UI-07 Alarm Center + UI-08 Popup, Mock) — chờ chủ dự án duyệt phạm vi + Q1–Q6.
+- Bước tiếp theo: V2-02 đã xong mã (khối V2-02 ở trên).
 
 ### VMC-2 — Nguồn nền GIS (phần Server còn hiệu lực; phần client đã gỡ cùng client cũ)
 - Phiếu: `docs/tasks/VMC-2-nguon-nen.md` — 2b (Core, migration `GeoBasemaps`, Server UI) đã commit `6d7095b`

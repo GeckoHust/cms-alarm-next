@@ -1,0 +1,6 @@
+<Window x:Class="CMSAlarmNext.Client.Modules.Alarms.AlarmPopupWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:CMSAlarmNext.Client.Modules.Alarms"
+    WindowStyle="None" ResizeMode="NoResize" SizeToContent="WidthAndHeight" ShowInTaskbar="False" Topmost="True" ShowActivated="False" Focusable="False"
+    AllowsTransparency="True" Background="Transparent" Title="{Binding Title}">
+<local:AlarmPopupView/>
+</Window>

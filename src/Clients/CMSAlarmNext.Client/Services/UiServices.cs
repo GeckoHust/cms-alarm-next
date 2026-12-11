@@ -38,9 +38,65 @@ public sealed class BooleanVisibilityConverter : IValueConverter
     }
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
+// Cộng một khoảng (ConverterParameter, px) vào số đo; dùng để giới hạn bề rộng dòng theo vùng nhìn của danh sách.
+public sealed class OffsetConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is double d && double.TryParse(parameter as string, NumberStyles.Float, CultureInfo.InvariantCulture, out var offset) && d > 0
+            ? Math.Max(0, d + offset) : double.PositiveInfinity;
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}
 public sealed class TranslateConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
         values.Length > 1 && values[0] is IText text && values[1] is string key ? text[key] : "";
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+// Hiện / ẩn cửa sổ popup báo động theo AlarmPopupManager của phiên. Một cửa sổ cho cả phiên; đóng cùng cửa sổ chính.
+public sealed class AlarmPopupHost : IDisposable
+{
+    private readonly CMSAlarmNext.Client.Presentation.Modules.Home.ClientViewModel _client;
+    private readonly Window _owner;
+    private CMSAlarmNext.Client.Presentation.Modules.Alarms.AlarmPopupManager? _manager;
+    private CMSAlarmNext.Client.Modules.Alarms.AlarmPopupWindow? _window;
+    // Chỉ hiện popup khi cửa sổ chính đã hiện (Loaded); không đặt Owner để popup vẫn hiện khi cửa sổ chính thu nhỏ.
+    public AlarmPopupHost(CMSAlarmNext.Client.Presentation.Modules.Home.ClientViewModel client, Window owner)
+    {
+        _client = client; _owner = owner;
+        _owner.Loaded += OwnerLoaded;
+        _client.PropertyChanged += ClientChanged;
+        Attach(_client.Popup);
+    }
+    private void OwnerLoaded(object? sender, RoutedEventArgs e) => Update();
+    private void ClientChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(_client.Popup)) Attach(_client.Popup);
+    }
+    private void Attach(CMSAlarmNext.Client.Presentation.Modules.Alarms.AlarmPopupManager? manager)
+    {
+        if (_manager is not null) _manager.PropertyChanged -= ManagerChanged;
+        _manager = manager;
+        if (_manager is not null) _manager.PropertyChanged += ManagerChanged;
+        Update();
+    }
+    private void ManagerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(_manager.IsVisible)) Update();
+    }
+    private void Update()
+    {
+        if (_manager is { IsVisible: true } && _owner.IsLoaded)
+        {
+            _window ??= new CMSAlarmNext.Client.Modules.Alarms.AlarmPopupWindow();
+            _window.DataContext = _manager;
+            if (!_window.IsVisible) { _window.Show(); _window.PlaceBottomRight(); } // ShowActivated = false: không lấy focus nhập liệu
+        }
+        else _window?.Hide();
+    }
+    public void Dispose()
+    {
+        _client.PropertyChanged -= ClientChanged; _owner.Loaded -= OwnerLoaded;
+        if (_manager is not null) _manager.PropertyChanged -= ManagerChanged;
+        _window?.Close(); _window = null;
+    }
 }

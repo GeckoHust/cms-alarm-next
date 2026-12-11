@@ -354,6 +354,188 @@
       "height": 1080,
       "dpi": 96,
       "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/10-alarm-center-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/10-alarm-center-1366-dark-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/11-alarm-held-by-other-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/12-alarm-empty-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/12-alarm-stale-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/13-alarm-pending-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/14-alarm-popup-dark-vi.png",
+      "width": 500,
+      "height": 280,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/10-alarm-center-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/10-alarm-center-1366-light-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/11-alarm-held-by-other-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/12-alarm-empty-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/12-alarm-stale-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/13-alarm-pending-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/14-alarm-popup-light-vi.png",
+      "width": 500,
+      "height": 280,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/10-alarm-center-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/11-alarm-held-by-other-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/12-alarm-empty-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/12-alarm-stale-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/13-alarm-pending-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/14-alarm-popup-dark-en-US.png",
+      "width": 500,
+      "height": 280,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/10-alarm-center-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/11-alarm-held-by-other-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/12-alarm-empty-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/12-alarm-stale-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/13-alarm-pending-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/14-alarm-popup-light-en-US.png",
+      "width": 500,
+      "height": 280,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
     }
   ],
   "note": "\u1EA2nh render t\u1EEB XAML th\u1EADt; ch\u01B0a ki\u1EC3m thao t\u00E1c c\u1EEDa s\u1ED5 th\u1EADt/DPI \u0111a m\u00E0n h\u00ECnh; UI ch\u01B0a duy\u1EC7t."

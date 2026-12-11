@@ -13,9 +13,10 @@ public partial class MainWindow : Window
     public MainWindow(ClientViewModel viewModel)
     {
         InitializeComponent(); DataContext = viewModel;
+        var popups = new CMSAlarmNext.Client.Services.AlarmPopupHost(viewModel, this);
         viewModel.PropertyChanged += ViewModelChanged;
         PreviewKeyDown += WindowKeyDown;
-        Closed += (_, _) => { viewModel.PropertyChanged -= ViewModelChanged; viewModel.Dispose(); };
+        Closed += (_, _) => { popups.Dispose(); viewModel.PropertyChanged -= ViewModelChanged; viewModel.Dispose(); };
     }
     private void ViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
