@@ -32,6 +32,7 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 ## 3. Đang làm dở
 
 ### V2-01 — Client mới chạy Mock
+- 2026-12-11 (Claude): gộp Camera + Xem camera thành một tab "Camera" (khoá `CameraViewer`; khoá cũ `Cameras` trong cấu hình đã lưu được đổi); xoá màn danh mục. Build 0 warning; Presentation 26 + Services 12 + UI 1 pass; đã commit ("V2-01: Gộp …"), chưa kiểm cửa sổ thật. Chi tiết: `docs/client-v2/IMPLEMENTATION_STATUS.md`.
 - 2026-12-11: viewer theo CMS Alarm x64 đã có tree, kéo thả, zoom, fullscreen, lưu bố cục cục bộ theo tài khoản. Build 0 warning/error; 25 Presentation + 12 Services + 1 UI pass. Phiếu docs/tasks/2026-12-11-client-v2-camera-x64-ui.md; ảnh 07/08 cập nhật và 09 fullscreen. Dừng chờ chủ dự án kiểm UI/review Claude.
 - 2026-12-11: bổ sung Camera/Xem camera Mock theo duyệt, lưới 1/4/9/16. Build 0 warning/error; 21 Presentation + 11 Services + 1 UI pass. Phiếu docs/tasks/2026-12-11-client-v2-camera-mock.md; ảnh 06/07/08 tại docs/ui-preview/client-v2/p1. Dừng chờ duyệt UI/review Claude.
 - Bổ sung nút × từng tab theo duyệt: Home luôn giữ, tab ghim không đóng; build 0 warning/error, Presentation 18/18 và UI 1/1 pass. Ảnh 05-workspace-tabs Dark/Light VI/EN đã xuất, chờ kiểm UI.

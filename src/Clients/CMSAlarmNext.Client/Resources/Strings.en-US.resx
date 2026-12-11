@@ -144,26 +144,21 @@ No live video in this Mock preview.</value></data>
 <data name="Revision" xml:space="preserve"><value>Data revision</value></data>
 <data name="Ready" xml:space="preserve"><value>Ready</value></data>
 <data name="Safety" xml:space="preserve"><value>No device control commands in P1</value></data>
-<data name="RememberAccount" xml:space="preserve"><value>Remember account (never save password)</value></data><data name="AssignCamera" xml:space="preserve"><value>Assign to selected tile</value></data>
-<data name="AssignHint" xml:space="preserve"><value>Select and assign a camera</value></data>
+<data name="RememberAccount" xml:space="preserve"><value>Remember account (never save password)</value></data><data name="AssignHint" xml:space="preserve"><value>Select and assign a camera</value></data>
 <data name="CameraAllSites" xml:space="preserve"><value>All authorized sites</value></data>
 <data name="CameraDegraded" xml:space="preserve"><value>Degraded</value></data>
 <data name="CameraEmpty" xml:space="preserve"><value>No matching cameras</value></data>
 <data name="CameraLayout" xml:space="preserve"><value>Tiles</value></data>
 <data name="CameraMockFrame" xml:space="preserve"><value>MOCK · Static illustration</value></data>
-<data name="CameraMockHint" xml:space="preserve"><value>Mock data · Static illustration, no live video stream</value></data>
 <data name="CameraOffline" xml:space="preserve"><value>Offline</value></data>
 <data name="CameraOnline" xml:space="preserve"><value>Online</value></data>
-<data name="Cameras" xml:space="preserve"><value>Cameras</value></data>
-<data name="CamerasDescription" xml:space="preserve"><value>Camera catalog by site</value></data>
 <data name="CameraSearch" xml:space="preserve"><value>Find camera or site code</value></data>
-<data name="CameraSelect" xml:space="preserve"><value>Select camera</value></data>
 <data name="CameraUnknown" xml:space="preserve"><value>Unknown</value></data>
-<data name="CameraViewer" xml:space="preserve"><value>Camera viewer</value></data>
-<data name="CameraViewerDescription" xml:space="preserve"><value>Mock viewing in 1/4/9/16 tiles</value></data>
+<data name="Cameras" xml:space="preserve"><value>Cameras</value></data>
+<data name="CameraViewer" xml:space="preserve"><value>Cameras</value></data>
+<data name="CameraViewerDescription" xml:space="preserve"><value>Camera tree, 1/4/9/16 tile viewer</value></data>
 <data name="ClearCamera" xml:space="preserve"><value>Clear tile</value></data>
 <data name="EmptyTile" xml:space="preserve"><value>Empty tile</value></data>
-<data name="CameraFind" xml:space="preserve"><value>Find camera</value></data>
 <data name="CameraDragHint" xml:space="preserve"><value>Drag camera to a tile · Double-click to zoom/restore</value></data>
 <data name="CameraFullscreen" xml:space="preserve"><value>Fullscreen · F11</value></data>
 <data name="CameraSnapshot" xml:space="preserve"><value>Snapshot</value></data>

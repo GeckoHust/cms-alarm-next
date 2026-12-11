@@ -60,7 +60,6 @@ Chủ dự án đã duyệt thêm hai màn Camera và Xem camera trong chat, ngo
 
 | Màn | Dark VI | Light VI |
 |---|---|---|
-| Camera | [Ảnh](../ui-preview/client-v2/p1/06-cameras-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/06-cameras-light-vi.png) |
 | Xem 1 ô | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-1-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-1-light-vi.png) |
 | Xem 4 ô | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-4-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-4-light-vi.png) |
 | Xem 9 ô | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-9-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-9-light-vi.png) |
@@ -76,3 +75,11 @@ Chủ dự án đã duyệt thêm hai màn Camera và Xem camera trong chat, ngo
 - Build 0 warning/error; 38 tests pass. Chưa kiểm drag/drop/phím/splitter trên desktop thực, DPI/đa màn hình; chưa review Claude.
 
 [Viewer Dark](../ui-preview/client-v2/p1/07-camera-viewer-4-dark-vi.png) · [Viewer Light](../ui-preview/client-v2/p1/07-camera-viewer-4-light-vi.png) · [Toàn màn hình](../ui-preview/client-v2/p1/09-camera-fullscreen-dark-vi.png).
+
+## Gộp Camera + Xem camera thành một tab "Camera" — 2026-12-11
+Chủ dự án duyệt phương án B trong chat (Claude triển khai).
+- Chỉ còn một module camera: khoá `CameraViewer`, hiển thị **"Camera"** (EN "Cameras") ở menu, launcher và tab. Màn danh mục cũ (`CameraView.xaml`) đã xoá; cây camera của màn xem đã có tìm kiếm theo trạm.
+- `CameraViewModel` bỏ tham số `viewer`, cờ `IsViewer` và lệnh `OpenCommand`; quyền Mock bỏ `Cameras`. Giữ `ShowCamera` cho luồng báo động sau này.
+- Cấu hình đã lưu có khoá cũ `Cameras` (tab, yêu thích, gần đây) được đổi sang `CameraViewer`, không mở hai tab trùng.
+- Bỏ khoá resx chỉ màn danh mục dùng; thêm kiểm trong UI harness: mọi `Text[...]` trong XAML phải có trong resx (TextService trả tên khoá khi thiếu, dễ lọt).
+- Xoá ảnh `06-cameras-*`. Build 0 warning/error; Presentation 26/26, Services 12/12, UI 1/1 pass. Chưa kiểm trên cửa sổ thật.

@@ -28,7 +28,6 @@ public sealed class CameraTile(int number, IText text) : ObservableObject
 public sealed partial class CameraViewModel : ObservableObject, IDisposable
 {
     private readonly CameraRow[] _all;
-    private readonly Action<CameraInfo> _open;
     private string _search = "";
     private Choice? _site;
     private CameraRow? _selectedCamera;
@@ -36,7 +35,6 @@ public sealed partial class CameraViewModel : ObservableObject, IDisposable
     private int _layout = 4;
     private bool _disposed;
     public IText Text { get; }
-    public bool IsViewer { get; }
     public ObservableCollection<CameraRow> Cameras { get; } = [];
     public ObservableCollection<Choice> Sites { get; } = [];
     public ObservableCollection<CameraTile> Tiles { get; } = [];
@@ -45,20 +43,18 @@ public sealed partial class CameraViewModel : ObservableObject, IDisposable
     public int Columns => IsZoomed ? 1 : (int)Math.Sqrt(Layout);
     public string Search { get => _search; set { if (SetProperty(ref _search, value)) Filter(); } }
     public Choice? SelectedSite { get => _site; set { if (SetProperty(ref _site, value)) Filter(); } }
-    public CameraRow? SelectedCamera { get => _selectedCamera; set { if (SetProperty(ref _selectedCamera, value)) { AssignCommand.NotifyCanExecuteChanged(); OpenCommand.NotifyCanExecuteChanged(); } } }
+    public CameraRow? SelectedCamera { get => _selectedCamera; set { if (SetProperty(ref _selectedCamera, value)) AssignCommand.NotifyCanExecuteChanged(); } }
     public CameraTile? SelectedTile { get => _selectedTile; set { if (SetProperty(ref _selectedTile, value)) { AssignCommand.NotifyCanExecuteChanged(); ClearCommand.NotifyCanExecuteChanged(); } } }
     public bool IsEmpty => Cameras.Count == 0;
     public IRelayCommand AssignCommand { get; }
     public IRelayCommand ClearCommand { get; }
-    public IRelayCommand OpenCommand { get; }
-    public CameraViewModel(ICameraCatalog? catalog, DemoSession session, IText text, bool viewer, Action<CameraInfo> open, ICameraViewStore? store = null, IClientLog? log = null)
+    public CameraViewModel(ICameraCatalog? catalog, DemoSession session, IText text, ICameraViewStore? store = null, IClientLog? log = null)
     {
-        Text = text; IsViewer = viewer; _open = open;
-        var permitted = session.Capabilities.Contains(viewer ? "CameraViewer" : "Cameras");
+        Text = text;
+        var permitted = session.Capabilities.Contains("CameraViewer");
         _all = (permitted ? catalog?.GetCameras() ?? [] : []).Where(c => session.AllowedSites.Contains(c.SiteId)).DistinctBy(c => c.Id).Select(c => new CameraRow(c, text)).ToArray();
         AssignCommand = new RelayCommand(() => { SelectedTile!.Camera = SelectedCamera; }, () => SelectedTile is not null && SelectedCamera is not null && Cameras.Contains(SelectedCamera));
         ClearCommand = new RelayCommand(() => { SelectedTile!.Camera = null; }, () => SelectedTile is not null);
-        OpenCommand = new RelayCommand(() => _open(SelectedCamera!.Camera), () => SelectedCamera is not null && session.Capabilities.Contains("CameraViewer"));
         RebuildSites(); Resize();
         for (var i = 0; i < Math.Min(Tiles.Count, _all.Length); i++) Tiles[i].Camera = _all[i];
         InitializeViews(store, session.Account, log);

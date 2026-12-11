@@ -30,7 +30,7 @@ public partial class MainWindow : Window
     }
     private void WindowKeyDown(object sender, KeyEventArgs e)
     {
-        if (DataContext is not ClientViewModel { CurrentContent: CameraViewModel { IsViewer: true } camera }) return;
+        if (DataContext is not ClientViewModel { CurrentContent: CameraViewModel camera }) return;
         if (e.Key == Key.F11) { camera.IsFullscreen = !camera.IsFullscreen; e.Handled = true; }
         else if (e.Key == Key.Escape)
         {

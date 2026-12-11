@@ -55,10 +55,11 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
     public bool Muted { get => _muted; set => SetProperty(ref _muted, value); }
     public bool Dark { get => _dark; set { if (SetProperty(ref _dark, value)) _theme.SetDark(value); } }
     public string CurrentTitle => Workspaces.Selected is { } w ? Text[w.Module] : Text["NoPermission"];
-    public bool IsCamera => Workspaces.Selected?.Content is CameraViewModel { IsViewer: false };
-    public bool IsCameraViewer => Workspaces.Selected?.Content is CameraViewModel { IsViewer: true };
+    public bool IsCameraViewer => Workspaces.Selected?.Content is CameraViewModel;
     public bool IsNotificationsVisible => NotificationsOpen && !IsCameraFullscreen;
-    public bool IsCameraFullscreen => Workspaces.Selected?.Content is CameraViewModel { IsViewer: true, IsFullscreen: true };
+    public bool IsCameraFullscreen => Workspaces.Selected?.Content is CameraViewModel { IsFullscreen: true };
+    // Bản V2 trước có hai module "Cameras" (danh mục) và "CameraViewer"; đã gộp còn "CameraViewer" — đổi khoá cũ trong cấu hình đã lưu.
+    private static string MigrateModule(string module) => module == "Cameras" ? "CameraViewer" : module;
     public bool IsHome => Workspaces.Selected?.Module == "Home";
     public bool IsDashboard => Workspaces.Selected?.Content is DashboardViewModel;
     public bool IsDestination => Workspaces.Selected?.Content is Destination;
@@ -125,14 +126,16 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
             _preferences.Save("__login", RememberAccount ? new(Dark, Text.Language, Account, Endpoint) : new());
             var pref = _preferences.Load("account:" + session.Account);
             Dark = pref.Dark; _theme.SetDark(Dark); Text.SetLanguage(pref.Language);
-            _favorites.Clear(); foreach (var item in pref.Favorites ?? []) if (session.Capabilities.Contains(item)) _favorites.Add(item);
-            _recent.Clear(); _recent.AddRange((pref.Recent ?? []).Where(session.Capabilities.Contains).Distinct().Take(8));
+            _favorites.Clear(); foreach (var item in (pref.Favorites ?? []).Select(MigrateModule)) if (session.Capabilities.Contains(item)) _favorites.Add(item);
+            _recent.Clear(); _recent.AddRange((pref.Recent ?? []).Select(MigrateModule).Where(session.Capabilities.Contains).Distinct().Take(8));
             RebuildModules();
             if (session.Capabilities.Contains("Home")) Open("Home");
+            var restored = new HashSet<string>();
             foreach (var saved in (pref.Workspaces ?? []).Take(12))
             {
-                if (!session.Capabilities.Contains(saved.Module) || !string.IsNullOrEmpty(saved.Context)) continue;
-                var w = Open(saved.Module);
+                var module = MigrateModule(saved.Module);
+                if (!session.Capabilities.Contains(module) || !string.IsNullOrEmpty(saved.Context) || !restored.Add(module)) continue;
+                var w = Open(module);
                 if (w is null) continue;
                 w.Pinned = saved.Pinned;
                 if (w.Content is DashboardViewModel dash)
@@ -161,12 +164,9 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
                 vm.PropertyChanged += DashboardChanged;
                 return vm;
             }
-            if (module is "Cameras" or "CameraViewer")
+            if (module == "CameraViewer")
             {
-                var cameraVm = new CameraViewModel(_cameras, session, Text, module == "CameraViewer", camera =>
-                {
-                    if (Open("CameraViewer")?.Content is CameraViewModel viewer) viewer.ShowCamera(camera.Id);
-                }, _cameraViews, _log);
+                var cameraVm = new CameraViewModel(_cameras, session, Text, _cameraViews, _log);
                 cameraVm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CameraViewModel.IsFullscreen)) UpdateCurrent(); };
                 return cameraVm;
             }
@@ -189,7 +189,7 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
     private void WorkspaceChanged(object? sender, PropertyChangedEventArgs e) => UpdateCurrent();
     private void UpdateCurrent()
     {
-        OnPropertyChanged(nameof(IsCameraFullscreen)); OnPropertyChanged(nameof(IsNotificationsVisible)); OnPropertyChanged(nameof(IsCameraViewer)); OnPropertyChanged(nameof(SidebarWidth)); OnPropertyChanged(nameof(IsCamera)); OnPropertyChanged(nameof(CurrentTitle)); OnPropertyChanged(nameof(IsHome)); OnPropertyChanged(nameof(IsDashboard));
+        OnPropertyChanged(nameof(IsCameraFullscreen)); OnPropertyChanged(nameof(IsNotificationsVisible)); OnPropertyChanged(nameof(IsCameraViewer)); OnPropertyChanged(nameof(SidebarWidth));  OnPropertyChanged(nameof(CurrentTitle)); OnPropertyChanged(nameof(IsHome)); OnPropertyChanged(nameof(IsDashboard));
         OnPropertyChanged(nameof(IsDestination)); OnPropertyChanged(nameof(CurrentContent)); OnPropertyChanged(nameof(Dashboard));
         OnPropertyChanged(nameof(NotificationCount));
         OnPropertyChanged(nameof(DataTimestamp));
@@ -207,10 +207,10 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(Profile));
         Modules.Clear(); Favorites.Clear(); Recent.Clear();
         if (Session is null) return;
-        var icons = new[] { "⌂", "▦", "◉", "▣", "▷", "⚑", "⌖", "◇", "▤", "↔", "⚙", "≡", "▥", "♡", "♙", "☷" };
-        var keys = new[] { "Home", "Dashboard", "Monitoring", "Cameras", "CameraViewer", "Alarms", "Maps", "Organizations", "Devices", "Inputs", "Automation", "Events", "Reports", "Health", "Users", "Settings" };
+        var icons = new[] { "⌂", "▦", "◉", "▷", "⚑", "⌖", "◇", "▤", "↔", "⚙", "≡", "▥", "♡", "♙", "☷" };
+        var keys = new[] { "Home", "Dashboard", "Monitoring", "CameraViewer", "Alarms", "Maps", "Organizations", "Devices", "Inputs", "Automation", "Events", "Reports", "Health", "Users", "Settings" };
         var all = keys.Select((key, i) => new ModuleItem(key, Text[key], Text[key + "Description"],
-            Text[i < 2 ? "WorkspaceGroup" : i < 7 ? "OperationsGroup" : i < 11 ? "ManagementGroup" : i < 13 ? "AnalyticsGroup" : "SystemGroup"], icons[i], _favorites.Contains(key), i is 0 or 2 or 7 or 11 or 13))
+            Text[i < 2 ? "WorkspaceGroup" : i < 6 ? "OperationsGroup" : i < 10 ? "ManagementGroup" : i < 12 ? "AnalyticsGroup" : "SystemGroup"], icons[i], _favorites.Contains(key), i is 0 or 2 or 6 or 10 or 12))
             .Where(m => Session.Capabilities.Contains(m.Key)).ToArray();
         foreach (var item in all.Where(m => string.IsNullOrWhiteSpace(Search) || m.Title.Contains(Search, StringComparison.CurrentCultureIgnoreCase))) Modules.Add(item);
         foreach (var item in all.Where(m => m.Favorite)) Favorites.Add(item);

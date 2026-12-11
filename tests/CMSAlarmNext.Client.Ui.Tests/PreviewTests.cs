@@ -121,14 +121,11 @@ public class PreviewTests
             Assert.DoesNotContain(alarmTab, vm.Workspaces.Items); Assert.True(alarmTab.IsDisposed);
             Assert.Same(selected, vm.Workspaces.Selected);
             files.Add(new { file = "05-workspace-tabs-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
-            vm.Open("Cameras");
-            var catalog = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Cameras.CameraViewModel>(vm.CurrentContent);
-            Assert.Equal(48, catalog.Cameras.Count);
-            Render(root, output, "06-cameras-" + suffix, 1920, 1080);
-            files.Add(new { file = "06-cameras-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
-            catalog.SelectedCamera = catalog.Cameras[5]; catalog.OpenCommand.Execute(null);
+            // Chỉ còn một module camera (khoá "CameraViewer", hiển thị "Camera"); màn danh mục cũ đã gộp.
+            Assert.DoesNotContain(vm.Modules, m => m.Key == "Cameras"); Assert.Null(vm.Open("Cameras"));
+            vm.Open("CameraViewer");
             var viewer = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Cameras.CameraViewModel>(vm.CurrentContent);
-            Assert.Equal(catalog.SelectedCamera.Camera.Id, viewer.SelectedTile!.Camera!.Camera.Id);
+            Assert.Equal(48, viewer.Cameras.Count); Assert.Equal(vm.Text["CameraViewer"], vm.CurrentTitle);
             foreach (var layout in new[] { 1, 4, 9, 16 })
             {
                 viewer.Layout = layout;
@@ -194,6 +191,11 @@ public class PreviewTests
         var vi = XDocument.Load(Path.Combine(path, "Strings.resx")).Root!.Elements("data").Select(x => (string)x.Attribute("name")!).Order().ToArray();
         var en = XDocument.Load(Path.Combine(path, "Strings.en-US.resx")).Root!.Elements("data").Select(x => (string)x.Attribute("name")!).Order().ToArray();
         Assert.Equal(vi, en);
+        // Mọi khoá Text[...] dùng trong XAML phải có trong resx (TextService trả về chính tên khoá khi thiếu, nhìn như chữ thật).
+        var xamlKeys = Directory.EnumerateFiles(Path.Combine(repo, "src", "Clients", "CMSAlarmNext.Client"), "*.xaml", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"Text\[(\w+)\]").Select(m => m.Groups[1].Value)).Distinct();
+        Assert.Empty(xamlKeys.Except(vi));
         var text = new TextService();
         foreach (var language in new[] { "vi", "en-US" })
         {

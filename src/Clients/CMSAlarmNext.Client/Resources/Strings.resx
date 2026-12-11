@@ -144,26 +144,21 @@ Không có luồng video thật trong bản Mock.</value></data>
 <data name="Revision" xml:space="preserve"><value>Phiên dữ liệu</value></data>
 <data name="Ready" xml:space="preserve"><value>Sẵn sàng</value></data>
 <data name="Safety" xml:space="preserve"><value>Không có lệnh điều khiển thiết bị trong P1</value></data>
-<data name="RememberAccount" xml:space="preserve"><value>Ghi nhớ tài khoản (không lưu mật khẩu)</value></data><data name="AssignCamera" xml:space="preserve"><value>Gán vào ô chọn</value></data>
-<data name="AssignHint" xml:space="preserve"><value>Chọn camera và gán vào ô</value></data>
+<data name="RememberAccount" xml:space="preserve"><value>Ghi nhớ tài khoản (không lưu mật khẩu)</value></data><data name="AssignHint" xml:space="preserve"><value>Chọn camera và gán vào ô</value></data>
 <data name="CameraAllSites" xml:space="preserve"><value>Tất cả trạm được cấp quyền</value></data>
 <data name="CameraDegraded" xml:space="preserve"><value>Kết nối suy giảm</value></data>
 <data name="CameraEmpty" xml:space="preserve"><value>Không có camera phù hợp</value></data>
 <data name="CameraLayout" xml:space="preserve"><value>Số ô</value></data>
 <data name="CameraMockFrame" xml:space="preserve"><value>MOCK · Hình minh họa tĩnh</value></data>
-<data name="CameraMockHint" xml:space="preserve"><value>Dữ liệu giả · Hình minh họa tĩnh, không có luồng video thật</value></data>
 <data name="CameraOffline" xml:space="preserve"><value>Mất kết nối</value></data>
 <data name="CameraOnline" xml:space="preserve"><value>Trực tuyến</value></data>
-<data name="Cameras" xml:space="preserve"><value>Camera</value></data>
-<data name="CamerasDescription" xml:space="preserve"><value>Danh mục camera theo trạm</value></data>
 <data name="CameraSearch" xml:space="preserve"><value>Tìm mã camera hoặc trạm</value></data>
-<data name="CameraSelect" xml:space="preserve"><value>Chọn camera</value></data>
 <data name="CameraUnknown" xml:space="preserve"><value>Chưa rõ trạng thái</value></data>
-<data name="CameraViewer" xml:space="preserve"><value>Xem camera</value></data>
-<data name="CameraViewerDescription" xml:space="preserve"><value>Xem mô phỏng theo lưới 1/4/9/16 ô</value></data>
+<data name="Cameras" xml:space="preserve"><value>Camera</value></data>
+<data name="CameraViewer" xml:space="preserve"><value>Camera</value></data>
+<data name="CameraViewerDescription" xml:space="preserve"><value>Cây camera, xem theo lưới 1/4/9/16 ô</value></data>
 <data name="ClearCamera" xml:space="preserve"><value>Xóa khỏi ô</value></data>
 <data name="EmptyTile" xml:space="preserve"><value>Ô trống</value></data>
-<data name="CameraFind" xml:space="preserve"><value>Tìm camera</value></data>
 <data name="CameraDragHint" xml:space="preserve"><value>Kéo camera vào ô · Nhấp đúp để phóng/thu</value></data>
 <data name="CameraFullscreen" xml:space="preserve"><value>Toàn màn hình · F11</value></data>
 <data name="CameraSnapshot" xml:space="preserve"><value>Chụp ảnh</value></data>

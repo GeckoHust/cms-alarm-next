@@ -6,7 +6,7 @@ namespace CMSAlarmNext.Client.Services.Mock;
 public sealed class MockBackend(TimeProvider clock, int seed = 42) : IMockBackend
 {
     public static IReadOnlySet<string> Modules { get; } = new HashSet<string>
-    { "Home", "Dashboard", "Monitoring", "Cameras", "CameraViewer", "Alarms", "Maps", "Organizations", "Devices", "Inputs", "Events", "Reports", "Automation", "Health", "Users", "Settings" };
+    { "Home", "Dashboard", "Monitoring", "CameraViewer", "Alarms", "Maps", "Organizations", "Devices", "Inputs", "Events", "Reports", "Automation", "Health", "Users", "Settings" };
     private readonly MonitorSnapshot _world = Create(clock.GetUtcNow(), seed);
     public async Task<DemoSession> LoginAsync(string account, string password, string profile, CancellationToken cancellationToken)
     {

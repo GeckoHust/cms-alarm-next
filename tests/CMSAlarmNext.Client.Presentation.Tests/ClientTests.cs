@@ -161,6 +161,20 @@ public class ClientTests
         Assert.True(alarm.IsDisposed); Assert.Same(home, vm.Workspaces.Selected);
         vm.CloseWorkspaceCommand.Execute(home); Assert.Single(vm.Workspaces.Items);
     }
+    [Fact] public async Task Restore_maps_old_camera_catalog_key_to_single_camera_tab()
+    {
+        var session = Session with { Capabilities = new HashSet<string> { "Home", "CameraViewer" } };
+        var preferences = new MemoryPreferences { Value = new(Workspaces: [new("Cameras", "", true), new("CameraViewer", "", false)],
+            Favorites: ["Cameras"], Recent: ["Cameras", "CameraViewer"]) };
+        var backend = new DeferredBackend(); backend.Login.SetResult(session);
+        using var vm = new ClientViewModel(backend, preferences, new TextStub(), new ThemeStub(), TimeProvider.System);
+        await vm.LoginAsync("demo");
+        var camera = Assert.Single(vm.Workspaces.Items, w => w.Module == "CameraViewer");
+        Assert.True(camera.Pinned); Assert.DoesNotContain(vm.Workspaces.Items, w => w.Module == "Cameras");
+        Assert.Equal("CameraViewer", Assert.Single(vm.Favorites).Key);
+        Assert.DoesNotContain(vm.Modules, m => m.Key == "Cameras");
+        Assert.Single(vm.Recent, m => m.Key == "CameraViewer");
+    }
     private sealed class DeferredBackend : IMockBackend
     {
         public List<TaskCompletionSource<MonitorSnapshot>> Queries { get; } = [];
