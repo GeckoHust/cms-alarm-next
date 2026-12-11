@@ -25,3 +25,5 @@ Người triển khai: Codex. Người kiểm tra: Claude; chủ dự án duyệ
 - Đã triển khai trong đúng các tệp liệt kê; build 0 warning/error, Presentation 21/21, Services 11/11, UI 1/1 pass.
 - Xuất thêm 20 ảnh Camera/viewer Dark/Light VI/EN và 2 ảnh 1366×768. Chi tiết/ảnh tại docs/client-v2/IMPLEMENTATION_STATUS.md và TEST_REPORT.md.
 - Chưa kiểm UI tương tác thật/DPI/đa màn hình; chưa review Claude. Dừng chờ chủ dự án kiểm UI; không commit/push.
+
+- Commit triển khai: 85a696c trên nhánh main, theo yêu cầu chủ dự án ngày 2026-12-11; chưa push. UI/review độc lập vẫn chờ kiểm tra.

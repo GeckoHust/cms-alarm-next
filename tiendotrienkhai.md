@@ -39,7 +39,7 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 - Codex · main · 2026-12-10; chủ dự án đã duyệt D1–D5, phiếu docs/tasks/2026-12-10-client-v2-p1.md.
 - Đã tạo 3 project CMSAlarmNext.Client mới + 3 test và thêm Solution; Login/Shell/Home/Dashboard chạy Mock, Dark/Light VI/EN.
 - Build 0 warning/error; Presentation 16/16, Services 10/10, UI harness 1/1; 16 ảnh chính + 3 ảnh layout ở docs/ui-preview/client-v2/p1.
-- Chưa commit; chưa kiểm DPI thực/hai màn hình/soak. Hồ sơ tự kiểm và cách chạy: docs/client-v2/TEST_REPORT.md, IMPLEMENTATION_STATUS.md.
+- Đã commit 85a696c trên main theo yêu cầu chủ dự án; chưa push; chưa kiểm DPI thực/hai màn hình/soak. Hồ sơ tự kiểm và cách chạy: docs/client-v2/TEST_REPORT.md, IMPLEMENTATION_STATUS.md.
 - DỪNG chờ chủ dự án kiểm UI; scope/ledger đã sẵn cho Claude review độc lập. Không sửa Server/DB/Client cũ/package chung.
 
 ### TQ-01b — Tab Tổng quan trong cửa sổ chính

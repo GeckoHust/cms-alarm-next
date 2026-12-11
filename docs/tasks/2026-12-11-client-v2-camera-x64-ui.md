@@ -23,3 +23,5 @@ Người triển khai: Codex. Reviewer độc lập: Claude; chủ dự án duy�
 - Test: zoom/restore chính xác, đóng ô, gán đúng ID và từ chối ID/ô ngoài quyền, cây theo filter, lưu/đọc/rename/delete, file lỗi/ghi lỗi, hạn chế trạm, tách tài khoản; harness kiểm trạng thái fullscreen và ẩn notification drawer.
 - Chưa kiểm kéo thả bằng chuột thật, phím F11/Esc trên desktop, kéo splitter thực, DPI/đa màn hình; ảnh/test WPF không Show cửa sổ. Không video thật.
 - Chưa có review Claude; UI chờ chủ dự án kiểm. Dừng tại phạm vi được duyệt.
+
+- Commit triển khai: 85a696c trên nhánh main, theo yêu cầu chủ dự án ngày 2026-12-11; chưa push. UI/review độc lập vẫn chờ kiểm tra.
