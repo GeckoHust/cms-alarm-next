@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?><root><resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+<data name="AppName" xml:space="preserve"><value>CMS ALARM NEXT</value></data>
+<data name="Demo" xml:space="preserve"><value>DEMO MODE · SIMULATED DATA</value></data>
+<data name="Welcome" xml:space="preserve"><value>Security operations center</value></data>
+<data name="WelcomeSub" xml:space="preserve"><value>One workspace. A complete system view.</value></data>
+<data name="LoginTitle" xml:space="preserve"><value>Sign in to Client V2</value></data>
+<data name="LoginHint" xml:space="preserve"><value>Standalone preview • No server connection</value></data>
+<data name="Endpoint" xml:space="preserve"><value>Server address</value></data>
+<data name="Account" xml:space="preserve"><value>Account</value></data>
+<data name="Password" xml:space="preserve"><value>Password</value></data>
+<data name="ShowPassword" xml:space="preserve"><value>Show password</value></data>
+<data name="SignIn" xml:space="preserve"><value>Sign in</value></data>
+<data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+<data name="Profile" xml:space="preserve"><value>Demo profile</value></data>
+<data name="ProfileOperator" xml:space="preserve"><value>Operator</value></data>
+<data name="ProfileRestricted" xml:space="preserve"><value>Restricted to 3 stations</value></data>
+<data name="ProfileNoAccess" xml:space="preserve"><value>No access</value></data>
+<data name="Probe" xml:space="preserve"><value>Test connection (simulated)</value></data>
+<data name="MockProbe" xml:space="preserve"><value>Simulation ready • No network request sent</value></data>
+<data name="InvalidCredentials" xml:space="preserve"><value>Invalid sign-in details.</value></data>
+<data name="ConnectionError" xml:space="preserve"><value>Simulated server unreachable.</value></data>
+<data name="InvalidEndpoint" xml:space="preserve"><value>Invalid address. Use mock://local to preview.</value></data>
+<data name="Cancelled" xml:space="preserve"><value>Sign-in cancelled.</value></data>
+<data name="LoginHelp" xml:space="preserve"><value>Use “fail” for invalid credentials or “offline” for offline. Any demo password; never saved.</value></data>
+<data name="Theme" xml:space="preserve"><value>Switch theme</value></data>
+<data name="Language" xml:space="preserve"><value>VI / EN</value></data>
+<data name="Logout" xml:space="preserve"><value>Sign out</value></data>
+<data name="Search" xml:space="preserve"><value>Find a module…</value></data>
+<data name="SearchHint" xml:space="preserve"><value>Find modules within demo permissions</value></data>
+<data name="Home" xml:space="preserve"><value>Home</value></data>
+<data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+<data name="Monitoring" xml:space="preserve"><value>Monitoring</value></data>
+<data name="Alarms" xml:space="preserve"><value>Alarm Center</value></data>
+<data name="Maps" xml:space="preserve"><value>Map Center</value></data>
+<data name="Organizations" xml:space="preserve"><value>Organizations</value></data>
+<data name="Devices" xml:space="preserve"><value>Devices</value></data>
+<data name="Inputs" xml:space="preserve"><value>Input / Output</value></data>
+<data name="Events" xml:space="preserve"><value>Event History</value></data>
+<data name="Reports" xml:space="preserve"><value>Reports</value></data>
+<data name="Automation" xml:space="preserve"><value>Automation</value></data>
+<data name="Health" xml:space="preserve"><value>System Health</value></data>
+<data name="Users" xml:space="preserve"><value>Users</value></data>
+<data name="Settings" xml:space="preserve"><value>Settings</value></data>
+<data name="WorkspaceGroup" xml:space="preserve"><value>WORKSPACE</value></data>
+<data name="OperationsGroup" xml:space="preserve"><value>OPERATIONS</value></data>
+<data name="ManagementGroup" xml:space="preserve"><value>MANAGEMENT</value></data>
+<data name="AnalyticsGroup" xml:space="preserve"><value>ANALYTICS</value></data>
+<data name="SystemGroup" xml:space="preserve"><value>SYSTEM</value></data>
+<data name="HomeDescription" xml:space="preserve"><value>Quick access to your modules</value></data>
+<data name="DashboardDescription" xml:space="preserve"><value>Stations and alarms at a glance</value></data>
+<data name="MonitoringDescription" xml:space="preserve"><value>Monitor station status</value></data>
+<data name="AlarmsDescription" xml:space="preserve"><value>Acknowledge and verify alarms</value></data>
+<data name="MapsDescription" xml:space="preserve"><value>Locations and floor plans</value></data>
+<data name="OrganizationsDescription" xml:space="preserve"><value>Organize management scope</value></data>
+<data name="DevicesDescription" xml:space="preserve"><value>Devices and connections</value></data>
+<data name="InputsDescription" xml:space="preserve"><value>Input and output signals</value></data>
+<data name="EventsDescription" xml:space="preserve"><value>Browse events over time</value></data>
+<data name="ReportsDescription" xml:space="preserve"><value>Trends and response performance</value></data>
+<data name="AutomationDescription" xml:space="preserve"><value>Rules and schedules</value></data>
+<data name="HealthDescription" xml:space="preserve"><value>Monitor system services</value></data>
+<data name="UsersDescription" xml:space="preserve"><value>Accounts and permissions</value></data>
+<data name="SettingsDescription" xml:space="preserve"><value>Personalize your workspace</value></data>
+<data name="HomeHeading" xml:space="preserve"><value>Your workspace</value></data>
+<data name="HomeSubtitle" xml:space="preserve"><value>Choose a module to begin. Tabs keep your working context.</value></data>
+<data name="Modules" xml:space="preserve"><value>Modules</value></data>
+<data name="Favorites" xml:space="preserve"><value>Favorites</value></data>
+<data name="Recent" xml:space="preserve"><value>Recently opened</value></data>
+<data name="Favorite" xml:space="preserve"><value>Toggle favorite</value></data>
+<data name="NoFavorites" xml:space="preserve"><value>Select ☆ on a card to add a favorite.</value></data>
+<data name="Close" xml:space="preserve"><value>Close tab</value></data>
+<data name="CloseOthers" xml:space="preserve"><value>Close other tabs</value></data>
+<data name="Pin" xml:space="preserve"><value>Pin / unpin tab</value></data>
+<data name="MoveLeft" xml:space="preserve"><value>Move left</value></data>
+<data name="MoveRight" xml:space="preserve"><value>Move right</value></data>
+<data name="Collapse" xml:space="preserve"><value>Collapse menu</value></data>
+<data name="Notifications" xml:space="preserve"><value>Notifications</value></data>
+<data name="ReadAll" xml:space="preserve"><value>Mark as read</value></data>
+<data name="Read" xml:space="preserve"><value>Read • Incident state unchanged</value></data>
+<data name="Unread" xml:space="preserve"><value>Simulated alarm notifications</value></data>
+<data name="Mute" xml:space="preserve"><value>Mute / unmute</value></data>
+<data name="Muted" xml:space="preserve"><value>Muted (simulation)</value></data>
+<data name="FullScreen" xml:space="preserve"><value>Full screen</value></data>
+<data name="Version" xml:space="preserve"><value>Client V2 · 0.0.1</value></data>
+<data name="MockConnection" xml:space="preserve"><value>MOCK · No live connection</value></data>
+<data name="Snapshot" xml:space="preserve"><value>Simulated snapshot</value></data>
+<data name="LastUpdate" xml:space="preserve"><value>Updated at</value></data>
+<data name="NotImplemented" xml:space="preserve"><value>This module is not implemented in P1. Navigation context is preserved below.</value></data>
+<data name="NoPermission" xml:space="preserve"><value>No data access</value></data>
+<data name="Context" xml:space="preserve"><value>Navigation context</value></data>
+<data name="BackHome" xml:space="preserve"><value>Back to Home</value></data>
+<data name="AllSites" xml:space="preserve"><value>All authorized stations</value></data>
+<data name="NoSites" xml:space="preserve"><value>No stations selected</value></data>
+<data name="Station" xml:space="preserve"><value>Station</value></data>
+<data name="Scope" xml:space="preserve"><value>Station scope</value></data>
+<data name="Period" xml:space="preserve"><value>Statistics period</value></data>
+<data name="Hours24" xml:space="preserve"><value>24 hours</value></data>
+<data name="Days7" xml:space="preserve"><value>7 days</value></data>
+<data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+<data name="Scenario" xml:space="preserve"><value>Test scenario</value></data>
+<data name="ScenarioNormal" xml:space="preserve"><value>Normal</value></data>
+<data name="ScenarioEmpty" xml:space="preserve"><value>Empty data</value></data>
+<data name="ScenarioError" xml:space="preserve"><value>Query error</value></data>
+<data name="ScenarioUnsupported" xml:space="preserve"><value>Unsupported data</value></data>
+<data name="ScenarioStale" xml:space="preserve"><value>Connection lost</value></data>
+<data name="ScenarioRecover" xml:space="preserve"><value>Recover</value></data>
+<data name="Loading" xml:space="preserve"><value>Loading…</value></data>
+<data name="Current" xml:space="preserve"><value>Simulated data ready</value></data>
+<data name="Empty" xml:space="preserve"><value>No data</value></data>
+<data name="Error" xml:space="preserve"><value>Unable to load data. Try refreshing.</value></data>
+<data name="Stale" xml:space="preserve"><value>Stale data — last update time preserved</value></data>
+<data name="Unsupported" xml:space="preserve"><value>Source unsupported</value></data>
+<data name="SiteCount" xml:space="preserve"><value>Stations</value></data>
+<data name="DeviceCount" xml:space="preserve"><value>Devices</value></data>
+<data name="InputCount" xml:space="preserve"><value>Input sensors</value></data>
+<data name="OpenCount" xml:space="preserve"><value>Open alarms</value></data>
+<data name="NewCount" xml:space="preserve"><value>Unacknowledged</value></data>
+<data name="ArmedCount" xml:space="preserve"><value>Armed stations</value></data>
+<data name="StationGrid" xml:space="preserve"><value>Station status</value></data>
+<data name="OpenAlarms" xml:space="preserve"><value>Alarms requiring attention</value></data>
+<data name="ViewDetail" xml:space="preserve"><value>View details</value></data>
+<data name="Protection" xml:space="preserve"><value>Protection</value></data>
+<data name="Connection" xml:space="preserve"><value>Connection</value></data>
+<data name="Online" xml:space="preserve"><value>Online</value></data>
+<data name="Offline" xml:space="preserve"><value>Offline</value></data>
+<data name="Degraded" xml:space="preserve"><value>Degraded</value></data>
+<data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
+<data name="Armed" xml:space="preserve"><value>Armed</value></data>
+<data name="Disarmed" xml:space="preserve"><value>Disarmed</value></data>
+<data name="New" xml:space="preserve"><value>New</value></data>
+<data name="Acknowledged" xml:space="preserve"><value>Acknowledged</value></data>
+<data name="Closed" xml:space="preserve"><value>Closed</value></data>
+<data name="Priority" xml:space="preserve"><value>Priority</value></data>
+<data name="Source" xml:space="preserve"><value>Source</value></data>
+<data name="State" xml:space="preserve"><value>State</value></data>
+<data name="Time" xml:space="preserve"><value>Time</value></data>
+<data name="Camera" xml:space="preserve"><value>Verification camera</value></data>
+<data name="NoCamera" xml:space="preserve"><value>Camera not integrated</value></data>
+<data name="CameraHint" xml:space="preserve"><value>Select an alarm to view context.
+No live video in this Mock preview.</value></data>
+<data name="ShowCamera" xml:space="preserve"><value>Show camera</value></data>
+<data name="Trend" xml:space="preserve"><value>Alarm trend</value></data>
+<data name="Simulated" xml:space="preserve"><value>Statistics from the same simulated dataset</value></data>
+<data name="SearchStations" xml:space="preserve"><value>Find station code…</value></data>
+<data name="Revision" xml:space="preserve"><value>Data revision</value></data>
+<data name="Ready" xml:space="preserve"><value>Ready</value></data>
+<data name="Safety" xml:space="preserve"><value>No device control commands in P1</value></data>
+<data name="RememberAccount" xml:space="preserve"><value>Remember account (never save password)</value></data><data name="AssignCamera" xml:space="preserve"><value>Assign to selected tile</value></data>
+<data name="AssignHint" xml:space="preserve"><value>Select and assign a camera</value></data>
+<data name="CameraAllSites" xml:space="preserve"><value>All authorized sites</value></data>
+<data name="CameraDegraded" xml:space="preserve"><value>Degraded</value></data>
+<data name="CameraEmpty" xml:space="preserve"><value>No matching cameras</value></data>
+<data name="CameraLayout" xml:space="preserve"><value>Tiles</value></data>
+<data name="CameraMockFrame" xml:space="preserve"><value>MOCK · Static illustration</value></data>
+<data name="CameraMockHint" xml:space="preserve"><value>Mock data · Static illustration, no live video stream</value></data>
+<data name="CameraOffline" xml:space="preserve"><value>Offline</value></data>
+<data name="CameraOnline" xml:space="preserve"><value>Online</value></data>
+<data name="Cameras" xml:space="preserve"><value>Cameras</value></data>
+<data name="CamerasDescription" xml:space="preserve"><value>Camera catalog by site</value></data>
+<data name="CameraSearch" xml:space="preserve"><value>Find camera or site code</value></data>
+<data name="CameraSelect" xml:space="preserve"><value>Select camera</value></data>
+<data name="CameraUnknown" xml:space="preserve"><value>Unknown</value></data>
+<data name="CameraViewer" xml:space="preserve"><value>Camera viewer</value></data>
+<data name="CameraViewerDescription" xml:space="preserve"><value>Mock viewing in 1/4/9/16 tiles</value></data>
+<data name="ClearCamera" xml:space="preserve"><value>Clear tile</value></data>
+<data name="EmptyTile" xml:space="preserve"><value>Empty tile</value></data>
+<data name="CameraFind" xml:space="preserve"><value>Find camera</value></data>
+<data name="CameraDragHint" xml:space="preserve"><value>Drag camera to a tile · Double-click to zoom/restore</value></data>
+<data name="CameraFullscreen" xml:space="preserve"><value>Fullscreen · F11</value></data>
+<data name="CameraSnapshot" xml:space="preserve"><value>Snapshot</value></data>
+<data name="CameraViewName" xml:space="preserve"><value>View name (up to 80 characters)</value></data>
+<data name="ClearCameraSearch" xml:space="preserve"><value>Clear search</value></data>
+<data name="CloseAllCameras" xml:space="preserve"><value>Close all</value></data>
+<data name="DeleteCameraView" xml:space="preserve"><value>Delete selected view</value></data>
+<data name="ExitCameraFullscreen" xml:space="preserve"><value>Exit fullscreen · Esc</value></data>
+<data name="MockPtz" xml:space="preserve"><value>PTZ control · Mock</value></data>
+<data name="MockUnavailable" xml:space="preserve"><value>Unavailable in Mock</value></data>
+<data name="NewCameraView" xml:space="preserve"><value>Save as new view</value></data>
+<data name="OpenCameraView" xml:space="preserve"><value>Open view</value></data>
+<data name="RefreshCameraTree" xml:space="preserve"><value>Refresh camera tree</value></data>
+<data name="RenameCameraView" xml:space="preserve"><value>Rename view</value></data>
+<data name="SaveCameraView" xml:space="preserve"><value>Save view</value></data>
+<data name="SavedCameraViews" xml:space="preserve"><value>Saved views</value></data>
+<data name="ViewDeleted" xml:space="preserve"><value>Saved view deleted</value></data>
+<data name="ViewLimit" xml:space="preserve"><value>Up to 50 views per account</value></data>
+<data name="ViewLoadError" xml:space="preserve"><value>Could not load saved views</value></data>
+<data name="ViewNameInvalid" xml:space="preserve"><value>Enter a unique name of 1–80 characters</value></data>
+<data name="ViewOpened" xml:space="preserve"><value>View opened</value></data>
+<data name="ViewSaved" xml:space="preserve"><value>View saved on this computer</value></data>
+<data name="ViewSaveError" xml:space="preserve"><value>Could not save views; changes were not stored</value></data>
+<data name="CameraViewNameShort" xml:space="preserve"><value>Name</value></data>
+</root>

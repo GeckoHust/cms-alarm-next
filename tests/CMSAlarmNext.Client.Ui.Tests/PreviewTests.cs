@@ -1,0 +1,221 @@
+using System.Diagnostics;
+using System.IO;
+using System.Resources;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using System.Xml.Linq;
+using Microsoft.Extensions.DependencyInjection;
+using CMSAlarmNext.Client.Presentation.Contracts;
+using CMSAlarmNext.Client.Presentation.Models;
+using CMSAlarmNext.Client.Presentation.Modules.Home;
+using CMSAlarmNext.Client.Services;
+using CMSAlarmNext.Client.Shell;
+
+namespace CMSAlarmNext.Client.Ui.Tests;
+
+// Chạy trên máy dev: dotnet test project này. Chỉ dựng WPF bằng Mock, không Show cửa sổ,
+// không socket/thiết bị; ghi PNG vào docs/ui-preview/client-v2/p1 và dữ liệu thử vào .run/client-v2.
+public class PreviewTests
+{
+    [Fact]
+    public void Renders_four_screens_in_two_themes_and_languages_and_checks_interactions()
+    {
+        Exception? error = null;
+        var thread = new Thread(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown }; app.InitializeComponent();
+            Dispatcher.CurrentDispatcher.BeginInvoke(async () =>
+            {
+                try { await RunAsync(); }
+                catch (Exception e) { error = e; }
+                finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+            });
+            Dispatcher.Run();
+        });
+        thread.SetApartmentState(ApartmentState.STA); thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromMinutes(3)), "Harness WPF không kết thúc.");
+        if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+    }
+    private static async Task RunAsync()
+    {
+        var repo = FindRepository();
+        var output = Path.Combine(repo, "docs", "ui-preview", "client-v2", "p1");
+        Directory.CreateDirectory(output);
+        var files = new List<object>();
+        CheckResources(repo);
+        using var provider = App.CreateProvider(Path.Combine(repo, ".run", "client-v2", "ui-tests", Guid.NewGuid().ToString("N")), new FixedClock());
+        foreach (var language in new[] { "vi", "en-US" })
+        foreach (var dark in new[] { true, false })
+        {
+            using var vm = provider.GetRequiredService<ClientViewModel>();
+            vm.Text.SetLanguage(language); vm.Dark = dark;
+            provider.GetRequiredService<ITheme>().SetDark(dark);
+            var window = new MainWindow(vm);
+            var root = (FrameworkElement)window.FindName("Root");
+            var suffix = (dark ? "dark" : "light") + "-" + language;
+            Render(root, output, "01-login-" + suffix, 1920, 1080);
+            files.Add(new { file = "01-login-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            await vm.LoginAsync("demo");
+            Assert.True(vm.IsLoggedIn);
+            vm.Text.SetLanguage(language); vm.Dark = dark;
+            provider.GetRequiredService<ITheme>().SetDark(dark);
+            vm.Open("Home");
+            Render(root, output, "03-home-" + suffix, 1920, 1080);
+            files.Add(new { file = "03-home-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            await vm.OpenAndLoadAsync("Dashboard");
+            Assert.NotNull(vm.Dashboard);
+            Assert.Equal(DataState.Current, vm.Dashboard.State);
+            Assert.Equal(6, vm.Dashboard.Metrics.Count);
+            Assert.DoesNotContain(vm.Dashboard.Metrics, m => m.Value == "—");
+            Render(root, output, "04-dashboard-" + suffix, 1920, 1080);
+            var dashboardView = Descendants(root).OfType<CMSAlarmNext.Client.Modules.Dashboard.DashboardView>().Single();
+            Assert.NotNull(((ComboBox)dashboardView.FindName("ScopePicker")).SelectedItem);
+            Assert.NotNull(((ComboBox)dashboardView.FindName("ScenarioPicker")).SelectedItem);
+            files.Add(new { file = "04-dashboard-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            vm.NotificationsOpen = true;
+            Render(root, output, "02-main-shell-" + suffix, 1920, 1080);
+            files.Add(new { file = "02-main-shell-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            var count = vm.Dashboard.NewCount;
+            vm.ReadNotificationsCommand.Execute(null); vm.ToggleMuteCommand.Execute(null);
+            Assert.Equal(count, vm.Dashboard.NewCount);
+            vm.NotificationsOpen = false;
+            var dashboard = vm.Dashboard;
+            dashboard.Scope = "none"; Assert.Equal("0", dashboard.Metrics[0].Value);
+            dashboard.Scope = "*"; Assert.Equal("12", dashboard.Metrics[0].Value);
+            dashboard.Scenario = DemoScenario.Unsupported; await dashboard.RefreshAsync();
+            Assert.Equal("—", dashboard.Metrics[2].Value); Assert.Empty(dashboard.Bars);
+            dashboard.Scenario = DemoScenario.Recover; await dashboard.RefreshAsync();
+            var stamp = dashboard.Updated;
+            dashboard.Scenario = DemoScenario.Error; await dashboard.RefreshAsync();
+            Assert.Equal(DataState.Stale, dashboard.State); Assert.Equal(stamp, dashboard.Updated);
+            dashboard.Scenario = DemoScenario.Recover; await dashboard.RefreshAsync();
+            dashboard.SelectedSite = dashboard.Sites[0]; dashboard.OpenSiteCommand.Execute(null);
+            Assert.True(vm.IsDestination); Assert.Contains("site=", ((Destination)vm.CurrentContent!).Context);
+            vm.Open("Dashboard");
+            vm.Collapsed = true; Layout(root, 1366, 768); Assert.Equal(56, vm.SidebarWidth);
+            vm.Collapsed = false;
+            if (language == "vi" && dark)
+            {
+                foreach (var size in new[] { (1366,768), (2560,1440), (3840,2160) })
+                    Render(root, output, $"layout-{size.Item1}x{size.Item2}", size.Item1, size.Item2);
+            }
+            vm.Open("Alarms"); vm.Open("Dashboard");
+            Render(root, output, "05-workspace-tabs-" + suffix, 1920, 1080);
+            var closeButtons = Descendants(root).OfType<Button>().Where(b => b.Name == "CloseWorkspaceButton").ToArray();
+            var homeClose = closeButtons.Single(b => ((CMSAlarmNext.Client.Presentation.Navigation.Workspace)b.DataContext).Module == "Home");
+            Assert.Equal(Visibility.Collapsed, homeClose.Visibility);
+            var alarmClose = closeButtons.Single(b => b.DataContext is CMSAlarmNext.Client.Presentation.Navigation.Workspace { Module: "Alarms", Context: "" });
+            var alarmTab = (CMSAlarmNext.Client.Presentation.Navigation.Workspace)alarmClose.DataContext;
+            var selected = vm.Workspaces.Selected;
+            alarmTab.Pinned = true; Layout(root, 1920, 1080); Assert.False(alarmClose.IsEnabled);
+            alarmTab.Pinned = false; Layout(root, 1920, 1080); Assert.True(alarmClose.IsEnabled);
+            Assert.Same(alarmTab, alarmClose.CommandParameter); Assert.NotNull(alarmClose.Command);
+            var peer = new System.Windows.Automation.Peers.ButtonAutomationPeer(alarmClose);
+            ((System.Windows.Automation.Provider.IInvokeProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)!).Invoke();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.DoesNotContain(alarmTab, vm.Workspaces.Items); Assert.True(alarmTab.IsDisposed);
+            Assert.Same(selected, vm.Workspaces.Selected);
+            files.Add(new { file = "05-workspace-tabs-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            vm.Open("Cameras");
+            var catalog = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Cameras.CameraViewModel>(vm.CurrentContent);
+            Assert.Equal(48, catalog.Cameras.Count);
+            Render(root, output, "06-cameras-" + suffix, 1920, 1080);
+            files.Add(new { file = "06-cameras-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            catalog.SelectedCamera = catalog.Cameras[5]; catalog.OpenCommand.Execute(null);
+            var viewer = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Cameras.CameraViewModel>(vm.CurrentContent);
+            Assert.Equal(catalog.SelectedCamera.Camera.Id, viewer.SelectedTile!.Camera!.Camera.Id);
+            foreach (var layout in new[] { 1, 4, 9, 16 })
+            {
+                viewer.Layout = layout;
+                for (var index = 0; index < layout; index++) { viewer.SelectedTile = viewer.Tiles[index]; viewer.SelectedCamera = viewer.Cameras[index]; viewer.AssignCommand.Execute(null); }
+                Render(root, output, $"07-camera-viewer-{layout}-" + suffix, 1920, 1080);
+                Assert.Equal(layout, viewer.Tiles.Count);
+                var cameraView = Descendants(root).OfType<CMSAlarmNext.Client.Modules.Cameras.CameraViewerView>().Single();
+                var grid = (ListBox)cameraView.FindName("CameraGrid"); Assert.Equal(layout, grid.Items.Count);
+                Assert.All(Descendants(grid).OfType<System.Windows.Controls.Primitives.UniformGrid>(), panel => { Assert.Equal(viewer.Columns, panel.Columns); Assert.Equal(viewer.Columns, panel.Rows); });
+                files.Add(new { file = $"07-camera-viewer-{layout}-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            }
+            vm.Open("Home"); vm.Open("CameraViewer"); Assert.Same(viewer, vm.CurrentContent); Assert.Equal(16, viewer.Layout);
+            if (language == "vi") Render(root, output, "08-camera-viewer-1366-" + suffix, 1366, 768);
+            viewer.SelectedTile = viewer.Tiles[0];
+            var original = viewer.Tiles.Select(t => t.Camera?.Camera.Id).ToArray();
+            viewer.ZoomCommand.Execute(viewer.Tiles[0]); Layout(root, 1920, 1080); Assert.Single(viewer.VisibleTiles);
+            viewer.ZoomCommand.Execute(viewer.Tiles[0]); Layout(root, 1920, 1080); Assert.Equal(original, viewer.Tiles.Select(t => t.Camera?.Camera.Id));
+            viewer.ViewName = "Gate-" + suffix; viewer.SaveNewViewCommand.Execute(null); Assert.Equal(viewer.ViewName, viewer.SelectedView!.Name);
+            viewer.CloseAllCommand.Execute(null); viewer.OpenViewCommand.Execute(null); Assert.Equal(original, viewer.Tiles.Select(t => t.Camera?.Camera.Id));
+            vm.NotificationsOpen = true; viewer.IsFullscreen = true; Assert.True(vm.IsCameraFullscreen); Assert.False(vm.IsNotificationsVisible);
+            Render(root, output, "09-camera-fullscreen-" + suffix, 1920, 1080);
+            files.Add(new { file = "09-camera-fullscreen-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            Assert.Equal(WindowStyle.None, window.WindowStyle);
+            viewer.IsFullscreen = false; vm.NotificationsOpen = false; Assert.False(vm.IsCameraFullscreen); Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
+            viewer.SelectedTile = viewer.Tiles[0];
+            viewer.ClearCommand.Execute(null); Assert.Null(viewer.SelectedTile!.Camera);
+            vm.Logout(); Assert.False(vm.IsLoggedIn); Assert.Empty(vm.Workspaces.Items);
+            window.Content = null; window.Close();
+        }
+        File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new {
+            date = "2026-12-11", seed = 42, fixedUtc = "2026-12-10T08:00:00Z",
+            runtimeDpiTested = false, multiMonitorTested = false, screenshots = files,
+            note = "Ảnh render từ XAML thật; chưa kiểm thao tác cửa sổ thật/DPI đa màn hình; UI chưa duyệt."
+        }, new JsonSerializerOptions { WriteIndented = true }));
+    }
+    private static void Layout(FrameworkElement root, int width, int height)
+    {
+        root.Width = width; root.Height = height;
+        root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        Assert.Equal(width, root.ActualWidth); Assert.Equal(height, root.ActualHeight);
+    }
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i); yield return child;
+            foreach (var nested in Descendants(child)) yield return nested;
+        }
+    }
+    private static void Render(FrameworkElement root, string output, string name, int width, int height)
+    {
+        Layout(root, width, height);
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(Path.Combine(output, name + ".png")); encoder.Save(file);
+        Assert.True(file.Length > 10000);
+    }
+    private static void CheckResources(string repo)
+    {
+        var path = Path.Combine(repo, "src", "Clients", "CMSAlarmNext.Client", "Resources");
+        var vi = XDocument.Load(Path.Combine(path, "Strings.resx")).Root!.Elements("data").Select(x => (string)x.Attribute("name")!).Order().ToArray();
+        var en = XDocument.Load(Path.Combine(path, "Strings.en-US.resx")).Root!.Elements("data").Select(x => (string)x.Attribute("name")!).Order().ToArray();
+        Assert.Equal(vi, en);
+        var text = new TextService();
+        foreach (var language in new[] { "vi", "en-US" })
+        {
+            text.SetLanguage(language);
+            foreach (var key in vi) Assert.False(string.IsNullOrWhiteSpace(text[key]));
+        }
+        var source = Path.Combine(repo, "src", "Clients", "CMSAlarmNext.Client");
+        var forbidden = new[] { "CmsAlarmNext.Desktop", "CmsAlarmNext.Server", "CmsAlarmNext.Infrastructure", "DeviceGateway", "Npgsql", "SignalR" };
+        foreach (var project in new[] { source, source + ".Presentation", source + ".Services" })
+        {
+            var content = File.ReadAllText(Path.Combine(project, Path.GetFileName(project) + ".csproj"));
+            foreach (var token in forbidden) Assert.DoesNotContain(token, content);
+        }
+    }
+    private static string FindRepository()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "CmsAlarmNext.sln"))) return dir.FullName;
+        throw new InvalidOperationException("Không tìm thấy repo.");
+    }
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026,12,10,8,0,0,TimeSpan.Zero);
+    }
+}

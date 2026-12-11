@@ -1,0 +1,35 @@
+<UserControl x:Class="CMSAlarmNext.Client.Modules.Authentication.LoginView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Grid Background="{DynamicResource BackgroundBrush}">
+<Grid.RowDefinitions><RowDefinition Height="70"/><RowDefinition/><RowDefinition Height="50"/></Grid.RowDefinitions>
+<DockPanel Margin="32,16"><TextBlock Text="{Binding Text[AppName]}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="{Binding Text[Theme]}" Command="{Binding ToggleThemeCommand}"/><Button Content="{Binding Text[Language]}" Command="{Binding ToggleLanguageCommand}"/></StackPanel></DockPanel>
+<Grid Grid.Row="1" Margin="32,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*" MaxWidth="560"/></Grid.ColumnDefinitions>
+<StackPanel VerticalAlignment="Center" Margin="30,0,60,0"><Viewbox Width="280" Height="166" HorizontalAlignment="Left" Focusable="False" IsHitTestVisible="False">
+<Canvas Width="220" Height="130">
+<Path Data="M110,65 L25,30 M110,65 L190,30 M110,65 L25,100 M110,65 L190,100 M110,65 L110,15 M110,65 L110,115" Stroke="{DynamicResource LoginLogoLinkBrush}" StrokeThickness="1"/>
+<Ellipse Canvas.Left="16" Canvas.Top="21" Width="18" Height="18" Fill="{DynamicResource LoginLogoFillBrush}" Stroke="{DynamicResource LoginLogoStrokeBrush}"/>
+<Ellipse Canvas.Left="181" Canvas.Top="21" Width="18" Height="18" Fill="{DynamicResource LoginLogoFillBrush}" Stroke="{DynamicResource LoginLogoStrokeBrush}"/>
+<Ellipse Canvas.Left="16" Canvas.Top="91" Width="18" Height="18" Fill="{DynamicResource LoginLogoFillBrush}" Stroke="{DynamicResource LoginLogoStrokeBrush}"/>
+<Ellipse Canvas.Left="181" Canvas.Top="91" Width="18" Height="18" Fill="{DynamicResource LoginLogoFillBrush}" Stroke="{DynamicResource LoginLogoStrokeBrush}"/>
+<Ellipse Canvas.Left="101" Canvas.Top="6" Width="18" Height="18" Fill="{DynamicResource LoginLogoFillBrush}" Stroke="{DynamicResource LoginLogoStrokeBrush}"/>
+<Ellipse Canvas.Left="101" Canvas.Top="106" Width="18" Height="18" Fill="{DynamicResource LoginLogoFillBrush}" Stroke="{DynamicResource LoginLogoStrokeBrush}"/>
+<Ellipse Canvas.Left="83" Canvas.Top="38" Width="54" Height="54" Fill="{DynamicResource LoginLogoFillBrush}" Stroke="{DynamicResource LoginLogoStrokeBrush}"/>
+<Path Data="M110,48 L123,54 V66 Q123,78 110,83 Q97,78 97,66 V54 Z" Stroke="{DynamicResource LoginLogoStrokeBrush}" StrokeThickness="2"/>
+<Path Data="M103,65 L108,70 L118,59" Stroke="{DynamicResource LoginLogoStrokeBrush}" StrokeThickness="2"/>
+</Canvas>
+</Viewbox><TextBlock Text="{Binding Text[Welcome]}" FontSize="40" FontWeight="SemiBold" Margin="0,16"/><TextBlock Text="{Binding Text[WelcomeSub]}" FontSize="20" Foreground="{DynamicResource MutedBrush}" MaxWidth="500" HorizontalAlignment="Left"/><Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,36,0,16"/><TextBlock Text="{Binding Text[Demo]}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"/><TextBlock Text="{Binding Text[Safety]}" Style="{StaticResource Subtle}" Margin="0,12"/></StackPanel>
+<ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto"><Border Style="{StaticResource Panel}" Margin="0,14,0,14" Padding="30"><StackPanel>
+<TextBlock Text="{Binding Text[LoginTitle]}" Style="{StaticResource Heading}"/><TextBlock Text="{Binding Text[LoginHint]}" Style="{StaticResource Subtle}" Margin="0,8,0,20"/>
+<TextBlock Text="{Binding Text[Endpoint]}" Margin="0,0,0,6"/><TextBox Text="{Binding Endpoint, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Text[Endpoint]}"/>
+<Button Content="{Binding Text[Probe]}" Command="{Binding ProbeCommand}" HorizontalAlignment="Left" Margin="0,8"/><TextBlock Text="{Binding ProbeResult}" Style="{StaticResource Subtle}"/>
+<TextBlock Text="{Binding Text[Account]}" Margin="0,14,0,6"/><TextBox Text="{Binding Account, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Text[Account]}"/>
+<TextBlock Text="{Binding Text[Password]}" Margin="0,14,0,6"/><PasswordBox x:Name="Password" AutomationProperties.Name="{Binding Text[Password]}"/>
+<TextBox x:Name="PlainPassword" Visibility="Collapsed" AutomationProperties.Name="{Binding Text[Password]}"/>
+<CheckBox x:Name="ShowPassword" Content="{Binding Text[ShowPassword]}" Checked="PasswordVisibilityChanged" Unchecked="PasswordVisibilityChanged"/>
+<CheckBox Content="{Binding Text[RememberAccount]}" IsChecked="{Binding RememberAccount}"/><TextBlock Text="{Binding Text[Profile]}" Margin="0,8,0,6"/><ComboBox ItemsSource="{Binding Profiles}" DisplayMemberPath="Label" SelectedValuePath="Key" SelectedValue="{Binding Profile}" AutomationProperties.Name="{Binding Text[Profile]}"/>
+<TextBlock Text="{Binding Error}" Foreground="{DynamicResource WarningBrush}" Margin="0,14,0,4"/>
+<ProgressBar Height="3" IsIndeterminate="True" Visibility="{Binding Busy, Converter={StaticResource Visible}}"/>
+<Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Button Content="{Binding Text[SignIn]}" Style="{StaticResource PrimaryButton}" Click="SignIn" IsDefault="True"/><Button Grid.Column="1" Content="{Binding Text[Cancel]}" Command="{Binding CancelLoginCommand}" Visibility="{Binding Busy, Converter={StaticResource Visible}}"/></Grid>
+<TextBlock Text="{Binding Text[LoginHelp]}" Style="{StaticResource Subtle}" Margin="0,18,0,0"/>
+</StackPanel></Border></ScrollViewer></Grid>
+<TextBlock Grid.Row="2" Text="{Binding Text[Version]}" HorizontalAlignment="Center" Style="{StaticResource Subtle}"/>
+</Grid></UserControl>

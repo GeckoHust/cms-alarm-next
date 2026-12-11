@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "scope": "Kiểm tài liệu; không phải kiểm ứng dụng",
+  "required_documents": 8,
+  "screens": 18,
+  "approval_pending": 18,
+  "planned_functions": 37,
+  "missing_image_screen_pairs": 18,
+  "recovered_hybrid_images": 0,
+  "internal_links": "Passed",
+  "encoding": "UTF-8 không BOM",
+  "line_endings": "CRLF",
+  "source_application_changes": "Không thực hiện",
+  "application_build_tests": "Không áp dụng: chưa tạo ứng dụng",
+  "zip_verification": "Passed: mọi entry được giải nén đọc stream và SHA-256 khớp tệp nguồn"
+}

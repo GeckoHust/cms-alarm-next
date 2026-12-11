@@ -1,0 +1,50 @@
+using System.IO;
+using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
+using CMSAlarmNext.Client.Presentation.Contracts;
+using CMSAlarmNext.Client.Presentation.Modules.Home;
+using CMSAlarmNext.Client.Services;
+using CMSAlarmNext.Client.Services.Mock;
+using CMSAlarmNext.Client.Services.Settings;
+using CMSAlarmNext.Client.Services.Logging;
+using CMSAlarmNext.Client.Shell;
+namespace CMSAlarmNext.Client;
+public partial class App : Application
+{
+    private ServiceProvider? _provider;
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        var root = FindRepository();
+        var directory = Path.Combine(root, ".run", "client-v2");
+        _provider = CreateProvider(directory);
+        DispatcherUnhandledException += (_, args) => _provider.GetRequiredService<IClientLog>().Error("Lỗi giao diện Client V2", args.Exception);
+        var window = new MainWindow(_provider.GetRequiredService<ClientViewModel>());
+        MainWindow = window; window.Show();
+    }
+    public static ServiceProvider CreateProvider(string directory, TimeProvider? clock = null)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(clock ?? TimeProvider.System);
+        services.AddSingleton<IText, TextService>();
+        services.AddSingleton<ITheme, ThemeService>();
+        services.AddSingleton<IClientLog>(_ => new FileClientLog(directory));
+        services.AddSingleton<IPreferences>(_ => new JsonPreferences(Path.Combine(directory, "preferences"), message =>
+        {
+            Directory.CreateDirectory(directory);
+            File.AppendAllText(Path.Combine(directory, "client-v2.log"), DateTimeOffset.Now.ToString("O") + " " + message + Environment.NewLine);
+        }));
+        services.AddSingleton<IMockBackend>(sp => new MockBackend(sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<CMSAlarmNext.Client.Presentation.Modules.Cameras.ICameraCatalog, MockCameraCatalog>();
+        services.AddSingleton<CMSAlarmNext.Client.Presentation.Modules.Cameras.ICameraViewStore>(_ => new JsonCameraViewStore(Path.Combine(directory, "camera-views")));
+        services.AddTransient<ClientViewModel>();
+        return services.BuildServiceProvider();
+    }
+    private static string FindRepository()
+    {
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+            if (File.Exists(Path.Combine(folder.FullName, "CmsAlarmNext.sln"))) return folder.FullName;
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CMSAlarmNext", "ClientV2");
+    }
+    protected override void OnExit(ExitEventArgs e) { _provider?.Dispose(); base.OnExit(e); }
+}

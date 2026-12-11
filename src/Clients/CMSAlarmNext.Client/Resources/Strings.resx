@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?><root><resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+<data name="AppName" xml:space="preserve"><value>CMS ALARM NEXT</value></data>
+<data name="Demo" xml:space="preserve"><value>DEMO MODE · DỮ LIỆU MÔ PHỎNG</value></data>
+<data name="Welcome" xml:space="preserve"><value>Trung tâm giám sát an ninh</value></data>
+<data name="WelcomeSub" xml:space="preserve"><value>Một không gian làm việc. Toàn cảnh hệ thống.</value></data>
+<data name="LoginTitle" xml:space="preserve"><value>Đăng nhập Client V2</value></data>
+<data name="LoginHint" xml:space="preserve"><value>Bản xem trước độc lập • Không kết nối Server</value></data>
+<data name="Endpoint" xml:space="preserve"><value>Địa chỉ Server</value></data>
+<data name="Account" xml:space="preserve"><value>Tài khoản</value></data>
+<data name="Password" xml:space="preserve"><value>Mật khẩu</value></data>
+<data name="ShowPassword" xml:space="preserve"><value>Hiện mật khẩu</value></data>
+<data name="SignIn" xml:space="preserve"><value>Đăng nhập</value></data>
+<data name="Cancel" xml:space="preserve"><value>Hủy</value></data>
+<data name="Profile" xml:space="preserve"><value>Hồ sơ mô phỏng</value></data>
+<data name="ProfileOperator" xml:space="preserve"><value>Trực ban</value></data>
+<data name="ProfileRestricted" xml:space="preserve"><value>Giới hạn 3 trạm</value></data>
+<data name="ProfileNoAccess" xml:space="preserve"><value>Không có quyền</value></data>
+<data name="Probe" xml:space="preserve"><value>Kiểm tra kết nối (giả lập)</value></data>
+<data name="MockProbe" xml:space="preserve"><value>Mô phỏng: sẵn sàng • Không gửi yêu cầu mạng</value></data>
+<data name="InvalidCredentials" xml:space="preserve"><value>Thông tin đăng nhập không hợp lệ.</value></data>
+<data name="ConnectionError" xml:space="preserve"><value>Mô phỏng Server không liên lạc được.</value></data>
+<data name="InvalidEndpoint" xml:space="preserve"><value>Địa chỉ không hợp lệ. Dùng mock://local để thử.</value></data>
+<data name="Cancelled" xml:space="preserve"><value>Đã hủy đăng nhập.</value></data>
+<data name="LoginHelp" xml:space="preserve"><value>Thử “fail” để sai mật khẩu, “offline” để mất kết nối. Mật khẩu mẫu bất kỳ, không lưu lại.</value></data>
+<data name="Theme" xml:space="preserve"><value>Đổi giao diện</value></data>
+<data name="Language" xml:space="preserve"><value>VI / EN</value></data>
+<data name="Logout" xml:space="preserve"><value>Đăng xuất</value></data>
+<data name="Search" xml:space="preserve"><value>Tìm chức năng…</value></data>
+<data name="SearchHint" xml:space="preserve"><value>Tìm chức năng theo quyền mô phỏng</value></data>
+<data name="Home" xml:space="preserve"><value>Trang chủ</value></data>
+<data name="Dashboard" xml:space="preserve"><value>Tổng quan</value></data>
+<data name="Monitoring" xml:space="preserve"><value>Giám sát</value></data>
+<data name="Alarms" xml:space="preserve"><value>Báo động</value></data>
+<data name="Maps" xml:space="preserve"><value>Bản đồ</value></data>
+<data name="Organizations" xml:space="preserve"><value>Tổ chức &amp; Trạm</value></data>
+<data name="Devices" xml:space="preserve"><value>Thiết bị</value></data>
+<data name="Inputs" xml:space="preserve"><value>Đầu vào / Đầu ra</value></data>
+<data name="Events" xml:space="preserve"><value>Lịch sử</value></data>
+<data name="Reports" xml:space="preserve"><value>Báo cáo</value></data>
+<data name="Automation" xml:space="preserve"><value>Liên động &amp; Lịch</value></data>
+<data name="Health" xml:space="preserve"><value>Sức khỏe hệ thống</value></data>
+<data name="Users" xml:space="preserve"><value>Người dùng</value></data>
+<data name="Settings" xml:space="preserve"><value>Cài đặt</value></data>
+<data name="WorkspaceGroup" xml:space="preserve"><value>KHÔNG GIAN LÀM VIỆC</value></data>
+<data name="OperationsGroup" xml:space="preserve"><value>VẬN HÀNH</value></data>
+<data name="ManagementGroup" xml:space="preserve"><value>QUẢN LÝ</value></data>
+<data name="AnalyticsGroup" xml:space="preserve"><value>PHÂN TÍCH</value></data>
+<data name="SystemGroup" xml:space="preserve"><value>HỆ THỐNG</value></data>
+<data name="HomeDescription" xml:space="preserve"><value>Truy cập nhanh các chức năng</value></data>
+<data name="DashboardDescription" xml:space="preserve"><value>Tổng quan trạm và báo động</value></data>
+<data name="MonitoringDescription" xml:space="preserve"><value>Theo dõi trạng thái trạm</value></data>
+<data name="AlarmsDescription" xml:space="preserve"><value>Tiếp nhận và xác minh báo động</value></data>
+<data name="MapsDescription" xml:space="preserve"><value>Vị trí và sơ đồ mặt bằng</value></data>
+<data name="OrganizationsDescription" xml:space="preserve"><value>Tổ chức phạm vi quản lý</value></data>
+<data name="DevicesDescription" xml:space="preserve"><value>Thiết bị và kết nối</value></data>
+<data name="InputsDescription" xml:space="preserve"><value>Tín hiệu đầu vào và đầu ra</value></data>
+<data name="EventsDescription" xml:space="preserve"><value>Tra cứu sự kiện theo thời gian</value></data>
+<data name="ReportsDescription" xml:space="preserve"><value>Xu hướng và hiệu quả xử lý</value></data>
+<data name="AutomationDescription" xml:space="preserve"><value>Quy tắc và lịch vận hành</value></data>
+<data name="HealthDescription" xml:space="preserve"><value>Theo dõi dịch vụ hệ thống</value></data>
+<data name="UsersDescription" xml:space="preserve"><value>Tài khoản và phân quyền</value></data>
+<data name="SettingsDescription" xml:space="preserve"><value>Tùy chỉnh không gian làm việc</value></data>
+<data name="HomeHeading" xml:space="preserve"><value>Không gian làm việc của bạn</value></data>
+<data name="HomeSubtitle" xml:space="preserve"><value>Chọn chức năng để bắt đầu. Các tab giữ nguyên ngữ cảnh khi chuyển đổi.</value></data>
+<data name="Modules" xml:space="preserve"><value>Chức năng</value></data>
+<data name="Favorites" xml:space="preserve"><value>Yêu thích</value></data>
+<data name="Recent" xml:space="preserve"><value>Mở gần đây</value></data>
+<data name="Favorite" xml:space="preserve"><value>Ghim / Bỏ yêu thích</value></data>
+<data name="NoFavorites" xml:space="preserve"><value>Chọn ☆ trên thẻ để thêm yêu thích.</value></data>
+<data name="Close" xml:space="preserve"><value>Đóng tab</value></data>
+<data name="CloseOthers" xml:space="preserve"><value>Đóng tab khác</value></data>
+<data name="Pin" xml:space="preserve"><value>Ghim / Bỏ ghim tab</value></data>
+<data name="MoveLeft" xml:space="preserve"><value>Dời trái</value></data>
+<data name="MoveRight" xml:space="preserve"><value>Dời phải</value></data>
+<data name="Collapse" xml:space="preserve"><value>Thu gọn menu</value></data>
+<data name="Notifications" xml:space="preserve"><value>Thông báo</value></data>
+<data name="ReadAll" xml:space="preserve"><value>Đánh dấu đã đọc</value></data>
+<data name="Read" xml:space="preserve"><value>Đã đọc • Không thay đổi trạng thái vụ</value></data>
+<data name="Unread" xml:space="preserve"><value>Thông báo báo động mô phỏng</value></data>
+<data name="Mute" xml:space="preserve"><value>Tắt / Bật âm thanh</value></data>
+<data name="Muted" xml:space="preserve"><value>Âm thanh tắt (mô phỏng)</value></data>
+<data name="FullScreen" xml:space="preserve"><value>Toàn màn hình</value></data>
+<data name="Version" xml:space="preserve"><value>Client V2 · 0.0.1</value></data>
+<data name="MockConnection" xml:space="preserve"><value>MOCK · Không có kết nối thật</value></data>
+<data name="Snapshot" xml:space="preserve"><value>Ảnh chụp mô phỏng</value></data>
+<data name="LastUpdate" xml:space="preserve"><value>Cập nhật lúc</value></data>
+<data name="NotImplemented" xml:space="preserve"><value>Chức năng này chưa triển khai trong P1. Ngữ cảnh điều hướng được giữ bên dưới.</value></data>
+<data name="NoPermission" xml:space="preserve"><value>Không có quyền xem dữ liệu</value></data>
+<data name="Context" xml:space="preserve"><value>Ngữ cảnh điều hướng</value></data>
+<data name="BackHome" xml:space="preserve"><value>Về trang chủ</value></data>
+<data name="AllSites" xml:space="preserve"><value>Tất cả trạm được cấp quyền</value></data>
+<data name="NoSites" xml:space="preserve"><value>Không chọn trạm</value></data>
+<data name="Station" xml:space="preserve"><value>Trạm</value></data>
+<data name="Scope" xml:space="preserve"><value>Phạm vi trạm</value></data>
+<data name="Period" xml:space="preserve"><value>Khoảng thống kê</value></data>
+<data name="Hours24" xml:space="preserve"><value>24 giờ</value></data>
+<data name="Days7" xml:space="preserve"><value>7 ngày</value></data>
+<data name="Refresh" xml:space="preserve"><value>Làm mới</value></data>
+<data name="Scenario" xml:space="preserve"><value>Kịch bản thử</value></data>
+<data name="ScenarioNormal" xml:space="preserve"><value>Bình thường</value></data>
+<data name="ScenarioEmpty" xml:space="preserve"><value>Dữ liệu rỗng</value></data>
+<data name="ScenarioError" xml:space="preserve"><value>Lỗi truy vấn</value></data>
+<data name="ScenarioUnsupported" xml:space="preserve"><value>Thiếu khả năng</value></data>
+<data name="ScenarioStale" xml:space="preserve"><value>Mất kết nối</value></data>
+<data name="ScenarioRecover" xml:space="preserve"><value>Khôi phục</value></data>
+<data name="Loading" xml:space="preserve"><value>Đang tải…</value></data>
+<data name="Current" xml:space="preserve"><value>Dữ liệu mô phỏng sẵn sàng</value></data>
+<data name="Empty" xml:space="preserve"><value>Không có dữ liệu</value></data>
+<data name="Error" xml:space="preserve"><value>Không tải được dữ liệu. Thử làm mới.</value></data>
+<data name="Stale" xml:space="preserve"><value>Dữ liệu cũ — giữ thời điểm cập nhật cuối</value></data>
+<data name="Unsupported" xml:space="preserve"><value>Nguồn chưa hỗ trợ</value></data>
+<data name="SiteCount" xml:space="preserve"><value>Tổng trạm</value></data>
+<data name="DeviceCount" xml:space="preserve"><value>Thiết bị</value></data>
+<data name="InputCount" xml:space="preserve"><value>Cảm biến đầu vào</value></data>
+<data name="OpenCount" xml:space="preserve"><value>Báo động đang mở</value></data>
+<data name="NewCount" xml:space="preserve"><value>Chưa tiếp nhận</value></data>
+<data name="ArmedCount" xml:space="preserve"><value>Trạm đang ARM</value></data>
+<data name="StationGrid" xml:space="preserve"><value>Trạng thái các trạm</value></data>
+<data name="OpenAlarms" xml:space="preserve"><value>Báo động cần chú ý</value></data>
+<data name="ViewDetail" xml:space="preserve"><value>Xem chi tiết</value></data>
+<data name="Protection" xml:space="preserve"><value>Bảo vệ</value></data>
+<data name="Connection" xml:space="preserve"><value>Kết nối</value></data>
+<data name="Online" xml:space="preserve"><value>Trực tuyến</value></data>
+<data name="Offline" xml:space="preserve"><value>Mất kết nối</value></data>
+<data name="Degraded" xml:space="preserve"><value>Mất một phần</value></data>
+<data name="Unknown" xml:space="preserve"><value>Không rõ</value></data>
+<data name="Armed" xml:space="preserve"><value>Đang ARM</value></data>
+<data name="Disarmed" xml:space="preserve"><value>DISARM</value></data>
+<data name="New" xml:space="preserve"><value>Chưa nhận</value></data>
+<data name="Acknowledged" xml:space="preserve"><value>Đã nhận</value></data>
+<data name="Closed" xml:space="preserve"><value>Đã đóng</value></data>
+<data name="Priority" xml:space="preserve"><value>Ưu tiên</value></data>
+<data name="Source" xml:space="preserve"><value>Nguồn</value></data>
+<data name="State" xml:space="preserve"><value>Trạng thái</value></data>
+<data name="Time" xml:space="preserve"><value>Thời gian</value></data>
+<data name="Camera" xml:space="preserve"><value>Camera xác minh</value></data>
+<data name="NoCamera" xml:space="preserve"><value>Chưa tích hợp camera</value></data>
+<data name="CameraHint" xml:space="preserve"><value>Chọn báo động để xem ngữ cảnh.
+Không có luồng video thật trong bản Mock.</value></data>
+<data name="ShowCamera" xml:space="preserve"><value>Hiện camera</value></data>
+<data name="Trend" xml:space="preserve"><value>Xu hướng báo động</value></data>
+<data name="Simulated" xml:space="preserve"><value>Thống kê từ cùng dữ liệu mô phỏng</value></data>
+<data name="SearchStations" xml:space="preserve"><value>Tìm mã trạm…</value></data>
+<data name="Revision" xml:space="preserve"><value>Phiên dữ liệu</value></data>
+<data name="Ready" xml:space="preserve"><value>Sẵn sàng</value></data>
+<data name="Safety" xml:space="preserve"><value>Không có lệnh điều khiển thiết bị trong P1</value></data>
+<data name="RememberAccount" xml:space="preserve"><value>Ghi nhớ tài khoản (không lưu mật khẩu)</value></data><data name="AssignCamera" xml:space="preserve"><value>Gán vào ô chọn</value></data>
+<data name="AssignHint" xml:space="preserve"><value>Chọn camera và gán vào ô</value></data>
+<data name="CameraAllSites" xml:space="preserve"><value>Tất cả trạm được cấp quyền</value></data>
+<data name="CameraDegraded" xml:space="preserve"><value>Kết nối suy giảm</value></data>
+<data name="CameraEmpty" xml:space="preserve"><value>Không có camera phù hợp</value></data>
+<data name="CameraLayout" xml:space="preserve"><value>Số ô</value></data>
+<data name="CameraMockFrame" xml:space="preserve"><value>MOCK · Hình minh họa tĩnh</value></data>
+<data name="CameraMockHint" xml:space="preserve"><value>Dữ liệu giả · Hình minh họa tĩnh, không có luồng video thật</value></data>
+<data name="CameraOffline" xml:space="preserve"><value>Mất kết nối</value></data>
+<data name="CameraOnline" xml:space="preserve"><value>Trực tuyến</value></data>
+<data name="Cameras" xml:space="preserve"><value>Camera</value></data>
+<data name="CamerasDescription" xml:space="preserve"><value>Danh mục camera theo trạm</value></data>
+<data name="CameraSearch" xml:space="preserve"><value>Tìm mã camera hoặc trạm</value></data>
+<data name="CameraSelect" xml:space="preserve"><value>Chọn camera</value></data>
+<data name="CameraUnknown" xml:space="preserve"><value>Chưa rõ trạng thái</value></data>
+<data name="CameraViewer" xml:space="preserve"><value>Xem camera</value></data>
+<data name="CameraViewerDescription" xml:space="preserve"><value>Xem mô phỏng theo lưới 1/4/9/16 ô</value></data>
+<data name="ClearCamera" xml:space="preserve"><value>Xóa khỏi ô</value></data>
+<data name="EmptyTile" xml:space="preserve"><value>Ô trống</value></data>
+<data name="CameraFind" xml:space="preserve"><value>Tìm camera</value></data>
+<data name="CameraDragHint" xml:space="preserve"><value>Kéo camera vào ô · Nhấp đúp để phóng/thu</value></data>
+<data name="CameraFullscreen" xml:space="preserve"><value>Toàn màn hình · F11</value></data>
+<data name="CameraSnapshot" xml:space="preserve"><value>Chụp ảnh</value></data>
+<data name="CameraViewName" xml:space="preserve"><value>Tên bố cục (tối đa 80 ký tự)</value></data>
+<data name="ClearCameraSearch" xml:space="preserve"><value>Xóa tìm kiếm</value></data>
+<data name="CloseAllCameras" xml:space="preserve"><value>Đóng tất cả</value></data>
+<data name="DeleteCameraView" xml:space="preserve"><value>Xóa bố cục đã chọn</value></data>
+<data name="ExitCameraFullscreen" xml:space="preserve"><value>Thoát toàn màn hình · Esc</value></data>
+<data name="MockPtz" xml:space="preserve"><value>Điều khiển PTZ · Mock</value></data>
+<data name="MockUnavailable" xml:space="preserve"><value>Chưa hỗ trợ trong Mock</value></data>
+<data name="NewCameraView" xml:space="preserve"><value>Lưu thành bố cục mới</value></data>
+<data name="OpenCameraView" xml:space="preserve"><value>Mở bố cục</value></data>
+<data name="RefreshCameraTree" xml:space="preserve"><value>Làm mới cây camera</value></data>
+<data name="RenameCameraView" xml:space="preserve"><value>Đổi tên bố cục</value></data>
+<data name="SaveCameraView" xml:space="preserve"><value>Lưu đè bố cục</value></data>
+<data name="SavedCameraViews" xml:space="preserve"><value>Bố cục đã lưu</value></data>
+<data name="ViewDeleted" xml:space="preserve"><value>Đã xóa bố cục đã lưu</value></data>
+<data name="ViewLimit" xml:space="preserve"><value>Tối đa 50 bố cục cho mỗi tài khoản</value></data>
+<data name="ViewLoadError" xml:space="preserve"><value>Không đọc được bố cục đã lưu</value></data>
+<data name="ViewNameInvalid" xml:space="preserve"><value>Nhập tên khác nhau, từ 1 đến 80 ký tự</value></data>
+<data name="ViewOpened" xml:space="preserve"><value>Đã mở bố cục</value></data>
+<data name="ViewSaved" xml:space="preserve"><value>Đã lưu bố cục trên máy này</value></data>
+<data name="ViewSaveError" xml:space="preserve"><value>Không lưu được bố cục; thay đổi chưa được ghi</value></data>
+<data name="CameraViewNameShort" xml:space="preserve"><value>Tên</value></data>
+</root>

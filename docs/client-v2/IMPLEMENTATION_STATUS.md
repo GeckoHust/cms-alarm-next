@@ -1,0 +1,78 @@
+# V2-01 — Kết quả bàn giao kiểm tra giao diện
+Ngày 2026-12-10 · Codex triển khai · **Chờ chủ dự án kiểm UI và Claude review độc lập**.
+Chủ dự án đã duyệt D1–D5 trong chat và giao làm bốn màn rồi dừng. Không cập nhật UI_APPROVAL thành Approved.
+
+## Đã có
+- 3 project source mới: CMSAlarmNext.Client (WPF), Presentation, Services; 3 project test riêng, thêm vào CmsAlarmNext.sln.
+- Login Mock: endpoint, tài khoản/mật khẩu, hiện/ẩn mật khẩu, nhớ tài khoản không lưu password, profile Operator/Restricted/NoAccess, hủy, mô phỏng lỗi.
+- Shell Hybrid: header, sidebar thu gọn, launcher, workspace tabs, notification drawer, status, theme/ngôn ngữ, fullscreen.
+- Home: module theo capability, favorites và recent.
+- Dashboard: 6 KPI, site list, queue ưu tiên P4 trước, scope trạm, khoảng 24h/7 ngày, trend cùng dataset, trạng thái Unknown/Unsupported/stale/error/empty, camera placeholder.
+- Workspace: focus chống trùng, ghim/đóng/đóng khác, dời trái/phải, giữ state và restore metadata theo tài khoản. Trang ngoài P1 chỉ nhận context và báo chưa triển khai.
+- Mock độc lập, không HTTP/DB/GIS tile/video/device; dữ liệu và log dev nằm trong .run/client-v2.
+- Dark/Light, resx VI/EN; lifecycle session/workspace, hủy và loại response cũ.
+
+## Chạy bản đã build
+Mở executable:
+`.run/client-v2-artifacts/bin/CMSAlarmNext.Client/debug/CMSAlarmNext.Client.exe`
+
+Hoặc trong Visual Studio chọn riêng CMSAlarmNext.Client làm startup project và profile Mock; không chọn startup nhiều project có Server.
+Tài khoản `operator`, mật khẩu mẫu bất kỳ không rỗng (ví dụ `demo`), endpoint `mock://local`.
+- `fail`: lỗi thông tin đăng nhập; `offline`: mô phỏng không liên lạc.
+- Profile Restricted: chỉ 3 trạm; NoAccess: shell không có quyền.
+- Dashboard: đổi kịch bản rồi bấm Làm mới.
+- Đây là Mock-only; không có chế độ kết nối thật hoặc lệnh thiết bị.
+
+## Ảnh để duyệt
+[Manifest 16 ảnh](../ui-preview/client-v2/p1/manifest.json).
+- [Login Dark VI](../ui-preview/client-v2/p1/01-login-dark-vi.png)
+- [Shell Dark VI](../ui-preview/client-v2/p1/02-main-shell-dark-vi.png)
+- [Home Dark VI](../ui-preview/client-v2/p1/03-home-dark-vi.png)
+- [Dashboard Dark VI](../ui-preview/client-v2/p1/04-dashboard-dark-vi.png)
+- [Dashboard Light EN](../ui-preview/client-v2/p1/04-dashboard-light-en-US.png)
+
+Ảnh render từ XAML/control thật bằng WPF RenderTargetBitmap, 1920×1080, 96 DPI, seed 42. Không ảnh AI, không chụp desktop người dùng. Thêm 3 ảnh layout 1366×768 / 2560×1440 / 3840×2160. Render không thay kiểm thao tác trên cửa sổ thật.
+
+## Giới hạn và điểm dừng
+- Chưa kiểm DPI thực 125/150/200%, kéo giữa hai màn hình, keyboard toàn bộ, fullscreen thực tế, soak/tải lớn; chưa đo đầy đủ tương phản mọi trạng thái.
+- UI vẫn chờ duyệt; không có ảnh Hybrid gốc để so pixel.
+- Chưa làm GIS/video thật, các module P2–P6, detach workspace hoặc tích hợp Server.
+- Đã chuẩn bị scope/ledger cho Claude; chưa có review độc lập. Không tuyên bố đạt nghiệm thu cuối.
+- Không commit/push, không sửa Server/DB/Client cũ/package chung. Những thay đổi có sẵn của PA3/MED-01a được giữ nguyên.
+- **Dừng ở P1 để chủ dự án kiểm giao diện**, không triển khai tiếp.
+
+## Cập nhật logo Login — 2026-12-10
+Đã thay biểu tượng cũ bằng vector khiên/dấu kiểm nối sáu nút theo mẫu được duyệt, có màu Dark/Light. Build 0 lỗi/cảnh báo, UI harness 1/1 pass. Các ảnh Login ở trên đã cập nhật; chờ chủ dự án kiểm giao diện.
+
+## Cập nhật đóng tab — 2026-12-10
+Đã thêm × trên từng tab ngoài Home; tab ghim phải bỏ ghim mới đóng. Đóng tab nền giữ nguyên trang đang xem; đóng tab đang xem chọn tab bên cạnh. Home được giữ lại. Build 0 warning/error, Presentation 18/18 và UI harness 1/1 pass.
+- [Thanh tab Dark VI](../ui-preview/client-v2/p1/05-workspace-tabs-dark-vi.png)
+- [Thanh tab Light VI](../ui-preview/client-v2/p1/05-workspace-tabs-light-vi.png)
+Chờ chủ dự án kiểm giao diện; chưa chuyển P2.
+
+## Camera Mock — 2026-12-11
+Chủ dự án đã duyệt thêm hai màn Camera và Xem camera trong chat, ngoài bốn màn P1 ban đầu.
+- Mở menu Camera: 48 camera giả thuộc 12 trạm; Restricted chỉ thấy 12 camera thuộc 3 trạm. Tìm mã camera/trạm, lọc theo trạm, chọn camera rồi bấm Xem camera.
+- Xem camera: chọn bố cục 1/4/9/16 ô; bấm ô cần dùng, chọn camera bên trái, bấm Gán vào ô chọn. Xóa khỏi ô chỉ bỏ camera khỏi ô, không xóa danh mục.
+- Các ô Online hiển thị cùng hình vector minh họa tĩnh, có nhãn MOCK; Offline/Unknown không giả làm hình đang phát. Không URL/SDK/network/video thật.
+- Tab giữ lựa chọn và lưới trong phiên. Thu nhỏ lưới bỏ các ô ngoài bố cục mới. Bản cập nhật theo CMS Alarm x64 bên dưới đã hỗ trợ lưu/mở bố cục cục bộ theo tài khoản.
+- Build 0 warning/error. Presentation 21/21, Services 11/11, UI 1/1 pass. Chưa kiểm cửa sổ thật/DPI đa màn hình; chờ duyệt UI và review độc lập.
+
+| Màn | Dark VI | Light VI |
+|---|---|---|
+| Camera | [Ảnh](../ui-preview/client-v2/p1/06-cameras-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/06-cameras-light-vi.png) |
+| Xem 1 ô | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-1-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-1-light-vi.png) |
+| Xem 4 ô | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-4-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-4-light-vi.png) |
+| Xem 9 ô | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-9-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-9-light-vi.png) |
+| Xem 16 ô | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-16-dark-vi.png) | [Ảnh](../ui-preview/client-v2/p1/07-camera-viewer-16-light-vi.png) |
+
+## Xem camera theo CMS Alarm x64 — cập nhật 2026-12-11
+- Bố cục viewer mới: toolbar gọn, cây Trạm → Camera bên trái, splitter, PTZ Mock phía dưới; video wall nền tối ở cả Dark/Light.
+- Kéo camera từ cây vào ô; hoặc chọn ô rồi nhấp đúp camera. Nhấp đúp vùng hình phóng một ô, nhấp đúp lần nữa khôi phục đúng lưới; Esc thoát zoom khi không fullscreen.
+- × trên từng ô bỏ camera khỏi ô. Đóng tất cả giữ bố cục, bỏ các camera. Chọn nhanh 1/4/9/16; F11 hoặc nút toàn màn hình chỉ hiện camera, Esc/nút Thoát trở lại.
+- Nhập Tên và bấm ＋ để lưu mới; chọn Bố cục đã lưu rồi ▷ để mở, ✓ lưu đè, ✎ đổi tên theo ô Tên, × xóa bố cục đã chọn. Giới hạn 50 bố cục/tài khoản, tên duy nhất 1–80 ký tự. Bố cục lưu số ô và ID camera (kể cả ô trống), trong .run/client-v2/camera-views, tệp theo hash tài khoản. Camera không còn quyền được thay bằng ô trống khi nạp. Lưu lỗi hiển thị lỗi, không báo thành công.
+- Bố cục đã lưu có thể mở lại sau khi đăng nhập; chưa tự mở view cuối. Thu nhỏ lưới bằng nút layout bỏ các ô thừa; zoom một ô giữ toàn bộ lưới nền.
+- PTZ/chụp ảnh vô hiệu hóa. Mock hình tĩnh, không có SDK hoặc luồng thật.
+- Build 0 warning/error; 38 tests pass. Chưa kiểm drag/drop/phím/splitter trên desktop thực, DPI/đa màn hình; chưa review Claude.
+
+[Viewer Dark](../ui-preview/client-v2/p1/07-camera-viewer-4-dark-vi.png) · [Viewer Light](../ui-preview/client-v2/p1/07-camera-viewer-4-light-vi.png) · [Toàn màn hình](../ui-preview/client-v2/p1/09-camera-fullscreen-dark-vi.png).

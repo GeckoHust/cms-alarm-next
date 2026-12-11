@@ -1,0 +1,318 @@
+{
+  "date": "2026-12-11",
+  "seed": 42,
+  "fixedUtc": "2026-12-10T08:00:00Z",
+  "runtimeDpiTested": false,
+  "multiMonitorTested": false,
+  "screenshots": [
+    {
+      "file": "01-login-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "03-home-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "02-main-shell-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "05-workspace-tabs-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "06-cameras-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-1-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-4-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-9-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-16-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "09-camera-fullscreen-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "01-login-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "03-home-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "02-main-shell-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "05-workspace-tabs-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "06-cameras-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-1-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-4-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-9-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-16-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "09-camera-fullscreen-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "01-login-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "03-home-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "02-main-shell-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "05-workspace-tabs-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "06-cameras-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-1-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-4-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-9-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-16-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "09-camera-fullscreen-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "01-login-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "03-home-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "02-main-shell-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "05-workspace-tabs-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "06-cameras-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-1-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-4-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-9-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "07-camera-viewer-16-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "09-camera-fullscreen-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    }
+  ],
+  "note": "\u1EA2nh render t\u1EEB XAML th\u1EADt; ch\u01B0a ki\u1EC3m thao t\u00E1c c\u1EEDa s\u1ED5 th\u1EADt/DPI \u0111a m\u00E0n h\u00ECnh; UI ch\u01B0a duy\u1EC7t."
+}

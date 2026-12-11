@@ -31,6 +31,17 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 
 ## 3. Đang làm dở
 
+### V2-01 — Client mới chạy Mock
+- 2026-12-11: viewer theo CMS Alarm x64 đã có tree, kéo thả, zoom, fullscreen, lưu bố cục cục bộ theo tài khoản. Build 0 warning/error; 25 Presentation + 12 Services + 1 UI pass. Phiếu docs/tasks/2026-12-11-client-v2-camera-x64-ui.md; ảnh 07/08 cập nhật và 09 fullscreen. Dừng chờ chủ dự án kiểm UI/review Claude.
+- 2026-12-11: bổ sung Camera/Xem camera Mock theo duyệt, lưới 1/4/9/16. Build 0 warning/error; 21 Presentation + 11 Services + 1 UI pass. Phiếu docs/tasks/2026-12-11-client-v2-camera-mock.md; ảnh 06/07/08 tại docs/ui-preview/client-v2/p1. Dừng chờ duyệt UI/review Claude.
+- Bổ sung nút × từng tab theo duyệt: Home luôn giữ, tab ghim không đóng; build 0 warning/error, Presentation 18/18 và UI 1/1 pass. Ảnh 05-workspace-tabs Dark/Light VI/EN đã xuất, chờ kiểm UI.
+- Bổ sung logo Login theo mẫu được duyệt: vector khiên/sáu nút, Dark/Light; build 0 warning/error, UI harness chạy lại 1/1 pass, ảnh Login đã cập nhật. Chờ chủ dự án kiểm hình.
+- Codex · main · 2026-12-10; chủ dự án đã duyệt D1–D5, phiếu docs/tasks/2026-12-10-client-v2-p1.md.
+- Đã tạo 3 project CMSAlarmNext.Client mới + 3 test và thêm Solution; Login/Shell/Home/Dashboard chạy Mock, Dark/Light VI/EN.
+- Build 0 warning/error; Presentation 16/16, Services 10/10, UI harness 1/1; 16 ảnh chính + 3 ảnh layout ở docs/ui-preview/client-v2/p1.
+- Chưa commit; chưa kiểm DPI thực/hai màn hình/soak. Hồ sơ tự kiểm và cách chạy: docs/client-v2/TEST_REPORT.md, IMPLEMENTATION_STATUS.md.
+- DỪNG chờ chủ dự án kiểm UI; scope/ledger đã sẵn cho Claude review độc lập. Không sửa Server/DB/Client cũ/package chung.
+
 ### TQ-01b — Tab Tổng quan trong cửa sổ chính
 - Tài khoản / nhánh / bắt đầu: Claude (tài khoản chính) · `main` · 2026-12-07
 - Phiếu: `docs/tasks/TQ-01-tong-quan-hien-tai.md` (mục TQ-01b) — chủ dự án chọn cách A (tab thứ 4 vùng giữa), giữ cửa sổ riêng

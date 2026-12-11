@@ -1,0 +1,83 @@
+# V2-01 — Báo cáo tự kiểm
+Ngày 2026-12-10 · Người chạy: Codex · Windows, SDK 10.0.401, .NET 10, x64.
+Chỉ chạy project V2 mới, không test toàn Solution/DB/thiết bị. Mốc: HEAD 48bffb46636fa4e3a32a443f7fcfe831e6508579 + working tree chưa commit.
+
+## Kết quả cuối
+| Kiểm | Kết quả |
+|---|---|
+| Build CMSAlarmNext.Client | Thành công, 0 warning, 0 error |
+| Presentation.Tests | 16/16 pass |
+| Services.Tests | 10/10 pass |
+| Ui.Tests | 1/1 pass — một harness kiểm tuần tự nhiều tổ hợp UI |
+| Tổng test | 27 pass, 0 fail, 0 skip |
+| Preview | 16 ảnh bốn màn × hai theme × hai locale, thêm 3 ảnh layout |
+| Localization | So khóa VI/EN và nạp resource cả hai ngôn ngữ qua harness |
+| Kiến trúc | Test assembly Presentation không WPF/Server/DB; csproj không tham chiếu client cũ/Server/driver; service không network backend |
+| Solution | Chỉ thêm sáu project mới và cấu hình/nesting tương ứng |
+| Source | UTF-8/CRLF, kiểm XML/XAML/resx/csproj và diff phạm vi |
+
+## Lệnh chạy
+~~~powershell
+dotnet build src/Clients/CMSAlarmNext.Client/CMSAlarmNext.Client.csproj --artifacts-path .run/client-v2-artifacts --no-restore -m:1
+dotnet test tests/CMSAlarmNext.Client.Presentation.Tests/CMSAlarmNext.Client.Presentation.Tests.csproj --artifacts-path .run/client-v2-artifacts --no-restore -m:1
+dotnet test tests/CMSAlarmNext.Client.Services.Tests/CMSAlarmNext.Client.Services.Tests.csproj --artifacts-path .run/client-v2-artifacts --no-restore -m:1
+dotnet test tests/CMSAlarmNext.Client.Ui.Tests/CMSAlarmNext.Client.Ui.Tests.csproj --artifacts-path .run/client-v2-artifacts --no-restore -m:1
+~~~
+Restore trước đó đã thành công với NuGet audit sau khi được cấp quyền mạng cho lệnh build/test. Lần đầu sandbox báo NU1900 do không truy cập được NuGet; không tắt audit, không đổi package hay warnings-as-errors.
+Các lệnh cuối dùng --no-restore với assets đã restore; máy mới cần restore trước. build.ps1 chưa có nên không dùng.
+
+## Test bao phủ
+- Count unique, Alarm/Fault/Closed, Unknown ARM/link, unsupported input không thành 0.
+- Empty scope fail-closed; Guid.Empty vẫn là Site Local hợp lệ; priority P4 trước, cùng priority chờ lâu trước.
+- Trend đếm unique và khoảng thời gian.
+- Query mới thắng response cũ, late failure không ghi đè; dispose/logout chặn kết quả tới muộn.
+- Lỗi sau snapshot giữ timestamp và đánh stale.
+- Workspace key không trùng, pin/close/close-others/move, restore loại module thiếu quyền và context cũ.
+- Dispose lặp từ window + DI an toàn.
+- Mock seed tái lập, Empty/Unsupported/Error, scope ba profile, login fail/offline, cancellation.
+- Preference roundtrip, account path isolation và file hỏng.
+- UI: dựng Login/Shell/Home/Dashboard ở Dark/Light và VI/EN; lựa chọn scope/scenario không trống; refresh Unsupported/error/recover; drill-down đúng context; read/mute không đổi số vụ; logout dọn workspace; sidebar thu gọn.
+
+## Lỗi tìm được và đã sửa trong tự kiểm
+- Dispose ViewModel hai lần gây ObjectDisposedException: thêm idempotent guard và regression test.
+- Harness đóng window cuối tự shutdown dispatcher: harness dùng OnExplicitShutdown.
+- ComboBox hiển thị tên record hoặc trống sau reload danh sách: label ToString và SelectedItem theo model, thêm assertion.
+- Late query lỗi sau khi thay yêu cầu có thể bubble: bỏ kết quả generation cũ, có test.
+- Preview nền trong suốt thành đen: Root có Background resource; sáu KPI xếp một hàng trên màn rộng.
+- Chữ nút primary trong Light bị style text mặc định đè foreground: thêm PrimaryTextBrush theo theme.
+
+## Chưa kiểm / không tuyên bố
+Chưa có review Claude. Chưa kiểm app thật bằng chuột/keyboard toàn bộ, DPI thực và hai màn hình; chỉ layout render 96 DPI. Không performance/soak/real API/DB/device/media. 27 tests không chứng minh các phần này.
+Xem [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) để chạy và kiểm UI. Các ảnh/test đều dùng dữ liệu giả.
+
+## Cập nhật logo Login — 2026-12-10
+- Theo mẫu SVG người dùng cung cấp: khiên/dấu kiểm và sáu nút kết nối, dựng bằng vector WPF; màu riêng Dark/Light.
+- Build lại: 0 warning, 0 error. Chạy lại UI harness: 1/1 pass (11 giây), bao gồm Dark/Light và VI/EN; đã xem hai ảnh Login VI mới.
+- Lượt UI test trong sandbox không trả kết quả đã được hủy; lượt chạy ngoài sandbox thành công. Không tính lượt bị hủy là pass.
+- Không sửa logic nên không chạy lại 26 unit/service tests; kết quả của chúng ở trên thuộc lượt V2-01 trước.
+- Ảnh WPF 1920×1080, 96 DPI đã xuất lại; chưa kiểm DPI thực, chờ chủ dự án duyệt hình.
+
+## Cập nhật nút đóng từng tab — 2026-12-10
+- Theo duyệt trong chat: nút × cạnh tên mỗi tab ngoài Home, bỏ nút đóng chung; tab ghim vô hiệu hóa nút đóng. Home được giữ cả khi đóng các tab khác và khi khôi phục danh sách cũ thiếu Home (nếu có quyền Home).
+- Build lại thành công: 0 warning, 0 error. Presentation 18/18 pass; UI harness 1/1 pass (9 giây). Services không thay đổi, không chạy lại; kết quả 10/10 ở phần trước thuộc lượt nền tảng.
+- Hai unit test mới kiểm Home không đóng được, tab ghim, đóng tab nền giữ lựa chọn, đóng tab đang xem chọn tab bên cạnh, restore Home và command dùng đúng tham số.
+- Harness WPF kiểm Home ẩn ×, ghim/bỏ ghim đổi IsEnabled, gọi nút đóng qua ButtonAutomationPeer và xác nhận đúng tab bị dispose, tab đang xem không đổi.
+- Xuất thêm 05-workspace-tabs-{dark|light}-{vi|en-US}.png; manifest hiện gồm 20 ảnh, ngoài ra 3 ảnh layout. Đã xem ảnh Dark/Light VI, không thấy nút bị cắt hoặc chồng chữ.
+- Ảnh render 96 DPI; chưa kiểm thao tác chuột/keyboard trên cửa sổ thật và DPI đa màn hình. UI và review Claude vẫn chờ duyệt.
+
+## Camera Mock — kết quả mới nhất ngày 2026-12-11
+- Build CMSAlarmNext.Client: 0 warning, 0 error. Presentation 21/21; Services 11/11; UI harness 1/1 (lượt cuối 13 giây). Tổng 33 test pass, 0 fail/skip.
+- Bổ sung ba test Presentation và một test Services: fail-closed quyền module/trạm, search/filter/empty, giữ Unknown, gán/xóa, layout hợp lệ, chọn lại ô sau thu nhỏ, chuyển camera đúng ID, hủy đăng ký event ngôn ngữ, danh mục Mock ổn định và cùng mã trạm.
+- Harness UI: mở Camera từ menu/workspace, chuyển camera sang viewer, gán đủ 1/4/9/16 ô, kiểm UniformGrid rows/columns, chuyển tab giữ VM/layout, xóa ô, kiểm resx VI/EN; vẫn chạy lại kịch bản Login/Shell/Home/Dashboard/đóng tab.
+- Thêm 20 ảnh camera 1920×1080: danh mục + bốn bố cục × hai theme × hai locale. Hai ảnh bổ sung viewer16 tại 1366×768. Manifest hiện chứa 40 ảnh chính, ngoài ra 5 ảnh layout. Đã xem ảnh Dark/Light, bố cục 4/16 và cửa sổ 1366.
+- Sửa lỗi thiếu namespace Choice trong lần build đầu; cải thiện đổi ngôn ngữ danh mục bằng refresh collection, nhãn tìm kiếm riêng và khoảng trống ô hình. Các lệnh sau sửa đều đạt.
+- Test trong sandbox không trả kết quả đã hủy, không tính là pass. Lượt xin quyền trước bị lỗi xét duyệt hạn mức; sau yêu cầu tiếp tục của người dùng, xét duyệt lại đã thành công và các test chạy ngoài sandbox hoàn tất.
+- Chưa kiểm thao tác cửa sổ thật/DPI thực/đa màn hình, chưa video/thiết bị thật, chưa review Claude. Các hình camera chỉ là vector tĩnh gắn nhãn Mock, không chứng minh khả năng phát video.
+
+## Xem camera theo CMS Alarm x64 — kết quả cập nhật 2026-12-11
+- Build 0 warning/error. Presentation 25/25; Services 12/12; UI harness 1/1 (lượt cuối 18 giây); tổng 38 pass, không fail/skip.
+- Bổ sung kiểm zoom/restore giữ đúng các đối tượng ô và camera/ô trống; từ chối drop ID không được cấp quyền/ô không thuộc workspace; đóng ô/đóng tất cả; nhóm cây khớp filter.
+- Bố cục cục bộ: lưu/đọc/rename/delete, từ chối tên rỗng/trùng, lọc view malformed và ID không còn quyền; ghi lỗi không cập nhật danh sách hoặc thông báo thành công; JSON lỗi được báo; hash đường dẫn/tách tài khoản được test. Dữ liệu thử chỉ trong temp/dev.
+- Harness gọi command/UI state: zoom/restore, lưu rồi mở lại, fullscreen đổi WindowStyle, ẩn shell/notification drawer, trở lại SingleBorderWindow. Không giả lập kéo chuột thực/nhấn phím thực.
+- Ảnh viewer 1/4/9/16 hai theme và VI/EN đã xuất lại, cộng bốn ảnh fullscreen. Manifest 44 ảnh chính; thêm ba layout Dashboard và hai layout camera 1366. Đã xem Dark/Light và 1366: nút đóng ô Light hiển thị rõ sau sửa ContentTemplate; màu Online/Offline/Unknown phân biệt.
+- Chưa xác minh thao tác drag/drop bằng chuột, phím F11/Esc, splitter trên cửa sổ thật, đa màn hình/DPI. Chưa video/SDK/PTZ/snapshot thật; chỉ Mock. Chưa review độc lập, UI chưa Approved.

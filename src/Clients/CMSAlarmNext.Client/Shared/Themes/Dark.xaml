@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<SolidColorBrush x:Key="BackgroundBrush" Color="#0B1523"/>
+<SolidColorBrush x:Key="SidebarBrush" Color="#0D1B2A"/>
+<SolidColorBrush x:Key="SurfaceBrush" Color="#132337"/>
+<SolidColorBrush x:Key="HoverBrush" Color="#1B3048"/>
+<SolidColorBrush x:Key="BorderBrush" Color="#294057"/>
+<SolidColorBrush x:Key="PrimaryBrush" Color="#168BFF"/>
+<SolidColorBrush x:Key="AccentBrush" Color="#00C8E8"/>
+<SolidColorBrush x:Key="TextBrush" Color="#F1F5F9"/>
+<SolidColorBrush x:Key="MutedBrush" Color="#94A3B8"/>
+<SolidColorBrush x:Key="SuccessBrush" Color="#22C55E"/>
+<SolidColorBrush x:Key="CriticalBrush" Color="#EF4444"/>
+<SolidColorBrush x:Key="WarningBrush" Color="#F97316"/>
+<SolidColorBrush x:Key="PrimaryTextBrush" Color="#0B1523"/>
+<SolidColorBrush x:Key="LoginLogoFillBrush" Color="#1E3A5F"/>
+<SolidColorBrush x:Key="LoginLogoStrokeBrush" Color="#60A5FA"/>
+<SolidColorBrush x:Key="LoginLogoLinkBrush" Color="#803B82F6"/>
+</ResourceDictionary>
