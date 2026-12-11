@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-07** · bởi: Claude (VMC-3 lưu khung mặc định đã commit, chờ F5 + Codex review; VMC-2 nguồn nền GIS cả 2a + 2b đã commit, chờ F5 + test PG + Codex review; TQ-01b tab Tổng quan trong cửa sổ chính đã commit, chờ F5 + Codex review; TQ-01 cửa sổ Tổng quan client đã commit, chờ F5 + Codex review; tiếp theo TQ-02; VMC-1 bố cục / thao tác bản đồ client theo VMSPro.Client đã commit, chủ dự án đã xem F5, chờ Codex review; tiếp theo VMC-2; GIS-05b đã commit, chờ Codex review; GIS-05a chờ Codex review; TB-10 `b7992ff` chờ F5 + Codex review; TB-09 `8c41c2f` chờ Codex review; GIS-04 `17ce708` chờ F5 + test PG; MAP-07 `c8dc85f`; GIS-03b `1dad193` chờ Codex review; MAP-06 báo động trên trang Bản đồ — commit `99e92df`, kế hoạch GIS `a72fce6`; chờ chủ dự án F5 + Codex review; LOGIN-MODAL hộp đăng nhập nổi — Codex làm, Claude review + sửa, đã commit; TB-16 toàn màn hình — phiếu chờ chủ dự án duyệt Q1–Q4; TB-15 thu gọn vùng Site / Hàng đợi `f6b4545`, TB-14 `14b58fd` — cả hai chờ chủ dự án xem F5 + Codex review; TB-01, TB-02 `08b9360`; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-11** · bởi: Claude (CLN-01 gỡ client WPF cũ `CmsAlarmNext.Desktop`, backup tag `backup/desktop-client-v1` — đã commit; tiếp theo phiếu V2-02 chờ duyệt; V2-01 chờ chủ dự án kiểm UI; MED-01a chờ quyết chỗ rò handle; VMC-2 phần Server chờ F5 + test PG; MAP-06, GIS-04, MAP-07 chờ F5; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -25,7 +25,7 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 - Hồ sơ F5 "Server (CSDL cmsnext)" có `--no-device-gateway` (chủ dự án commit `3244788`; F5 không chạy Device Gateway, tránh treo dưới debugger — DG-02;
   bật lại khi có thiết bị thật). Đổi mặc định trong `Program.cs` (phương án B): chủ dự án chưa chọn.
 - Worktree `.claude/worktrees/focused-chatelet-cfc8f9` (nhánh `claude/focused-chatelet-cfc8f9`, GD-05b) đã gộp vào `main` (`e3dc243`) — chỉ dọn khi chủ dự án đồng ý.
-- Tài liệu có nhắc nhưng **chưa có trong repo**: `build.ps1`, `tests/CmsAlarmNext.ArchitectureTests` (việc G0-B). `src/Clients/` đã có lại (TB-01, `08b9360`).
+- Tài liệu có nhắc nhưng **chưa có trong repo**: `build.ps1`, `tests/CmsAlarmNext.ArchitectureTests` (việc G0-B). Client duy nhất: V2 `src/Clients/CMSAlarmNext.Client*` (client cũ gỡ 2026-12-11, CLN-01).
 - 2026-12-05 tại `99e92df`: `dotnet build CmsAlarmNext.sln` 0 cảnh báo; `dotnet test CmsAlarmNext.sln` đạt hết (MapView 78, Core 599, Infrastructure 285,
   DeviceGateway 63, Desktop.Presentation 117, Server.Ui 741). Bin Debug / Release thường bị Server của chủ dự án khoá ⇒ dùng `--artifacts-path` (CLAUDE.md, Gotcha 5).
 
@@ -41,27 +41,18 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 - Build 0 warning/error; Presentation 16/16, Services 10/10, UI harness 1/1; 16 ảnh chính + 3 ảnh layout ở docs/ui-preview/client-v2/p1.
 - Đã commit 85a696c trên main theo yêu cầu chủ dự án; chưa push; chưa kiểm DPI thực/hai màn hình/soak. Hồ sơ tự kiểm và cách chạy: docs/client-v2/TEST_REPORT.md, IMPLEMENTATION_STATUS.md.
 - DỪNG chờ chủ dự án kiểm UI; scope/ledger đã sẵn cho Claude review độc lập. Không sửa Server/DB/Client cũ/package chung.
+### CLN-01 — Gỡ client WPF cũ (`CmsAlarmNext.Desktop`), chuyển hẳn sang client V2
+- Tài khoản / nhánh / bắt đầu: Claude (tài khoản chính) · `main` · 2026-12-11 — chủ dự án duyệt trong chat
+- Backup: tag `backup/desktop-client-v1` (= `70847a1`) + `D:\My Projects\Github\cms-alarm-next.backup-desktop-20261211.zip` (kèm phần PA3 chưa commit + patch)
+- Đã gỡ khỏi solution và xoá: `Desktop`, `Desktop.Presentation`, `Client.Sdk.Fake`, `Desktop.Tests`, `Desktop.Presentation.Tests`; tệp PA3 ở gốc / phiếu / review PA3.
+  Giữ `Client.Sdk` (hợp đồng API cho V2 ở P5), `Shared/MapView` (Server.Ui dùng). Bỏ gói `WPF-UI`, `GMap.NET.WinPresentation`.
+- Bỏ khỏi tệp này các việc chỉ thuộc client cũ: PA3, TQ-01, TQ-01b, VMC-1, VMC-3, phần client VMC-2, TB-*, GIS-05a/b (xem tag backup).
+- Đã commit (commit "CLN-01: …", gồm cả phiếu V2-02). Build solution 0 cảnh báo, toàn bộ test đạt (2026-12-11).
+- Bước tiếp theo: phiếu V2-02 `docs/tasks/2026-12-11-client-v2-p2-alarm.md` (UI-07 Alarm Center + UI-08 Popup, Mock) — chờ chủ dự án duyệt phạm vi + Q1–Q6.
 
-### TQ-01b — Tab Tổng quan trong cửa sổ chính
-- Tài khoản / nhánh / bắt đầu: Claude (tài khoản chính) · `main` · 2026-12-07
-- Phiếu: `docs/tasks/TQ-01-tong-quan-hien-tai.md` (mục TQ-01b) — chủ dự án chọn cách A (tab thứ 4 vùng giữa), giữ cửa sổ riêng
-- Đã xong mã: `DashboardView` dùng chung (bố cục gọn < 1000 px), tab thứ 4, test; build 0 cảnh báo, test liên quan đạt
-- Đã commit (commit "TQ-01b: …", sau commit "VMC-2: …")
-- Chờ chủ dự án: xem F5 (tab Tổng quan, kéo splitter qua ngưỡng, cửa sổ riêng + tab cùng lúc)
-
-### VMC-2 — Nguồn nền GIS theo VMSPro (Google mặc định, OSM, Map Server; tải trước, offline, Nominatim)
-- Tài khoản / nhánh / bắt đầu: Claude (tài khoản chính) · `main` · 2026-12-07
-- Phiếu: `docs/tasks/VMC-2-nguon-nen.md` — xong mã cả 2a (client) + 2b (Core, migration `GeoBasemaps`, Server UI, hợp đồng); build 0 cảnh báo, test solution đạt
-- Đã commit (commit "VMC-2: …"; tách riêng khỏi TQ-01b)
-- Chờ chủ dự án: xem F5 (client: bánh răng / cờ lê / hộp Bản đồ Offline / tải trước / offline / tìm địa điểm; Server UI: ô "Nền bản đồ"),
-  chạy test PG migration `GeoBasemaps` trên `cmsnext_test_a`; sau đó Codex review
-
-### VMC-3 — Lưu khung đang xem làm khung mặc định (client)
-- Tài khoản / nhánh / bắt đầu: Claude (tài khoản chính) · `main` · 2026-12-07
-- Phiếu: `docs/tasks/VMC-3-luu-khung-mac-dinh.md` — C1–C4 duyệt theo đề xuất; xong mã, build 0 cảnh báo, test solution đạt
-- Đã commit (commit "VMC-3: …")
-- Chờ chủ dự án: xem F5 (nút ghim trên bản đồ GIS "Toàn quốc", hộp xác nhận, nút vị trí sau khi lưu); sau đó Codex review.
-  Phần Server (API bản đồ Client Gateway, kiểm `map.edit` + revision) chưa có phiếu
+### VMC-2 — Nguồn nền GIS (phần Server còn hiệu lực; phần client đã gỡ cùng client cũ)
+- Phiếu: `docs/tasks/VMC-2-nguon-nen.md` — 2b (Core, migration `GeoBasemaps`, Server UI) đã commit `6d7095b`
+- Chờ chủ dự án: xem F5 Server UI ô "Nền bản đồ"; chạy test PG migration `GeoBasemaps` trên `cmsnext_test_a`; sau đó Codex review
 
 Mẫu khối:
 
@@ -80,10 +71,8 @@ Mẫu khối:
 
 | Việc | Phiếu |
 |---|---|
-| Xem trên cửa sổ thật (F5) | **VMC-2** (client: bánh răng chọn nền, cờ lê → hộp Bản đồ Offline, tải trước, offline, tìm địa điểm; Server UI: ô "Nền bản đồ"); **TQ-01b** (tab Tổng quan vùng giữa, bố cục gọn khi hẹp); **TQ-01** (nút Tổng quan, kéo sang màn thứ hai, đóng / mở lại đúng chỗ, đăng xuất đóng cửa sổ); **GIS-04** ("Toàn quốc": site có huy hiệu ARM, nhấp đúp mở mặt bằng); **MAP-07** (nón góc nhìn camera, tay cầm xoay khi sửa); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05, **TB-01, TB-02, TB-14, TB-15, TB-10** (client WPF: `CmsAlarmNext.Desktop`, profile `Dev`) |
+| Xem trên cửa sổ thật (F5) | **VMC-2** (Server UI: ô "Nền bản đồ"); **GIS-04** (Server UI "Toàn quốc": site có huy hiệu ARM, nhấp đúp mở mặt bằng); **MAP-07** (nón góc nhìn camera, tay cầm xoay khi sửa); **MAP-06** (Server UI, dữ liệu mẫu `--no-db`: chuột phải đầu vào → "Thử báo động"; xoá kênh / camera đang có trên bản đồ); DN-02, HT-01, CAM-05, LCB-05, MAP-04b, MAP-05; **V2-01** (client V2 chạy Mock — `docs/client-v2/IMPLEMENTATION_STATUS.md`) |
 | Nói rõ "nút vị trí ba trạng thái" (kế hoạch GIS 4.5 — máy Server không có GPS) | GIS-03 |
-| Duyệt phương án Q1–Q4 chế độ toàn màn hình (chưa sửa code) | TB-16 |
-| Quyết phiếu TB-17 (làm lại màn Đăng nhập — phiếu chưa commit; LOGIN-MODAL đã làm phần chính): giữ tham chiếu cho Q1 / Q2 (màu nhấn, banner DEMO toàn app) hay bỏ | TB-17 |
 | Trả lời câu hỏi mục 6 kế hoạch client trực ban (âm thanh, mã kết quả đóng vụ, ưu tiên, ARM…) | `Ke-hoach-client-truc-ban.md` |
 | Giao Codex "Làm theo docs/tasks/HT-03-csdl-sao-luu.md" (Claude chạy `codex exec` được nếu chủ dự án bảo) | HT-03 |
 | Duyệt cách xử lý K1–K10 (thiết kế giao diện Luật của Codex) | LCB-05a |
@@ -99,14 +88,12 @@ Chỉ `docs/reviews/2026-11-21-csdl-nen/` đã có `codex-v1.md`; các nhóm dư
 
 | Nhóm | Phiếu | Commit | Hồ sơ review |
 |---|---|---|---|
-| Dashboard client (`Ke-hoach-dashboard-client.md`) | TQ-01 cửa sổ Tổng quan, số liệu hiện tại — chưa F5 / hai màn hình / DPI 150 % | commit "TQ-01: …" | chưa tạo |
-| Client WPF trực ban (`Ke-hoach-client-truc-ban.md`) | TB-01, TB-02 — chưa kiểm 150 % DPI / hai màn hình (TB-13); TB-14 Cài đặt + màu nền; TB-15 thu gọn vùng; TB-09 mặt vẽ WPF + control xem mặt bằng; TB-10 bản đồ trực ban (commit "TB-10: …") | `d6523bf`, `08b9360`, `14b58fd`, `f6b4545`, `8c41c2f` | chưa tạo |
 | Trang Hệ thống (`Ke-hoach-he-thong.md`) | HT-01 — Codex làm, **Claude đã review** (không cần vòng Codex) | `5b917a1` | `2026-12-05-he-thong-ht01/` |
 | Hộp đăng nhập nổi (`docs/tasks/2026-12-05-login-modal.md`) | LOGIN-MODAL — Codex làm, **Claude đã review + sửa 4 P3** (không cần vòng Codex); chủ dự án đã xem F5 | `26b4074` | `2026-12-05-login-modal/` |
 | Trang Người dùng (`Ke-hoach-dang-nhap.md`) | DN-02 (+ bỏ chữ / nút đăng nhập trong trang ở `5b917a1`) | `d22f038` | chưa tạo |
 | Quản lý theo site (`Ke-hoach-quan-ly-site.md`) | GD-05a…h, GD-05j, GD-05k (GD-05i là công cụ dữ liệu thử, xong) | `922636d` … `7c56117` | chưa tạo |
 | Device Gateway (`Ke-hoach-device-gateway.md`) | DG-01, DG-02 — đã chạy thật ADAM 192.168.0.168 (chỉ đọc) | `f080609`, `c3648b7` | chưa tạo |
-| Bản đồ (`Ke-hoach-ban-do.md`, `Ke-hoach-ban-do-gis.md`) | MAP-01…05; MAP-06 (báo động, số mục ở hộp xoá); GIS-01 (lõi GIS); GIS-02; GIS-03a, GIS-03b (sửa / bố trí GIS, hộp "Cài đặt nền GIS"; có sửa lõi `MapWarnings`); MAP-07 (hướng camera); GIS-04 (mục Site, ARM); GIS-05a (client WPF xem GIS, `GMapControl`); GIS-05b (thanh toạ độ, tìm mục, tab Bản đồ trong Cài đặt); VMC-1 (`Ke-hoach-ban-do-client-vmspro.md`: bố cục nổi, zoom nửa mức, bay + vòng đỏ, Ctrl + kéo, kéo giãn) | `01ea9b6` … `a277d10`, `99e92df`; GIS-01 `4889bd4`; GIS-02 `a64dbff`; GIS-03a `d4ae072`; GIS-03b `1dad193`; MAP-07 `c8dc85f`; GIS-04 `17ce708`; GIS-05a `8eff041`; GIS-05b `7609ef1`; VMC-1 (commit "VMC-1: …") | MAP-06: `2026-12-05-map06/` (chưa có vòng Codex) |
+| Bản đồ (`Ke-hoach-ban-do.md`, `Ke-hoach-ban-do-gis.md`) | MAP-01…05; MAP-06 (báo động, số mục ở hộp xoá); GIS-01 (lõi GIS); GIS-02; GIS-03a, GIS-03b (sửa / bố trí GIS, hộp "Cài đặt nền GIS"; có sửa lõi `MapWarnings`); MAP-07 (hướng camera); GIS-04 (mục Site, ARM) | `01ea9b6` … `a277d10`, `99e92df`; GIS-01 `4889bd4`; GIS-02 `a64dbff`; GIS-03a `d4ae072`; GIS-03b `1dad193`; MAP-07 `c8dc85f`; GIS-04 `17ce708` | MAP-06: `2026-12-05-map06/` (chưa có vòng Codex) |
 | Luật cảnh báo, danh bạ (`Ke-hoach-luat-canh-bao.md`) | LCB-01…05 | `7faf3ec` … `72f3799` | `2026-11-24-giao-dien-luat-canh-bao/` |
 | Camera (`Ke-hoach-camera.md`) | CAM-01…07 | `27d0b5c`, `90d84ba`, `47f86ff` | `2026-11-23-camera/` |
 | Giao diện Thiết bị, bố cục | GD-02b…g; `2026-11-25-devices-layout` D1 / D2 (phiếu ghi "chưa commit" — đã commit `29a48a0`); `mainform-layout` M1 | `fb97d12`, `1aa88fe`, `6cb85c0`, `3485ada`, `29a48a0` | `2026-11-21-gd02-thiet-bi/`, `2026-11-22-bo-ma-thiet-bi/` |

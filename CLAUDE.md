@@ -70,7 +70,7 @@ Thiết kế và lý do: `docs/Cau-truc-du-an-cms-alarm-next.md`, `docs/Cau-truc
 | Thành phần | Công nghệ | Thư mục |
 |---|---|---|
 | Server — 6 vai trò, một Windows Service | .NET 10, ASP.NET Core | `src/Server/`, `src/DeviceGateway/` |
-| Client chính (trực ban + cấu hình) | WPF .NET 10, MVVM | `src/Clients/` |
+| Client chính V2 (trực ban + cấu hình) — client cũ `CmsAlarmNext.Desktop` đã gỡ 2026-12-11, backup tag `backup/desktop-client-v1` | WPF .NET 10, MVVM | `src/Clients/CMSAlarmNext.Client*` |
 | Web (xem từ xa, quản trị nhẹ) — tuỳ chọn | Node.js: Fastify (BFF) + React/Vite | `web/` |
 | App khách hàng | Flutter | `mobile/` (chưa tạo khung — máy dev chưa có Flutter SDK) |
 | CSDL | PostgreSQL | (giai đoạn 1) |
@@ -101,7 +101,7 @@ dotnet test tests\CmsAlarmNext.ArchitectureTests   # chỉ luật phụ thuộc
 - `Core` thuần: không EF Core / Npgsql / ASP.NET / MQTTnet, không Infrastructure/Server/DeviceGateway.Core/Drivers.
   Trong mỗi vai trò: `Model/` (luật) không phụ thuộc `UseCases/` và `Ports/`.
 - `DeviceGateway.*` không biết nghiệp vụ, không đọc CSDL (không tham chiếu Core/Infrastructure/Server). Driver không tham chiếu `DeviceGateway.Core`.
-- `Client.Sdk`, `Desktop.Presentation` chỉ đi qua API: không tham chiếu Core/Infrastructure/Server/DeviceGateway. `Desktop.Presentation` không tham chiếu WPF.
+- `Client.Sdk`, `CMSAlarmNext.Client.*` chỉ đi qua API: không tham chiếu Core/Infrastructure/Server/DeviceGateway. `CMSAlarmNext.Client.Presentation` không tham chiếu WPF.
 - Web và mobile không chạm PostgreSQL; gọi Server qua client sinh từ OpenAPI.
 - Vai trò không đọc bảng của vai trò khác — chỉ qua interface trong `Core/Ports` hoặc hàng đợi.
 
@@ -110,7 +110,7 @@ dotnet test tests\CmsAlarmNext.ArchitectureTests   # chỉ luật phụ thuộc
 - Identifier tiếng Anh; comment nghiệp vụ, log, commit message tiếng Việt.
 - `.cs/.csproj/.props/.sln/.xaml/.resx/.ps1/.md/.json` (ngoài `web/`, `mobile/`): **CRLF**; `web/`, `mobile/`: LF (theo `.gitattributes`).
   `build.ps1` là UTF-8 **có BOM** (PowerShell 5.1 đọc sai tiếng Việt nếu thiếu).
-- Chữ hiển thị: VI + EN, 3 bộ — resx (`src/Clients/CmsAlarmNext.Desktop/Resources/Strings*.resx`), `web/locales/*.json`,
+- Chữ hiển thị: VI + EN, 3 bộ — resx (`src/Clients/CMSAlarmNext.Client/Resources/Strings*.resx`), `web/locales/*.json`,
   `mobile/lib/l10n/*.arb`. Chữ dùng chung phải thêm vào cả 3 bộ.
 - Cấu hình máy: `%ProgramData%\CMSAlarmNext\config\appsettings.json` ghi đè `appsettings.json` đi kèm; tham số dòng lệnh ưu tiên cao nhất.
   Cấu hình nghiệp vụ nằm trong CSDL, không trong tệp.

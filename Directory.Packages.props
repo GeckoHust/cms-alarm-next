@@ -11,8 +11,6 @@
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <!-- Nền bản đồ GIS (GIS-03): tải ô + bộ đệm. GMap.NET.Core kéo System.Data.SqlClient 4.8.3 có lỗ hổng (NU1903) → ghim trực tiếp 4.9.1 -->
     <PackageVersion Include="GMap.NET.Core" Version="2.1.7" />
-    <!-- Client WPF trực ban (GIS-05): GMapControl vẽ ô nền, dời / phóng; cùng bản với GMap.NET.Core -->
-    <PackageVersion Include="GMap.NET.WinPresentation" Version="2.1.7" />
     <PackageVersion Include="System.Data.SqlClient" Version="4.9.1" />
     <!-- Đọc bản sao CSDL CMS cũ cho trang Thiết bị (adapter tạm, chỉ ở exe) -->
     <PackageVersion Include="Npgsql" Version="10.0.3" />
@@ -24,10 +22,9 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <!-- Log trong DeviceGateway.Core (DG-01). Cùng bản EF Core 10.0.14 kéo theo — tránh hạ version (NU1605) khi Server tham chiếu cả hai -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
-    <!-- Client WPF trực ban (TB-01): MVVM, host DI + cấu hình (cùng dải 10.0.14), giao diện Fluent. WPF-UI 4.0–4.2.0 bị NuGet đánh dấu lỗi → ghim 4.3.0 -->
+    <!-- Client WPF V2: MVVM, host DI + cấu hình (cùng dải 10.0.14) -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
-    <PackageVersion Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- Test -->
