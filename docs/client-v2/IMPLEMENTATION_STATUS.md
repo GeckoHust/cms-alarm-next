@@ -83,3 +83,12 @@ Chủ dự án duyệt phương án B trong chat (Claude triển khai).
 - Cấu hình đã lưu có khoá cũ `Cameras` (tab, yêu thích, gần đây) được đổi sang `CameraViewer`, không mở hai tab trùng.
 - Bỏ khoá resx chỉ màn danh mục dùng; thêm kiểm trong UI harness: mọi `Text[...]` trong XAML phải có trong resx (TextService trả tên khoá khi thiếu, dễ lọt).
 - Xoá ảnh `06-cameras-*`. Build 0 warning/error; Presentation 26/26, Services 12/12, UI 1/1 pass. Chưa kiểm trên cửa sổ thật.
+
+## Dashboard thống kê (V2-03) — 2026-12-11
+- Dashboard dựng lại theo mockup `docs/ui-preview/client-v2/mockups/dashboard-thong-ke.html`: donut theo trạng thái, xu hướng vùng chồng 3 nhóm ưu tiên,
+  ưu tiên (Cao P4–P3 / Trung bình P2 / Thấp P1–P0) + cột theo trạng thái, top 10 nguồn, top 10 loại, lưới trạm, hàng đợi ưu tiên. Bỏ 6 ô KPI và ô camera.
+- Kỳ Thời gian thực / Ngày / Tuần / Tháng; làm mới 1 / 5 phút / tắt; nhấp biểu đồ mở tab Báo động kèm bộ lọc (trang Báo động chưa đọc bộ lọc — V2-02).
+- Thống kê qua `IStatisticsService` (Mock tổng hợp 30 ngày cùng dữ liệu với snapshot). Biểu đồ tự vẽ, không thêm thư viện.
+- Ảnh: [Dark VI](../ui-preview/client-v2/p1/04-dashboard-dark-vi.png), [Light EN 1366](../ui-preview/client-v2/p1/04-dashboard-light-en-US-1366.png),
+  [Tháng](../ui-preview/client-v2/p1/04-dashboard-month-dark-vi.png), [Unsupported](../ui-preview/client-v2/p1/04-dashboard-unsupported-dark-vi.png).
+- Chưa kiểm trên cửa sổ thật; chưa review độc lập. Phiếu: `docs/tasks/2026-12-11-client-v2-dashboard-thong-ke.md`.

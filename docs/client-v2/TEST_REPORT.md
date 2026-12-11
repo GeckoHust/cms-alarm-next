@@ -81,3 +81,15 @@ Xem [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) để chạy và kiểm
 - Harness gọi command/UI state: zoom/restore, lưu rồi mở lại, fullscreen đổi WindowStyle, ẩn shell/notification drawer, trở lại SingleBorderWindow. Không giả lập kéo chuột thực/nhấn phím thực.
 - Ảnh viewer 1/4/9/16 hai theme và VI/EN đã xuất lại, cộng bốn ảnh fullscreen. Manifest 44 ảnh chính; thêm ba layout Dashboard và hai layout camera 1366. Đã xem Dark/Light và 1366: nút đóng ô Light hiển thị rõ sau sửa ContentTemplate; màu Online/Offline/Unknown phân biệt.
 - Chưa xác minh thao tác drag/drop bằng chuột, phím F11/Esc, splitter trên cửa sổ thật, đa màn hình/DPI. Chưa video/SDK/PTZ/snapshot thật; chỉ Mock. Chưa review độc lập, UI chưa Approved.
+
+## Dashboard thống kê (V2-03) — 2026-12-11
+- Build `CmsAlarmNext.sln` (`--artifacts-path .run/client-v2-artifacts`): 0 warning, 0 error.
+- Presentation 49/49 (thêm `StatisticsTests`: nhóm ưu tiên, cửa sổ kỳ, top 10 ổn định, phần trăm tổng 100, tổng donut = xu hướng = nguồn = loại,
+  phạm vi rỗng / ngoài quyền không truy vấn, không hiện thống kê kỳ cũ khi đổi kỳ / lỗi, phản hồi cũ không đè mới, Unsupported hiện "—", drill, hạn làm mới,
+  ánh xạ `Hours` đã lưu, `ChartLayout` an toàn khi kích thước 0).
+- Services 19/19 (thêm `MockStatisticsTests`: số mở khớp snapshot ở cả 4 kỳ, phạm vi trạm, kịch bản Empty / Unsupported / Error / huỷ, nhãn loại có trong resx VI / EN).
+- UI harness 1/1: Dashboard có thống kê và đủ 10 nguồn / 10 loại có nhãn dịch; ảnh 1920 + 1366; Ngày / Tuần / Tháng (24 / 7 / 30 mốc); Error giữ số cũ (Stale), Empty, Unsupported.
+  Ảnh 02 / 03 / 05 / 07 / 08 / layout xuất lại theo (số trên chuông đổi theo dữ liệu Mock mới).
+- Lỗi tìm được khi tự kiểm và đã sửa: Mock thiếu loại ở kỳ ngắn (đổi sang trọng số); nhãn ngày trục X đè nhau ở kỳ Tháng (bước nhãn theo độ rộng nhãn);
+  harness vẽ chữ mới với layout cũ (bơm Dispatcher trước khi đo).
+- Chưa kiểm: cửa sổ thật (nhấp, tooltip, hẹn giờ), DPI thực / đa màn hình.

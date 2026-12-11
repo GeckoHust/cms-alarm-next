@@ -70,13 +70,41 @@ public class PreviewTests
             await vm.OpenAndLoadAsync("Dashboard");
             Assert.NotNull(vm.Dashboard);
             Assert.Equal(DataState.Current, vm.Dashboard.State);
-            Assert.Equal(6, vm.Dashboard.Metrics.Count);
-            Assert.DoesNotContain(vm.Dashboard.Metrics, m => m.Value == "—");
+            Assert.True(vm.Dashboard.HasStatistics);
+            Assert.Equal(10, vm.Dashboard.SourceRows.Count); Assert.Equal(10, vm.Dashboard.TypeRows.Count);
+            Assert.DoesNotContain(vm.Dashboard.TypeRows, r => r.Label.StartsWith("AlarmType", StringComparison.Ordinal));
             Render(root, output, "04-dashboard-" + suffix, 1920, 1080);
             var dashboardView = Descendants(root).OfType<CMSAlarmNext.Client.Modules.Dashboard.DashboardView>().Single();
             Assert.NotNull(((ComboBox)dashboardView.FindName("ScopePicker")).SelectedItem);
             Assert.NotNull(((ComboBox)dashboardView.FindName("ScenarioPicker")).SelectedItem);
             files.Add(new { file = "04-dashboard-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            Render(root, output, "04-dashboard-" + suffix + "-1366", 1366, 768);
+            files.Add(new { file = "04-dashboard-" + suffix + "-1366.png", width = 1366, height = 768, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            if (language == "vi" && dark)
+            {
+                // Các kỳ khác và trạng thái dữ liệu đặc biệt (V2-03) — chỉ một tổ hợp theme/ngôn ngữ để đỡ ảnh.
+                var board = vm.Dashboard;
+                foreach (var period in new[] { StatsPeriod.Day, StatsPeriod.Week, StatsPeriod.Month })
+                {
+                    board.Period = period; await board.RefreshAsync();
+                    Assert.True(board.HasStatistics);
+                    Assert.Equal(period == StatsPeriod.Week ? 7 : period == StatsPeriod.Month ? 30 : 24, board.TrendPoints.Count);
+                    Render(root, output, "04-dashboard-" + period.ToString().ToLowerInvariant() + "-" + suffix, 1920, 1080);
+                    files.Add(new { file = "04-dashboard-" + period.ToString().ToLowerInvariant() + "-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+                }
+                board.Period = StatsPeriod.Realtime; await board.RefreshAsync();
+                // Error sau khi đã có số liệu: giữ số liệu cũ, trạng thái Stale (không xoá biểu đồ).
+                foreach (var scenario in new[] { DemoScenario.Error, DemoScenario.Empty, DemoScenario.Unsupported })
+                {
+                    board.Scenario = scenario; await board.RefreshAsync();
+                    if (scenario == DemoScenario.Error) { Assert.Equal(DataState.Stale, board.State); Assert.True(board.HasStatistics); }
+                    else Assert.False(board.HasStatistics);
+                    Render(root, output, "04-dashboard-" + scenario.ToString().ToLowerInvariant() + "-" + suffix, 1920, 1080);
+                    files.Add(new { file = "04-dashboard-" + scenario.ToString().ToLowerInvariant() + "-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+                }
+                board.Scenario = DemoScenario.Normal; await board.RefreshAsync();
+                Assert.True(board.HasStatistics);
+            }
             vm.NotificationsOpen = true;
             Render(root, output, "02-main-shell-" + suffix, 1920, 1080);
             files.Add(new { file = "02-main-shell-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
@@ -85,10 +113,10 @@ public class PreviewTests
             Assert.Equal(count, vm.Dashboard.NewCount);
             vm.NotificationsOpen = false;
             var dashboard = vm.Dashboard;
-            dashboard.Scope = "none"; Assert.Equal("0", dashboard.Metrics[0].Value);
-            dashboard.Scope = "*"; Assert.Equal("12", dashboard.Metrics[0].Value);
+            dashboard.Scope = "none"; Assert.Empty(dashboard.Sites);
+            dashboard.Scope = "*"; Assert.Equal(12, dashboard.Sites.Count);
             dashboard.Scenario = DemoScenario.Unsupported; await dashboard.RefreshAsync();
-            Assert.Equal("—", dashboard.Metrics[2].Value); Assert.Empty(dashboard.Bars);
+            Assert.False(dashboard.HasStatistics); Assert.Equal("—", dashboard.TotalText);
             dashboard.Scenario = DemoScenario.Recover; await dashboard.RefreshAsync();
             var stamp = dashboard.Updated;
             dashboard.Scenario = DemoScenario.Error; await dashboard.RefreshAsync();
@@ -163,6 +191,8 @@ public class PreviewTests
     }
     private static void Layout(FrameworkElement root, int width, int height)
     {
+        // Bơm hàng đợi trước khi đo: dữ liệu đổi trong lúc bơm thì layout vẫn khớp chữ được vẽ.
+        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         root.Width = width; root.Height = height;
         root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
         Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);

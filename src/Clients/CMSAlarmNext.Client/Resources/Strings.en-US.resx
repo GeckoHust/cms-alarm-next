@@ -93,8 +93,6 @@
 <data name="Station" xml:space="preserve"><value>Station</value></data>
 <data name="Scope" xml:space="preserve"><value>Station scope</value></data>
 <data name="Period" xml:space="preserve"><value>Statistics period</value></data>
-<data name="Hours24" xml:space="preserve"><value>24 hours</value></data>
-<data name="Days7" xml:space="preserve"><value>7 days</value></data>
 <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
 <data name="Scenario" xml:space="preserve"><value>Test scenario</value></data>
 <data name="ScenarioNormal" xml:space="preserve"><value>Normal</value></data>
@@ -109,14 +107,7 @@
 <data name="Error" xml:space="preserve"><value>Unable to load data. Try refreshing.</value></data>
 <data name="Stale" xml:space="preserve"><value>Stale data — last update time preserved</value></data>
 <data name="Unsupported" xml:space="preserve"><value>Source unsupported</value></data>
-<data name="SiteCount" xml:space="preserve"><value>Stations</value></data>
-<data name="DeviceCount" xml:space="preserve"><value>Devices</value></data>
-<data name="InputCount" xml:space="preserve"><value>Input sensors</value></data>
-<data name="OpenCount" xml:space="preserve"><value>Open alarms</value></data>
-<data name="NewCount" xml:space="preserve"><value>Unacknowledged</value></data>
-<data name="ArmedCount" xml:space="preserve"><value>Armed stations</value></data>
 <data name="StationGrid" xml:space="preserve"><value>Station status</value></data>
-<data name="OpenAlarms" xml:space="preserve"><value>Alarms requiring attention</value></data>
 <data name="ViewDetail" xml:space="preserve"><value>View details</value></data>
 <data name="Protection" xml:space="preserve"><value>Protection</value></data>
 <data name="Connection" xml:space="preserve"><value>Connection</value></data>
@@ -134,10 +125,6 @@
 <data name="State" xml:space="preserve"><value>State</value></data>
 <data name="Time" xml:space="preserve"><value>Time</value></data>
 <data name="Camera" xml:space="preserve"><value>Verification camera</value></data>
-<data name="NoCamera" xml:space="preserve"><value>Camera not integrated</value></data>
-<data name="CameraHint" xml:space="preserve"><value>Select an alarm to view context.
-No live video in this Mock preview.</value></data>
-<data name="ShowCamera" xml:space="preserve"><value>Show camera</value></data>
 <data name="Trend" xml:space="preserve"><value>Alarm trend</value></data>
 <data name="Simulated" xml:space="preserve"><value>Statistics from the same simulated dataset</value></data>
 <data name="SearchStations" xml:space="preserve"><value>Find station code…</value></data>
@@ -183,4 +170,36 @@ No live video in this Mock preview.</value></data>
 <data name="ViewSaved" xml:space="preserve"><value>View saved on this computer</value></data>
 <data name="ViewSaveError" xml:space="preserve"><value>Could not save views; changes were not stored</value></data>
 <data name="CameraViewNameShort" xml:space="preserve"><value>Name</value></data>
+<data name="PriorityHigh" xml:space="preserve"><value>High</value></data>
+<data name="PriorityMedium" xml:space="preserve"><value>Medium</value></data>
+<data name="PriorityLow" xml:space="preserve"><value>Low</value></data>
+<data name="RefreshEvery" xml:space="preserve"><value>Refresh every</value></data>
+<data name="RefreshOff" xml:space="preserve"><value>Off</value></data>
+<data name="Minutes" xml:space="preserve"><value>min</value></data>
+<data name="PeriodRealtime" xml:space="preserve"><value>Real time</value></data>
+<data name="PeriodDay" xml:space="preserve"><value>Day</value></data>
+<data name="PeriodWeek" xml:space="preserve"><value>Week</value></data>
+<data name="PeriodMonth" xml:space="preserve"><value>Month</value></data>
+<data name="NoSitesInScope" xml:space="preserve"><value>No stations in the selected scope</value></data>
+<data name="NotYet" xml:space="preserve"><value>not yet</value></data>
+<data name="Incidents" xml:space="preserve"><value>incidents</value></data>
+<data name="AlarmOverview" xml:space="preserve"><value>Alarm overview</value></data>
+<data name="TotalIncidents" xml:space="preserve"><value>Total incidents</value></data>
+<data name="AlarmPriority" xml:space="preserve"><value>Alarm priority</value></data>
+<data name="TopSources" xml:space="preserve"><value>Top 10 alarm sources</value></data>
+<data name="TopTypes" xml:space="preserve"><value>Top 10 alarm types</value></data>
+<data name="PriorityQueue" xml:space="preserve"><value>Priority queue</value></data>
+<data name="PriorityGroupNote" xml:space="preserve"><value>High = P4–P3 · Medium = P2 · Low = P1–P0</value></data>
+<data name="Waiting" xml:space="preserve"><value>Waiting</value></data>
+<data name="ByState" xml:space="preserve"><value>By state</value></data>
+<data name="AlarmTypeIntrusion" xml:space="preserve"><value>Intrusion</value></data>
+<data name="AlarmTypeDoorForced" xml:space="preserve"><value>Door forced</value></data>
+<data name="AlarmTypeDeviceOffline" xml:space="preserve"><value>Device offline</value></data>
+<data name="AlarmTypeFire" xml:space="preserve"><value>Fire / smoke</value></data>
+<data name="AlarmTypeTamper" xml:space="preserve"><value>Tamper</value></data>
+<data name="AlarmTypePowerLoss" xml:space="preserve"><value>Mains power loss</value></data>
+<data name="AlarmTypePanic" xml:space="preserve"><value>Panic button</value></data>
+<data name="AlarmTypeLowBattery" xml:space="preserve"><value>Low battery</value></data>
+<data name="AlarmTypeInputFault" xml:space="preserve"><value>Input fault</value></data>
+<data name="AlarmTypeOther" xml:space="preserve"><value>Other</value></data>
 </root>

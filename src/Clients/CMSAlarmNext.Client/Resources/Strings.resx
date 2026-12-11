@@ -93,8 +93,6 @@
 <data name="Station" xml:space="preserve"><value>Trạm</value></data>
 <data name="Scope" xml:space="preserve"><value>Phạm vi trạm</value></data>
 <data name="Period" xml:space="preserve"><value>Khoảng thống kê</value></data>
-<data name="Hours24" xml:space="preserve"><value>24 giờ</value></data>
-<data name="Days7" xml:space="preserve"><value>7 ngày</value></data>
 <data name="Refresh" xml:space="preserve"><value>Làm mới</value></data>
 <data name="Scenario" xml:space="preserve"><value>Kịch bản thử</value></data>
 <data name="ScenarioNormal" xml:space="preserve"><value>Bình thường</value></data>
@@ -109,14 +107,7 @@
 <data name="Error" xml:space="preserve"><value>Không tải được dữ liệu. Thử làm mới.</value></data>
 <data name="Stale" xml:space="preserve"><value>Dữ liệu cũ — giữ thời điểm cập nhật cuối</value></data>
 <data name="Unsupported" xml:space="preserve"><value>Nguồn chưa hỗ trợ</value></data>
-<data name="SiteCount" xml:space="preserve"><value>Tổng trạm</value></data>
-<data name="DeviceCount" xml:space="preserve"><value>Thiết bị</value></data>
-<data name="InputCount" xml:space="preserve"><value>Cảm biến đầu vào</value></data>
-<data name="OpenCount" xml:space="preserve"><value>Báo động đang mở</value></data>
-<data name="NewCount" xml:space="preserve"><value>Chưa tiếp nhận</value></data>
-<data name="ArmedCount" xml:space="preserve"><value>Trạm đang ARM</value></data>
 <data name="StationGrid" xml:space="preserve"><value>Trạng thái các trạm</value></data>
-<data name="OpenAlarms" xml:space="preserve"><value>Báo động cần chú ý</value></data>
 <data name="ViewDetail" xml:space="preserve"><value>Xem chi tiết</value></data>
 <data name="Protection" xml:space="preserve"><value>Bảo vệ</value></data>
 <data name="Connection" xml:space="preserve"><value>Kết nối</value></data>
@@ -134,10 +125,6 @@
 <data name="State" xml:space="preserve"><value>Trạng thái</value></data>
 <data name="Time" xml:space="preserve"><value>Thời gian</value></data>
 <data name="Camera" xml:space="preserve"><value>Camera xác minh</value></data>
-<data name="NoCamera" xml:space="preserve"><value>Chưa tích hợp camera</value></data>
-<data name="CameraHint" xml:space="preserve"><value>Chọn báo động để xem ngữ cảnh.
-Không có luồng video thật trong bản Mock.</value></data>
-<data name="ShowCamera" xml:space="preserve"><value>Hiện camera</value></data>
 <data name="Trend" xml:space="preserve"><value>Xu hướng báo động</value></data>
 <data name="Simulated" xml:space="preserve"><value>Thống kê từ cùng dữ liệu mô phỏng</value></data>
 <data name="SearchStations" xml:space="preserve"><value>Tìm mã trạm…</value></data>
@@ -183,4 +170,36 @@ Không có luồng video thật trong bản Mock.</value></data>
 <data name="ViewSaved" xml:space="preserve"><value>Đã lưu bố cục trên máy này</value></data>
 <data name="ViewSaveError" xml:space="preserve"><value>Không lưu được bố cục; thay đổi chưa được ghi</value></data>
 <data name="CameraViewNameShort" xml:space="preserve"><value>Tên</value></data>
+<data name="PriorityHigh" xml:space="preserve"><value>Cao</value></data>
+<data name="PriorityMedium" xml:space="preserve"><value>Trung bình</value></data>
+<data name="PriorityLow" xml:space="preserve"><value>Thấp</value></data>
+<data name="RefreshEvery" xml:space="preserve"><value>Làm mới mỗi</value></data>
+<data name="RefreshOff" xml:space="preserve"><value>Tắt</value></data>
+<data name="Minutes" xml:space="preserve"><value>phút</value></data>
+<data name="PeriodRealtime" xml:space="preserve"><value>Thời gian thực</value></data>
+<data name="PeriodDay" xml:space="preserve"><value>Ngày</value></data>
+<data name="PeriodWeek" xml:space="preserve"><value>Tuần</value></data>
+<data name="PeriodMonth" xml:space="preserve"><value>Tháng</value></data>
+<data name="NoSitesInScope" xml:space="preserve"><value>Không có trạm trong phạm vi đã chọn</value></data>
+<data name="NotYet" xml:space="preserve"><value>chưa tới</value></data>
+<data name="Incidents" xml:space="preserve"><value>vụ</value></data>
+<data name="AlarmOverview" xml:space="preserve"><value>Tổng quan báo động</value></data>
+<data name="TotalIncidents" xml:space="preserve"><value>Tổng số vụ</value></data>
+<data name="AlarmPriority" xml:space="preserve"><value>Ưu tiên báo động</value></data>
+<data name="TopSources" xml:space="preserve"><value>Top 10 nguồn báo động</value></data>
+<data name="TopTypes" xml:space="preserve"><value>Top 10 loại báo động</value></data>
+<data name="PriorityQueue" xml:space="preserve"><value>Hàng đợi ưu tiên</value></data>
+<data name="PriorityGroupNote" xml:space="preserve"><value>Cao = P4–P3 · Trung bình = P2 · Thấp = P1–P0</value></data>
+<data name="Waiting" xml:space="preserve"><value>Chờ</value></data>
+<data name="ByState" xml:space="preserve"><value>Theo trạng thái</value></data>
+<data name="AlarmTypeIntrusion" xml:space="preserve"><value>Xâm nhập</value></data>
+<data name="AlarmTypeDoorForced" xml:space="preserve"><value>Mở cửa trái phép</value></data>
+<data name="AlarmTypeDeviceOffline" xml:space="preserve"><value>Mất kết nối thiết bị</value></data>
+<data name="AlarmTypeFire" xml:space="preserve"><value>Cháy / khói</value></data>
+<data name="AlarmTypeTamper" xml:space="preserve"><value>Phá hoại thiết bị</value></data>
+<data name="AlarmTypePowerLoss" xml:space="preserve"><value>Mất điện lưới</value></data>
+<data name="AlarmTypePanic" xml:space="preserve"><value>Nút khẩn cấp</value></data>
+<data name="AlarmTypeLowBattery" xml:space="preserve"><value>Pin yếu</value></data>
+<data name="AlarmTypeInputFault" xml:space="preserve"><value>Lỗi đầu vào</value></data>
+<data name="AlarmTypeOther" xml:space="preserve"><value>Khác</value></data>
 </root>

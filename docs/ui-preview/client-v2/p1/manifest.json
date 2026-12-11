@@ -27,6 +27,55 @@
       "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
     },
     {
+      "file": "04-dashboard-dark-vi-1366.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-day-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-week-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-month-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-error-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-empty-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-unsupported-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
       "file": "02-main-shell-dark-vi.png",
       "width": 1920,
       "height": 1080,
@@ -93,6 +142,13 @@
       "file": "04-dashboard-light-vi.png",
       "width": 1920,
       "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-light-vi-1366.png",
+      "width": 1366,
+      "height": 768,
       "dpi": 96,
       "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
     },
@@ -167,6 +223,13 @@
       "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
     },
     {
+      "file": "04-dashboard-dark-en-US-1366.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
       "file": "02-main-shell-dark-en-US.png",
       "width": 1920,
       "height": 1080,
@@ -233,6 +296,13 @@
       "file": "04-dashboard-light-en-US.png",
       "width": 1920,
       "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "04-dashboard-light-en-US-1366.png",
+      "width": 1366,
+      "height": 768,
       "dpi": 96,
       "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
     },

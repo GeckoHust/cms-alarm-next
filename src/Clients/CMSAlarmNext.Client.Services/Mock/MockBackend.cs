@@ -1,13 +1,21 @@
 using CMSAlarmNext.Client.Presentation.Contracts;
 using CMSAlarmNext.Client.Presentation.Models;
+using CMSAlarmNext.Client.Presentation.Modules.Dashboard;
 namespace CMSAlarmNext.Client.Services.Mock;
 
 // Nguồn duy nhất của bản mẫu; không socket, HTTP hoặc driver.
-public sealed class MockBackend(TimeProvider clock, int seed = 42) : IMockBackend
+// Snapshot giám sát và thống kê dùng chung một tập vụ 30 ngày (seed cố định) để số liệu khớp nhau.
+public sealed class MockBackend(TimeProvider clock, int seed = 42, TimeZoneInfo? zone = null) : IMockBackend, IStatisticsService
 {
     public static IReadOnlySet<string> Modules { get; } = new HashSet<string>
     { "Home", "Dashboard", "Monitoring", "CameraViewer", "Alarms", "Maps", "Organizations", "Devices", "Inputs", "Events", "Reports", "Automation", "Health", "Users", "Settings" };
-    private readonly MonitorSnapshot _world = Create(clock.GetUtcNow(), seed);
+    // Khoá loại báo động Mock (V2-03 Q4); nhãn hiển thị lấy từ resx "AlarmType" + khoá.
+    public static IReadOnlyList<string> AlarmTypes { get; } =
+        ["Intrusion", "DoorForced", "DeviceOffline", "Fire", "Tamper", "PowerLoss", "Panic", "LowBattery", "InputFault", StatisticsProjection.OtherType];
+    private static readonly HashSet<string> FaultTypes = ["DeviceOffline", "PowerLoss", "LowBattery", "InputFault"];
+    private static readonly string[] DeviceModels = ["ADAM-6050", "ADAM-6060", "ADAM-6052", "ADAM-6017"];
+    private readonly TimeZoneInfo _zone = zone ?? TimeZoneInfo.Local;
+    private readonly MonitorSnapshot _world = Create(clock.GetUtcNow(), seed, zone ?? TimeZoneInfo.Local);
     public async Task<DemoSession> LoginAsync(string account, string password, string profile, CancellationToken cancellationToken)
     {
         await Task.Delay(200, cancellationToken);
@@ -25,13 +33,24 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42) : IMockBacken
     {
         await Task.Delay(120, cancellationToken);
         if (scenario == DemoScenario.Error) throw new InvalidOperationException("Lỗi truy vấn mô phỏng.");
-        if (scenario == DemoScenario.Empty) return _world with { Sites = [], Devices = [], Inputs = [], Incidents = [] };
-        if (scenario == DemoScenario.Unsupported) return _world with { SupportsInputs = false, SupportsStatistics = false };
-        if (scenario == DemoScenario.Stale) return _world;
-        return _world;
+        // Snapshot giám sát chỉ gồm vụ còn mở và vụ 24 h gần nhất — như một màn giám sát thật, không kéo 30 ngày.
+        var recent = _world with { Incidents = _world.Incidents.Where(i => i.State != IncidentState.Closed || i.RaisedAt >= _world.UpdatedAt.AddHours(-24)).ToArray() };
+        if (scenario == DemoScenario.Empty) return recent with { Sites = [], Devices = [], Inputs = [], Incidents = [] };
+        if (scenario == DemoScenario.Unsupported) return recent with { SupportsInputs = false, SupportsStatistics = false };
+        return recent;
     }
-    public static MonitorSnapshot Create(DateTimeOffset now, int seed)
+    public async Task<AlarmStatistics> QueryStatisticsAsync(StatisticsQuery query, CancellationToken cancellationToken)
     {
+        await Task.Delay(120, cancellationToken);
+        if (query.Scenario == DemoScenario.Error) throw new InvalidOperationException("Lỗi truy vấn thống kê mô phỏng.");
+        if (query.Scenario == DemoScenario.Unsupported) return StatisticsProjection.Unsupported(query.Period, _world.UpdatedAt, _world.Revision);
+        IReadOnlyList<Incident> incidents = query.Scenario == DemoScenario.Empty ? [] : _world.Incidents;
+        var names = _world.Sites.ToDictionary(s => s.Id, s => s.Name);
+        return StatisticsProjection.Build(incidents, names, query.SiteIds, query.Period, _world.UpdatedAt, _zone, _world.Revision);
+    }
+    public static MonitorSnapshot Create(DateTimeOffset now, int seed, TimeZoneInfo? zone = null)
+    {
+        zone ??= TimeZoneInfo.Local;
         var random = new Random(seed);
         var sites = Enumerable.Range(0, 12).Select(n => new Site(Id(n), $"ST-{n + 1:00}",
             n == 3 ? ArmState.Unknown : n % 3 == 0 ? ArmState.Disarmed : ArmState.Armed,
@@ -39,11 +58,43 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42) : IMockBacken
         var devices = Enumerable.Range(0, 48).Select(n => new Device(Id(100 + n), sites[n / 4].Id,
             sites[n / 4].Link)).ToArray();
         var inputs = Enumerable.Range(0, 288).Select(n => new Input(Id(1000 + n), devices[n / 6].Id)).ToArray();
-        var incidents = Enumerable.Range(0, 80).Select(n => new Incident(Id(10000 + n), sites[n % sites.Length].Id,
-            n % 5, n % 9 == 0 ? IncidentKind.Fault : IncidentKind.Alarm,
-            n < 9 ? (n % 3 == 0 ? IncidentState.Acknowledged : IncidentState.New) : IncidentState.Closed,
-            now.AddMinutes(-random.Next(1, 1400)), $"DI-{n % 24 + 1:00}")).ToArray();
+        // 30 ngày vụ giả: nhiều hơn ban đêm (18–22 h), phân bố lệch về vài trạm / thiết bị / đầu vào như hiện trường thật.
+        var incidents = new List<Incident>(12000);
+        var first = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 0, 0, now.Offset).AddDays(-30);
+        var number = 0;
+        for (var hour = first; hour < now; hour = hour.AddHours(1))
+        {
+            var local = TimeZoneInfo.ConvertTime(hour, zone).Hour;
+            var shape = 0.55 + 0.6 * Math.Pow(Math.Sin((local - 5) / 24d * Math.PI), 2) + (local is >= 18 and <= 22 ? 0.35 : 0);
+            var count = (int)Math.Round(14 * shape * (0.8 + 0.4 * random.NextDouble()));
+            for (var k = 0; k < count; k++)
+            {
+                var raised = hour.AddSeconds(random.Next(0, 3600));
+                var u = random.NextDouble();
+                var priority = u < 0.13 ? 4 : u < 0.3 ? 3 : u < 0.62 ? 2 : u < 0.85 ? 1 : 0;
+                var site = (int)(Math.Pow(random.NextDouble(), 1.6) * sites.Length);
+                var model = DeviceModels[(int)(Math.Pow(random.NextDouble(), 2) * DeviceModels.Length)];
+                var input = (int)(Math.Pow(random.NextDouble(), 2.5) * 8) + 1;
+                var type = AlarmTypes[Pick(TypeWeights, random.NextDouble())];
+                var v = random.NextDouble();
+                var age = now - raised;
+                var state = age < TimeSpan.FromHours(1) ? (v < 0.5 ? IncidentState.New : v < 0.8 ? IncidentState.Acknowledged : IncidentState.Closed)
+                    : age < TimeSpan.FromHours(3) ? (v < 0.12 ? IncidentState.New : v < 0.4 ? IncidentState.Acknowledged : IncidentState.Closed)
+                    : v < 0.001 ? IncidentState.New : v < 0.003 ? IncidentState.Acknowledged : IncidentState.Closed;
+                if (raised > now) continue;
+                incidents.Add(new Incident(Id(10000 + number++), sites[site].Id, priority,
+                    FaultTypes.Contains(type) ? IncidentKind.Fault : IncidentKind.Alarm, state, raised, $"{model} · DI-{input:00}", type));
+            }
+        }
         return new(1, now, sites, devices, inputs, incidents);
+    }
+    // Tỉ trọng loại báo động Mock (tổng 100) — lệch như hiện trường nhưng loại nào cũng có mặt.
+    private static readonly int[] TypeWeights = [22, 16, 14, 10, 9, 8, 7, 6, 5, 3];
+    private static int Pick(int[] weights, double u)
+    {
+        var target = u * weights.Sum();
+        for (var i = 0; i < weights.Length; i++) { target -= weights[i]; if (target < 0) return i; }
+        return weights.Length - 1;
     }
     private static Guid Id(int n) => new(n, 0, 0, new byte[8]);
 }

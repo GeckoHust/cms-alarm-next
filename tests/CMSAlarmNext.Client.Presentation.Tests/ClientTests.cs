@@ -44,11 +44,6 @@ public class ClientTests
     {
         Assert.Null(DashboardProjection.Count(Snapshot() with { SupportsInputs = false }).Inputs);
     }
-    [Fact] public void Trend_counts_unique_alarm_events_within_interval()
-    {
-        var s = DashboardProjection.Filter(Snapshot(), SiteScope.All, Session.AllowedSites);
-        Assert.Equal(2, DashboardProjection.Trend(s, 24).Sum(b => b.Count));
-    }
     [Fact] public async Task Late_response_cannot_replace_newer_request()
     {
         var backend = new DeferredBackend();

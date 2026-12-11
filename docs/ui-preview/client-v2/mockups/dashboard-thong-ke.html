@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>CMS Alarm Next — Mockup Dashboard (phong cách thống kê sự kiện)</title>
+<!--
+  Mockup tĩnh để chủ dự án duyệt bố cục Dashboard client V2. Không phải mã sản phẩm.
+  Tham khảo bố cục / phong cách màn thống kê sự kiện (ảnh chủ dự án gửi 2026-12-11); dữ liệu Mock sinh từ seed cố định.
+  Tự chứa: không CDN, không mạng. Màu lấy theo token Dark.xaml / Light.xaml của CMSAlarmNext.Client.
+-->
+<style>
+:root[data-theme="dark"]{--bg:#0B1523;--side:#0D1B2A;--card:#132337;--hover:#1B3048;--border:#294057;--primary:#168BFF;--accent:#00C8E8;
+  --text:#F1F5F9;--muted:#94A3B8;--ok:#22C55E;--crit:#EF4444;--warn:#F97316;--low:#EAB308;--grid:rgba(148,163,184,.14);--demo:#10263D}
+:root[data-theme="light"]{--bg:#F3F6FA;--side:#E9EFF6;--card:#FFFFFF;--hover:#E5EFFB;--border:#CBD5E1;--primary:#0068CC;--accent:#007D91;
+  --text:#142337;--muted:#475569;--ok:#15803D;--crit:#B91C1C;--warn:#C2410C;--low:#CA8A04;--grid:rgba(71,85,105,.16);--demo:#E5EFFB}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px "Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:56px 1fr 26px;height:100vh;min-width:1280px}
+header{display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--side);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.3px;width:216px}
+.logo svg{width:22px;height:22px}
+.grow{flex:1}
+.hbtn{height:36px;min-width:40px;padding:0 12px;border:1px solid var(--border);background:var(--card);border-radius:4px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.hbtn:hover{background:var(--hover)}
+.badge{color:var(--crit);font-weight:700}
+.user{line-height:1.15;padding:0 6px}.user small{color:var(--muted);font-size:10px}
+.body{display:grid;grid-template-columns:230px 1fr;min-height:0}
+nav{background:var(--side);border-right:1px solid var(--border);padding:10px 0;overflow:auto}
+nav h6{margin:14px 16px 6px;font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+nav a{display:flex;align-items:center;gap:12px;padding:9px 18px;color:var(--text);text-decoration:none;border-left:3px solid transparent}
+nav a i{font-style:normal;color:var(--accent);width:16px;text-align:center}
+nav a.on{background:var(--hover);border-left-color:var(--primary);font-weight:600}
+main{display:grid;grid-template-rows:38px 26px 46px 1fr;min-height:0}
+.tabs{display:flex;align-items:flex-end;gap:2px;padding:0 10px;background:var(--side);border-bottom:1px solid var(--border)}
+.tab{padding:8px 14px;border:1px solid transparent;border-bottom:none;border-radius:4px 4px 0 0;color:var(--muted)}
+.tab.on{background:var(--card);border-color:var(--primary);color:var(--text)}
+.tab b{font-weight:400;margin-left:10px;font-size:11px}
+.demo{display:flex;align-items:center;padding:0 14px;background:var(--demo);color:var(--accent);font-size:11px;font-weight:600}
+.demo span{margin-left:auto;color:var(--muted);font-weight:400}
+.filters{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--border)}
+.seg{display:flex;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:6px 12px;cursor:pointer;border-right:1px solid var(--border)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--primary);color:#fff}
+.sel{height:30px;border:1px solid var(--border);background:var(--card);border-radius:4px;padding:0 10px;display:flex;align-items:center;gap:18px}
+.sel:after{content:"⌄";color:var(--muted)}
+.lbl{color:var(--muted)}
+.meta{color:var(--muted);font-size:12px}
+.primary{background:var(--primary);color:#fff;border:0;border-radius:4px;padding:6px 14px;cursor:pointer}
+.content{overflow:auto;padding:12px;display:grid;gap:12px;grid-template-rows:minmax(250px,32%) minmax(330px,42%) minmax(210px,auto);min-height:0}
+.row{display:grid;gap:12px;min-height:0}
+.r1{grid-template-columns:1fr 2fr}.r2{grid-template-columns:1fr 1fr 1fr}.r3{grid-template-columns:3fr 2fr}
+.card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.card h3{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h3 .mock{margin-left:auto;font-size:10px;font-weight:600;color:var(--accent);border:1px solid var(--border);border-radius:3px;padding:1px 6px}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);justify-content:flex-end}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.chart{flex:1;min-height:0;position:relative}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{fill:var(--muted);font:11px "Segoe UI",sans-serif}
+.donutwrap{flex:1;display:grid;grid-template-columns:1fr 170px;grid-template-rows:100%;align-items:center;gap:8px;min-height:0}
+.donutwrap .chart{height:100%}
+.dlist div{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--border)}
+.dlist i{width:10px;height:10px;border-radius:2px}
+.dlist b{margin-left:auto}
+.dlist small{color:var(--muted);width:38px;text-align:right}
+.prio{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:4px 0 8px}
+.prio div{font-size:12px;font-weight:600}
+.prio strong{display:block;font-size:26px;color:var(--text);margin-top:2px}
+.prio small{display:block;color:var(--muted);font-weight:400;font-size:10px}
+.hbars{flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
+.hb{display:grid;grid-template-columns:168px 1fr 54px;align-items:center;gap:10px;font-size:12px}
+.hb .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.hb .bar{height:14px;display:flex;border-radius:2px;overflow:hidden}
+.hb .num{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:var(--muted);font-weight:600;text-align:left;padding:5px 8px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card)}
+td{padding:5px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+tr:hover td{background:var(--hover);cursor:pointer}
+.scroll{flex:1;overflow:auto;min-height:0}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid currentColor}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.note{font-size:10px;color:var(--muted);margin-top:6px}
+footer{display:flex;align-items:center;gap:20px;padding:0 14px;background:var(--side);border-top:1px solid var(--border);font-size:11px;color:var(--muted)}
+footer .ver{margin-left:auto}
+#tip{position:fixed;pointer-events:none;background:var(--side);border:1px solid var(--border);border-radius:4px;padding:6px 9px;font-size:12px;display:none;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.hit{cursor:pointer}
+.annot{position:fixed;right:16px;bottom:36px;max-width:330px;background:var(--side);border:1px dashed var(--accent);border-radius:6px;padding:10px 12px;font-size:11px;color:var(--muted);line-height:1.5}
+.annot b{color:var(--accent)}
+.annot button{float:right;border:0;background:none;cursor:pointer;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M8 12l3 3 5-6" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>CMS ALARM NEXT</div>
+    <div class="grow"></div>
+    <button class="hbtn" id="btnTheme" title="Theme">◐</button>
+    <button class="hbtn" id="btnLang">VI / EN</button>
+    <button class="hbtn"><span class="badge">⚑ <span id="hdrNew"></span></span></button>
+    <button class="hbtn">♫</button>
+    <button class="hbtn">⛶</button>
+    <div class="user">operator<br><small data-t="role"></small></div>
+    <button class="hbtn" data-t="logout"></button>
+  </header>
+  <div class="body">
+    <nav id="nav"></nav>
+    <main>
+      <div class="tabs"><div class="tab" data-t="home"></div><div class="tab on"><span data-t="dashboard"></span><b>×</b></div><div class="tab"><span data-t="camera"></span><b>×</b></div></div>
+      <div class="demo"><span style="margin:0;color:var(--accent)" data-t="demo"></span><span data-t="muted"></span></div>
+      <div class="filters">
+        <div class="seg" id="period"></div>
+        <span class="lbl" data-t="scope"></span><div class="sel" data-t="allSites"></div>
+        <span class="lbl" data-t="refreshEvery"></span><div class="sel">1 <span data-t="minute"></span></div>
+        <div class="grow"></div>
+        <span class="meta" id="updated"></span>
+        <button class="primary" data-t="refresh"></button>
+      </div>
+      <div class="content">
+        <div class="row r1">
+          <div class="card"><h3><span data-t="overview"></span><span class="mock">MOCK</span></h3>
+            <div class="donutwrap"><div class="chart" id="donut"></div><div class="dlist" id="dlist"></div></div></div>
+          <div class="card"><h3><span data-t="trend"></span><span class="mock">MOCK</span></h3>
+            <div class="legend" id="legPrio1"></div><div class="chart" id="trend"></div></div>
+        </div>
+        <div class="row r2">
+          <div class="card"><h3><span data-t="priority"></span><span class="mock">MOCK</span></h3>
+            <div class="prio" id="prio"></div><div class="legend" id="legPrio2"></div><div class="chart" id="stack"></div>
+            <div class="note" data-t="prioNote"></div></div>
+          <div class="card"><h3><span data-t="topSources"></span><span class="mock">MOCK</span></h3>
+            <div class="legend" id="legPrio3"></div><div class="hbars" id="sources"></div></div>
+          <div class="card"><h3><span data-t="topTypes"></span><span class="mock">MOCK</span></h3>
+            <div class="hbars" id="types"></div></div>
+        </div>
+        <div class="row r3">
+          <div class="card"><h3><span data-t="stations"></span><span class="mock">MOCK</span></h3><div class="scroll"><table id="sites"></table></div></div>
+          <div class="card"><h3><span data-t="queue"></span><span class="mock">MOCK</span></h3><div class="scroll"><table id="queue"></table></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <footer><span style="color:var(--accent)" data-t="mockFoot"></span><span id="foot"></span><span class="ver">Client V2 · 0.0.1 · mockup</span></footer>
+</div>
+<div id="tip"></div>
+<div class="annot" id="annot"><button onclick="this.parentNode.remove()">×</button><span data-t="annot"></span></div>
+<script>
+"use strict";
+const T = {
+ vi:{role:"Trực ban",logout:"Đăng xuất",home:"Trang chủ",dashboard:"Tổng quan",camera:"Camera",demo:"DEMO MODE · DỮ LIỆU MÔ PHỎNG",muted:"Âm thanh tắt (mô phỏng)",
+  realtime:"Thời gian thực",day:"Ngày",week:"Tuần",month:"Tháng",scope:"Phạm vi",allSites:"Tất cả trạm được cấp quyền",refreshEvery:"Làm mới",minute:"phút",
+  refresh:"Làm mới",updated:"Cập nhật lúc",revision:"Revision",overview:"Tổng quan báo động",total:"Tổng số vụ",trend:"Xu hướng báo động",
+  priority:"Mức ưu tiên",topSources:"10 nguồn báo động nhiều nhất",topTypes:"10 loại báo động nhiều nhất",stations:"Lưới trạm",queue:"Hàng đợi ưu tiên",
+  high:"Cao",medium:"Trung bình",lowP:"Thấp",sNew:"Mới",sAck:"Đã nhận",sClosed:"Đã đóng",
+  prioNote:"Cao = P4–P3 · Trung bình = P2 · Thấp = P1–P0 (thang P0–P4 của Server; gom 3 nhóm là đề xuất hiển thị).",
+  site:"Trạm",arm:"ARM",link:"Kết nối",open:"Vụ mở",armed:"Đã bật",disarmed:"Đã tắt",unknown:"Chưa rõ",online:"Trực tuyến",degraded:"Suy giảm",offline:"Mất kết nối",
+  time:"Thời gian",prio:"Ưu tiên",source:"Nguồn",state:"Trạng thái",wait:"Chờ",cases:"vụ",mockFoot:"MOCK · Không có kết nối thật",
+  hourAxis:"Giờ",days:["T2","T3","T4","T5","T6","T7","CN"],nav:[["ws","Không gian làm việc"],["home","⌂","Trang chủ"],["dash","▦","Tổng quan",1],["op","Vận hành"],["mon","◉","Giám sát"],["cam","▷","Camera"],["alm","⚑","Báo động"],["map","⌖","Bản đồ"],
+   ["mg","Quản lý"],["org","◇","Tổ chức & Trạm"],["dev","▤","Thiết bị"],["io","↔","Đầu vào / Đầu ra"],["auto","⚙","Liên động & Lịch"],["an","Phân tích"],["ev","≡","Lịch sử"],["rp","▥","Báo cáo"],
+   ["sys","Hệ thống"],["hl","♡","Sức khỏe hệ thống"],["us","♙","Người dùng"],["st","☷","Cài đặt"]],
+  types:["Xâm nhập","Mở cửa trái phép","Mất kết nối thiết bị","Cháy / khói","Phá hoại thiết bị","Mất điện lưới","Nút khẩn cấp","Pin yếu","Lỗi đầu vào","Khác"],
+  annot:"<b>Mockup duyệt bố cục</b> — Dashboard client V2 theo phong cách màn thống kê sự kiện. Hàng 1–2: thống kê (donut, xu hướng, ưu tiên, top 10). Hàng 3: giữ lưới trạm + hàng đợi của Dashboard hiện tại. Số liệu giả, seed cố định; trạng thái chỉ Mới / Đã nhận / Đã đóng theo hợp đồng Server."},
+ en:{role:"Operator",logout:"Sign out",home:"Home",dashboard:"Dashboard",camera:"Cameras",demo:"DEMO MODE · SIMULATED DATA",muted:"Muted (simulation)",
+  realtime:"Real time",day:"Day",week:"Week",month:"Month",scope:"Scope",allSites:"All authorized sites",refreshEvery:"Refresh",minute:"min",
+  refresh:"Refresh",updated:"Updated at",revision:"Revision",overview:"Alarm overview",total:"Total incidents",trend:"Alarm trend",
+  priority:"Priority",topSources:"Top 10 alarm sources",topTypes:"Top 10 alarm types",stations:"Station grid",queue:"Priority queue",
+  high:"High",medium:"Medium",lowP:"Low",sNew:"New",sAck:"Acknowledged",sClosed:"Closed",
+  prioNote:"High = P4–P3 · Medium = P2 · Low = P1–P0 (Server P0–P4 scale; 3 groups is a display proposal).",
+  site:"Site",arm:"ARM",link:"Link",open:"Open",armed:"Armed",disarmed:"Disarmed",unknown:"Unknown",online:"Online",degraded:"Degraded",offline:"Offline",
+  time:"Time",prio:"Priority",source:"Source",state:"State",wait:"Waiting",cases:"incidents",mockFoot:"MOCK · No live connection",
+  hourAxis:"Hour",days:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],nav:[["ws","Workspace"],["home","⌂","Home"],["dash","▦","Dashboard",1],["op","Operations"],["mon","◉","Monitoring"],["cam","▷","Cameras"],["alm","⚑","Alarm Center"],["map","⌖","Map Center"],
+   ["mg","Management"],["org","◇","Organizations"],["dev","▤","Devices"],["io","↔","Input / Output"],["auto","⚙","Automation"],["an","Analytics"],["ev","≡","Event History"],["rp","▥","Reports"],
+   ["sys","System"],["hl","♡","System Health"],["us","♙","Users"],["st","☷","Settings"]],
+  types:["Intrusion","Unauthorized door open","Device offline","Fire / smoke","Tamper","Mains power loss","Panic button","Low battery","Input fault","Other"],
+  annot:"<b>Layout review mockup</b> — V2 Dashboard in the event-statistics style. Rows 1–2: statistics (donut, trend, priority, top 10). Row 3: keeps the current station grid + queue. Fake data, fixed seed; states are only New / Acknowledged / Closed per the Server contract."}
+};
+let lang = "vi", period = "realtime";
+const NOW = new Date(2026, 11, 11, 15, 0, 0);
+const PRIO_COLOR = ["--crit","--warn","--low"], STATE_COLOR = ["--crit","--warn","--ok"];
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const t = k => T[lang][k];
+const fmt = n => n.toLocaleString(lang === "vi" ? "vi-VN" : "en-US");
+
+// Bộ sinh số giả có seed (mulberry32) — cùng seed ⇒ cùng dữ liệu mỗi lần mở.
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+const SITES = Array.from({length:12}, (_, i) => "ST-" + String(i + 1).padStart(2, "0"));
+const DEVICES = ["ADAM-6050", "ADAM-6060", "ADAM-6052", "ADAM-6017"];
+
+// Sinh danh sách vụ cho một kỳ; mọi biểu đồ cộng từ cùng danh sách ⇒ tổng luôn khớp.
+function incidents(p){
+  const cfg = {realtime:{buckets:24, filled:16, per:46, seed:42}, day:{buckets:24, filled:24, per:52, seed:43}, week:{buckets:7, filled:7, per:820, seed:44}, month:{buckets:30, filled:30, per:790, seed:45}}[p];
+  const r = rng(cfg.seed), list = [];
+  for (let b = 0; b < cfg.filled; b++){
+    const shape = cfg.buckets === 24 ? 0.55 + 0.6 * Math.sin((b - 5) / 24 * Math.PI) ** 2 + (b >= 18 && b <= 22 ? 0.35 : 0) : 0.8 + 0.4 * r();
+    const n = Math.round(cfg.per * shape * (0.8 + 0.4 * r()));
+    for (let i = 0; i < n; i++){
+      const u = r(), prio = u < 0.13 ? 4 : u < 0.3 ? 3 : u < 0.62 ? 2 : u < 0.85 ? 1 : 0;
+      const site = Math.floor(r() ** 1.6 * 12), dev = Math.floor(r() ** 2 * 4), di = Math.floor(r() ** 2.5 * 8);
+      const age = cfg.filled - b, v = r();
+      const state = age <= 1 ? (v < 0.5 ? 0 : v < 0.8 ? 1 : 2) : age <= 3 ? (v < 0.12 ? 0 : v < 0.4 ? 1 : 2) : (v < 0.02 ? 0 : v < 0.08 ? 1 : 2);
+      const ty = Math.min(9, Math.floor(-Math.log(1 - r() * 0.995) * 2.6));
+      list.push({b, prio, group: prio >= 3 ? 0 : prio === 2 ? 1 : 2, state, site, src: SITES[site] + " · " + DEVICES[dev] + " · DI-" + String(di).padStart(2, "0"), ty,
+        min: Math.floor(r() * 60)});
+    }
+  }
+  return {cfg, list};
+}
+
+const svgNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){ const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function svgIn(id){ const host = document.getElementById(id); host.innerHTML = ""; const r = host.getBoundingClientRect(); const s = el("svg", {viewBox:`0 0 ${r.width} ${r.height}`}, host); return {s, w:r.width, h:r.height}; }
+const tip = document.getElementById("tip");
+function hover(node, html){ node.classList.add("hit"); node.addEventListener("mousemove", e => { tip.innerHTML = html(); tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 12 + "px"; }); node.addEventListener("mouseleave", () => tip.style.display = "none"); }
+function niceMax(v){ const p = 10 ** Math.floor(Math.log10(Math.max(v, 1))); return Math.ceil(v / p * 2) / 2 * p; }
+function legend(id, keys, colors){ document.getElementById(id).innerHTML = keys.map((k, i) => `<span><i style="background:var(${colors[i]})"></i>${t(k)}</span>`).join(""); }
+
+function donut(data){
+  const {s, w, h} = svgIn("donut"), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 8, sw = Math.max(14, R * 0.2);
+  const counts = [0, 1, 2].map(st => data.list.filter(x => x.state === st).length), total = data.list.length;
+  el("circle", {cx, cy, r:R - sw / 2, fill:"none", stroke:cssv("--grid"), "stroke-width":sw}, s);
+  let a0 = -Math.PI / 2;
+  counts.forEach((c, i) => {
+    if (!c) return; const a1 = a0 + c / total * Math.PI * 2, r = R - sw / 2;
+    const p = el("path", {d:`M${cx + r * Math.cos(a0)} ${cy + r * Math.sin(a0)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)}`,
+      fill:"none", stroke:cssv(STATE_COLOR[i]), "stroke-width":sw}, s);
+    hover(p, () => `${t(["sNew","sAck","sClosed"][i])}: <b>${fmt(c)}</b> (${(c / total * 100).toFixed(1)}%)`); a0 = a1;
+  });
+  el("text", {x:cx, y:cy - 10, "text-anchor":"middle"}, s).textContent = t("total");
+  const big = el("text", {x:cx, y:cy + 18, "text-anchor":"middle", style:`font-size:26px;font-weight:700;fill:${cssv("--text")}`}, s); big.textContent = fmt(total);
+  document.getElementById("dlist").innerHTML = counts.map((c, i) => `<div><i style="background:var(${STATE_COLOR[i]})"></i>${t(["sNew","sAck","sClosed"][i])}<b>${fmt(c)}</b><small>${(c / total * 100).toFixed(0)}%</small></div>`).join("");
+  document.getElementById("hdrNew").textContent = counts[0];
+}
+
+function trend(data){
+  const {s, w, h} = svgIn("trend"), L = 44, R = 12, Tp = 22, B = 22, n = data.cfg.buckets;
+  const sums = Array.from({length:n}, (_, b) => [0, 1, 2].map(g => data.list.filter(x => x.b === b && x.group === g).length));
+  const tot = sums.map(a => a[0] + a[1] + a[2]), max = niceMax(Math.max(...tot) * 1.1);
+  const X = b => L + (w - L - R) * b / (n - 1), Y = v => Tp + (h - Tp - B) * (1 - v / max);
+  for (let i = 0; i <= 4; i++){ const v = max * i / 4; el("line", {x1:L, x2:w - R, y1:Y(v), y2:Y(v), stroke:cssv("--grid")}, s); el("text", {x:L - 6, y:Y(v) + 4, "text-anchor":"end"}, s).textContent = fmt(Math.round(v)); }
+  for (let b = 0; b < n; b++) if (n <= 24 || b % 2 === 0){ el("text", {x:X(b), y:h - 6, "text-anchor":"middle"}, s).textContent = n === 24 ? b : n === 7 ? t("days")[b] : b + 1; }
+  const filled = data.cfg.filled;
+  // Lớp chồng: Thấp ở dưới, Trung bình, Cao ở trên (đỉnh = tổng).
+  const order = [2, 1, 0]; let base = new Array(n).fill(0);
+  order.forEach(g => {
+    const top = base.map((v, b) => v + sums[b][g]), pts = [];
+    for (let b = 0; b < filled; b++) pts.push([X(b), Y(top[b])]);
+    const back = []; for (let b = filled - 1; b >= 0; b--) back.push([X(b), Y(base[b])]);
+    el("path", {d:"M" + pts.concat(back).map(p => p.join(" ")).join("L") + "Z", fill:cssv(PRIO_COLOR[g]), "fill-opacity":.22}, s);
+    el("path", {d:"M" + pts.map(p => p.join(" ")).join("L"), fill:"none", stroke:cssv(PRIO_COLOR[g]), "stroke-width":2}, s);
+    base = top;
+  });
+  if (filled < n) el("path", {d:`M${X(filled - 1)} ${Y(tot[filled - 1])}L${X(filled)} ${Y(0)}L${X(n - 1)} ${Y(0)}`, fill:"none", stroke:cssv("--muted"), "stroke-dasharray":"4 4"}, s);
+  for (let b = 0; b < n; b++){
+    const future = b >= filled, y = Y(future ? 0 : tot[b]);
+    el("circle", {cx:X(b), cy:y, r:3, fill:cssv(future ? "--muted" : "--crit")}, s);
+    if (!future && (n <= 24 || b % 3 === 0)) { const lb = el("text", {x:X(b), y:y - 8, "text-anchor":"middle", style:`fill:${cssv("--text")};font-size:10px`}, s); lb.textContent = fmt(tot[b]); }
+    const hit = el("rect", {x:X(b) - (w - L - R) / n / 2, y:Tp, width:(w - L - R) / n, height:h - Tp - B, fill:"transparent"}, s);
+    hover(hit, () => future ? `${n === 24 ? b + ":00" : b + 1} — ${t("unknown")}` :
+      `<b>${n === 24 ? b + ":00" : (n === 7 ? t("days")[b] : b + 1)}</b> · ${fmt(tot[b])} ${t("cases")}<br>` + [0, 1, 2].map(g => `<span style="color:var(${PRIO_COLOR[g]})">■</span> ${t(["high","medium","lowP"][g])}: ${fmt(sums[b][g])}`).join("<br>"));
+  }
+}
+
+function priority(data){
+  const g = [0, 1, 2].map(k => data.list.filter(x => x.group === k));
+  document.getElementById("prio").innerHTML = g.map((l, k) => `<div style="color:var(${PRIO_COLOR[k]})">⚑ ${t(["high","medium","lowP"][k])}<strong>${fmt(l.length)}</strong><small>${["P4–P3","P2","P1–P0"][k]}</small></div>`).join("");
+  const {s, w, h} = svgIn("stack"), L = 44, Tp = 18, B = 20;
+  const cols = [0, 1, 2].map(st => [0, 1, 2].map(k => data.list.filter(x => x.state === st && x.group === k).length));
+  const max = niceMax(Math.max(...cols.map(c => c[0] + c[1] + c[2])) * 1.1), Y = v => Tp + (h - Tp - B) * (1 - v / max);
+  for (let i = 0; i <= 4; i++){ const v = max * i / 4; el("line", {x1:L, x2:w, y1:Y(v), y2:Y(v), stroke:cssv("--grid")}, s); el("text", {x:L - 6, y:Y(v) + 4, "text-anchor":"end"}, s).textContent = fmt(Math.round(v)); }
+  const cw = (w - L) / 3, bw = Math.min(46, cw * 0.4);
+  cols.forEach((c, i) => {
+    const x = L + cw * i + (cw - bw) / 2; let acc = 0;
+    [2, 1, 0].forEach(k => { if (!c[k]) return; const r = el("rect", {x, y:Y(acc + c[k]), width:bw, height:Y(acc) - Y(acc + c[k]), fill:cssv(PRIO_COLOR[k])}, s);
+      hover(r, () => `${t(["sNew","sAck","sClosed"][i])} · ${t(["high","medium","lowP"][k])}: <b>${fmt(c[k])}</b>`); acc += c[k]; });
+    el("text", {x:x + bw / 2, y:Y(acc) - 6, "text-anchor":"middle", style:`fill:${cssv("--text")};font-weight:600`}, s).textContent = fmt(acc);
+    el("text", {x:x + bw / 2, y:h - 4, "text-anchor":"middle"}, s).textContent = t(["sNew","sAck","sClosed"][i]);
+  });
+}
+
+function hbars(id, rows, stacked){
+  const max = Math.max(...rows.map(r => r.total));
+  document.getElementById(id).innerHTML = rows.map(r => `<div class="hb" title="${r.name}"><span class="name">${r.name}</span><div class="bar" style="width:${Math.max(2, r.total / max * 100)}%">` +
+    (stacked ? r.parts.map((p, k) => p ? `<span style="flex:${p};background:var(${PRIO_COLOR[k]})"></span>` : "").join("") : `<span style="flex:1;background:var(--low)"></span>`) +
+    `</div><span class="num">${fmt(r.total)}</span></div>`).join("");
+}
+function tops(data){
+  const by = new Map();
+  data.list.forEach(x => { const r = by.get(x.src) || {name:x.src, total:0, parts:[0, 0, 0]}; r.total++; r.parts[x.group]++; by.set(x.src, r); });
+  hbars("sources", [...by.values()].sort((a, b) => b.total - a.total).slice(0, 10), true);
+  const ty = new Array(10).fill(0); data.list.forEach(x => ty[x.ty]++);
+  hbars("types", ty.map((c, i) => ({name:t("types")[i], total:c})).sort((a, b) => b.total - a.total), false);
+}
+
+function tables(data){
+  const r = rng(7), arms = ["armed", "armed", "disarmed", "unknown"], links = ["online", "online", "online", "degraded", "offline", "unknown"];
+  const linkColor = {online:"--ok", degraded:"--warn", offline:"--crit", unknown:"--muted"}, armColor = {armed:"--ok", disarmed:"--muted", unknown:"--warn"};
+  const rows = SITES.map((s, i) => ({s, arm:arms[Math.floor(r() * 4)], link:links[Math.floor(r() * 6)], open:data.list.filter(x => x.site === i && x.state < 2).length}));
+  document.getElementById("sites").innerHTML = `<tr><th>${t("site")}</th><th>${t("arm")}</th><th>${t("link")}</th><th style="text-align:right">${t("open")}</th></tr>` +
+    rows.map(x => `<tr><td>${x.s}</td><td><span class="pill" style="color:var(${armColor[x.arm]})">${t(x.arm)}</span></td><td><span class="dot" style="background:var(${linkColor[x.link]})"></span>${t(x.link)}</td>` +
+      `<td style="text-align:right">${x.link === "unknown" ? "—" : fmt(x.open)}</td></tr>`).join("");
+  const open = data.list.filter(x => x.state < 2).sort((a, b) => b.prio - a.prio || a.b - b.b || a.min - b.min).slice(0, 8);
+  document.getElementById("queue").innerHTML = `<tr><th>${t("prio")}</th><th>${t("source")}</th><th>${t("state")}</th><th style="text-align:right">${t("wait")}</th></tr>` +
+    open.map(x => { const waitMin = (data.cfg.filled - 1 - x.b) * (data.cfg.buckets === 24 ? 60 : 1440) + 60 - x.min;
+      return `<tr><td><span class="pill" style="color:var(${PRIO_COLOR[x.group]})">P${x.prio}</span></td><td>${x.src}</td><td>${t(["sNew","sAck"][x.state])}</td>` +
+        `<td style="text-align:right">${waitMin >= 60 ? Math.floor(waitMin / 60) + "h " : ""}${waitMin % 60}m</td></tr>`; }).join("");
+}
+
+function render(){
+  document.documentElement.lang = lang === "vi" ? "vi" : "en";
+  document.querySelectorAll("[data-t]").forEach(e => e.innerHTML = t(e.dataset.t));
+  document.getElementById("nav").innerHTML = t("nav").map(n => n.length === 2 ? `<h6>${n[1]}</h6>` : `<a href="#"${n[3] ? ' class="on"' : ""}><i>${n[1]}</i>${n[2]}</a>`).join("");
+  document.getElementById("period").innerHTML = ["realtime", "day", "week", "month"].map(p => `<button data-p="${p}"${p === period ? ' class="on"' : ""}>${t(p)}</button>`).join("");
+  ["legPrio1", "legPrio2", "legPrio3"].forEach(id => legend(id, ["high", "medium", "lowP"], PRIO_COLOR));
+  const data = incidents(period);
+  document.getElementById("updated").textContent = `${t("updated")} 15:00:00 +07:00 · ${t("revision")} ${1240 + ["realtime","day","week","month"].indexOf(period)}`;
+  document.getElementById("foot").textContent = `${t("updated")} 15:00:00 +07:00`;
+  donut(data); trend(data); priority(data); tops(data); tables(data);
+}
+document.getElementById("period").addEventListener("click", e => { if (e.target.dataset.p){ period = e.target.dataset.p; render(); } });
+document.getElementById("btnLang").onclick = () => { lang = lang === "vi" ? "en" : "vi"; render(); };
+document.getElementById("btnTheme").onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; render(); };
+// Tham số URL để chụp ảnh: ?theme=light&lang=en&period=week&annot=0
+const q = new URLSearchParams(location.search);
+if (q.get("theme")) document.documentElement.dataset.theme = q.get("theme");
+if (q.get("lang")) lang = q.get("lang") === "en" ? "en" : "vi";
+if (q.get("period")) period = q.get("period");
+if (q.get("annot") === "0") document.getElementById("annot").remove();
+let resizeTimer; window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 120); });
+render();
+</script>
+</body>
+</html>

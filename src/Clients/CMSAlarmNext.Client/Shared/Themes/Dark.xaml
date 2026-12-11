@@ -11,6 +11,7 @@
 <SolidColorBrush x:Key="SuccessBrush" Color="#22C55E"/>
 <SolidColorBrush x:Key="CriticalBrush" Color="#EF4444"/>
 <SolidColorBrush x:Key="WarningBrush" Color="#F97316"/>
+<SolidColorBrush x:Key="LowPriorityBrush" Color="#EAB308"/>
 <SolidColorBrush x:Key="PrimaryTextBrush" Color="#0B1523"/>
 <SolidColorBrush x:Key="LoginLogoFillBrush" Color="#1E3A5F"/>
 <SolidColorBrush x:Key="LoginLogoStrokeBrush" Color="#60A5FA"/>

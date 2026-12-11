@@ -141,7 +141,7 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
                 if (w.Content is DashboardViewModel dash)
                 {
                     dash.Scope = saved.Scope == "*" || saved.Scope == "none" || Guid.TryParse(saved.Scope, out var id) && session.AllowedSites.Contains(id) ? saved.Scope : "none";
-                    dash.Hours = saved.Hours is 24 or 168 ? saved.Hours : 24;
+                    dash.Hours = saved.Hours;
                 }
             }
             var dashboard = Dashboard;
@@ -160,7 +160,7 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
         {
             if (module == "Dashboard")
             {
-                var vm = new DashboardViewModel(_backend, session, Text, _clock, (m, c) => Open(m, c), _log);
+                var vm = new DashboardViewModel(_backend, session, Text, _clock, (m, c) => Open(m, c), _log, _backend as IStatisticsService);
                 vm.PropertyChanged += DashboardChanged;
                 return vm;
             }
