@@ -151,6 +151,12 @@ Sở thích giao diện `%LocalAppData%\CMSAlarmNext\server-ui.json` dùng chung
 `sed -i` của Git Bash bỏ `\r` (tệp thành LF); công cụ Write của Claude tạo tệp LF. Sửa tệp CRLF bằng công cụ Edit; tệp mới viết xong đổi sang CRLF
 (`unix2dos`) và kiểm bằng `file`. Áp cho mọi tệp CRLF theo mục "Quy ước".
 
+### 7. Xuất lại PNG đang được trình xem giữ mở
+**Triệu chứng:** harness WPF dừng khi ghi đè ảnh preview đã có.
+**Bằng chứng:** lần kiểm V2-04 ngày 2026-12-11 báo `IOException: user-mapped section open` tại `File.Create` cho `layout-1366x768.png`.
+**Nguyên nhân:** file ảnh đích đang có memory mapping; thao tác truncate trực tiếp bị Windows từ chối.
+**Cách xử lý:** encode vào bộ nhớ, ghi file tạm cạnh đích rồi `File.Move(temporary, target, overwrite: true)`; không đóng tiến trình của chủ dự án.
+**Phạm vi:** harness xuất PNG cục bộ trên Windows; nếu thao tác thay thế vẫn bị khóa thì báo lỗi, không coi ảnh cũ là kết quả mới.
 ## Tham chiếu
 
 - Chỉ mục tài liệu (hiện hành / căn cứ / lịch sử): `docs/README.md`. Lộ trình: `docs/Lo-trinh-trien-khai.md`.

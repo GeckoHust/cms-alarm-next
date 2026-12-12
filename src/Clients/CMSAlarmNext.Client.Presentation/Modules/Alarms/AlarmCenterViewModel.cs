@@ -59,6 +59,7 @@ public sealed class AlarmCenterViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand AddNoteCommand { get; }
     public IAsyncRelayCommand CloseCommand { get; }
     public IRelayCommand ReturnCommand { get; }
+    public IRelayCommand OpenStationCommand { get; }
     public IRelayCommand DemoRaiseCommand { get; }
     public IRelayCommand DemoBurstCommand { get; }
     public IRelayCommand DemoTakeCommand { get; }
@@ -126,6 +127,7 @@ public sealed class AlarmCenterViewModel : ObservableObject, IDisposable
         AcknowledgeCommand = new AsyncRelayCommand(AcknowledgeAsync, () => CanAcknowledge);
         AddNoteCommand = new AsyncRelayCommand(AddNoteAsync, () => CanAddNote);
         CloseCommand = new AsyncRelayCommand(CloseAsync, () => CanClose);
+        OpenStationCommand = new RelayCommand(() => { if (SelectedRecord is { } r) _navigate("Monitoring", "site=" + r.SiteId); }, () => SelectedRecord is not null && _session.Capabilities.Contains("Monitoring"));
         ReturnCommand = new RelayCommand(() => Report("warn", Text["ReturnUnsupported"]));
         DemoRaiseCommand = new RelayCommand(() => _simulator?.RaiseDemo(1));
         DemoBurstCommand = new RelayCommand(() => _simulator?.RaiseDemo(100));
@@ -297,7 +299,7 @@ public sealed class AlarmCenterViewModel : ObservableObject, IDisposable
     private void NotifyCommands()
     {
         OnPropertyChanged(nameof(CanAcknowledge)); OnPropertyChanged(nameof(CanAddNote)); OnPropertyChanged(nameof(CanClose));
-        AcknowledgeCommand?.NotifyCanExecuteChanged(); AddNoteCommand?.NotifyCanExecuteChanged(); CloseCommand?.NotifyCanExecuteChanged();
+        OpenStationCommand?.NotifyCanExecuteChanged(); AcknowledgeCommand?.NotifyCanExecuteChanged(); AddNoteCommand?.NotifyCanExecuteChanged(); CloseCommand?.NotifyCanExecuteChanged();
     }
 
     private Task AcknowledgeAsync() => RunAsync("Acknowledge", (r, id, token) => _service.AcknowledgeAsync(r.Id, r.Version, _session.Account, id, token),

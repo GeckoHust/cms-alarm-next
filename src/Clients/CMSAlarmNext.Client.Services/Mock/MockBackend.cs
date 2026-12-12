@@ -17,9 +17,18 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42, TimeZoneInfo?
     private readonly TimeZoneInfo _zone = zone ?? TimeZoneInfo.Local;
     private readonly MonitorSnapshot _world = Create(clock.GetUtcNow(), seed, zone ?? TimeZoneInfo.Local);
     private MockAlarmWorld? _alarms;
+    private MockStationWorld? _stations;
+    public MockStationWorld Stations => LazyInitializer.EnsureInitialized(ref _stations, () => new MockStationWorld(clock, _world.Sites));
     // Trạng thái vụ (nhận / đóng / vụ mới) — Dashboard, thống kê và Alarm Center cùng đọc từ đây.
     public MockAlarmWorld World => LazyInitializer.EnsureInitialized(ref _alarms, () => new MockAlarmWorld(clock, _world.Sites, _world.Incidents));
-    private MonitorSnapshot Current() => _world with { Revision = World.Revision, UpdatedAt = clock.GetUtcNow(), Incidents = World.Snapshot().Select(a => a.ToIncident()).ToArray() };
+    private MonitorSnapshot Current()
+    {
+        var stations = Stations.Snapshot().ToDictionary(s => s.Id);
+        return _world with { Revision = World.Revision, UpdatedAt = clock.GetUtcNow(),
+            Sites = _world.Sites.Select(s => s with { Arm = stations[s.Id].Arm, Link = stations[s.Id].Link }).ToArray(),
+            Devices = _world.Devices.Select(d => d with { Link = stations[d.SiteId].Link }).ToArray(),
+            Incidents = World.Snapshot().Select(a => a.ToIncident()).ToArray() };
+    }
     public async Task<DemoSession> LoginAsync(string account, string password, string profile, CancellationToken cancellationToken)
     {
         await Task.Delay(200, cancellationToken);
@@ -31,6 +40,7 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42, TimeZoneInfo?
         if (profile == "NoAccess") sites.Clear();
         var modules = profile == "NoAccess" ? new HashSet<string>() : new HashSet<string>(Modules);
         if (profile == "Restricted") { modules.Remove("Users"); modules.Remove("Organizations"); modules.Remove("Automation"); }
+        if (profile == "Operator") modules.Add("Arm");
         return new(account.Trim(), profile, sites, modules);
     }
     public async Task<MonitorSnapshot> QueryAsync(DemoScenario scenario, CancellationToken cancellationToken)

@@ -6,6 +6,8 @@ namespace CMSAlarmNext.Client.Presentation.Navigation;
 public sealed class Workspace(string module, string context) : ObservableObject, IDisposable
 {
     private bool _pinned;
+    private string _caption = string.Empty;
+    public string Caption { get => _caption; set => SetProperty(ref _caption, value); }
     public string Module { get; } = module;
     public string Context { get; } = context;
     public string Key => Module + "|" + Context;

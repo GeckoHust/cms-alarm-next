@@ -271,4 +271,73 @@
 <data name="AlarmSearch" xml:space="preserve"><value>Search</value></data>
 <data name="RecordVersion" xml:space="preserve"><value>Record version</value></data>
 <data name="PopupMute" xml:space="preserve"><value>Mute</value></data>
+  <data name="MonRegion" xml:space="preserve"><value>Region {0}</value></data>
+  <data name="MonOnline" xml:space="preserve"><value>Online</value></data>
+  <data name="MonOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="MonDegraded" xml:space="preserve"><value>Degraded</value></data>
+  <data name="MonUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="MonArmed" xml:space="preserve"><value>Armed</value></data>
+  <data name="MonDisarmed" xml:space="preserve"><value>Disarmed</value></data>
+  <data name="MonFilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="MonFilterAlarm" xml:space="preserve"><value>Alarms</value></data>
+  <data name="MonFilterOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="MonFilterWarning" xml:space="preserve"><value>Warning</value></data>
+  <data name="MonFilterArmed" xml:space="preserve"><value>Armed</value></data>
+  <data name="MonFilterDisarmed" xml:space="preserve"><value>Disarmed</value></data>
+  <data name="MonFilterUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="MonOrganization" xml:space="preserve"><value>ORGANIZATION / STATIONS</value></data>
+  <data name="MonAllRegions" xml:space="preserve"><value>All regions</value></data>
+  <data name="MonOpenStation" xml:space="preserve"><value>Open station</value></data>
+  <data name="MonGrid" xml:space="preserve"><value>Cards</value></data>
+  <data name="MonList" xml:space="preserve"><value>List</value></data>
+  <data name="MonMap" xml:space="preserve"><value>Map</value></data>
+  <data name="MonExceptionSort" xml:space="preserve"><value>Default: exceptions first</value></data>
+  <data name="MonNameSort" xml:space="preserve"><value>Sort by name</value></data>
+  <data name="MonConnection" xml:space="preserve"><value>Connection</value></data>
+  <data name="MonProtection" xml:space="preserve"><value>Protection</value></data>
+  <data name="MonOpenAlarms" xml:space="preserve"><value>Open alarms</value></data>
+  <data name="MonMapUnsupported" xml:space="preserve"><value>Unsupported — Map is planned for UI-09.</value></data>
+  <data name="MonDemoAddress" xml:space="preserve"><value>DEMO · {0}, simulated road, test area.</value></data>
+  <data name="MonDemoContact" xml:space="preserve"><value>DEMO contact: Test operator · No real phone number.</value></data>
+  <data name="MonSignalActive" xml:space="preserve"><value>New alarm</value></data>
+  <data name="MonSignalQuiet" xml:space="preserve"><value>No new alarm</value></data>
+  <data name="MonProcessing" xml:space="preserve"><value>{0} new · {1} acknowledged</value></data>
+  <data name="MonSignal" xml:space="preserve"><value>Alarm signal</value></data>
+  <data name="MonCaseProcessing" xml:space="preserve"><value>Case processing</value></data>
+  <data name="MonArmAction" xml:space="preserve"><value>ARM</value></data>
+  <data name="MonDisarmAction" xml:space="preserve"><value>DISARM</value></data>
+  <data name="MonReconcile" xml:space="preserve"><value>Reconcile status</value></data>
+  <data name="MonArmHint" xml:space="preserve"><value>Mock command · Target confirmation required.</value></data>
+  <data name="MonArmUnavailable" xml:space="preserve"><value>Cannot send: connection or protection state is unavailable.</value></data>
+  <data name="MonArmUnknown" xml:space="preserve"><value>Outcome unknown. Resending is locked; reconcile status.</value></data>
+  <data name="MonArmSucceeded" xml:space="preserve"><value>New protection state confirmed (DEMO).</value></data>
+  <data name="MonArmRejected" xml:space="preserve"><value>Mock command rejected.</value></data>
+  <data name="MonSending" xml:space="preserve"><value>Sending mock command…</value></data>
+  <data name="MonReconciling" xml:space="preserve"><value>Outcome unknown — reconciling status…</value></data>
+  <data name="MonInvalidCommand" xml:space="preserve"><value>Invalid command or correlation reused with different content.</value></data>
+  <data name="MonUnknownQueued" xml:space="preserve"><value>Next ARM/DISARM command will return Unknown (DEMO).</value></data>
+  <data name="MonOverview" xml:space="preserve"><value>Overview</value></data>
+  <data name="MonStationInfo" xml:space="preserve"><value>Station information</value></data>
+  <data name="MonReadOnly" xml:space="preserve"><value>Mock data. Devices are read-only and scoped to this station.</value></data>
+  <data name="MonDeviceStatus" xml:space="preserve"><value>Device status</value></data>
+  <data name="MonOpenCamera" xml:space="preserve"><value>Open camera viewer</value></data>
+  <data name="MonIO" xml:space="preserve"><value>Input / Output</value></data>
+  <data name="MonFloorplan" xml:space="preserve"><value>Floorplan</value></data>
+  <data name="MonHistory" xml:space="preserve"><value>Event history</value></data>
+  <data name="MonIOUnsupported" xml:space="preserve"><value>Unsupported — Pending Input/Output UI-12 task.</value></data>
+  <data name="MonFloorplanUnsupported" xml:space="preserve"><value>Unsupported — Pending map/floorplan UI-09 task.</value></data>
+  <data name="MonHistoryUnsupported" xml:space="preserve"><value>Unsupported — Pending event history UI-13 task.</value></data>
+  <data name="MonSimulation" xml:space="preserve"><value>STATION SIMULATION</value></data>
+  <data name="MonToggleOffline" xml:space="preserve"><value>Toggle connection</value></data>
+  <data name="MonOtherArm" xml:space="preserve"><value>Other operator changes ARM</value></data>
+  <data name="MonUnknownNext" xml:space="preserve"><value>Next command: Unknown</value></data>
+  <data name="MonConfirmTitle" xml:space="preserve"><value>Confirm station protection</value></data>
+  <data name="MonConfirmBody" xml:space="preserve"><value>Target station: {0}
+Current: {1}
+Change to: {2}</value></data>
+  <data name="MonConfirmDemo" xml:space="preserve"><value>Changes Mock data in memory only. No command is sent to a real device.</value></data>
+  <data name="MonConfirmAction" xml:space="preserve"><value>Confirm Mock command</value></data>
+<data name="MonOpenAlarm" xml:space="preserve"><value>Open alarm</value></data>
+<data name="VersionConflict" xml:space="preserve"><value>State changed by another operation. Current state has been refreshed.</value></data>
+<data name="NotFound" xml:space="preserve"><value>Station not found.</value></data>
 </root>

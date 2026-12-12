@@ -103,3 +103,19 @@ Chủ dự án duyệt phương án B trong chat (Claude triển khai).
   [Người khác giữ](../ui-preview/client-v2/p2/11-alarm-held-by-other-light-en-US.png), [100 vụ mới](../ui-preview/client-v2/p2/13-alarm-pending-dark-en-US.png),
   [Popup](../ui-preview/client-v2/p2/14-alarm-popup-dark-vi.png).
 - Chưa kiểm trên cửa sổ thật; chưa review độc lập. Phiếu: `docs/tasks/2026-12-11-client-v2-p2-alarm.md`.
+
+## V2-04 — Giám sát và Chi tiết trạm (2026-12-11)
+Codex triển khai theo Q1–Q6 đã duyệt; **chủ dự án duyệt UI và yêu cầu commit ngày 2026-12-11**. Đã ghi nhận UI-05/06 trong UI_APPROVAL; review độc lập Claude còn chờ.
+
+- Giám sát: cây 3 khu vực/12 trạm theo quyền, tìm kiếm, 7 bộ lọc có số đếm, sắp ngoại lệ trước hoặc theo tên; lưới/danh sách chung lựa chọn, danh sách ảo hóa.
+- Chi tiết trạm: workspace riêng theo ID, mở lại focus tab cũ; bốn nhóm kết nối/bảo vệ/tín hiệu/xử lý vụ độc lập. Tổng quan, Thiết bị, Báo động, Camera; các tab chưa hỗ trợ ghi rõ UI-09/12/13.
+- ARM/DISARM Mock: xác nhận đúng trạm, khóa Pending, kiểm quyền và version; Unknown chỉ đối soát tối đa 3 lần, không tự gửi lại. Chỉ xác nhận thành công khi mã lệnh, trạng thái và version khớp. Nếu vẫn Unknown, giữ khóa gửi và cho đọc lại.
+- Dashboard, Monitoring và Station Detail đọc chung trạng thái trạm Mock; Dashboard thấy thay đổi khi làm mới. Sự kiện báo động/trạm làm mới Monitoring và Station Detail qua UI context, có gộp sự kiện.
+- Nút mô phỏng trong chi tiết: đổi kết nối, người khác đổi ARM, lệnh kế tiếp Unknown. Profile Restricted không có quyền ARM. Logout/đóng tab hủy việc đang chờ.
+
+Ảnh chính (52 ảnh mới, Dark/Light × VI/EN, có 1366×768):
+- Giám sát: [Dark](../ui-preview/client-v2/p2/20-monitoring-grid-dark-vi.png) · [Light](../ui-preview/client-v2/p2/20-monitoring-grid-light-vi.png) · [Danh sách](../ui-preview/client-v2/p2/20-monitoring-list-dark-vi.png).
+- Chi tiết trạm: [Dark](../ui-preview/client-v2/p2/21-station-overview-dark-vi.png) · [Light](../ui-preview/client-v2/p2/21-station-overview-light-vi.png).
+- [Xác nhận ARM](../ui-preview/client-v2/p2/21-arm-confirmation-dark-vi.png) · [Không rõ](../ui-preview/client-v2/p2/20-monitoring-unknown-dark-vi.png) · [Stale](../ui-preview/client-v2/p2/20-monitoring-stale-dark-vi.png).
+
+Chạy executable ở đường dẫn đã ghi trên, đăng nhập `operator` / `demo`, mở **Giám sát**, chọn trạm rồi bấm **Mở trạm** (hoặc Enter/nhấp đúp). Bản đồ, IO, mặt bằng, lịch sử chưa triển khai; Notification đầy đủ thuộc V2-05. Chưa kiểm thiết bị thật, DPI thực/hai màn hình, thao tác cửa sổ thật.

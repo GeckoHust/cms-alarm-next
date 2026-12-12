@@ -38,7 +38,7 @@ public class PreviewTests
             Dispatcher.Run();
         });
         thread.SetApartmentState(ApartmentState.STA); thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromMinutes(3)), "Harness WPF không kết thúc.");
+        Assert.True(thread.Join(TimeSpan.FromMinutes(6)), "Harness WPF không kết thúc.");
         if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
     }
     private static async Task RunAsync()
@@ -123,7 +123,8 @@ public class PreviewTests
             Assert.Equal(DataState.Stale, dashboard.State); Assert.Equal(stamp, dashboard.Updated);
             dashboard.Scenario = DemoScenario.Recover; await dashboard.RefreshAsync();
             dashboard.SelectedSite = dashboard.Sites[0]; dashboard.OpenSiteCommand.Execute(null);
-            Assert.True(vm.IsDestination); Assert.Contains("site=", ((Destination)vm.CurrentContent!).Context);
+            Assert.True(vm.IsStationDetail); Assert.Equal(dashboard.SelectedSite.Id, ((CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationDetailViewModel)vm.CurrentContent!).SiteId);
+            vm.CloseWorkspaceCommand.Execute(vm.Workspaces.Selected);
             vm.Open("Dashboard");
             vm.Collapsed = true; Layout(root, 1366, 768); Assert.Equal(56, vm.SidebarWidth);
             vm.Collapsed = false;
@@ -184,6 +185,7 @@ public class PreviewTests
             window.Content = null; window.Close();
         }
         await RenderAlarmsAsync(repo, files);
+        await RenderMonitoringAsync(repo, files);
         File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new {
             date = "2026-12-11", seed = 42, fixedUtc = "2026-12-10T08:00:00Z",
             runtimeDpiTested = false, multiMonitorTested = false, screenshots = files,
@@ -284,14 +286,82 @@ public class PreviewTests
             foreach (var nested in Descendants(child)) yield return nested;
         }
     }
+    private static async Task RenderMonitoringAsync(string repo, List<object> files)
+    {
+        var output = Path.Combine(repo, "docs", "ui-preview", "client-v2", "p2");
+        Directory.CreateDirectory(output);
+        foreach (var language in new[] { "vi", "en-US" })
+        foreach (var dark in new[] { true, false })
+        {
+            using var provider = App.CreateProvider(Path.Combine(repo, ".run", "client-v2", "monitoring-preview", Guid.NewGuid().ToString("N")), new FixedClock());
+            using var vm = provider.GetRequiredService<ClientViewModel>();
+            await vm.LoginAsync("demo"); vm.Text.SetLanguage(language); vm.Dark = dark; provider.GetRequiredService<ITheme>().SetDark(dark);
+            var window = new MainWindow(vm); var root = (FrameworkElement)window.FindName("Root");
+            var suffix = (dark ? "dark" : "light") + "-" + language;
+            void Shot(string name, int width = 1920, int height = 1080)
+            {
+                Render(root, output, name + "-" + suffix, width, height);
+                files.Add(new { file = "../p2/" + name + "-" + suffix + ".png", width, height, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            }
+            await vm.OpenAndLoadAsync("Monitoring");
+            var monitor = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Monitoring.MonitoringViewModel>(vm.CurrentContent);
+            Assert.Equal(12, monitor.Stations.Count); Assert.Equal(3, monitor.Regions.Count);
+            Shot("20-monitoring-grid"); if (language == "vi") Shot("20-monitoring-grid-1366", 1366, 768);
+            var selectedId = monitor.Selected!.Id;
+            monitor.Mode = "List"; Shot("20-monitoring-list"); Assert.Equal(selectedId, monitor.Selected!.Id);
+            if (language == "vi") Shot("20-monitoring-list-1366", 1366, 768);
+            monitor.FilterCommand.Execute(monitor.Filters.Single(f => f.Filter == StationQuickFilter.Unknown)); Shot("20-monitoring-unknown");
+            Assert.All(monitor.Stations, s => Assert.True(s.Value.Station.Arm == ArmState.Unknown || s.Value.Station.Link == LinkState.Unknown));
+            monitor.FilterCommand.Execute(monitor.Filters.Single(f => f.Filter == StationQuickFilter.All)); monitor.Mode = "Grid";
+            var timestamp = monitor.Updated; monitor.Scenario = DemoScenario.Stale; await monitor.RefreshAsync(); Assert.Equal(timestamp, monitor.Updated); Shot("20-monitoring-stale");
+            monitor.Scenario = DemoScenario.Empty; await monitor.RefreshAsync(); Assert.Empty(monitor.Stations); Shot("20-monitoring-empty");
+            monitor.Scenario = DemoScenario.Normal; await monitor.RefreshAsync();
+            var site = monitor.Stations.First(s => s.Value.Station.Link == LinkState.Online && s.Value.Station.Arm == ArmState.Disarmed);
+            monitor.Selected = site; monitor.OpenCommand.Execute(null);
+            var detail = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationDetailViewModel>(vm.CurrentContent); await detail.RefreshAsync();
+            Assert.Equal(site.Id, detail.SiteId); Assert.All(detail.Devices, d => Assert.Equal(site.Id, d.Value.SiteId));
+            var tab = vm.Workspaces.Selected; Assert.Same(tab, vm.Open("Monitoring", "site=" + site.Id));
+            Assert.Null(vm.Open("Monitoring", "site=" + Guid.NewGuid()));
+            Shot("21-station-overview");
+            var view = Descendants(root).OfType<CMSAlarmNext.Client.Modules.Monitoring.StationDetailView>().Single();
+            var tabs = (TabControl)view.FindName("DetailTabs");
+            tabs.SelectedIndex = 1; Shot("21-station-devices");
+            tabs.SelectedIndex = 2; Shot("21-station-alarms");
+            tabs.SelectedIndex = 3; Shot("21-station-cameras");
+            tabs.SelectedIndex = 4; Shot("21-station-unsupported");
+            tabs.SelectedIndex = 0;
+            var confirmation = ArmConfirmationService.CreateContent(vm.Text, new(detail.Name, site.Value.Station.Arm, ArmState.Armed));
+            Render(confirmation, output, "21-arm-confirmation-" + suffix, 560, 320);
+            files.Add(new { file = "../p2/21-arm-confirmation-" + suffix + ".png", width = 560, height = 320, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            var service = provider.GetRequiredService<IMonitoringSimulator>();
+            service.ToggleOffline(site.Id); await Task.Delay(400); Assert.False(detail.ArmCommand.CanExecute("Armed")); Shot("21-station-offline");
+            var total = monitor.Stations.Sum(s => s.Value.OpenAlarms);
+            provider.GetRequiredService<IAlarmSimulator>().RaiseDemo(1);
+            await Task.Delay(400);
+            Assert.Equal(total + 1, monitor.Stations.Sum(s => s.Value.OpenAlarms)); Assert.Equal(site.Id, monitor.Selected!.Id);
+            var incident = detail.Alarms[0]; detail.OpenAlarmCommand.Execute(incident);
+            var alarmCenter = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Alarms.AlarmCenterViewModel>(vm.CurrentContent);
+            await alarmCenter.RefreshAsync(); Assert.Equal(incident.Value.Id, alarmCenter.SelectedRecord!.Id);
+            alarmCenter.OpenStationCommand.Execute(null); Assert.Same(detail, vm.CurrentContent);
+            var camera = detail.Cameras[0]; detail.OpenCameraCommand.Execute(camera);
+            var viewer = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Cameras.CameraViewModel>(vm.CurrentContent);
+            Assert.Contains(viewer.Tiles, tile => tile.Camera?.Camera.Id == camera.Camera.Id);
+            vm.Logout(); Assert.Empty(vm.Workspaces.Items); window.Content = null; window.Close();
+        }
+    }
     private static void Render(FrameworkElement root, string output, string name, int width, int height)
     {
         Layout(root, width, height);
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(root);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = File.Create(Path.Combine(output, name + ".png")); encoder.Save(file);
-        Assert.True(file.Length > 10000);
+        using var buffer = new MemoryStream(); encoder.Save(buffer);
+        Assert.True(buffer.Length > 10000);
+        // Ghi thay thế nguyên tử để trình xem ảnh đang mở không khoá thao tác truncate PNG.
+        var target = Path.Combine(output, name + ".png");
+        var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllBytes(temporary, buffer.ToArray());
+        File.Move(temporary, target, true);
     }
     private static void CheckResources(string repo)
     {

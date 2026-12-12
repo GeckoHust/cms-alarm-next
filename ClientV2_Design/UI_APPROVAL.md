@@ -3,12 +3,12 @@ Ngày lập 2026-12-10. Người có quyền phê duyệt: chủ dự án. Codex
 
 ## 1. Bằng chứng đã có
 Người dùng nói trong chat “Tư vấn Dashboard Codex”: “tôi duyệt theo phong cách hybrid, thiết kế chi tiết từng giao diện để tôi duyệt”.
-Kết luận: **phong cách Hybrid được duyệt**; thiết kế từng màn cần trình tiếp. Không có bằng chứng phê duyệt 18 màn, hai theme, ảnh cụ thể hoặc bản code V2.
+Kết luận: **phong cách Hybrid được duyệt**; thiết kế từng màn cần trình tiếp. Không có bằng chứng phê duyệt toàn bộ 18 màn. Quyết định V2-04 mới nhất được ghi tại mục 7.
 
 Yêu cầu hiện tại xác nhận project CMSAlarmNext.Client mới, C# .NET 10, ưu tiên WPF/MVVM, Dark/Light, Mock, giữ Server/DB/Client cũ. Yêu cầu tạo ZIP không đồng nghĩa cho phép bắt đầu sửa code.
 
 ## 2. Ma trận màn hình
-Ảnh gốc Hybrid: chưa thu được. Screenshot ứng dụng V2: chưa có vì chưa triển khai. Tất cả trạng thái giữ Pending; không dùng dấu tick đã duyệt.
+Ảnh gốc Hybrid: chưa thu được. Ma trận ban đầu được cập nhật riêng UI-05/06 theo quyết định V2-04 tại mục 7; các màn khác giữ trạng thái ghi nhận trước đó.
 
 | ID | Màn hình | Ảnh gốc | Prototype V2 | Dark / Light | VI / EN | Quyết định chủ dự án |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,8 @@ Yêu cầu hiện tại xác nhận project CMSAlarmNext.Client mới, C# .NET 1
 | UI-02 | Main Shell | Thiếu | Chưa tạo | Chưa kiểm | Chưa kiểm | Pending |
 | UI-03 | Home Launcher | Thiếu | Chưa tạo | Chưa kiểm | Chưa kiểm | Pending |
 | UI-04 | Dashboard | Thiếu | Chưa tạo | Chưa kiểm | Chưa kiểm | Pending |
-| UI-05 | Monitoring Center | Thiếu | Chưa tạo | Chưa kiểm | Chưa kiểm | Pending |
-| UI-06 | Chi tiết trạm | Thiếu | Chưa tạo | Chưa kiểm | Chưa kiểm | Pending |
+| UI-05 | Monitoring Center | Thiếu | V2-04 Mock | Đã render | Đã kiểm resource/render | Approved — 2026-12-11 |
+| UI-06 | Chi tiết trạm | Thiếu | V2-04 Mock | Đã render | Đã kiểm resource/render | Approved — 2026-12-11 |
 | UI-07 | Alarm Center | Thiếu | Chưa tạo | Chưa kiểm | Chưa kiểm | Pending |
 | UI-08 | Alarm Popup | Thiếu | Chưa tạo | Chưa kiểm | Chưa kiểm | Pending |
 | UI-09 | Map Center | Thiếu | Chưa tạo | Chưa kiểm | Chưa kiểm | Pending |
@@ -74,3 +74,9 @@ Nếu sửa layout hoặc hành vi đáng kể sau duyệt, tạo revision và t
 
 ## 6. Cổng bắt buộc
 P0 lập phiếu → chủ dự án duyệt → P1 Mock UI-01…UI-04 → **dừng chủ dự án duyệt** → các pha tiếp. Chỉ UI được duyệt không cấp quyền thao tác dữ liệu/thiết bị thật; tích hợp Real có phạm vi riêng.
+
+## 7. Chủ dự án duyệt V2-04 — 2026-12-11
+- Nguồn xác nhận trong chat: “Duyệt giao diện V2-04, commit các thay đổi.”
+- Quyết định: **Approved** cho giao diện UI-05/06 bản Mock V2-04 theo Q1–Q6; cho phép commit các thay đổi V2-04.
+- Bằng chứng: 52 ảnh `docs/ui-preview/client-v2/p2/20-*`, `21-*`; manifest `docs/ui-preview/client-v2/p1/manifest.json`; báo cáo `docs/client-v2/TEST_REPORT.md` (build 0 warning/error, 121 test đạt).
+- Giới hạn còn nguyên: chưa kiểm DPI thực/hai màn hình, thao tác cửa sổ thật, thiết bị/Server/DB thật; review độc lập Claude còn chờ. Các tab Unsupported và Notification V2-05 không được coi là đã triển khai.

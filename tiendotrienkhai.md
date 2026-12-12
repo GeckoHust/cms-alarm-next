@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-11** · bởi: Claude (V2-02 Alarm Center + Popup xong mã, chưa commit — chờ kiểm UI; V2-03 Dashboard thống kê đã commit, chờ kiểm cửa sổ thật; CLN-01 gỡ client WPF cũ `CmsAlarmNext.Desktop`, backup tag `backup/desktop-client-v1` — đã commit; V2-01 chờ chủ dự án kiểm UI; MED-01a chờ quyết chỗ rò handle; VMC-2 phần Server chờ F5 + test PG; MAP-06, GIS-04, MAP-07 chờ F5; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-11** · bởi: Codex (V2-04 UI đã duyệt, yêu cầu commit; V2-02 Alarm Center + Popup xong mã, chưa commit — chờ kiểm UI; V2-03 Dashboard thống kê đã commit, chờ kiểm cửa sổ thật; CLN-01 gỡ client WPF cũ `CmsAlarmNext.Desktop`, backup tag `backup/desktop-client-v1` — đã commit; V2-01 chờ chủ dự án kiểm UI; MED-01a chờ quyết chỗ rò handle; VMC-2 phần Server chờ F5 + test PG; MAP-06, GIS-04, MAP-07 chờ F5; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -30,6 +30,12 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
   DeviceGateway 63, Desktop.Presentation 117, Server.Ui 741). Bin Debug / Release thường bị Server của chủ dự án khoá ⇒ dùng `--artifacts-path` (CLAUDE.md, Gotcha 5).
 
 ## 3. Đang làm dở
+
+### V2-04 — Monitoring Center (UI-05) + Chi tiết trạm (UI-06), Mock
+- Codex · `main` · 2026-12-11. Chủ dự án duyệt Q1–Q6 và chuyển Codex triển khai. **Chủ dự án đã duyệt UI và yêu cầu commit; chờ Claude review độc lập.**
+- Build Solution 0 warning/error; Presentation 89, Services 31 pass; WPF 1 pass; tổng 121 test, 0 fail/skip. 52 ảnh mới Dark/Light × VI/EN tại `docs/ui-preview/client-v2/p2/20-*`, `21-*`.
+- Tệp: Monitoring/StationDetail, MockStationWorld/MockMonitoringService, điểm nối Home/Alarms/Workspace Caption, DI/UI/resx/test; không sửa Server/DB/SDK/media. Phiếu `docs/tasks/2026-12-11-client-v2-p2-monitoring.md`; báo cáo trong `docs/client-v2/`.
+- Bước tiếp: Claude review độc lập. Notification Center đầy đủ tách V2-05. UI đã duyệt; chưa kiểm cửa sổ thật/DPI/thiết bị.
 
 ### V2-02 — Alarm Center (UI-07) + Popup (UI-08), Mock
 - Claude (tài khoản chính) · `main` · 2026-12-11. Phiếu `docs/tasks/2026-12-11-client-v2-p2-alarm.md` — chủ dự án duyệt phạm vi + Q1–Q6 theo đề xuất.

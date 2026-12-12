@@ -271,4 +271,73 @@
 <data name="AlarmSearch" xml:space="preserve"><value>Tìm kiếm</value></data>
 <data name="RecordVersion" xml:space="preserve"><value>Phiên bản vụ</value></data>
 <data name="PopupMute" xml:space="preserve"><value>Tắt tiếng</value></data>
+  <data name="MonRegion" xml:space="preserve"><value>Khu vực {0}</value></data>
+  <data name="MonOnline" xml:space="preserve"><value>Trực tuyến</value></data>
+  <data name="MonOffline" xml:space="preserve"><value>Mất kết nối</value></data>
+  <data name="MonDegraded" xml:space="preserve"><value>Cảnh báo</value></data>
+  <data name="MonUnknown" xml:space="preserve"><value>Không rõ</value></data>
+  <data name="MonArmed" xml:space="preserve"><value>Đã ARM</value></data>
+  <data name="MonDisarmed" xml:space="preserve"><value>Đã DISARM</value></data>
+  <data name="MonFilterAll" xml:space="preserve"><value>Tất cả</value></data>
+  <data name="MonFilterAlarm" xml:space="preserve"><value>Báo động</value></data>
+  <data name="MonFilterOffline" xml:space="preserve"><value>Mất kết nối</value></data>
+  <data name="MonFilterWarning" xml:space="preserve"><value>Cảnh báo</value></data>
+  <data name="MonFilterArmed" xml:space="preserve"><value>Đã ARM</value></data>
+  <data name="MonFilterDisarmed" xml:space="preserve"><value>Đã DISARM</value></data>
+  <data name="MonFilterUnknown" xml:space="preserve"><value>Không rõ</value></data>
+  <data name="MonOrganization" xml:space="preserve"><value>TỔ CHỨC / TRẠM</value></data>
+  <data name="MonAllRegions" xml:space="preserve"><value>Tất cả khu vực</value></data>
+  <data name="MonOpenStation" xml:space="preserve"><value>Mở trạm</value></data>
+  <data name="MonGrid" xml:space="preserve"><value>Lưới thẻ</value></data>
+  <data name="MonList" xml:space="preserve"><value>Danh sách</value></data>
+  <data name="MonMap" xml:space="preserve"><value>Bản đồ</value></data>
+  <data name="MonExceptionSort" xml:space="preserve"><value>Mặc định: ngoại lệ trước</value></data>
+  <data name="MonNameSort" xml:space="preserve"><value>Sắp xếp theo tên</value></data>
+  <data name="MonConnection" xml:space="preserve"><value>Kết nối</value></data>
+  <data name="MonProtection" xml:space="preserve"><value>Bảo vệ</value></data>
+  <data name="MonOpenAlarms" xml:space="preserve"><value>Báo động đang mở</value></data>
+  <data name="MonMapUnsupported" xml:space="preserve"><value>Chưa hỗ trợ — Bản đồ sẽ triển khai ở UI-09.</value></data>
+  <data name="MonDemoAddress" xml:space="preserve"><value>DEMO · {0}, đường mô phỏng, khu thử nghiệm.</value></data>
+  <data name="MonDemoContact" xml:space="preserve"><value>Liên hệ DEMO: Nhân viên trực thử nghiệm · Không có số điện thoại thật.</value></data>
+  <data name="MonSignalActive" xml:space="preserve"><value>Có vụ mới</value></data>
+  <data name="MonSignalQuiet" xml:space="preserve"><value>Không có vụ mới</value></data>
+  <data name="MonProcessing" xml:space="preserve"><value>{0} mới · {1} đã nhận</value></data>
+  <data name="MonSignal" xml:space="preserve"><value>Tín hiệu báo động</value></data>
+  <data name="MonCaseProcessing" xml:space="preserve"><value>Xử lý vụ</value></data>
+  <data name="MonArmAction" xml:space="preserve"><value>ARM</value></data>
+  <data name="MonDisarmAction" xml:space="preserve"><value>DISARM</value></data>
+  <data name="MonReconcile" xml:space="preserve"><value>Đọc lại trạng thái</value></data>
+  <data name="MonArmHint" xml:space="preserve"><value>Lệnh mô phỏng · Cần xác nhận trạm đích.</value></data>
+  <data name="MonArmUnavailable" xml:space="preserve"><value>Không thể gửi: kết nối hoặc trạng thái bảo vệ không cho phép.</value></data>
+  <data name="MonArmUnknown" xml:space="preserve"><value>Chưa rõ kết quả. Đã khóa gửi lại; hãy đọc lại trạng thái.</value></data>
+  <data name="MonArmSucceeded" xml:space="preserve"><value>Đã xác nhận trạng thái bảo vệ mới (DEMO).</value></data>
+  <data name="MonArmRejected" xml:space="preserve"><value>Lệnh mô phỏng bị từ chối.</value></data>
+  <data name="MonSending" xml:space="preserve"><value>Đang gửi lệnh mô phỏng…</value></data>
+  <data name="MonReconciling" xml:space="preserve"><value>Kết quả chưa rõ — đang đọc lại trạng thái…</value></data>
+  <data name="MonInvalidCommand" xml:space="preserve"><value>Lệnh không hợp lệ hoặc trùng mã với nội dung khác.</value></data>
+  <data name="MonUnknownQueued" xml:space="preserve"><value>Lệnh ARM/DISARM kế tiếp sẽ trả kết quả chưa rõ (DEMO).</value></data>
+  <data name="MonOverview" xml:space="preserve"><value>Tổng quan</value></data>
+  <data name="MonStationInfo" xml:space="preserve"><value>Thông tin trạm</value></data>
+  <data name="MonReadOnly" xml:space="preserve"><value>Dữ liệu mô phỏng. Danh sách thiết bị chỉ đọc trong phạm vi trạm này.</value></data>
+  <data name="MonDeviceStatus" xml:space="preserve"><value>Trạng thái thiết bị</value></data>
+  <data name="MonOpenCamera" xml:space="preserve"><value>Mở xem camera</value></data>
+  <data name="MonIO" xml:space="preserve"><value>Input / Output</value></data>
+  <data name="MonFloorplan" xml:space="preserve"><value>Mặt bằng</value></data>
+  <data name="MonHistory" xml:space="preserve"><value>Lịch sử sự kiện</value></data>
+  <data name="MonIOUnsupported" xml:space="preserve"><value>Chưa hỗ trợ — Chờ phiếu Input/Output UI-12.</value></data>
+  <data name="MonFloorplanUnsupported" xml:space="preserve"><value>Chưa hỗ trợ — Chờ phiếu bản đồ/mặt bằng UI-09.</value></data>
+  <data name="MonHistoryUnsupported" xml:space="preserve"><value>Chưa hỗ trợ — Chờ phiếu lịch sử sự kiện UI-13.</value></data>
+  <data name="MonSimulation" xml:space="preserve"><value>MÔ PHỎNG TRẠM</value></data>
+  <data name="MonToggleOffline" xml:space="preserve"><value>Đổi kết nối</value></data>
+  <data name="MonOtherArm" xml:space="preserve"><value>Người khác đổi ARM</value></data>
+  <data name="MonUnknownNext" xml:space="preserve"><value>Lệnh kế tiếp: chưa rõ</value></data>
+  <data name="MonConfirmTitle" xml:space="preserve"><value>Xác nhận bảo vệ trạm</value></data>
+  <data name="MonConfirmBody" xml:space="preserve"><value>Trạm đích: {0}
+Hiện tại: {1}
+Chuyển sang: {2}</value></data>
+  <data name="MonConfirmDemo" xml:space="preserve"><value>Chỉ thay đổi dữ liệu Mock trong bộ nhớ. Không gửi lệnh tới thiết bị thật.</value></data>
+  <data name="MonConfirmAction" xml:space="preserve"><value>Xác nhận lệnh Mock</value></data>
+<data name="MonOpenAlarm" xml:space="preserve"><value>Mở vụ</value></data>
+<data name="VersionConflict" xml:space="preserve"><value>Trạng thái đã thay đổi bởi thao tác khác. Đã đọc trạng thái mới.</value></data>
+<data name="NotFound" xml:space="preserve"><value>Không tìm thấy trạm.</value></data>
 </root>

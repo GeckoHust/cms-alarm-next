@@ -42,6 +42,11 @@ public partial class App : Application
         services.AddSingleton<IAlarmSimulator>(sp => sp.GetRequiredService<MockAlarmService>());
         services.AddSingleton<CMSAlarmNext.Client.Presentation.Modules.Cameras.ICameraCatalog, MockCameraCatalog>();
         services.AddSingleton<CMSAlarmNext.Client.Presentation.Modules.Cameras.ICameraViewStore>(_ => new JsonCameraViewStore(Path.Combine(directory, "camera-views")));
+        services.AddSingleton<MockMonitoringService>();
+        services.AddSingleton<IMonitoringService>(sp => sp.GetRequiredService<MockMonitoringService>());
+        services.AddSingleton<IArmService>(sp => sp.GetRequiredService<MockMonitoringService>());
+        services.AddSingleton<IMonitoringSimulator>(sp => sp.GetRequiredService<MockMonitoringService>());
+        services.AddSingleton<IArmConfirmation, ArmConfirmationService>();
         services.AddTransient<ClientViewModel>();
         return services.BuildServiceProvider();
     }

@@ -536,6 +536,370 @@
       "height": 280,
       "dpi": 96,
       "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-grid-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-grid-1366-dark-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-list-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-list-1366-dark-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-unknown-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-stale-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-empty-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-overview-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-devices-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-alarms-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-cameras-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-unsupported-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-arm-confirmation-dark-vi.png",
+      "width": 560,
+      "height": 320,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-offline-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-grid-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-grid-1366-light-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-list-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-list-1366-light-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-unknown-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-stale-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-empty-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-overview-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-devices-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-alarms-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-cameras-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-unsupported-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-arm-confirmation-light-vi.png",
+      "width": 560,
+      "height": 320,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-offline-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-grid-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-list-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-unknown-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-stale-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-empty-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-overview-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-devices-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-alarms-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-cameras-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-unsupported-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-arm-confirmation-dark-en-US.png",
+      "width": 560,
+      "height": 320,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-offline-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-grid-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-list-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-unknown-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-stale-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/20-monitoring-empty-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-overview-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-devices-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-alarms-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-cameras-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-unsupported-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-arm-confirmation-light-en-US.png",
+      "width": 560,
+      "height": 320,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/21-station-offline-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
     }
   ],
   "note": "\u1EA2nh render t\u1EEB XAML th\u1EADt; ch\u01B0a ki\u1EC3m thao t\u00E1c c\u1EEDa s\u1ED5 th\u1EADt/DPI \u0111a m\u00E0n h\u00ECnh; UI ch\u01B0a duy\u1EC7t."

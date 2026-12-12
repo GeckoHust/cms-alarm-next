@@ -100,3 +100,30 @@ public sealed class AlarmPopupHost : IDisposable
         _window?.Close(); _window = null;
     }
 }
+
+public sealed class ArmConfirmationService(IText text) : IArmConfirmation
+{
+    public Task<bool> ConfirmAsync(CMSAlarmNext.Client.Presentation.Models.ArmConfirmation request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var window = new Window { Title = text["MonConfirmTitle"], Width = 540, Height = 310, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        window.SetResourceReference(Window.BackgroundProperty, "BackgroundBrush");
+        if (Application.Current.MainWindow is { IsVisible: true } owner) window.Owner = owner;
+        window.Content = CreateContent(text, request, accepted => window.DialogResult = accepted);
+        using var registration = cancellationToken.Register(() => window.Dispatcher.BeginInvoke(() => window.Close()));
+        return Task.FromResult(window.ShowDialog() == true);
+    }
+    public static System.Windows.Controls.Border CreateContent(IText text, CMSAlarmNext.Client.Presentation.Models.ArmConfirmation request, Action<bool>? accept = null)
+    {
+        var panel = new System.Windows.Controls.StackPanel();
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = text["MonConfirmTitle"], FontSize = 23, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 20) });
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = string.Format(text["MonConfirmBody"], request.StationName, text["Mon" + request.Current], text["Mon" + request.Target]), TextWrapping = TextWrapping.Wrap, FontSize = 16 });
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = text["MonConfirmDemo"], Margin = new Thickness(0, 18, 0, 18), TextWrapping = TextWrapping.Wrap });
+        var buttons = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var cancel = new System.Windows.Controls.Button { Content = text["Cancel"], IsCancel = true }; cancel.Click += (_, _) => accept?.Invoke(false);
+        var confirm = new System.Windows.Controls.Button { Content = text["MonConfirmAction"], IsDefault = true }; confirm.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryButton"); confirm.Click += (_, _) => accept?.Invoke(true);
+        buttons.Children.Add(cancel); buttons.Children.Add(confirm); panel.Children.Add(buttons);
+        var border = new System.Windows.Controls.Border { Child = panel, Padding = new Thickness(24) }; border.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "SurfaceBrush");
+        return border;
+    }
+}

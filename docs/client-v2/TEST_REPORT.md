@@ -104,3 +104,21 @@ Xem [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) để chạy và kiểm
 - UI harness 1/1: vòng riêng cho Báo động (provider mới mỗi tổ hợp theme / ngôn ngữ); drill dùng lại tab; người khác giữ; Unknown → đối soát; Empty; Error không dữ liệu cũ ⇒ Error,
   có dữ liệu cũ ⇒ Stale; 100 vụ: lựa chọn giữ nguyên, popup P4 + hàng đợi; đăng xuất ⇒ không còn popup. Ảnh `docs/ui-preview/client-v2/p2/`.
 - Chưa kiểm: popup trên màn hình thật / focus khi đang gõ, DPI thực / đa màn hình, âm thanh thật, Server thật.
+
+## V2-04 — Tự kiểm ngày 2026-12-11
+Người thực hiện: Codex. Cơ sở: `b3f6d7e` + working tree V2-04; giữ nguyên các thay đổi MED-01a đang có sẵn. SDK 10.0.401 / .NET 10, Windows x64. Không chạy test toàn Solution có DB/thiết bị.
+
+| Kiểm | Kết quả |
+|---|---|
+| `dotnet build CmsAlarmNext.sln --artifacts-path .run/client-v2-artifacts --no-restore -m:1` | 0 warning, 0 error |
+| Presentation.Tests | 89 pass |
+| Services.Tests | 31 pass |
+| Ui.Tests | 1 pass — tổng 121 test, 0 fail, 0 skip |
+| Ảnh V2-04 | 52 PNG tiền tố 20-/21- ở `docs/ui-preview/client-v2/p2/` |
+
+- Unit test: quyền rỗng không truy vấn, thu hồi quyền trạm không mở rộng scope; Unknown không vào Disarmed/Offline; tìm kiếm/khu vực/thứ tự ngoại lệ, số đếm cùng scope; phản hồi cũ/dispose không ghi đè; lỗi giữ timestamp và last-known; lưới/danh sách giữ lựa chọn.
+- ARM: thiếu quyền/Offline/Unknown khóa lệnh; xác nhận trạm đích và Pending không gửi lặp; Unknown đã/chưa áp dụng, cùng trạng thái nhưng khác mã lệnh không được báo thành công; xung đột trong lúc xác nhận giữ version đã chụp và hiển thị dữ liệu mới; Mock kiểm idempotency/version/quyền, Dashboard dùng chung state.
+- Harness WPF: cây 12 trạm/3 khu vực, lọc Unknown, Empty/Stale, tab theo trạm chống trùng, site ngoài quyền bị chặn, scope thiết bị cố định; sự kiện trạm/báo động cập nhật mà không đổi lựa chọn; drill Chi tiết → Báo động → Chi tiết → Camera, logout dọn workspace.
+- Khóa resx VI/EN được so đầy đủ, mọi khóa Text[...] trong XAML phải tồn tại. Preview dùng RenderTargetBitmap 96 DPI, không Show cửa sổ; timestamp seed cố định 2026-12-10T08:00:00Z, ngày chạy kiểm 2026-12-11.
+- Build/test ngoài sandbox vì dotnet trong sandbox không trả kết quả. Một lần harness thất bại do PNG cũ đang được trình xem giữ memory mapping; đã đổi ghi PNG qua file tạm và thay thế nguyên tử, không đóng ứng dụng của chủ dự án.
+- Chưa kiểm: Server/DB/thiết bị thật, DPI thực/hai màn hình, thao tác chuột/phím/hộp xác nhận trên cửa sổ đang Show; review độc lập Claude còn chờ. Chủ dự án đã duyệt giao diện V2-04 trong chat ngày 2026-12-11; việc duyệt không thay thế các kiểm chứng còn thiếu.
