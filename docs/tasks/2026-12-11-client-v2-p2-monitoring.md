@@ -74,6 +74,7 @@ trạng thái ARM có version và lệnh ARM / DISARM trả `Succeeded | Rejecte
 - Chưa kiểm được trong phiếu: Server / thiết bị thật, DPI thực / hai màn hình, bản đồ (UI-09).
 
 ## 6. Kết quả
+- Commit triển khai: `256af6c` trên `main` ngày 2026-12-12; chưa push.
 - Codex triển khai Q1–Q6 theo duyệt trong chat. Chủ dự án duyệt UI và yêu cầu commit ngày 2026-12-11; Claude chưa review độc lập.
 - Đã có Monitoring + Station Detail, dịch vụ/world Mock, xác nhận ARM qua service, localization VI/EN, điều hướng từ Dashboard/Alarm Center và sang Camera.
 - Tệp theo mục 3; thêm `Navigation/WorkspaceManager.cs` đúng điểm nối workspace (Caption hiển thị tên trạm). Dashboard đã phát context đúng nên không cần sửa mã Dashboard. Preview harness cập nhật cả ảnh hồi quy Shell/Alarm có điểm nối mới.
