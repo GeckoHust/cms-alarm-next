@@ -1,6 +1,6 @@
 # Tiến độ triển khai — bàn giao giữa các tài khoản Claude
 
-> Cập nhật lần cuối: **2026-12-12** · bởi: Claude (TAB-01 sửa lỗi thanh tab client V2 đã commit; V2-04 Monitoring + Chi tiết trạm đã commit `256af6c` — chờ Claude review độc lập; V2-02 Alarm Center + Popup đã commit `b3f6d7e` — chờ kiểm UI; V2-03 Dashboard thống kê đã commit, chờ kiểm cửa sổ thật; CLN-01 gỡ client WPF cũ `CmsAlarmNext.Desktop`, backup tag `backup/desktop-client-v1` — đã commit; V2-01 chờ chủ dự án kiểm UI; MED-01a chờ quyết chỗ rò handle; VMC-2 phần Server chờ F5 + test PG; MAP-06, GIS-04, MAP-07 chờ F5; HT-03 vẫn chờ giao Codex)
+> Cập nhật lần cuối: **2026-12-12** · bởi: Claude (TAB-01 sửa lỗi thanh tab client V2 đã commit `0e8dade`; V2-04 Monitoring + Chi tiết trạm đã commit `256af6c` — chờ Claude review độc lập; V2-02 Alarm Center + Popup đã commit `b3f6d7e` — chờ kiểm UI; V2-03 Dashboard thống kê đã commit, chờ kiểm cửa sổ thật; CLN-01 gỡ client WPF cũ `CmsAlarmNext.Desktop`, backup tag `backup/desktop-client-v1` — đã commit; V2-01 chờ chủ dự án kiểm UI; MED-01a chờ quyết chỗ rò handle; VMC-2 phần Server chờ F5 + test PG; MAP-06, GIS-04, MAP-07 chờ F5; HT-03 vẫn chờ giao Codex)
 > Tệp nạp tự động qua `CLAUDE.md`. Mục đích: tài khoản Claude nào mở repo cũng biết ngay **việc nào đang dở, dừng ở đâu, làm tiếp thế nào**.
 > Chi tiết từng việc vẫn ở phiếu `docs/tasks/` và kế hoạch `docs/Ke-hoach-*.md` — **phiếu là nguồn chính**: tệp này lệch phiếu thì theo phiếu và sửa tệp này.
 > Thứ tự việc / giai đoạn: `docs/Lo-trinh-trien-khai.md`.
@@ -31,18 +31,24 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 
 ## 3. Đang làm dở
 
+### V2-05 — Notification Center đầy đủ (UI-02 Shell), Mock — khép P2
+- Claude (tài khoản chính) · `main` · 2026-12-12. Phiếu `docs/tasks/2026-12-12-client-v2-p2-notifications.md` — Q1–Q6 duyệt theo đề xuất. **Xong mã, chưa commit.**
+- Build solution 0 cảnh báo; Presentation 108, Services 33, UI 1 đạt; 16 ảnh `p2/30-notifications-*`. Đổi hợp đồng `IMonitoringService.Changed` (sự kiện có nội dung).
+- Tệp: Presentation `NotificationModels`, `Modules/Notifications/*`, `MonitoringContracts`, `MonitoringModels`, `ClientViewModel`, `AlarmPopupManager`, `StationDetailViewModel`; Services `MockStationWorld`, `MockMonitoringService`;
+  WPF `Shell/NotificationDrawer.*`, `MainWindow.xaml(.cs)`, resx; test `NotificationCenterTests`, `ClientTests`, `MonitoringTests`, `PreviewTests`; báo cáo `docs/client-v2/`.
+- Chờ chủ dự án: kiểm UI / cửa sổ thật, yêu cầu commit; sau đó Codex review.
+
 ### V2-04C — Màu trạng thái trạm và Mock mặc định Giám sát
-- Codex · main · 2026-12-12. **Chủ dự án đã duyệt giao diện và Mock mới, yêu cầu commit; chưa push.** Chờ Claude review độc lập.
+- Codex · main · 2026-12-12. **Chủ dự án đã duyệt giao diện và Mock mới; đã commit `5950f14`, chưa push.** Chờ Claude review độc lập.
 - Đã có màu ARM/DISARM/ALARM/Unknown trên thẻ/danh sách/cây; chấm Offline xám. Mock mặc định ST-01 ARM, ST-02 DISARM, ST-03 ALARM, ST-04 Unknown/Offline; chỉ ST-03 có vụ mở khi khởi động.
 - Build Solution 0 warning/error, 132 test đạt (98/33/1), 12 ảnh mặc định 23-*. Phiếu docs/tasks/2026-12-12-client-v2-monitoring-colors.md; ảnh thử 22-* chỉ là lịch sử trước khi sửa Mock mặc định.
 - Bước tiếp: Claude review; chưa kiểm DPI thực/thiết bị thật. Giữ nguyên phần media ngoài phạm vi.
-
 ### TAB-01 — Sửa lỗi thanh tab client V2 (mất tab đang chọn, thanh cuộn đè chữ)
 - Claude (tài khoản chính) · `main` · 2026-12-12 — chủ dự án duyệt trong chat, cho sửa trên working tree **không stage** (index đang giữ V2-04 của Codex).
 - Nguyên nhân: bấm › ở tab cuối ⇒ `Items.Move(i, i)` ⇒ ListBox ghi `Selected = null` ⇒ màn "Không có quyền xem dữ liệu"; `HorizontalScrollBarVisibility=Auto` đè lên chữ tab.
 - Đã sửa: `WorkspaceManager` (Move bỏ qua khi không dời, giữ chọn; `Selected` bỏ qua null khi còn tab), `MainWindow.xaml(.cs)` (ẩn thanh cuộn, cuộn tới tab chọn, con lăn cuộn ngang),
   resx (gợi ý ‹ › = "Dời tab đang chọn…"), `ClientTests`, `PreviewTests`. Build 0 cảnh báo; Presentation 90, Services 31, UI 1 đạt. Harness xuất lại 13 PNG.
-- **Đã commit** ("TAB-01: …", sau hai commit V2-04). Chưa kiểm cửa sổ thật (con lăn chuột trên thanh tab).
+- **Đã commit `0e8dade`** (sau hai commit V2-04 `256af6c`, `b2e5eef`). Chưa kiểm cửa sổ thật (con lăn chuột trên thanh tab).
 
 ### V2-04 — Monitoring Center (UI-05) + Chi tiết trạm (UI-06), Mock
 - Codex · `main` · 2026-12-11. Chủ dự án duyệt Q1–Q6 và chuyển Codex triển khai. **UI đã duyệt; đã commit `256af6c` ngày 2026-12-12, chưa push; chờ Claude review độc lập.**

@@ -9,7 +9,9 @@ public sealed class MockStationWorld
     private readonly Dictionary<string, (Guid Site, ArmRequest Request, ArmResult Result)> _commands = [];
     private readonly HashSet<Guid> _unknownNext = [];
     private readonly TimeProvider _clock;
-    public event EventHandler? Changed;
+    // Tài khoản trực ban khác dùng khi mô phỏng "người khác đổi ARM".
+    public const string OtherOperator = "trucban2";
+    public event EventHandler<StationChangedEventArgs>? Changed;
     public MockStationWorld(TimeProvider clock, IReadOnlyList<Site> sites)
     {
         _clock = clock;
@@ -20,6 +22,7 @@ public sealed class MockStationWorld
     public ArmResult Apply(DemoSession session, ArmRequest request)
     {
         ArmResult result;
+        StationState before, changed;
         lock (_gate)
         {
             if (!session.Capabilities.Contains("Arm") || !session.Capabilities.Contains("Monitoring") || !session.AllowedSites.Contains(request.SiteId)) return new(CommandOutcome.Rejected, request.CorrelationId, "NoPermission");
@@ -31,25 +34,28 @@ public sealed class MockStationWorld
             if (!current.SupportsArm) return new(CommandOutcome.Rejected, request.CorrelationId, "Unsupported", current);
             if (current.Link is LinkState.Offline or LinkState.Unknown || current.Arm == ArmState.Unknown) return new(CommandOutcome.Rejected, request.CorrelationId, "MonArmUnavailable", current);
             if (request.Version != current.Version) return new(CommandOutcome.Rejected, request.CorrelationId, "VersionConflict", current);
+            before = current;
             current = current with { Arm = request.Target, Version = current.Version + 1, UpdatedAt = _clock.GetUtcNow(), LastCommandId = request.CorrelationId };
             _stations[current.Id] = current;
             var unknown = _unknownNext.Remove(current.Id);
             result = new(unknown ? CommandOutcome.Unknown : CommandOutcome.Succeeded, request.CorrelationId, Current: unknown ? null : current);
             _commands[key] = (current.Id, request, result);
+            changed = current;
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        Changed?.Invoke(this, new(before, changed, session.Account));
         return result;
     }
-    public void ToggleOffline(Guid id) => Change(id, s => s with { Link = s.Link == LinkState.Offline ? LinkState.Online : LinkState.Offline });
-    public void ChangeArmByOther(Guid id) => Change(id, s => s with { Arm = s.Arm == ArmState.Armed ? ArmState.Disarmed : ArmState.Armed, LastCommandId = null });
+    public void ToggleOffline(Guid id) => Change(id, s => s with { Link = s.Link == LinkState.Offline ? LinkState.Online : LinkState.Offline }, null);
+    public void ChangeArmByOther(Guid id) => Change(id, s => s with { Arm = s.Arm == ArmState.Armed ? ArmState.Disarmed : ArmState.Armed, LastCommandId = null }, OtherOperator);
     public void UnknownNext(Guid id) { lock (_gate) _unknownNext.Add(id); }
-    private void Change(Guid id, Func<StationState, StationState> change)
+    private void Change(Guid id, Func<StationState, StationState> change, string? actor)
     {
+        StationState state, next;
         lock (_gate)
         {
-            if (!_stations.TryGetValue(id, out var state)) return;
-            _stations[id] = change(state) with { Version = state.Version + 1, UpdatedAt = _clock.GetUtcNow() };
+            if (!_stations.TryGetValue(id, out state!)) return;
+            _stations[id] = next = change(state) with { Version = state.Version + 1, UpdatedAt = _clock.GetUtcNow() };
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        Changed?.Invoke(this, new(state, next, actor));
     }
 }

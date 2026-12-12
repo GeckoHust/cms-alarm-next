@@ -98,14 +98,14 @@ public class MonitoringTests
     internal sealed class Immediate : IMonitoringService
     {
         public MonitoringSnapshot Data = Snapshot(Row());
-        public event EventHandler? Changed;
-        public void Raise() => Changed?.Invoke(this, EventArgs.Empty);
+        public event EventHandler<StationChangedEventArgs>? Changed;
+        public void Raise(StationChangedEventArgs? e = null) => Changed?.Invoke(this, e ?? new(null, (Data.Stations.Count > 0 ? Data.Stations[0] : Row()).Station, null));
         public Task<MonitoringSnapshot> QueryAsync(DemoSession session, DemoScenario scenario, CancellationToken cancellationToken) => Task.FromResult(Data);
     }
     private sealed class Deferred : IMonitoringService
     {
         public List<TaskCompletionSource<MonitoringSnapshot>> Pending { get; } = [];
-        public event EventHandler? Changed { add { } remove { } }
+        public event EventHandler<StationChangedEventArgs>? Changed { add { } remove { } }
         public Task<MonitoringSnapshot> QueryAsync(DemoSession session, DemoScenario scenario, CancellationToken cancellationToken) { var task = new TaskCompletionSource<MonitoringSnapshot>(); Pending.Add(task); return task.Task; }
     }
 }

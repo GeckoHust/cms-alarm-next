@@ -74,9 +74,7 @@
 <data name="MoveRight" xml:space="preserve"><value>Move selected tab right</value></data>
 <data name="Collapse" xml:space="preserve"><value>Collapse menu</value></data>
 <data name="Notifications" xml:space="preserve"><value>Notifications</value></data>
-<data name="ReadAll" xml:space="preserve"><value>Mark as read</value></data>
-<data name="Read" xml:space="preserve"><value>Read • Incident state unchanged</value></data>
-<data name="Unread" xml:space="preserve"><value>Simulated alarm notifications</value></data>
+<data name="ReadAll" xml:space="preserve"><value>Mark all as read</value></data>
 <data name="Mute" xml:space="preserve"><value>Mute / unmute</value></data>
 <data name="Muted" xml:space="preserve"><value>Muted (simulation)</value></data>
 <data name="FullScreen" xml:space="preserve"><value>Full screen</value></data>
@@ -346,4 +344,19 @@ Change to: {2}</value></data>
 <data name="MonVisualUnknown" xml:space="preserve"><value>Unknown</value></data>
 <data name="MonLegend" xml:space="preserve"><value>Station status</value></data>
 <data name="MonAlarmColorHint" xml:space="preserve"><value>ALARM: an open case remains, including acknowledged cases.</value></data>
+<data name="NotifTabAll" xml:space="preserve"><value>All</value></data>
+<data name="NotifTabAlarm" xml:space="preserve"><value>Alarms</value></data>
+<data name="NotifTabSystem" xml:space="preserve"><value>System</value></data>
+<data name="NotifUnreadOnly" xml:space="preserve"><value>Unread only</value></data>
+<data name="NotifEmpty" xml:space="preserve"><value>No notifications in this session</value></data>
+<data name="NotifNoUnread" xml:space="preserve"><value>No unread notifications</value></data>
+<data name="NotifSourceMock" xml:space="preserve"><value>Source: Mock — in-memory simulated events, no realtime Server connection. Marking as read does not change incident state.</value></data>
+<data name="NotifOpenFailed" xml:space="preserve"><value>Cannot open: the incident / station no longer exists or is outside your permitted scope.</value></data>
+<data name="NotifStationOffline" xml:space="preserve"><value>Station went offline</value></data>
+<data name="NotifStationOnline" xml:space="preserve"><value>Station back online</value></data>
+<data name="NotifArmChanged" xml:space="preserve"><value>Changed to {0} by {1}</value></data>
+<data name="NotifArmUnknown" xml:space="preserve"><value>ARM command result unknown — re-check in Station detail</value></data>
+<data name="NotifAcknowledgedBy" xml:space="preserve"><value>Acknowledged by {0}</value></data>
+<data name="NotifIncidentClosed" xml:space="preserve"><value>Incident closed</value></data>
+<data name="NotifSystem" xml:space="preserve"><value>System</value></data>
 </root>

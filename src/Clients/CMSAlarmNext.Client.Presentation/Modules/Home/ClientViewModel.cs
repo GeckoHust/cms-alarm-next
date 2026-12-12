@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CMSAlarmNext.Client.Presentation.Modules.Monitoring;
 using CMSAlarmNext.Client.Presentation.Modules.Alarms;
+using CMSAlarmNext.Client.Presentation.Modules.Notifications;
 using CMSAlarmNext.Client.Presentation.Modules.Cameras;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -33,6 +34,7 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
     private readonly IMonitoringSimulator? _stationSimulator;
     private readonly SynchronizationContext? _ui;
     private AlarmPopupManager? _popup;
+    private NotificationCenter? _center;
     private CancellationTokenSource? _login;
     private int _loginGeneration;
     private bool _disposed;
@@ -62,7 +64,8 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
     public bool Collapsed { get => _collapsed; set { if (SetProperty(ref _collapsed, value)) OnPropertyChanged(nameof(SidebarWidth)); } }
     public double SidebarWidth => IsCameraFullscreen ? 0 : Collapsed ? 56 : 230;
     public bool NotificationsOpen { get => _notifications; set { if (SetProperty(ref _notifications, value)) OnPropertyChanged(nameof(IsNotificationsVisible)); } }
-    public bool Muted { get => _muted; set => SetProperty(ref _muted, value); }
+    // Một trạng thái Tắt tiếng cho cả phiên: nút ở header và nút trên popup (V2-05 Q2); popup tự bật lại khi có vụ mới.
+    public bool Muted { get => Popup?.Muted ?? _muted; set { if (Popup is { } popup) popup.Muted = value; else _muted = value; OnPropertyChanged(); } }
     public bool Dark { get => _dark; set { if (SetProperty(ref _dark, value)) _theme.SetDark(value); } }
     public string CurrentTitle => Workspaces.Selected is { } w ? Text[w.Module] : Text["NoPermission"];
     public bool IsCameraViewer => Workspaces.Selected?.Content is CameraViewModel;
@@ -77,10 +80,31 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
     public bool IsStationDetail => CurrentContent is StationDetailViewModel;
     public bool IsAlarms => Workspaces.Selected?.Content is AlarmCenterViewModel;
     // Popup báo động của phiên (UI-08); null khi chưa đăng nhập hoặc không có dịch vụ vụ báo động.
-    public AlarmPopupManager? Popup { get => _popup; private set => SetProperty(ref _popup, value); }
+    public AlarmPopupManager? Popup
+    {
+        get => _popup;
+        private set
+        {
+            if (_popup is not null) _popup.PropertyChanged -= PopupChanged;
+            if (SetProperty(ref _popup, value) && value is not null) value.PropertyChanged += PopupChanged;
+            OnPropertyChanged(nameof(Muted));
+        }
+    }
+    // Notification Center của phiên (UI-02); null khi chưa đăng nhập.
+    public NotificationCenter? Notifications
+    {
+        get => _center;
+        private set
+        {
+            if (_center is not null) _center.PropertyChanged -= CenterChanged;
+            if (SetProperty(ref _center, value) && value is not null) value.PropertyChanged += CenterChanged;
+            OnPropertyChanged(nameof(NotificationCount));
+        }
+    }
     public object? CurrentContent => Workspaces.Selected?.Content;
     public DashboardViewModel? Dashboard => Workspaces.Items.Select(w => w.Content).OfType<DashboardViewModel>().FirstOrDefault();
-    public string NotificationCount => Dashboard?.NewCount.ToString() ?? "—";
+    // Badge ⚑ = số vụ chưa nhận của phiên (V2-05 Q1), không phụ thuộc tab Dashboard; chưa biết ⇒ "—".
+    public string NotificationCount => Notifications?.Badge ?? "—";
     public string DataTimestamp => Dashboard?.Updated ?? "—";
     public IAsyncRelayCommand<string> OpenCommand { get; }
     public IRelayCommand<string> FavoriteCommand { get; }
@@ -97,8 +121,6 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
     public IRelayCommand ToggleNotificationsCommand { get; }
     public IRelayCommand ToggleMuteCommand { get; }
     public IRelayCommand ProbeCommand { get; }
-    public IRelayCommand ReadNotificationsCommand { get; }
-    public bool NotificationsRead { get; private set; }
     public string ProbeResult { get; private set; } = "";
     public ClientViewModel(IMockBackend backend, IPreferences preferences, IText text, ITheme theme, TimeProvider clock, IClientLog? log = null, ICameraCatalog? cameras = null, ICameraViewStore? cameraViews = null,
         IAlarmService? alarms = null, IAlarmSimulator? simulator = null, IMonitoringService? monitoring = null, IArmService? arm = null, IArmConfirmation? confirmation = null, IMonitoringSimulator? stationSimulator = null)
@@ -125,7 +147,6 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
         ToggleNotificationsCommand = new RelayCommand(() => NotificationsOpen = !NotificationsOpen);
         ToggleMuteCommand = new RelayCommand(() => Muted = !Muted);
         ProbeCommand = new RelayCommand(() => { ProbeResult = Text["MockProbe"]; OnPropertyChanged(nameof(ProbeResult)); });
-        ReadNotificationsCommand = new RelayCommand(() => { NotificationsRead = true; OnPropertyChanged(nameof(NotificationsRead)); });
         Text.PropertyChanged += LanguageChanged;
         Workspaces.PropertyChanged += WorkspaceChanged;
         RebuildModules();
@@ -143,6 +164,9 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
             Session = session;
             Popup?.Dispose();
             Popup = _alarms is null ? null : new AlarmPopupManager(_alarms, session, Text, _clock, (m, c) => Open(m, c), _log, _ui);
+            Notifications?.Dispose();
+            Notifications = new NotificationCenter(_alarms, _monitoring, session, Text, _clock, (m, c) => Open(m, c) is not null, _log, _ui);
+            _ = Notifications.RefreshAsync();
             _preferences.Save("__login", RememberAccount ? new(Dark, Text.Language, Account, Endpoint) : new());
             var pref = _preferences.Load("account:" + session.Account);
             Dark = pref.Dark; _theme.SetDark(Dark); Text.SetLanguage(pref.Language);
@@ -211,7 +235,11 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
                 MonitoringViewModel monitor = context.StartsWith("site=") && _arm is not null
                     ? new StationDetailViewModel(Guid.Parse(context[5..]), _monitoring, _arm, session, Text, (m, c) => Open(m, c), _confirmation, _alarms, _cameras, _stationSimulator, _log)
                     : new MonitoringViewModel(_monitoring, session, Text, (m, c) => Open(m, c), _alarms, _log);
-                if (monitor is StationDetailViewModel detail) detail.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(detail.Name)) workspace.Caption = " · " + detail.Name; };
+                if (monitor is StationDetailViewModel detail)
+                {
+                    detail.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(detail.Name)) workspace.Caption = " · " + detail.Name; };
+                    detail.ArmUnresolved += (_, correlation) => Notifications?.ReportArmUnknown(detail.SiteId, detail.Name, correlation);
+                }
                 _ = monitor.RefreshAsync();
                 return monitor;
             }
@@ -236,10 +264,11 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
     }
     private void DashboardChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(DashboardViewModel.NewCount)) OnPropertyChanged(nameof(NotificationCount));
         if (e.PropertyName == nameof(DashboardViewModel.Updated)) OnPropertyChanged(nameof(DataTimestamp));
     }
     private void WorkspaceChanged(object? sender, PropertyChangedEventArgs e) => UpdateCurrent();
+    private void PopupChanged(object? sender, PropertyChangedEventArgs e) { if (e.PropertyName == nameof(AlarmPopupManager.Muted)) OnPropertyChanged(nameof(Muted)); }
+    private void CenterChanged(object? sender, PropertyChangedEventArgs e) { if (e.PropertyName == nameof(NotificationCenter.Badge)) OnPropertyChanged(nameof(NotificationCount)); }
     private void UpdateCurrent()
     {
         OnPropertyChanged(nameof(IsCameraFullscreen)); OnPropertyChanged(nameof(IsNotificationsVisible)); OnPropertyChanged(nameof(IsCameraViewer)); OnPropertyChanged(nameof(SidebarWidth));  OnPropertyChanged(nameof(CurrentTitle)); OnPropertyChanged(nameof(IsHome)); OnPropertyChanged(nameof(IsDashboard));
@@ -281,16 +310,16 @@ public sealed class ClientViewModel : ObservableObject, IDisposable
     public void Logout()
     {
         SavePreferences(); ++_loginGeneration; _login?.Cancel(); Busy = false;
-        Popup?.Dispose(); Popup = null;
+        Popup?.Dispose(); Popup = null; Notifications?.Dispose(); Notifications = null;
         Workspaces.Clear(); Session = null; _favorites.Clear(); _recent.Clear(); Search = ""; NotificationsOpen = false;
-        NotificationsRead = false; Muted = false; RebuildModules(); UpdateCurrent();
+        Muted = false; RebuildModules(); UpdateCurrent();
     }
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
         SavePreferences(); ++_loginGeneration; _login?.Cancel(); _login?.Dispose();
-        Popup?.Dispose(); Popup = null;
+        Popup?.Dispose(); Popup = null; Notifications?.Dispose(); Notifications = null;
         Workspaces.Dispose(); Text.PropertyChanged -= LanguageChanged; Workspaces.PropertyChanged -= WorkspaceChanged;
     }
 }

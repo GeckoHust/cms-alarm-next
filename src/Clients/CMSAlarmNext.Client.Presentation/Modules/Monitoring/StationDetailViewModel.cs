@@ -47,6 +47,8 @@ public sealed class StationDetailViewModel : MonitoringViewModel
     public ObservableCollection<StationAlarmRow> Alarms { get; } = [];
     public ObservableCollection<CameraRow> Cameras { get; } = [];
     public IAsyncRelayCommand<string> ArmCommand { get; }
+    // Lệnh ARM đã gửi nhưng đọc lại 3 lần vẫn không rõ kết quả (tham số: mã lệnh) — Notification Center ghi tin hệ thống.
+    public event EventHandler<string>? ArmUnresolved;
     public IAsyncRelayCommand ReconcileCommand { get; }
     public IRelayCommand<StationAlarmRow> OpenAlarmCommand { get; }
     public IRelayCommand<CameraRow> OpenCameraCommand { get; }
@@ -140,6 +142,7 @@ public sealed class StationDetailViewModel : MonitoringViewModel
             if (i < 2) await Task.Delay(150 * (i + 1), Lifetime.Token);
         }
         SetMessage("MonArmUnknown");
+        ArmUnresolved?.Invoke(this, pending.CorrelationId);
     }
     private async Task ReconcileAsync()
     {

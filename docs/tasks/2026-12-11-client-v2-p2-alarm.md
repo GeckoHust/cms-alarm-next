@@ -1,5 +1,5 @@
 # V2-02 — Client V2 P2: Alarm Center (UI-07) + Alarm Popup (UI-08), chạy Mock — 2026-12-11
-Trạng thái: **Xong mã, chưa commit — chờ chủ dự án kiểm UI, sau đó Codex review** — chủ dự án duyệt phạm vi + Q1–Q6 theo đề xuất 2026-12-11 (Q6: P4 bật ngay, P2–P3 bật theo hàng đợi, P0–P1 chỉ vào danh sách).
+Trạng thái: **Đã commit `b3f6d7e` — chờ chủ dự án kiểm UI, sau đó Codex review** — chủ dự án duyệt phạm vi + Q1–Q6 theo đề xuất 2026-12-11 (Q6: P4 bật ngay, P2–P3 bật theo hàng đợi, P0–P1 chỉ vào danh sách).
 Người triển khai: Claude (mặc định). Người review: Codex. Chủ dự án duyệt UI.
 Căn cứ: `ClientV2_Design/UI_UX_MASTER_DESIGN.md` (UI-07, UI-08), `ClientV2_Design/IMPLEMENTATION_ROADMAP.md` (P2),
 `ClientV2_Design/CLIENT_ARCHITECTURE.md` (mục 4 hợp đồng dịch vụ, mục 7 Mock), `docs/client-v2/API_GAP_ANALYSIS.md`.
@@ -56,7 +56,7 @@ Lệnh Mock ghi audit giả có nhãn DEMO. Không HTTP / SignalR / DB / thiết
 - Chưa kiểm được trong phiếu: DPI thực / hai màn hình, âm thanh thật, Server thật.
 
 ## 6. Kết quả
-2026-12-11 · Claude · `main` · **chưa commit**.
+2026-12-11 · Claude · `main` · commit `b3f6d7e`.
 - Presentation: `IAlarmService` / `IAlarmSimulator` (`Contracts/AlarmContracts.cs`), `Models/AlarmModels.cs`; `Modules/Alarms/IncidentSorter.cs` (sắp xếp, lọc fail-closed,
   đọc ngữ cảnh drill `scope= / period= / filter= / incident=`, điều kiện popup), `AlarmCenterViewModel.cs`, `AlarmPopupManager.cs`; `ClientViewModel` tạo Alarm Center thật cho
   module "Alarms", drill từ Dashboard / popup dùng lại **một** tab Báo động; popup tạo khi đăng nhập, huỷ khi đăng xuất.

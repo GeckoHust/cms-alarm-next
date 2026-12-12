@@ -4,7 +4,8 @@ namespace CMSAlarmNext.Client.Presentation.Contracts;
 public interface IMonitoringService
 {
     Task<MonitoringSnapshot> QueryAsync(DemoSession session, DemoScenario scenario, CancellationToken cancellationToken);
-    event EventHandler? Changed;
+    // Trạm đổi trạng thái (kết nối, ARM). Có thể phát trên luồng bất kỳ — bên nhận tự chuyển về luồng giao diện.
+    event EventHandler<StationChangedEventArgs>? Changed;
 }
 public interface IArmService
 {

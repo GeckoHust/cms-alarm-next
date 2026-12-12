@@ -137,3 +137,12 @@ Bản này thay thế bộ ảnh thử 22-* và dữ liệu mặc định cũ. S
 - Build Solution 0 warning/error; Presentation 98, Services 33 đạt; WPF 1 đạt; tổng 132 test, 0 fail/skip. Đã xuất 12 ảnh 23-* và kiểm Dark/Light. Test dịch vụ so trạng thái/vụ mở trên ba nguồn dùng chung, đầu giờ và seed khác; harness kiểm đủ màu rồi mới thử nhận/đóng vụ.
 - Đóng/mở lại Client đã build để nạp Mock mới. Chờ chủ dự án kiểm UI; chưa commit/push, chưa kiểm DPI thực/thiết bị thật; review Claude còn chờ.
 Phê duyệt V2-04C ngày 2026-12-12: chủ dự án đã duyệt giao diện và Mock mặc định mới (ảnh 23-*), yêu cầu commit. Review độc lập Claude và các kiểm chứng thực tế nêu trên vẫn còn chờ. Xem mục 8 UI_APPROVAL.md.
+
+## V2-05 — Notification Center đầy đủ (2026-12-12)
+Claude triển khai theo phiếu `docs/tasks/2026-12-12-client-v2-p2-notifications.md` (Q1–Q6 duyệt theo đề xuất). Khép P2.
+- Notification Center theo phiên: tin báo động (vụ mới trong phạm vi được cấp quyền, mọi ưu tiên) và hệ thống (trạm mất / có lại kết nối, người khác đổi ARM, lệnh ARM không rõ kết quả); tối đa 500 tin, đăng xuất là xoá.
+- Badge ⚑ = số vụ chưa nhận của phiên, không phụ thuộc tab Dashboard; chưa biết ⇒ "—".
+- Drawer: tab Tất cả / Báo động / Hệ thống kèm số chưa đọc, Chỉ chưa đọc, Đánh dấu đã đọc tất cả theo tab; nhấp tin mở vụ (Alarm Center) hoặc Chi tiết trạm, không thực thi lệnh; Esc / × đóng, không tự đóng khi nhấp ra ngoài.
+- Một trạng thái Tắt tiếng cho header và popup; popup tự bật lại khi có vụ mới.
+- Hợp đồng `IMonitoringService.Changed` mang trạng thái trước / sau và người ra lệnh (thay `EventHandler` trống của V2-04).
+- Chưa commit; chưa kiểm cửa sổ thật / âm thanh / Server thật.

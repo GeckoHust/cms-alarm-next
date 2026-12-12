@@ -74,9 +74,7 @@
 <data name="MoveRight" xml:space="preserve"><value>Dời tab đang chọn sang phải</value></data>
 <data name="Collapse" xml:space="preserve"><value>Thu gọn menu</value></data>
 <data name="Notifications" xml:space="preserve"><value>Thông báo</value></data>
-<data name="ReadAll" xml:space="preserve"><value>Đánh dấu đã đọc</value></data>
-<data name="Read" xml:space="preserve"><value>Đã đọc • Không thay đổi trạng thái vụ</value></data>
-<data name="Unread" xml:space="preserve"><value>Thông báo báo động mô phỏng</value></data>
+<data name="ReadAll" xml:space="preserve"><value>Đánh dấu đã đọc tất cả</value></data>
 <data name="Mute" xml:space="preserve"><value>Tắt / Bật âm thanh</value></data>
 <data name="Muted" xml:space="preserve"><value>Âm thanh tắt (mô phỏng)</value></data>
 <data name="FullScreen" xml:space="preserve"><value>Toàn màn hình</value></data>
@@ -346,4 +344,19 @@ Chuyển sang: {2}</value></data>
 <data name="MonVisualUnknown" xml:space="preserve"><value>Không rõ</value></data>
 <data name="MonLegend" xml:space="preserve"><value>Trạng thái trạm</value></data>
 <data name="MonAlarmColorHint" xml:space="preserve"><value>ALARM: còn vụ chưa đóng, kể cả đã nhận xử lý.</value></data>
+<data name="NotifTabAll" xml:space="preserve"><value>Tất cả</value></data>
+<data name="NotifTabAlarm" xml:space="preserve"><value>Báo động</value></data>
+<data name="NotifTabSystem" xml:space="preserve"><value>Hệ thống</value></data>
+<data name="NotifUnreadOnly" xml:space="preserve"><value>Chỉ chưa đọc</value></data>
+<data name="NotifEmpty" xml:space="preserve"><value>Chưa có thông báo trong phiên này</value></data>
+<data name="NotifNoUnread" xml:space="preserve"><value>Không có thông báo chưa đọc</value></data>
+<data name="NotifSourceMock" xml:space="preserve"><value>Nguồn: Mock — sự kiện mô phỏng trong bộ nhớ, chưa kết nối Server realtime. Đánh dấu đã đọc không đổi trạng thái vụ.</value></data>
+<data name="NotifOpenFailed" xml:space="preserve"><value>Không mở được: vụ / trạm không còn hoặc ngoài phạm vi được cấp quyền.</value></data>
+<data name="NotifStationOffline" xml:space="preserve"><value>Trạm mất kết nối</value></data>
+<data name="NotifStationOnline" xml:space="preserve"><value>Trạm có lại kết nối</value></data>
+<data name="NotifArmChanged" xml:space="preserve"><value>Đổi sang {0} bởi {1}</value></data>
+<data name="NotifArmUnknown" xml:space="preserve"><value>Lệnh ARM chưa rõ kết quả — kiểm tra lại ở Chi tiết trạm</value></data>
+<data name="NotifAcknowledgedBy" xml:space="preserve"><value>Đã nhận bởi {0}</value></data>
+<data name="NotifIncidentClosed" xml:space="preserve"><value>Vụ đã đóng</value></data>
+<data name="NotifSystem" xml:space="preserve"><value>Hệ thống</value></data>
 </root>

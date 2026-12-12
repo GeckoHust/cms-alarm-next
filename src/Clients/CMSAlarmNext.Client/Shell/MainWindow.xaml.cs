@@ -33,6 +33,8 @@ public partial class MainWindow : Window
     }
     private void WindowKeyDown(object sender, KeyEventArgs e)
     {
+        // Esc đóng drawer thông báo (drawer không tự đóng khi nhấp ra ngoài — V2-05 Q6).
+        if (e.Key == Key.Escape && DataContext is ClientViewModel { IsNotificationsVisible: true } shell) { shell.NotificationsOpen = false; e.Handled = true; return; }
         if (DataContext is not ClientViewModel { CurrentContent: CameraViewModel camera }) return;
         if (e.Key == Key.F11) { camera.IsFullscreen = !camera.IsFullscreen; e.Handled = true; }
         else if (e.Key == Key.Escape)

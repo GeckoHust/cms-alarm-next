@@ -123,6 +123,18 @@ public class ClientTests
         await vm.LoginAsync("demo"); Assert.Single(vm.Workspaces.Items); Assert.Equal("Home", vm.Workspaces.Selected!.Module);
         vm.Logout(); Assert.Null(vm.Session); Assert.Empty(vm.Modules);
     }
+    [Fact] public async Task Notification_badge_is_session_wide_and_mute_is_shared_with_popup()
+    {
+        var alarms = new FakeAlarms(); alarms.Add(4); alarms.Add(3); alarms.Add(2, IncidentState.Acknowledged);
+        var backend = new DeferredBackend(); backend.Login.SetResult(Session with { AllowedSites = new HashSet<Guid> { FakeAlarms.SiteA } });
+        using var vm = new ClientViewModel(backend, new MemoryPreferences(), new TextStub(), new ThemeStub(), TimeProvider.System, alarms: alarms);
+        Assert.Equal("—", vm.NotificationCount);
+        await vm.LoginAsync("demo"); await vm.Notifications!.RefreshAsync();
+        Assert.Null(vm.Dashboard); Assert.Equal("2", vm.NotificationCount);                // không cần tab Dashboard
+        vm.ToggleMuteCommand.Execute(null); Assert.True(vm.Popup!.Muted); Assert.True(vm.Muted);
+        vm.Popup.Muted = false; Assert.False(vm.Muted);
+        vm.Logout(); Assert.Null(vm.Notifications); Assert.Equal("—", vm.NotificationCount); Assert.False(vm.Muted);
+    }
     [Fact] public void Presentation_has_no_windows_or_server_reference()
     {
         var references = typeof(ClientViewModel).Assembly.GetReferencedAssemblies().Select(x => x.Name ?? "").ToArray();

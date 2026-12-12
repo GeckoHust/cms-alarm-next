@@ -109,7 +109,8 @@ public class PreviewTests
             Render(root, output, "02-main-shell-" + suffix, 1920, 1080);
             files.Add(new { file = "02-main-shell-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
             var count = vm.Dashboard.NewCount;
-            vm.ReadNotificationsCommand.Execute(null); vm.ToggleMuteCommand.Execute(null);
+            vm.Notifications!.MarkAllReadCommand.Execute(null); vm.ToggleMuteCommand.Execute(null); Assert.True(vm.Muted);
+            vm.ToggleMuteCommand.Execute(null);
             Assert.Equal(count, vm.Dashboard.NewCount);
             vm.NotificationsOpen = false;
             var dashboard = vm.Dashboard;
@@ -194,6 +195,7 @@ public class PreviewTests
         await RenderAlarmsAsync(repo, files);
         await RenderMonitoringAsync(repo, files);
         await RenderMonitoringColorsAsync(repo, files);
+        await RenderNotificationsAsync(repo, files);
         File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new {
             date = "2026-12-11", seed = 42, fixedUtc = "2026-12-10T08:00:00Z",
             runtimeDpiTested = false, multiMonitorTested = false, screenshots = files,
@@ -355,6 +357,50 @@ public class PreviewTests
             var viewer = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Cameras.CameraViewModel>(vm.CurrentContent);
             Assert.Contains(viewer.Tiles, tile => tile.Camera?.Camera.Id == camera.Camera.Id);
             vm.Logout(); Assert.Empty(vm.Workspaces.Items); window.Content = null; window.Close();
+        }
+    }
+    // V2-05: Notification Center (drawer Tất cả / Báo động / Hệ thống), badge không phụ thuộc tab Dashboard.
+    private static async Task RenderNotificationsAsync(string repo, List<object> files)
+    {
+        var output = Path.Combine(repo, "docs", "ui-preview", "client-v2", "p2");
+        foreach (var language in new[] { "vi", "en-US" })
+        foreach (var dark in new[] { true, false })
+        {
+            using var provider = App.CreateProvider(Path.Combine(repo, ".run", "client-v2", "notification-preview", Guid.NewGuid().ToString("N")), new FixedClock());
+            using var vm = provider.GetRequiredService<ClientViewModel>();
+            await vm.LoginAsync("demo"); vm.Text.SetLanguage(language); vm.Dark = dark; provider.GetRequiredService<ITheme>().SetDark(dark);
+            var window = new MainWindow(vm); var root = (FrameworkElement)window.FindName("Root");
+            var suffix = (dark ? "dark" : "light") + "-" + language;
+            void Shot(string name)
+            {
+                Render(root, output, name + "-" + suffix, 1920, 1080);
+                files.Add(new { file = "../p2/" + name + "-" + suffix + ".png", width = 1920, height = 1080, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
+            }
+            var center = vm.Notifications!; await center.RefreshAsync();
+            var badge = vm.NotificationCount; Assert.True(int.TryParse(badge, out _));
+            vm.NotificationsOpen = true; Shot("30-notifications-empty"); Assert.True(center.IsEmpty);
+            await vm.OpenAndLoadAsync("Monitoring");
+            var monitor = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Monitoring.MonitoringViewModel>(vm.CurrentContent);
+            var stations = provider.GetRequiredService<IMonitoringSimulator>();
+            var online = monitor.Stations.Where(s => s.Value.Station.Link == LinkState.Online).ToArray();
+            stations.ToggleOffline(online[0].Id); stations.ChangeArmByOther(online[1].Id);
+            provider.GetRequiredService<IAlarmSimulator>().RaiseDemo(3);
+            await Task.Delay(400);
+            Assert.Equal(5, center.Items.Count); Assert.Equal((int.Parse(badge) + 3).ToString(), vm.NotificationCount);
+            vm.Open("Home"); Shot("30-notifications-all");
+            center.Filter = NotificationFilter.Alarm; Assert.Equal(3, center.Visible.Count); Shot("30-notifications-alarm");
+            center.Filter = NotificationFilter.System; Assert.Equal(2, center.Visible.Count); Shot("30-notifications-system");
+            center.Filter = NotificationFilter.All;
+            // Badge vẫn đúng khi không có tab Dashboard; đánh dấu đọc không đổi số vụ chưa nhận.
+            if (vm.Dashboard is { } dashboardTab) vm.CloseWorkspaceCommand.Execute(vm.Workspaces.Items.First(w => w.Content == dashboardTab));
+            Assert.Null(vm.Dashboard); Assert.Equal((int.Parse(badge) + 3).ToString(), vm.NotificationCount);
+            center.MarkAllReadCommand.Execute(null); Assert.Equal(0, center.UnreadCount(NotificationFilter.All)); Assert.Equal((int.Parse(badge) + 3).ToString(), vm.NotificationCount);
+            var first = center.Visible.First(i => i.Group == NotificationGroup.Alarm);
+            center.OpenCommand.Execute(first);
+            var alarms = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Alarms.AlarmCenterViewModel>(vm.CurrentContent); await alarms.RefreshAsync();
+            Assert.Equal(first.IncidentId, alarms.SelectedRecord!.Id);
+            vm.Logout(); Assert.Null(vm.Notifications); Assert.Equal("—", vm.NotificationCount);
+            window.Content = null; window.Close();
         }
     }
     // Chụp đúng dữ liệu khởi động mặc định; chỉ thử nhận/đóng vụ sau khi đã xuất ảnh.

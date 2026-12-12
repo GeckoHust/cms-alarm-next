@@ -10,4 +10,11 @@ public record MonitoringSnapshot(DateTimeOffset UpdatedAt, IReadOnlyList<Station
 public record ArmRequest(Guid SiteId, ArmState Target, long Version, string CorrelationId);
 public record ArmResult(CommandOutcome Outcome, string CorrelationId, string? ReasonKey = null, StationState? Current = null);
 public record ArmConfirmation(string StationName, ArmState Current, ArmState Target);
+// Previous null khi không biết trạng thái trước; Actor: tài khoản ra lệnh, null khi do thiết bị / hệ thống.
+public sealed class StationChangedEventArgs(StationState? previous, StationState current, string? actor) : EventArgs
+{
+    public StationState? Previous { get; } = previous;
+    public StationState Current { get; } = current;
+    public string? Actor { get; } = actor;
+}
 public enum StationQuickFilter { All, Alarm, Offline, Warning, Armed, Disarmed, Unknown }

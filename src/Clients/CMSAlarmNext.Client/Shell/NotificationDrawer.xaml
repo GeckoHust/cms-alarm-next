@@ -1,0 +1,44 @@
+<UserControl x:Class="CMSAlarmNext.Client.Shell.NotificationDrawer" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:s="clr-namespace:CMSAlarmNext.Client.Services">
+<UserControl.Resources>
+<s:OffsetConverter x:Key="Offset"/>
+<!-- Mỗi tin là một nút phẳng: nhấp / Enter mở vụ hoặc trạm, không thực thi lệnh. -->
+<Style x:Key="NotificationButton" TargetType="Button"><Setter Property="Background" Value="Transparent"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Cursor" Value="Hand"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Frame" Background="{TemplateBinding Background}" CornerRadius="5"><ContentPresenter/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</UserControl.Resources>
+<DockPanel>
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,10"><Button Content="×" DockPanel.Dock="Right" Command="{Binding DataContext.ToggleNotificationsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="{Binding Text[Close]}" AutomationProperties.Name="{Binding Text[Close]}"/><TextBlock Text="{Binding Text[Notifications]}" Style="{StaticResource Heading}" VerticalAlignment="Center"/></DockPanel>
+<ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tabs}" Margin="0,0,0,8" AutomationProperties.Name="{Binding Text[Notifications]}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate>
+<Button x:Name="TabButton" Content="{Binding Label}" Command="{Binding DataContext.SetFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Key}" Margin="0,0,-1,0"/>
+<DataTemplate.Triggers><DataTrigger Binding="{Binding Selected}" Value="True"><Setter TargetName="TabButton" Property="Style" Value="{StaticResource PrimaryButton}"/><Setter TargetName="TabButton" Property="Margin" Value="0,0,-1,0"/></DataTrigger></DataTemplate.Triggers></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,8"><Button Content="{Binding Text[ReadAll]}" Command="{Binding MarkAllReadCommand}" DockPanel.Dock="Right"/><CheckBox Content="{Binding Text[NotifUnreadOnly]}" IsChecked="{Binding UnreadOnly}" VerticalAlignment="Center"/></DockPanel>
+<TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="{Binding HasMessage, Converter={StaticResource Visible}}"/>
+<TextBlock DockPanel.Dock="Bottom" Text="{Binding SourceText}" Style="{StaticResource Subtle}" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"/>
+<Grid>
+<ListBox ItemsSource="{Binding Visible}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Focusable="False"
+ VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="{Binding Text[Notifications]}">
+<ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Focusable" Value="False"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,2"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+<ListBox.ItemTemplate><DataTemplate>
+<Button Style="{StaticResource NotificationButton}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}"
+ MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Offset}, ConverterParameter=-2}">
+<Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,7,4,7"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="4"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border x:Name="Stripe" CornerRadius="2" Background="{DynamicResource AccentBrush}"/>
+<Ellipse Grid.Column="1" Width="7" Height="7" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,6,0,0" Visibility="{Binding IsUnread, Converter={StaticResource Visible}}"/>
+<StackPanel Grid.Column="2">
+<DockPanel><TextBlock Text="{Binding TimeText}" DockPanel.Dock="Right" Style="{StaticResource Subtle}" FontSize="11.5" Margin="8,0,0,0"/><TextBlock x:Name="TitleText" Text="{Binding Title}" FontWeight="Normal" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/></DockPanel>
+<TextBlock Text="{Binding Subtitle}" Style="{StaticResource Subtle}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Subtitle}" Margin="0,2,0,0"/>
+<TextBlock Text="{Binding Status}" Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,2,0,0"/>
+</StackPanel></Grid></Border></Button>
+<DataTemplate.Triggers>
+<DataTrigger Binding="{Binding IsUnread}" Value="True"><Setter TargetName="TitleText" Property="FontWeight" Value="SemiBold"/></DataTrigger>
+<DataTrigger Binding="{Binding Tone}" Value="High"><Setter TargetName="Stripe" Property="Background" Value="{DynamicResource CriticalBrush}"/></DataTrigger>
+<DataTrigger Binding="{Binding Tone}" Value="Medium"><Setter TargetName="Stripe" Property="Background" Value="{DynamicResource WarningBrush}"/></DataTrigger>
+<DataTrigger Binding="{Binding Tone}" Value="Low"><Setter TargetName="Stripe" Property="Background" Value="{DynamicResource LowPriorityBrush}"/></DataTrigger>
+<DataTrigger Binding="{Binding Tone}" Value="Warning"><Setter TargetName="Stripe" Property="Background" Value="{DynamicResource WarningBrush}"/></DataTrigger>
+<DataTrigger Binding="{Binding Tone}" Value="Info"><Setter TargetName="Stripe" Property="Background" Value="{DynamicResource MutedBrush}"/></DataTrigger>
+</DataTemplate.Triggers></DataTemplate></ListBox.ItemTemplate></ListBox>
+<TextBlock Text="{Binding EmptyText}" Style="{StaticResource Subtle}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0" Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}"/>
+</Grid>
+</DockPanel>
+</UserControl>

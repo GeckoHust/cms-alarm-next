@@ -33,8 +33,8 @@ public sealed class AlarmPopupManager : ObservableObject, IDisposable
     public bool IsVisible => _current is not null;
     public int QueueCount => _queue.Count;
     public string QueueText => string.Format(CultureInfo.CurrentCulture, Text["PopupQueue"], _queue.Count);
-    // Q1: chỉ chỉ báo, chưa phát âm thanh thật. Tắt tiếng tới vụ mới kế tiếp.
-    public bool Muted { get => _muted; private set { if (SetProperty(ref _muted, value)) OnPropertyChanged(nameof(IsAlerting)); } }
+    // Q1: chỉ chỉ báo, chưa phát âm thanh thật. Tắt tiếng tới vụ mới kế tiếp. Dùng chung với nút Tắt tiếng ở header (V2-05 Q2).
+    public bool Muted { get => _muted; set { if (SetProperty(ref _muted, value)) OnPropertyChanged(nameof(IsAlerting)); } }
     public bool IsAlerting => IsVisible && !Muted;
     public bool Busy { get => _busy; private set { if (SetProperty(ref _busy, value)) AcknowledgeCommand.NotifyCanExecuteChanged(); } }
     public string Message { get => _message; private set => SetProperty(ref _message, value); }

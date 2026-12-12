@@ -139,3 +139,16 @@ Bản này thay thế bộ ảnh thử 22-* và dữ liệu mặc định cũ. S
 - Build Solution 0 warning/error; Presentation 98, Services 33 đạt; WPF 1 đạt; tổng 132 test, 0 fail/skip. Đã xuất 12 ảnh 23-* và kiểm Dark/Light. Test dịch vụ so trạng thái/vụ mở trên ba nguồn dùng chung, đầu giờ và seed khác; harness kiểm đủ màu rồi mới thử nhận/đóng vụ.
 - Đóng/mở lại Client đã build để nạp Mock mới. Chờ chủ dự án kiểm UI; chưa commit/push, chưa kiểm DPI thực/thiết bị thật; review Claude còn chờ.
 Phê duyệt V2-04C ngày 2026-12-12: chủ dự án đã duyệt giao diện và Mock mặc định mới (ảnh 23-*), yêu cầu commit. Review độc lập Claude và các kiểm chứng thực tế nêu trên vẫn còn chờ. Xem mục 8 UI_APPROVAL.md.
+
+## V2-05 — Tự kiểm ngày 2026-12-12
+Người thực hiện: Claude. Cơ sở: `5950f14` + working tree V2-05 (giữ nguyên thay đổi MED-01a đang có sẵn). SDK 10.0.4xx / .NET 10, Windows x64.
+
+| Kiểm | Kết quả |
+|---|---|
+| `dotnet build CmsAlarmNext.sln --artifacts-path .run\client-v2-artifacts` | Đạt, 0 cảnh báo / 0 lỗi |
+| Presentation.Tests | 108 đạt (thêm `NotificationCenterTests` 9 test + 1 test `ClientTests`) |
+| Services.Tests | 33 đạt |
+| Ui.Tests (harness) | 1 đạt; 16 ảnh mới `p2/30-notifications-*`, xuất lại các ảnh cũ |
+
+- Đã kiểm bằng test: badge theo phạm vi, "—" khi chưa tải / lỗi / không có quyền xem vụ; vụ trùng không nhân đôi, bản cũ tới muộn bị bỏ; tin hệ thống từ sự kiện trạm, bỏ ARM do chính mình đổi; đọc theo tab không đụng tab khác, không đổi trạng thái vụ; giới hạn tin, 100 vụ dồn dập; mở đúng đích, báo lỗi khi không mở được; đăng xuất xoá và bỏ sự kiện sau đó; tắt tiếng chung header ↔ popup.
+- Chưa kiểm: cửa sổ thật (nhấp, Esc, cuộn), âm thanh thật, Server / realtime thật, DPI thực / hai màn hình.

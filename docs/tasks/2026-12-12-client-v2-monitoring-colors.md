@@ -31,3 +31,4 @@ Chủ dự án duyệt trong chat: ARM xanh lá, DISARM xanh dương, ALARM đ�
 - Dừng chờ chủ dự án kiểm UI; chưa commit/push; chưa kiểm DPI thực hoặc thiết bị thật.
 ### Phê duyệt bản cuối
 - Chủ dự án xác nhận trong chat ngày 2026-12-12: “Duyệt giao diện và dữ liệu Mock mới, commit các thay đổi.” UI và Mock mặc định đã Approved; cho phép commit, không push. Các dòng chờ UI bên trên là lịch sử tự kiểm trước duyệt.
+- Commit triển khai: `5950f14` trên `main` ngày 2026-12-12; chưa push.

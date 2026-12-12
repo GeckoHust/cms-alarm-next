@@ -4,7 +4,7 @@ namespace CMSAlarmNext.Client.Services.Mock;
 
 public sealed class MockMonitoringService(MockBackend backend) : IMonitoringService, IArmService, IMonitoringSimulator
 {
-    public event EventHandler? Changed { add => backend.Stations.Changed += value; remove => backend.Stations.Changed -= value; }
+    public event EventHandler<StationChangedEventArgs>? Changed { add => backend.Stations.Changed += value; remove => backend.Stations.Changed -= value; }
     public async Task<MonitoringSnapshot> QueryAsync(DemoSession session, DemoScenario scenario, CancellationToken cancellationToken)
     {
         if (!session.Capabilities.Contains("Monitoring") || session.AllowedSites.Count == 0) return new(DateTimeOffset.MinValue, [], [], []);
