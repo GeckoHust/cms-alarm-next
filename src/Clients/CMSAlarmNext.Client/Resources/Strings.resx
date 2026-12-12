@@ -70,8 +70,8 @@
 <data name="Close" xml:space="preserve"><value>Đóng tab</value></data>
 <data name="CloseOthers" xml:space="preserve"><value>Đóng tab khác</value></data>
 <data name="Pin" xml:space="preserve"><value>Ghim / Bỏ ghim tab</value></data>
-<data name="MoveLeft" xml:space="preserve"><value>Dời trái</value></data>
-<data name="MoveRight" xml:space="preserve"><value>Dời phải</value></data>
+<data name="MoveLeft" xml:space="preserve"><value>Dời tab đang chọn sang trái</value></data>
+<data name="MoveRight" xml:space="preserve"><value>Dời tab đang chọn sang phải</value></data>
 <data name="Collapse" xml:space="preserve"><value>Thu gọn menu</value></data>
 <data name="Notifications" xml:space="preserve"><value>Thông báo</value></data>
 <data name="ReadAll" xml:space="preserve"><value>Đánh dấu đã đọc</value></data>

@@ -26,7 +26,8 @@ public sealed class WorkspaceManager : ObservableObject, IDisposable
 {
     private Workspace? _selected;
     public ObservableCollection<Workspace> Items { get; } = [];
-    public Workspace? Selected { get => _selected; set => SetProperty(ref _selected, value); }
+    // Danh sách tab (ListBox) có thể ghi null ngược lại khi tập tab đổi (Move); còn tab thì luôn giữ một tab được chọn — chỉ Clear() mới bỏ chọn.
+    public Workspace? Selected { get => _selected; set { if (value is null && Items.Count > 0) { OnPropertyChanged(); return; } SetProperty(ref _selected, value); } }
     public Workspace Open(string module, string context, IReadOnlySet<string> capabilities, Func<Workspace, object?> factory)
     {
         if (!capabilities.Contains(module)) throw new UnauthorizedAccessException();
@@ -49,12 +50,14 @@ public sealed class WorkspaceManager : ObservableObject, IDisposable
     public void CloseOthers() { foreach (var item in Items.Where(x => x != Selected && !x.Pinned).ToArray()) Close(item); }
     public void Move(int direction)
     {
-        if (Selected is null) return;
-        var index = Items.IndexOf(Selected);
+        if (Selected is not { } item) return;
+        var index = Items.IndexOf(item);
         var next = Math.Clamp(index + direction, 0, Items.Count - 1);
+        if (index < 0 || next == index) return; // tab đầu / cuối: không dời, không phát sự kiện Move
         Items.Move(index, next);
+        Selected = item;
     }
     public IReadOnlyList<SavedWorkspace> Save() => Items.Select(w => new SavedWorkspace(w.Module, w.Context, w.Pinned, w.Scope, w.Hours, w.Scenario)).ToArray();
-    public void Clear() { foreach (var w in Items) w.Dispose(); Items.Clear(); Selected = null; }
+    public void Clear() { foreach (var w in Items) w.Dispose(); Items.Clear(); _selected = null; OnPropertyChanged(nameof(Selected)); }
     public void Dispose() => Clear();
 }

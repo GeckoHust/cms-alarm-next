@@ -135,6 +135,13 @@ public class PreviewTests
             }
             vm.Open("Alarms"); vm.Open("Dashboard");
             Render(root, output, "05-workspace-tabs-" + suffix, 1920, 1080);
+            // Tab đang chọn ở cuối mà bấm "dời phải": vẫn giữ tab (trước đây ListBox bỏ chọn ⇒ màn "Không có quyền"); thanh tab không hiện thanh cuộn đè chữ.
+            var tabs = (ListBox)window.FindName("WorkspaceTabs");
+            Assert.Equal(System.Windows.Controls.ScrollBarVisibility.Hidden, ScrollViewer.GetHorizontalScrollBarVisibility(tabs));
+            var lastTab = vm.Workspaces.Items[^1]; vm.Workspaces.Selected = lastTab; Layout(root, 1920, 1080);
+            vm.MoveRightCommand.Execute(null); Layout(root, 1920, 1080);
+            Assert.Same(lastTab, vm.Workspaces.Selected); Assert.Same(lastTab, tabs.SelectedItem);
+            vm.Open("Dashboard");
             var closeButtons = Descendants(root).OfType<Button>().Where(b => b.Name == "CloseWorkspaceButton").ToArray();
             var homeClose = closeButtons.Single(b => ((CMSAlarmNext.Client.Presentation.Navigation.Workspace)b.DataContext).Module == "Home");
             Assert.Equal(Visibility.Collapsed, homeClose.Visibility);

@@ -70,8 +70,8 @@
 <data name="Close" xml:space="preserve"><value>Close tab</value></data>
 <data name="CloseOthers" xml:space="preserve"><value>Close other tabs</value></data>
 <data name="Pin" xml:space="preserve"><value>Pin / unpin tab</value></data>
-<data name="MoveLeft" xml:space="preserve"><value>Move left</value></data>
-<data name="MoveRight" xml:space="preserve"><value>Move right</value></data>
+<data name="MoveLeft" xml:space="preserve"><value>Move selected tab left</value></data>
+<data name="MoveRight" xml:space="preserve"><value>Move selected tab right</value></data>
 <data name="Collapse" xml:space="preserve"><value>Collapse menu</value></data>
 <data name="Notifications" xml:space="preserve"><value>Notifications</value></data>
 <data name="ReadAll" xml:space="preserve"><value>Mark as read</value></data>

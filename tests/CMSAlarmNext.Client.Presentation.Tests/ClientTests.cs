@@ -92,6 +92,22 @@ public class ClientTests
         var dash = manager.Open("Dashboard", "", Session.Capabilities, _ => null); dash.Pinned = true;
         manager.Move(-1); Assert.Equal("Dashboard", manager.Save()[0].Module); Assert.True(manager.Save()[0].Pinned);
     }
+    [Fact] public void Workspace_move_at_edges_keeps_selection_and_null_is_ignored_while_tabs_remain()
+    {
+        using var manager = new WorkspaceManager();
+        manager.Open("Home", "", Session.Capabilities, _ => null);
+        var last = manager.Open("Dashboard", "", Session.Capabilities, _ => null);
+        var moves = 0;
+        manager.Items.CollectionChanged += (_, e) => { if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Move) moves++; };
+        manager.Move(1);                                    // đã ở cuối: không dời, không phát Move
+        Assert.Equal(0, moves); Assert.Same(last, manager.Selected);
+        manager.Move(-1); manager.Move(-1);                 // dời về đầu rồi bấm tiếp
+        Assert.Equal(1, moves); Assert.Same(last, manager.Selected); Assert.Same(last, manager.Items[0]);
+        manager.Selected = null;                            // ListBox ghi null khi tập tab đổi
+        Assert.Same(last, manager.Selected);
+        manager.Clear();
+        Assert.Null(manager.Selected);
+    }
     [Fact] public async Task Logout_cancels_pending_login_and_does_not_restore_session()
     {
         var backend = new DeferredBackend();

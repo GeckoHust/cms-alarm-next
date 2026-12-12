@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using CMSAlarmNext.Client.Presentation.Modules.Cameras;
 using CMSAlarmNext.Client.Presentation.Modules.Home;
 namespace CMSAlarmNext.Client.Shell;
@@ -39,6 +41,27 @@ public partial class MainWindow : Window
             else camera.ExitZoom();
             e.Handled = true;
         }
+    }
+    // Thanh tab ẩn thanh cuộn (thanh cuộn ngang đè lên chữ tab khi tab tràn): tự cuộn tới tab đang chọn, con lăn chuột cuộn ngang.
+    private void WorkspaceTabsSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (WorkspaceTabs.SelectedItem is { } item) WorkspaceTabs.ScrollIntoView(item);
+    }
+    private void WorkspaceTabsMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (FindScrollViewer(WorkspaceTabs) is not { } viewer) return;
+        viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset - e.Delta);
+        e.Handled = true;
+    }
+    private static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer viewer) return viewer;
+            if (FindScrollViewer(child) is { } nested) return nested;
+        }
+        return null;
     }
     private void ToggleFullscreen(object sender, RoutedEventArgs e)
     {
