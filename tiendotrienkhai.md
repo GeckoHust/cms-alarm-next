@@ -31,6 +31,12 @@ Tên tài khoản ghi như chủ dự án gọi (vd `Claude 1`, `Claude 2`); ch�
 
 ## 3. Đang làm dở
 
+### V2-04C — Màu trạng thái trạm và Mock mặc định Giám sát
+- Codex · main · 2026-12-12. **Chủ dự án đã duyệt giao diện và Mock mới, yêu cầu commit; chưa push.** Chờ Claude review độc lập.
+- Đã có màu ARM/DISARM/ALARM/Unknown trên thẻ/danh sách/cây; chấm Offline xám. Mock mặc định ST-01 ARM, ST-02 DISARM, ST-03 ALARM, ST-04 Unknown/Offline; chỉ ST-03 có vụ mở khi khởi động.
+- Build Solution 0 warning/error, 132 test đạt (98/33/1), 12 ảnh mặc định 23-*. Phiếu docs/tasks/2026-12-12-client-v2-monitoring-colors.md; ảnh thử 22-* chỉ là lịch sử trước khi sửa Mock mặc định.
+- Bước tiếp: Claude review; chưa kiểm DPI thực/thiết bị thật. Giữ nguyên phần media ngoài phạm vi.
+
 ### TAB-01 — Sửa lỗi thanh tab client V2 (mất tab đang chọn, thanh cuộn đè chữ)
 - Claude (tài khoản chính) · `main` · 2026-12-12 — chủ dự án duyệt trong chat, cho sửa trên working tree **không stage** (index đang giữ V2-04 của Codex).
 - Nguyên nhân: bấm › ở tab cuối ⇒ `Items.Move(i, i)` ⇒ ListBox ghi `Selected = null` ⇒ màn "Không có quyền xem dữ liệu"; `HorizontalScrollBarVisibility=Auto` đè lên chữ tab.

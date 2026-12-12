@@ -68,8 +68,8 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42, TimeZoneInfo?
         zone ??= TimeZoneInfo.Local;
         var random = new Random(seed);
         var sites = Enumerable.Range(0, 12).Select(n => new Site(Id(n), $"ST-{n + 1:00}",
-            n == 3 ? ArmState.Unknown : n % 3 == 0 ? ArmState.Disarmed : ArmState.Armed,
-            n == 3 ? LinkState.Unknown : n == 6 ? LinkState.Offline : n == 8 ? LinkState.Degraded : LinkState.Online)).ToArray();
+            n == 0 ? ArmState.Armed : n == 1 ? ArmState.Disarmed : n == 3 ? ArmState.Unknown : n % 3 == 0 ? ArmState.Disarmed : ArmState.Armed,
+            n == 3 ? LinkState.Offline : n == 6 ? LinkState.Offline : n == 8 ? LinkState.Degraded : LinkState.Online)).ToArray();
         var devices = Enumerable.Range(0, 48).Select(n => new Device(Id(100 + n), sites[n / 4].Id,
             sites[n / 4].Link)).ToArray();
         var inputs = Enumerable.Range(0, 288).Select(n => new Input(Id(1000 + n), devices[n / 6].Id)).ToArray();
@@ -101,6 +101,13 @@ public sealed class MockBackend(TimeProvider clock, int seed = 42, TimeZoneInfo?
                     FaultTypes.Contains(type) ? IncidentKind.Fault : IncidentKind.Alarm, state, raised, $"{model} · DI-{input:00}", type));
             }
         }
+        // Chỉ ST-03 có vụ mở khi khởi động để bộ Mock thể hiện rõ bốn trạng thái; giữ lịch sử cho thống kê.
+        for (var i = 0; i < incidents.Count; i++)
+            if (incidents[i].SiteId != sites[2].Id)
+                incidents[i] = incidents[i] with { State = IncidentState.Closed };
+        // Bảo đảm trạm ALARM có vụ mới và vụ đã nhận, kể cả mở app đúng đầu giờ hoặc dùng seed khác.
+        incidents.Add(new Incident(Id(10000 + number++), sites[2].Id, 4, IncidentKind.Alarm, IncidentState.New, now.AddMinutes(-2), "ADAM-6050 · DI-01", "Intrusion"));
+        incidents.Add(new Incident(Id(10000 + number++), sites[2].Id, 3, IncidentKind.Alarm, IncidentState.Acknowledged, now.AddMinutes(-5), "ADAM-6050 · DI-02", "DoorForced"));
         return new(1, now, sites, devices, inputs, incidents);
     }
     // Tỉ trọng loại báo động Mock (tổng 100) — lệch như hiện trường nhưng loại nào cũng có mặt.

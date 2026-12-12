@@ -119,3 +119,21 @@ Codex triển khai theo Q1–Q6 đã duyệt; **chủ dự án duyệt UI và y�
 - [Xác nhận ARM](../ui-preview/client-v2/p2/21-arm-confirmation-dark-vi.png) · [Không rõ](../ui-preview/client-v2/p2/20-monitoring-unknown-dark-vi.png) · [Stale](../ui-preview/client-v2/p2/20-monitoring-stale-dark-vi.png).
 
 Chạy executable ở đường dẫn đã ghi trên, đăng nhập `operator` / `demo`, mở **Giám sát**, chọn trạm rồi bấm **Mở trạm** (hoặc Enter/nhấp đúp). Bản đồ, IO, mặt bằng, lịch sử chưa triển khai; Notification đầy đủ thuộc V2-05. Chưa kiểm thiết bị thật, DPI thực/hai màn hình, thao tác cửa sổ thật.
+
+## V2-04C — Màu trạng thái Giám sát (2026-12-12)
+Đã triển khai theo bảng màu/quy tắc chủ dự án duyệt: ARM xanh lá, DISARM xanh dương, ALARM đỏ, Unknown xám. Viền/nền nhạt/nhãn áp dụng trên thẻ, danh sách và cây. ALARM ưu tiên khi còn vụ chưa đóng, kể cả đã nhận; ARM/DISARM và kết nối vẫn riêng.
+
+**Chờ chủ dự án kiểm UI bản màu**, Claude review độc lập; chưa commit/push.
+- [Lưới Dark](../ui-preview/client-v2/p2/22-monitoring-colors-grid-dark-vi.png) · [Lưới Light](../ui-preview/client-v2/p2/22-monitoring-colors-grid-light-vi.png).
+- [Danh sách Dark](../ui-preview/client-v2/p2/22-monitoring-colors-list-dark-vi.png) · [Danh sách Light](../ui-preview/client-v2/p2/22-monitoring-colors-list-light-vi.png).
+- Ảnh 22-* minh họa đủ màu bằng nhận/đóng vụ Mock trong provider thử riêng; không đổi dữ liệu mặc định khi mở ứng dụng. Có 12 ảnh VI/EN, 1920×1080 và 1366×768 VI, render WPF 96 DPI.
+- Phiếu: `docs/tasks/2026-12-12-client-v2-monitoring-colors.md`. Chưa kiểm cửa sổ thật/DPI thực/thiết bị.
+## V2-04C — Mock mặc định đủ bốn trường hợp (bổ sung 2026-12-12)
+Bản này thay thế bộ ảnh thử 22-* và dữ liệu mặc định cũ. ST-01 ARM/Online/0 vụ mở, ST-02 DISARM/Online/0, ST-03 ARM/Online/có vụ mở, ST-04 Unknown/Offline/0. Chỉ ST-03 giữ vụ mở mẫu; lịch sử trạm khác vẫn còn để thống kê. Chấm Offline chuyển xám. Dữ liệu dùng chung Dashboard/Monitoring/Alarm Center.
+
+Ảnh chụp trực tiếp từ provider mặc định, không thực hiện lệnh nhận/đóng trước khi chụp:
+- [Lưới Dark](../ui-preview/client-v2/p2/23-monitoring-default-grid-dark-vi.png) · [Lưới Light](../ui-preview/client-v2/p2/23-monitoring-default-grid-light-vi.png).
+- [Danh sách Dark](../ui-preview/client-v2/p2/23-monitoring-default-list-dark-vi.png) · [Danh sách Light](../ui-preview/client-v2/p2/23-monitoring-default-list-light-vi.png).
+- Build Solution 0 warning/error; Presentation 98, Services 33 đạt; WPF 1 đạt; tổng 132 test, 0 fail/skip. Đã xuất 12 ảnh 23-* và kiểm Dark/Light. Test dịch vụ so trạng thái/vụ mở trên ba nguồn dùng chung, đầu giờ và seed khác; harness kiểm đủ màu rồi mới thử nhận/đóng vụ.
+- Đóng/mở lại Client đã build để nạp Mock mới. Chờ chủ dự án kiểm UI; chưa commit/push, chưa kiểm DPI thực/thiết bị thật; review Claude còn chờ.
+Phê duyệt V2-04C ngày 2026-12-12: chủ dự án đã duyệt giao diện và Mock mặc định mới (ảnh 23-*), yêu cầu commit. Review độc lập Claude và các kiểm chứng thực tế nêu trên vẫn còn chờ. Xem mục 8 UI_APPROVAL.md.

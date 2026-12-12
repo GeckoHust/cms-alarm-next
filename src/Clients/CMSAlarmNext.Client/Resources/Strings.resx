@@ -340,4 +340,10 @@ Chuyển sang: {2}</value></data>
 <data name="MonOpenAlarm" xml:space="preserve"><value>Mở vụ</value></data>
 <data name="VersionConflict" xml:space="preserve"><value>Trạng thái đã thay đổi bởi thao tác khác. Đã đọc trạng thái mới.</value></data>
 <data name="NotFound" xml:space="preserve"><value>Không tìm thấy trạm.</value></data>
+<data name="MonVisualArmed" xml:space="preserve"><value>ARM</value></data>
+<data name="MonVisualDisarmed" xml:space="preserve"><value>DISARM</value></data>
+<data name="MonVisualAlarm" xml:space="preserve"><value>ALARM</value></data>
+<data name="MonVisualUnknown" xml:space="preserve"><value>Không rõ</value></data>
+<data name="MonLegend" xml:space="preserve"><value>Trạng thái trạm</value></data>
+<data name="MonAlarmColorHint" xml:space="preserve"><value>ALARM: còn vụ chưa đóng, kể cả đã nhận xử lý.</value></data>
 </root>

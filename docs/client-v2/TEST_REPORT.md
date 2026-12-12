@@ -122,3 +122,20 @@ Người thực hiện: Codex. Cơ sở: `b3f6d7e` + working tree V2-04; giữ n
 - Khóa resx VI/EN được so đầy đủ, mọi khóa Text[...] trong XAML phải tồn tại. Preview dùng RenderTargetBitmap 96 DPI, không Show cửa sổ; timestamp seed cố định 2026-12-10T08:00:00Z, ngày chạy kiểm 2026-12-11.
 - Build/test ngoài sandbox vì dotnet trong sandbox không trả kết quả. Một lần harness thất bại do PNG cũ đang được trình xem giữ memory mapping; đã đổi ghi PNG qua file tạm và thay thế nguyên tử, không đóng ứng dụng của chủ dự án.
 - Chưa kiểm: Server/DB/thiết bị thật, DPI thực/hai màn hình, thao tác chuột/phím/hộp xác nhận trên cửa sổ đang Show; review độc lập Claude còn chờ. Chủ dự án đã duyệt giao diện V2-04 trong chat ngày 2026-12-11; việc duyệt không thay thế các kiểm chứng còn thiếu.
+
+## V2-04C — Tự kiểm ngày 2026-12-12
+Codex · Windows/.NET 10 · nền `0e8dade` + thay đổi màu Giám sát. Build/test dùng `--artifacts-path .run/client-v2-artifacts --no-restore -m:1`; chỉ chạy test Client Mock.
+- Build `CmsAlarmNext.sln`: 0 warning, 0 error.
+- Presentation.Tests: 98 pass; Services.Tests: 31 pass; Ui.Tests: 1 pass — tổng 130, không fail/skip.
+- Mới: 7 tổ hợp trạng thái màu và 1 test chuyển trạng thái cây (đã nhận/chưa đóng/đóng hết/đổi bảo vệ). Harness kiểm màu brush XAML theo cả hai theme, đủ 4 trạng thái, tự cập nhật sau đóng vụ và giữ lựa chọn; so khóa resx VI/EN.
+- 12 ảnh mới `22-monitoring-colors-*`, manifest chung p1; ảnh hồi quy Giám sát 20-* được cập nhật. Bộ ảnh 22-* dùng dữ liệu Mock đã nhận/đóng vụ trong provider riêng, không sửa seed hay dữ liệu mặc định.
+- Đã xem ảnh lưới Dark và danh sách Light; các ảnh render từ XAML thật, 96 DPI. Chưa kiểm cửa sổ thật/DPI thực/thiết bị; UI bản màu và review Claude còn chờ. Không commit/push.
+## V2-04C — Mock mặc định đủ bốn trường hợp (bổ sung 2026-12-12)
+Bản này thay thế bộ ảnh thử 22-* và dữ liệu mặc định cũ. ST-01 ARM/Online/0 vụ mở, ST-02 DISARM/Online/0, ST-03 ARM/Online/có vụ mở, ST-04 Unknown/Offline/0. Chỉ ST-03 giữ vụ mở mẫu; lịch sử trạm khác vẫn còn để thống kê. Chấm Offline chuyển xám. Dữ liệu dùng chung Dashboard/Monitoring/Alarm Center.
+
+Ảnh chụp trực tiếp từ provider mặc định, không thực hiện lệnh nhận/đóng trước khi chụp:
+- [Lưới Dark](../ui-preview/client-v2/p2/23-monitoring-default-grid-dark-vi.png) · [Lưới Light](../ui-preview/client-v2/p2/23-monitoring-default-grid-light-vi.png).
+- [Danh sách Dark](../ui-preview/client-v2/p2/23-monitoring-default-list-dark-vi.png) · [Danh sách Light](../ui-preview/client-v2/p2/23-monitoring-default-list-light-vi.png).
+- Build Solution 0 warning/error; Presentation 98, Services 33 đạt; WPF 1 đạt; tổng 132 test, 0 fail/skip. Đã xuất 12 ảnh 23-* và kiểm Dark/Light. Test dịch vụ so trạng thái/vụ mở trên ba nguồn dùng chung, đầu giờ và seed khác; harness kiểm đủ màu rồi mới thử nhận/đóng vụ.
+- Đóng/mở lại Client đã build để nạp Mock mới. Chờ chủ dự án kiểm UI; chưa commit/push, chưa kiểm DPI thực/thiết bị thật; review Claude còn chờ.
+Phê duyệt V2-04C ngày 2026-12-12: chủ dự án đã duyệt giao diện và Mock mặc định mới (ảnh 23-*), yêu cầu commit. Review độc lập Claude và các kiểm chứng thực tế nêu trên vẫn còn chờ. Xem mục 8 UI_APPROVAL.md.

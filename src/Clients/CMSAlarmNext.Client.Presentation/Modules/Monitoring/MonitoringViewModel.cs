@@ -111,6 +111,9 @@ public class MonitoringViewModel : ObservableObject, IDisposable
         foreach (var g in source.Where(s => Session.AllowedSites.Contains(s.Station.Id)).GroupBy(s => s.Station.Region).OrderBy(g => g.Key))
             Regions.Add(new(g.Key, string.Format(Text["MonRegion"], g.Key), g.Select(s => new StationRow(s, Text)).ToArray()));
         }
+        // Giữ node cây để không mất chọn/mở rộng; cập nhật cả trạng thái khi cấu trúc không đổi.
+        var states = tree.ToDictionary(s => s.Station.Id);
+        foreach (var node in Regions.SelectMany(r => r.Stations)) node.Update(states[node.Id]);
         OnPropertyChanged(nameof(Updated));
     }
     private void LanguageChanged(object? sender, PropertyChangedEventArgs e) { if (e.PropertyName == nameof(IText.Language)) { Project(); OnPropertyChanged(nameof(Status)); } }

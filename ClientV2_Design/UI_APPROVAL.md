@@ -80,3 +80,8 @@ P0 lập phiếu → chủ dự án duyệt → P1 Mock UI-01…UI-04 → **dừ
 - Quyết định: **Approved** cho giao diện UI-05/06 bản Mock V2-04 theo Q1–Q6; cho phép commit các thay đổi V2-04.
 - Bằng chứng: 52 ảnh `docs/ui-preview/client-v2/p2/20-*`, `21-*`; manifest `docs/ui-preview/client-v2/p1/manifest.json`; báo cáo `docs/client-v2/TEST_REPORT.md` (build 0 warning/error, 121 test đạt).
 - Giới hạn còn nguyên: chưa kiểm DPI thực/hai màn hình, thao tác cửa sổ thật, thiết bị/Server/DB thật; review độc lập Claude còn chờ. Các tab Unsupported và Notification V2-05 không được coi là đã triển khai.
+## 8. Chủ dự án duyệt V2-04C — 2026-12-12
+- Nguồn xác nhận trong chat: “Duyệt giao diện và dữ liệu Mock mới, commit các thay đổi.”
+- **Approved**: màu trạng thái Giám sát (thẻ/danh sách/cây), chấm Offline xám và Mock mặc định đủ bốn trường hợp ST-01…ST-04. Chỉ ST-03 có vụ mở khi khởi động; ALARM vẫn ưu tiên khi còn vụ chưa đóng.
+- Bằng chứng: 12 ảnh `docs/ui-preview/client-v2/p2/23-monitoring-default-*`, build 0 warning/error, 132 test đạt (98 Presentation, 33 Services, 1 WPF). Bộ ảnh 23-* thay thế ảnh thử 22-* làm bằng chứng dữ liệu mặc định.
+- Cho phép commit; chưa yêu cầu push. Review độc lập Claude, DPI thực/cửa sổ thật và thiết bị thật còn chờ.

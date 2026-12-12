@@ -900,6 +900,90 @@
       "height": 1080,
       "dpi": 96,
       "source": "WPF RenderTargetBitmap, kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-grid-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-grid-1366-dark-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-list-dark-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-list-1366-dark-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-grid-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-grid-1366-light-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-list-light-vi.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-list-1366-light-vi.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-grid-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-list-dark-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-grid-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
+    },
+    {
+      "file": "../p2/23-monitoring-default-list-light-en-US.png",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "source": "WPF RenderTargetBitmap; d\u1EEF li\u1EC7u Mock m\u1EB7c \u0111\u1ECBnh, ch\u01B0a th\u1EF1c hi\u1EC7n l\u1EC7nh; kh\u00F4ng Show"
     }
   ],
   "note": "\u1EA2nh render t\u1EEB XAML th\u1EADt; ch\u01B0a ki\u1EC3m thao t\u00E1c c\u1EEDa s\u1ED5 th\u1EADt/DPI \u0111a m\u00E0n h\u00ECnh; UI ch\u01B0a duy\u1EC7t."

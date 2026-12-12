@@ -16,4 +16,12 @@
 <SolidColorBrush x:Key="LoginLogoFillBrush" Color="#DBEAFE"/>
 <SolidColorBrush x:Key="LoginLogoStrokeBrush" Color="#2563EB"/>
 <SolidColorBrush x:Key="LoginLogoLinkBrush" Color="#8093B4E8"/>
+<SolidColorBrush x:Key="MonArmedFillBrush" Color="#EDF9F0"/>
+<SolidColorBrush x:Key="MonArmedStrokeBrush" Color="#166534"/>
+<SolidColorBrush x:Key="MonDisarmedFillBrush" Color="#EFF6FF"/>
+<SolidColorBrush x:Key="MonDisarmedStrokeBrush" Color="#1D4ED8"/>
+<SolidColorBrush x:Key="MonAlarmFillBrush" Color="#FFF1F2"/>
+<SolidColorBrush x:Key="MonAlarmStrokeBrush" Color="#BE123C"/>
+<SolidColorBrush x:Key="MonUnknownFillBrush" Color="#F1F5F9"/>
+<SolidColorBrush x:Key="MonUnknownStrokeBrush" Color="#475569"/>
 </ResourceDictionary>

@@ -193,6 +193,7 @@ public class PreviewTests
         }
         await RenderAlarmsAsync(repo, files);
         await RenderMonitoringAsync(repo, files);
+        await RenderMonitoringColorsAsync(repo, files);
         File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new {
             date = "2026-12-11", seed = 42, fixedUtc = "2026-12-10T08:00:00Z",
             runtimeDpiTested = false, multiMonitorTested = false, screenshots = files,
@@ -323,7 +324,7 @@ public class PreviewTests
             var timestamp = monitor.Updated; monitor.Scenario = DemoScenario.Stale; await monitor.RefreshAsync(); Assert.Equal(timestamp, monitor.Updated); Shot("20-monitoring-stale");
             monitor.Scenario = DemoScenario.Empty; await monitor.RefreshAsync(); Assert.Empty(monitor.Stations); Shot("20-monitoring-empty");
             monitor.Scenario = DemoScenario.Normal; await monitor.RefreshAsync();
-            var site = monitor.Stations.First(s => s.Value.Station.Link == LinkState.Online && s.Value.Station.Arm == ArmState.Disarmed);
+            var site = monitor.Stations.First(s => s.Value.Station.Link == LinkState.Online && s.Value.OpenAlarms > 0);
             monitor.Selected = site; monitor.OpenCommand.Execute(null);
             var detail = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationDetailViewModel>(vm.CurrentContent); await detail.RefreshAsync();
             Assert.Equal(site.Id, detail.SiteId); Assert.All(detail.Devices, d => Assert.Equal(site.Id, d.Value.SiteId));
@@ -337,7 +338,7 @@ public class PreviewTests
             tabs.SelectedIndex = 3; Shot("21-station-cameras");
             tabs.SelectedIndex = 4; Shot("21-station-unsupported");
             tabs.SelectedIndex = 0;
-            var confirmation = ArmConfirmationService.CreateContent(vm.Text, new(detail.Name, site.Value.Station.Arm, ArmState.Armed));
+            var confirmation = ArmConfirmationService.CreateContent(vm.Text, new(detail.Name, site.Value.Station.Arm, site.Value.Station.Arm == ArmState.Armed ? ArmState.Disarmed : ArmState.Armed));
             Render(confirmation, output, "21-arm-confirmation-" + suffix, 560, 320);
             files.Add(new { file = "../p2/21-arm-confirmation-" + suffix + ".png", width = 560, height = 320, dpi = 96, source = "WPF RenderTargetBitmap, không Show" });
             var service = provider.GetRequiredService<IMonitoringSimulator>();
@@ -354,6 +355,66 @@ public class PreviewTests
             var viewer = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Cameras.CameraViewModel>(vm.CurrentContent);
             Assert.Contains(viewer.Tiles, tile => tile.Camera?.Camera.Id == camera.Camera.Id);
             vm.Logout(); Assert.Empty(vm.Workspaces.Items); window.Content = null; window.Close();
+        }
+    }
+    // Chụp đúng dữ liệu khởi động mặc định; chỉ thử nhận/đóng vụ sau khi đã xuất ảnh.
+    private static async Task RenderMonitoringColorsAsync(string repo, List<object> files)
+    {
+        var output = Path.Combine(repo, "docs", "ui-preview", "client-v2", "p2");
+        foreach (var language in new[] { "vi", "en-US" })
+        foreach (var dark in new[] { true, false })
+        {
+            using var provider = App.CreateProvider(Path.Combine(repo, ".run", "client-v2", "monitoring-colors", Guid.NewGuid().ToString("N")), new FixedClock());
+            var backend = provider.GetRequiredService<CMSAlarmNext.Client.Services.Mock.MockBackend>();
+            var world = backend.World;
+            var sites = backend.Stations.Snapshot().OrderBy(s => s.Name).ToArray();
+            using var vm = provider.GetRequiredService<ClientViewModel>();
+            await vm.LoginAsync("demo"); vm.Text.SetLanguage(language); vm.Dark = dark; provider.GetRequiredService<ITheme>().SetDark(dark);
+            var window = new MainWindow(vm); var root = (FrameworkElement)window.FindName("Root");
+            await vm.OpenAndLoadAsync("Monitoring");
+            var monitor = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Monitoring.MonitoringViewModel>(vm.CurrentContent);
+            var suffix = (dark ? "dark" : "light") + "-" + language;
+            void Shot(string mode, int width = 1920, int height = 1080)
+            {
+                var name = "23-monitoring-default-" + mode + "-" + suffix;
+                Render(root, output, name, width, height);
+                files.Add(new { file = "../p2/" + name + ".png", width, height, dpi = 96, source = "WPF RenderTargetBitmap; dữ liệu Mock mặc định, chưa thực hiện lệnh; không Show" });
+            }
+            Assert.Equal(4, monitor.Stations.Select(r => r.VisualState).Distinct().Count());
+            var held = monitor.Stations.Single(r => r.Id == sites[2].Id);
+            Assert.True(held.Value.NewAlarms > 0); Assert.True(held.Value.AcknowledgedAlarms > 0);
+            Assert.Equal(CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationVisualState.Alarm, held.VisualState);
+            Assert.Equal(CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationVisualState.Armed, monitor.Stations.Single(r => r.Id == sites[0].Id).VisualState);
+            Assert.Equal(CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationVisualState.Disarmed, monitor.Stations.Single(r => r.Id == sites[1].Id).VisualState);
+            Assert.Equal(CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationVisualState.Unknown, monitor.Stations.Single(r => r.Id == sites[3].Id).VisualState);
+            Assert.Equal(LinkState.Offline, monitor.Stations.Single(r => r.Id == sites[3].Id).Value.Station.Link);
+            var chosen = monitor.Selected!.Id;
+            Shot("grid");
+            var cards = Descendants(root).OfType<Border>().Where(b => b.Name == "StationCard").ToArray();
+            Assert.NotEmpty(cards);
+            foreach (var card in cards)
+            {
+                var row = Assert.IsType<CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationRow>(card.DataContext);
+                Assert.Equal(((SolidColorBrush)card.FindResource("Mon" + row.VisualState + "FillBrush")).Color, ((SolidColorBrush)card.Background).Color);
+                Assert.Equal(((SolidColorBrush)card.FindResource("Mon" + row.VisualState + "StrokeBrush")).Color, ((SolidColorBrush)card.BorderBrush).Color);
+            }
+            if (language == "vi") Shot("grid-1366", 1366, 768);
+            monitor.Mode = "List"; Shot("list"); Assert.Equal(chosen, monitor.Selected!.Id);
+            if (language == "vi") Shot("list-1366", 1366, 768);
+            // Sau khi chụp: nhận hết vụ rồi kiểm ALARM còn giữ trước khi đóng hết.
+            foreach (var alarm in world.Snapshot().Where(a => a.SiteId == held.Id && a.State == IncidentState.New))
+                Assert.Equal(CommandOutcome.Succeeded, world.Acknowledge(alarm.Id, alarm.Version, "preview", Guid.NewGuid().ToString("N")).Outcome);
+            await Task.Delay(400);
+            Assert.Equal(0, monitor.Stations.Single(r => r.Id == held.Id).Value.NewAlarms);
+            Assert.Equal(CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationVisualState.Alarm, monitor.Stations.Single(r => r.Id == held.Id).VisualState);
+            var treeRow = monitor.Regions.SelectMany(r => r.Stations).Single(r => r.Id == held.Id);
+            foreach (var alarm in world.Snapshot().Where(a => a.SiteId == held.Id && a.State != IncidentState.Closed))
+                Assert.Equal(CommandOutcome.Succeeded, world.Close(alarm.Id, alarm.Version, alarm.AcknowledgedBy!, CloseCode.Test, null, Guid.NewGuid().ToString("N")).Outcome);
+            await Task.Delay(400);
+            Assert.Equal(CMSAlarmNext.Client.Presentation.Modules.Monitoring.StationVisualState.Armed, treeRow.VisualState);
+            Assert.Same(treeRow, monitor.Regions.SelectMany(r => r.Stations).Single(r => r.Id == held.Id));
+            Assert.Equal(treeRow.VisualState, monitor.Stations.Single(r => r.Id == held.Id).VisualState); Assert.Equal(chosen, monitor.Selected!.Id);
+            vm.Logout(); window.Content = null; window.Close();
         }
     }
     private static void Render(FrameworkElement root, string output, string name, int width, int height)

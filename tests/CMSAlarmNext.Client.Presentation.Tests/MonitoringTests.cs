@@ -58,6 +58,36 @@ public class MonitoringTests
         service.Data = Snapshot(Row(alarms: 3)); await vm.RefreshAsync(); Assert.Equal(Id, vm.Selected!.Id); Assert.Equal(3, vm.Selected.Value.OpenAlarms);
         vm.Search = "missing"; Assert.Empty(vm.Stations); Assert.All(vm.Filters, f => Assert.Equal(0, f.Count));
     }
+    [Theory]
+    [InlineData(ArmState.Armed, LinkState.Online, 0, StationVisualState.Armed)]
+    [InlineData(ArmState.Disarmed, LinkState.Online, 0, StationVisualState.Disarmed)]
+    [InlineData(ArmState.Unknown, LinkState.Unknown, 0, StationVisualState.Unknown)]
+    [InlineData(ArmState.Armed, LinkState.Offline, 0, StationVisualState.Armed)]
+    [InlineData(ArmState.Armed, LinkState.Online, 1, StationVisualState.Alarm)]
+    [InlineData(ArmState.Disarmed, LinkState.Offline, 1, StationVisualState.Alarm)]
+    [InlineData(ArmState.Unknown, LinkState.Unknown, 1, StationVisualState.Alarm)]
+    public void Color_uses_open_cases_before_arm_without_overwriting_connection(ArmState arm, LinkState link, int open, StationVisualState expected)
+    {
+        var row = new StationRow(Row(arm: arm, link: link, alarms: open), new Text());
+        Assert.Equal(expected, row.VisualState); Assert.Equal("Mon" + arm, row.Arm); Assert.Equal("Mon" + link, row.Link);
+    }
+    [Fact] public async Task Tree_state_updates_in_place_and_acknowledged_cases_stay_alarm_until_all_closed()
+    {
+        var row = Row(arm: ArmState.Armed, alarms: 2);
+        var service = new Immediate { Data = Snapshot(row) };
+        using var vm = new MonitoringViewModel(service, Session, new Text(), (_, _) => { });
+        await vm.RefreshAsync(); var node = vm.Regions[0].Stations[0];
+        vm.SelectRegion(node);
+        var notifications = 0; node.PropertyChanged += (_, _) => notifications++;
+        service.Data = Snapshot(row with { NewAlarms = 0, AcknowledgedAlarms = 2 }); await vm.RefreshAsync();
+        Assert.Same(node, vm.Regions[0].Stations[0]); Assert.True(notifications > 0);
+        Assert.Equal(StationVisualState.Alarm, node.VisualState); Assert.Equal(node.VisualState, vm.Selected!.VisualState);
+        service.Data = Snapshot(row with { OpenAlarms = 1, NewAlarms = 0, AcknowledgedAlarms = 1 }); await vm.RefreshAsync(); Assert.Equal(StationVisualState.Alarm, node.VisualState);
+        service.Data = Snapshot(row with { OpenAlarms = 0, NewAlarms = 0, AcknowledgedAlarms = 0, HighestPriority = null }); await vm.RefreshAsync();
+        Assert.Equal(StationVisualState.Armed, node.VisualState); Assert.Equal(node.VisualState, vm.Selected!.VisualState); Assert.Same(node, vm.Regions[0].Stations[0]);
+        service.Data = Snapshot(Row(arm: ArmState.Disarmed)); await vm.RefreshAsync(); Assert.Equal(StationVisualState.Disarmed, node.VisualState);
+        service.Data = Snapshot(Row(arm: ArmState.Unknown)); await vm.RefreshAsync(); Assert.Equal(StationVisualState.Unknown, node.VisualState);
+    }
     internal sealed class Text : IText
     {
         public string this[string key] => key;

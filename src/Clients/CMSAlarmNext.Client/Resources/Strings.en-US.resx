@@ -340,4 +340,10 @@ Change to: {2}</value></data>
 <data name="MonOpenAlarm" xml:space="preserve"><value>Open alarm</value></data>
 <data name="VersionConflict" xml:space="preserve"><value>State changed by another operation. Current state has been refreshed.</value></data>
 <data name="NotFound" xml:space="preserve"><value>Station not found.</value></data>
+<data name="MonVisualArmed" xml:space="preserve"><value>ARM</value></data>
+<data name="MonVisualDisarmed" xml:space="preserve"><value>DISARM</value></data>
+<data name="MonVisualAlarm" xml:space="preserve"><value>ALARM</value></data>
+<data name="MonVisualUnknown" xml:space="preserve"><value>Unknown</value></data>
+<data name="MonLegend" xml:space="preserve"><value>Station status</value></data>
+<data name="MonAlarmColorHint" xml:space="preserve"><value>ALARM: an open case remains, including acknowledged cases.</value></data>
 </root>
